@@ -17,7 +17,6 @@ jobs:
     env:
       ESPHOME: ${{ vars.ESPHOME }}
       ESPHOME_SOURCE: ${{ vars.ESPHOME_SOURCE }}
-      COMMIT_MESSAGE: ${{ runner.temp }}/commit-message.txt
     steps:
       - name: Check out
         uses: actions/checkout@v4
@@ -46,5 +45,5 @@ jobs:
           git config user.email "${{ github.actor }}@users.noreply.github.com"
           git add -A esp32-p4-max-rev0 esp32-p4-max-rev1 esp32-p4-max-rev3 BUILDS.json
           if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
-          git commit -q -F "$COMMIT_MESSAGE"
+          git commit -q -F "$RUNNER_TEMP/commit-message.txt"
           git push origin HEAD:${{ github.ref_name }}

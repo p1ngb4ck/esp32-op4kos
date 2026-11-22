@@ -132,7 +132,8 @@ def cmd_collect() -> int:
         summary["builds"][config] = {"chip_revision": info["chip_revision"], "packages": info["packages"]}
         say(f"{config}: {info['packages']} packages, chip revision {info['chip_revision']}")
     (ROOT / "BUILDS.json").write_text(json.dumps(summary, indent=1) + "\n", encoding="utf-8", newline="\n")
-    message = os.environ.get("COMMIT_MESSAGE")
+    message = os.environ.get("COMMIT_MESSAGE") or (
+        str(Path(os.environ["RUNNER_TEMP"]) / "commit-message.txt") if os.environ.get("RUNNER_TEMP") else "")
     if message:
         Path(message).write_text(f"max builds of fork {source['commit'][:10]}: {source['subject']}\n",
                                  encoding="utf-8")
