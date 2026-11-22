@@ -1,9 +1,10 @@
 # P4 max builds
 
 The three ESP32-P4 chip-revision builds of the max config, each with its own packages, built by the workflow
-"Max builds" (`.github/workflows/max-builds.yml`) on a self-hosted runner: `scripts/build.py` compiles
-`config/esp32-p4-max-rev0.yaml`, `-rev1.yaml`, `-rev3.yaml` one after the other with that machine's ESPHome,
-copies the results here, commits and pushes. Start it in the Actions tab ("Run workflow") or with
+"Max builds" (`.github/workflows/max-builds.yml`) on a self-hosted runner: `scripts/build.py` stages `config/` in
+that machine's ESPHome device builder and queues the compiles of `config/esp32-p4-max-rev0.yaml`, `-rev1.yaml`,
+`-rev3.yaml` there one after the other (the builder runs one compile at a time), copies the results here, commits
+and pushes. Start it in the Actions tab ("Run workflow") or with
 `gh workflow run max-builds.yml`.
 
 | Folder | Chip revision | Differs from rev3 |

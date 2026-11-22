@@ -1,33 +1,43 @@
 #!/usr/bin/env python3
 """build.py: the P4 max builds on the build server (run by the GitHub workflow on the self-hosted runner).
 
-  python scripts/build.py check            stop when another compile runs on this machine
-  python scripts/build.py compile CONFIG   compile config/CONFIG.yaml with this machine's ESPHome
+  python scripts/build.py stage            copy config/ into the device builder's config folder (max-builds/)
+  python scripts/build.py compile CONFIG   queue the compile of CONFIG in this machine's device builder (one
+                                           compile at a time: it waits behind every running or queued job, the
+                                           Pi's included) and print its output
   python scripts/build.py collect          copy firmware + that build's packages of every config into CONFIG/,
                                            write build-info.json, BUILDS.json and the commit message
+  python scripts/build.py progress STEP STATE   one progress line (for the workflow's own steps)
 
-Environment: ESPHOME (default ~/esphome_venv/bin/esphome), ESPHOME_SOURCE (the ESPHome checkout the builds use,
-default ~/esphome-testing), COMMIT_MESSAGE (file the commit message is written to).
+Progress lines (JSON, one per change) go to ~/max-builds/progress-<GITHUB_RUN_ID>.jsonl; tools/max_builds.py
+shows them live. Environment: BUILDER_URL (default http://127.0.0.1:6052), ESPHOME_CONFIG (the builder's config
+folder, default ~/.espconfig), ESPHOME_SOURCE (the ESPHome checkout the builds use, default ~/esphome-testing).
 """
 
 from __future__ import annotations
 
+import asyncio
 import datetime
 import hashlib
 import json
 import os
+import re
 import shutil
 import struct
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-CONFIG = ROOT / "config"
 CONFIGS = ["esp32-p4-max-rev0", "esp32-p4-max-rev1", "esp32-p4-max-rev3"]
 HOME = Path.home()
-ESPHOME = os.environ.get("ESPHOME") or str(HOME / "esphome_venv" / "bin" / "esphome")
+BUILDER_URL = os.environ.get("BUILDER_URL") or "http://127.0.0.1:6052"
+CONFIG_DIR = Path(os.environ.get("ESPHOME_CONFIG") or HOME / ".espconfig")
+STAGE = "max-builds"
 SOURCE = Path(os.environ.get("ESPHOME_SOURCE") or HOME / "esphome-testing")
+PROGRESS_DIR = HOME / "max-builds"
+KEEP = {"build", ".esphome"}
 FILES = [
     "build/firmware.factory.bin",
     "build/firmware.ota.bin",
@@ -39,39 +49,129 @@ FILES = [
 PACKAGES = "build/packages"
 OK_LINE = "Successfully compiled program"
 APP_MAGIC = 0xE9
-BUSY = r"pgrep -u \"$(id -un)\" -af '/esphome (.* )?(compile|run|upload)( |$)' | grep -v -- '--only-generate'"
+JOB_TIMEOUT = 5400
+PHASES = [
+    (re.compile(r"package pass (\d+) of (\d+)"), "package passes"),
+    (re.compile(r"component_as_lib: \S+: (\d+) of (\d+) compiled"), "package libs"),
+    (re.compile(r"\[(\d+)/(\d+)\] "), "core build"),
+]
 
 
 def say(text: str) -> None:
     print(text, flush=True)
 
 
-def busy() -> str:
-    done = subprocess.run(["bash", "-c", BUSY], capture_output=True, text=True)
-    return done.stdout.strip()
+def progress(step: str, state: str, phase: str = "", done: int = 0, total: int = 0, text: str = "") -> None:
+    run_id = os.environ.get("GITHUB_RUN_ID")
+    if not run_id:
+        return
+    PROGRESS_DIR.mkdir(exist_ok=True)
+    line = {"t": round(time.time(), 1), "step": step, "state": state, "phase": phase, "done": done,
+            "total": total, "text": text}
+    with (PROGRESS_DIR / f"progress-{run_id}.jsonl").open("a", encoding="utf-8") as out:
+        out.write(json.dumps(line) + "\n")
 
 
-def cmd_check() -> int:
-    running = busy()
-    if running:
-        say(f"another compile runs on this machine, start the workflow again when it has ended:\n{running}")
-        return 3
-    say("no other compile runs")
+def cmd_stage() -> int:
+    stage = CONFIG_DIR / STAGE
+    stage.mkdir(parents=True, exist_ok=True)
+    for entry in stage.iterdir():
+        if entry.name in KEEP:
+            continue
+        if entry.is_dir() and not entry.is_symlink():
+            shutil.rmtree(entry)
+        else:
+            entry.unlink()
+    for entry in (ROOT / "config").iterdir():
+        target = stage / entry.name
+        if entry.is_dir():
+            shutil.copytree(entry, target)
+        else:
+            shutil.copy2(entry, target)
+    say(f"config staged in {stage}")
     return 0
 
 
-def cmd_compile(config: str) -> int:
-    say(f"compile {config} with {ESPHOME} (ESPHome checkout {fork()['commit'][:10]})")
-    proc = subprocess.Popen([ESPHOME, "compile", f"{config}.yaml"], cwd=CONFIG, stdout=subprocess.PIPE,
-                            stderr=subprocess.STDOUT)
+async def compile_job(config: str) -> bool:
+    import aiohttp
+
+    step = config
+    configuration = f"{STAGE}/{config}.yaml"
+    job_id = None
+    pending: list = []
     ok = False
-    for raw in proc.stdout:
-        line = raw.decode("utf-8", "replace").rstrip("\r\n")
-        say(line)
-        ok = ok or OK_LINE in line
-    proc.wait()
-    say(f"{config}: {'compiled' if ok and proc.returncode == 0 else 'COMPILE FAILED'}")
-    return 0 if ok and proc.returncode == 0 else 1
+    last = None
+    progress(step, "queued")
+    async with aiohttp.ClientSession() as session:
+        async with session.ws_connect(f"{BUILDER_URL}/ws", heartbeat=30, max_msg_size=0) as ws:
+            await ws.receive(timeout=10)
+            await ws.send_json({"command": "firmware/follow_jobs", "message_id": "jobs", "args": {"snapshot": False}})
+            await ws.send_json({"command": "firmware/compile", "message_id": "compile",
+                                "args": {"configuration": configuration, "force_local": True}})
+            while True:
+                try:
+                    msg = await ws.receive(timeout=300)
+                except asyncio.TimeoutError:
+                    if job_id:
+                        await ws.send_json({"command": "firmware/get_job", "message_id": "get",
+                                            "args": {"job_id": job_id}})
+                    continue
+                if msg.type != aiohttp.WSMsgType.TEXT:
+                    say("COMPILE FAILED: builder connection closed")
+                    return False
+                m = json.loads(msg.data)
+                if m.get("message_id") == "compile":
+                    if "error_code" in m:
+                        say(f"COMPILE FAILED {m.get('error_code')} {m.get('details')}")
+                        return False
+                    job_id = (m.get("result") or {}).get("job_id")
+                    say(f"builder job {job_id} for {configuration} (waits in the builder's queue for its turn)")
+                    events, pending = pending, []
+                else:
+                    events = []
+                    if m.get("message_id") == "jobs" and isinstance(m.get("data"), dict):
+                        events = [(m.get("event"), m["data"])]
+                    elif m.get("message_id") == "get" and isinstance(m.get("result"), dict):
+                        events = [("job_" + str(m["result"].get("status")), m["result"])]
+                for event, data in events:
+                    if job_id is None:
+                        pending.append((event, data))
+                        continue
+                    if data.get("job_id") != job_id:
+                        continue
+                    if event == "job_output":
+                        line = str(data.get("line", "")).rstrip("\n")
+                        say(line)
+                        ok = ok or OK_LINE in line
+                        for pattern, phase in PHASES:
+                            found = pattern.search(line)
+                            if found:
+                                now = (phase, int(found.group(1)), int(found.group(2)))
+                                if now != last:
+                                    progress(step, "running", *now)
+                                    last = now
+                                break
+                        else:
+                            if last is None:
+                                progress(step, "running", "starting")
+                                last = ("starting", 0, 0)
+                    elif event == "job_completed" or data.get("status") == "completed":
+                        return ok
+                    elif event in ("job_failed", "job_cancelled") or data.get("status") in ("failed", "cancelled"):
+                        say(f"COMPILE FAILED exit_code={data.get('exit_code')} {data.get('failure_reason') or ''}")
+                        return False
+
+
+def cmd_compile(config: str) -> int:
+    say(f"compile {config} (ESPHome checkout {fork()['commit'][:10]}) through the device builder at {BUILDER_URL}")
+    try:
+        ok = asyncio.run(asyncio.wait_for(compile_job(config), JOB_TIMEOUT))
+    except asyncio.TimeoutError:
+        say("COMPILE FAILED timeout")
+        ok = False
+    progress(config, "done" if ok else "failed")
+    say(f"{config}: {'compiled' if ok else 'COMPILE FAILED'}")
+    return 0 if ok else 1
 
 
 def fork() -> dict:
@@ -100,7 +200,7 @@ def revisions(firmware: Path) -> dict:
 
 
 def collect_one(config: str, source: dict) -> dict:
-    build = CONFIG / "build" / config
+    build = CONFIG_DIR / STAGE / "build" / config
     tree = (build / PACKAGES / "packages.tree").read_text(encoding="utf-8")
     names = {line.split("\t", 1)[0].strip() for line in tree.splitlines() if line.strip()}
     wanted = FILES + newest_packages(build / PACKAGES, names)
@@ -124,19 +224,21 @@ def collect_one(config: str, source: dict) -> dict:
 
 
 def cmd_collect() -> int:
+    progress("copy", "running")
     source = fork()
     summary = {"fork": source, "built": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
                "builds": {}}
-    for config in CONFIGS:
+    for number, config in enumerate(CONFIGS, 1):
         info = collect_one(config, source)
         summary["builds"][config] = {"chip_revision": info["chip_revision"], "packages": info["packages"]}
         say(f"{config}: {info['packages']} packages, chip revision {info['chip_revision']}")
+        progress("copy", "running", "configs", number, len(CONFIGS))
     (ROOT / "BUILDS.json").write_text(json.dumps(summary, indent=1) + "\n", encoding="utf-8", newline="\n")
-    message = os.environ.get("COMMIT_MESSAGE") or (
-        str(Path(os.environ["RUNNER_TEMP"]) / "commit-message.txt") if os.environ.get("RUNNER_TEMP") else "")
-    if message:
-        Path(message).write_text(f"max builds of fork {source['commit'][:10]}: {source['subject']}\n",
-                                 encoding="utf-8")
+    temp = os.environ.get("RUNNER_TEMP")
+    if temp:
+        (Path(temp) / "commit-message.txt").write_text(
+            f"max builds of fork {source['commit'][:10]}: {source['subject']}\n", encoding="utf-8")
+    progress("copy", "done", text=source["commit"][:10])
     return 0
 
 
@@ -145,12 +247,15 @@ def main(argv: list[str]) -> int:
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8", errors="replace")
     try:
-        if argv[:1] == ["check"]:
-            return cmd_check()
+        if argv[:1] == ["stage"]:
+            return cmd_stage()
         if argv[:1] == ["compile"] and len(argv) == 2 and argv[1] in CONFIGS:
             return cmd_compile(argv[1])
         if argv[:1] == ["collect"]:
             return cmd_collect()
+        if argv[:1] == ["progress"] and len(argv) in (3, 4):
+            progress(argv[1], argv[2], text=argv[3] if len(argv) == 4 else "")
+            return 0
     except (RuntimeError, OSError) as err:
         say(str(err))
         return 1
