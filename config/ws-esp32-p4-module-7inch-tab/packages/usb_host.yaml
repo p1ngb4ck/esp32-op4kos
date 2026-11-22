@@ -1,0 +1,29 @@
+usb_host:
+  isochronous: true
+  full_speed_fifo_bias: periodic_out
+  dual_host: true
+  fs_pins: "24_25"
+  enable_hubs: True
+  max_transfer_requests: 32
+  max_packet_size: 512
+
+commands:
+  - command: usb_channels
+    then:
+      - command.respond:
+          data: !lambda |-
+            #ifdef USE_USB_HOST_CHANNEL_BUDGET
+            // USB host channels per controller (0 high-speed, 1 full-speed): [allocated, committed, total], [] unused
+            {
+              JsonArray u = root["usb_channels"].to<JsonArray>();
+              for (uint8_t c = 0; c < SOC_USB_OTG_PERIPH_NUM; c++) {
+                JsonArray e = u.add<JsonArray>();
+                int used = 0, committed = 0, total = 0;
+                if (usb_host::USBHost::channel_usage(c, used, committed, total)) {
+                  e.add(used);
+                  e.add(committed);
+                  e.add(total);
+                }
+              }
+            }
+            #endif

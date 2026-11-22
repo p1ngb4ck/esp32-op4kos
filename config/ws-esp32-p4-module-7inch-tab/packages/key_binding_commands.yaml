@@ -1,0 +1,39 @@
+commands:
+  # Key bindings of keyboards and remotes (Settings > Key bindings): action names as listed
+  # by the button "Log key bindings", keys as hid names them ("MENU_UP", "SHIFT+TAB", "0x0C:0x1234").
+  - command: key_bind_learn
+    variables:
+      name: string
+    then:
+      - lvgl.key_bindings.learn:
+          action: !lambda return name;
+  - command: key_bind_add
+    variables:
+      name: string
+      key: string
+    then:
+      - lvgl.key_bindings.add:
+          action: !lambda return name;
+          key: !lambda return key;
+  - command: key_bind_remove
+    variables:
+      key: string
+    then:
+      - lvgl.key_bindings.remove:
+          key: !lambda return key;
+  - command: key_bind_clear
+    variables:
+      name: string
+    then:
+      - lvgl.key_bindings.clear:
+          action: !lambda return name;
+
+button:
+  - platform: template
+    name: "Reset key bindings"
+    on_press:
+      - lvgl.key_bindings.reset:
+  - platform: template
+    name: "Log key bindings"
+    on_press:
+      - lvgl.key_bindings.log:

@@ -1,0 +1,26 @@
+usb_hid:
+  - id: kbd
+    on_key:
+      - logger.log:
+          format: "key %s"
+          args: [key.c_str()]
+    on_text:
+      - logger.log:
+          format: "text '%s'"
+          args: [text.c_str()]
+
+package_handler:
+  - name: hid_radio
+    lambda: |-
+      return id(kbd).is_radio(text);
+  - name: usb_hid_kind
+    lambda: |-
+      return (id(kbd).input_device_kinds() & number) != 0;
+
+esphome:
+  on_boot:
+    - priority: -100
+      then:
+        - lambda: |-
+            if (package_feature_("keyboard_layouts"))
+              id(kbd_layouts)->add_keyboard(id(kbd), "USB keyboard", "us");

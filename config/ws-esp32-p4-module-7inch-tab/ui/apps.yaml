@@ -1,0 +1,2168 @@
+lvgl:
+  pages:
+    # ====================================================================== Desktop ======
+    # SPICE: the saved connections (tapped: the password, then connect) beside a new one (host,
+    # port, password; saved under a name if ticked).
+
+    - id: packages_page
+      styles: screen_style
+      pad_top: !lambda 'return esphome::lvgl_layout::value("header_height") + esphome::lvgl_layout::value("gap");'
+      pad_bottom: !lambda 'return esphome::lvgl_layout::value("gap");'
+      pad_left: !lambda 'return esphome::lvgl_layout::value("gap");'
+      pad_right: !lambda 'return esphome::lvgl_layout::value("gap");'
+      scrollable: false
+      layout:
+        type: flex
+        flex_flow: row
+        pad_column: !lambda 'return esphome::lvgl_layout::value("gap");'
+      on_load:
+        - script.execute:
+            id: nav_select
+            page: 8
+        - script.execute: pk_open
+      widgets:
+        - obj:
+            styles: card_style
+            width: !lambda 'return esphome::lvgl_layout::value("settings_nav_width");'
+            height: 100%
+            pad_top: 8
+            scrollable: false
+            layout:
+              type: flex
+              flex_flow: column
+              pad_row: 2
+            widgets:
+              - button:
+                  id: pk_nav_0
+                  styles: [button_style, flat_button_style]
+                  checked:
+                    styles: checked_style
+                  width: 100%
+                  height: 48
+                  pad_left: 14
+                  layout:
+                    type: flex
+                    flex_flow: row
+                    flex_align_cross: center
+                    flex_align_track: center
+                    pad_column: 12
+                  on_click:
+                    - script.execute:
+                        id: pk_tab_show
+                        tab: 0
+                  widgets:
+                    - label:
+                        styles: dim_icon_style
+                        checked:
+                          styles: checked_icon_style
+                        text_font: font_mdi_22
+                        text: "\U000F03D6"
+                    - label:
+                        width: 1
+                        flex_grow: 1
+                        long_mode: dot
+                        text: "Installed"
+                    - label:
+                        id: pk_nav_n0
+                        styles: caption_style
+                        text: ""
+              - button:
+                  id: pk_nav_1
+                  styles: [button_style, flat_button_style]
+                  checked:
+                    styles: checked_style
+                  width: 100%
+                  height: 48
+                  pad_left: 14
+                  layout:
+                    type: flex
+                    flex_flow: row
+                    flex_align_cross: center
+                    flex_align_track: center
+                    pad_column: 12
+                  on_click:
+                    - script.execute:
+                        id: pk_tab_show
+                        tab: 1
+                  widgets:
+                    - label:
+                        styles: dim_icon_style
+                        checked:
+                          styles: checked_icon_style
+                        text_font: font_mdi_22
+                        text: "\U000F0B7D"
+                    - label:
+                        width: 1
+                        flex_grow: 1
+                        long_mode: dot
+                        text: "Available"
+                    - label:
+                        id: pk_nav_n1
+                        styles: caption_style
+                        text: ""
+              - button:
+                  id: pk_nav_2
+                  styles: [button_style, flat_button_style]
+                  checked:
+                    styles: checked_style
+                  width: 100%
+                  height: 48
+                  pad_left: 14
+                  layout:
+                    type: flex
+                    flex_flow: row
+                    flex_align_cross: center
+                    flex_align_track: center
+                    pad_column: 12
+                  on_click:
+                    - script.execute:
+                        id: pk_tab_show
+                        tab: 2
+                  widgets:
+                    - label:
+                        styles: dim_icon_style
+                        checked:
+                          styles: checked_icon_style
+                        text_font: font_mdi_22
+                        text: "\U000F02CA"
+                    - label:
+                        width: 1
+                        flex_grow: 1
+                        long_mode: dot
+                        text: "From storage"
+              - button:
+                  id: pk_nav_3
+                  styles: [button_style, flat_button_style]
+                  checked:
+                    styles: checked_style
+                  width: 100%
+                  height: 48
+                  pad_left: 14
+                  layout:
+                    type: flex
+                    flex_flow: row
+                    flex_align_cross: center
+                    flex_align_track: center
+                    pad_column: 12
+                  on_click:
+                    - script.execute:
+                        id: pk_tab_show
+                        tab: 3
+                  widgets:
+                    - label:
+                        styles: dim_icon_style
+                        checked:
+                          styles: checked_icon_style
+                        text_font: font_mdi_22
+                        text: "\U000F0CCF"
+                    - label:
+                        width: 1
+                        flex_grow: 1
+                        long_mode: dot
+                        text: "Repositories"
+                    - label:
+                        id: pk_nav_n3
+                        styles: caption_style
+                        text: ""
+        - obj:
+            styles: card_style
+            flex_grow: 1
+            height: 100%
+            scrollable: false
+            layout:
+              type: flex
+              flex_flow: column
+              pad_row: 8
+            widgets:
+              - obj:
+                  styles: plain_style
+                  width: 100%
+                  height: size_content
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: row
+                    flex_align_cross: center
+                    pad_column: 6
+                  widgets:
+                    - dropdown:
+                        id: pk_storage
+                        styles: [button_style, flat_button_style]
+                        hidden: true
+                        width: 170
+                        height: 40
+                        options:
+                          - ""
+                        dropdown_list:
+                          styles: [dropdown_list_style, dropdown_rows_style, page_list_style]
+                          selected:
+                            styles: dropdown_rows_style
+                            checked:
+                              styles: dropdown_selected_style
+                            pressed:
+                              styles: dropdown_pressed_style
+                        on_value:
+                          - lambda: |-
+                              const int index = lv_dropdown_get_selected(id(pk_storage)->obj);
+                              id(pk_dir) = id(storage_root_of)(static_cast<size_t>(index));
+                          - script.execute: pk_show
+                    - label:
+                        id: pk_top_label
+                        styles: caption_style
+                        width: 1
+                        flex_grow: 1
+                        long_mode: dot
+                        text: ""
+                    - textarea:
+                        id: pk_search
+                        styles: button_style
+                        hidden: true
+                        width: 170
+                        height: 40
+                        one_line: true
+                        max_length: 23
+                        placeholder_text: "Search"
+                        text: ""
+                        on_click:
+                          - lambda: |-
+                              lv_indev_t *indev = lv_indev_active();
+                              if (indev == nullptr || lv_indev_get_type(indev) != LV_INDEV_TYPE_POINTER)
+                                return;
+                              lv_obj_t *kb = id(spice_kb)->obj;
+                              lv_keyboard_set_textarea(kb, id(pk_search));
+                              lv_keyboard_set_mode(kb, LV_KEYBOARD_MODE_TEXT_LOWER);
+                              id(osk_set)(true);
+                        on_value:
+                          - script.execute: pk_show
+                    - dropdown:
+                        id: pk_repo_filter
+                        styles: [button_style, flat_button_style]
+                        hidden: true
+                        width: 170
+                        height: 40
+                        options:
+                          - "All repositories"
+                        dropdown_list:
+                          styles: [dropdown_list_style, dropdown_rows_style, page_list_style]
+                          selected:
+                            styles: dropdown_rows_style
+                            checked:
+                              styles: dropdown_selected_style
+                            pressed:
+                              styles: dropdown_pressed_style
+                        on_value:
+                          - script.execute: pk_show
+                    - button:
+                        id: pk_refresh
+                        styles: [button_style, flat_button_style]
+                        hidden: true
+                        width: 40
+                        height: 40
+                        pad_all: 0
+                        on_click:
+                          - script.execute:
+                              id: pk_tap
+                              code: 900
+                        widgets:
+                          - label:
+                              align: center
+                              text_font: font_mdi_22
+                              text: "\U000F0450"
+                    - button:
+                        id: pk_up
+                        styles: [button_style, flat_button_style]
+                        hidden: true
+                        width: 40
+                        height: 40
+                        pad_all: 0
+                        on_click:
+                          - script.execute:
+                              id: pk_tap
+                              code: 901
+                        widgets:
+                          - label:
+                              align: center
+                              text: ""
+                    - button:
+                        styles: [button_style, flat_button_style]
+                        width: 40
+                        height: 40
+                        pad_all: 0
+                        on_click:
+                          - script.execute: home_show
+                        widgets:
+                          - label:
+                              align: center
+                              text_font: font_mdi_26
+                              text: "\U000F0156"
+              - obj:
+                  id: pk_sec_row
+                  styles: plain_style
+                  width: 100%
+                  height: size_content
+                  scroll_dir: HOR
+                  layout:
+                    type: flex
+                    flex_flow: row
+                    flex_align_main: space_between
+                    pad_column: 4
+                  widgets:
+                    - button:
+                        id: pk_sec_0
+                        styles: button_style
+                        checked:
+                          styles: checked_style
+                        width: size_content
+                        height: 48
+                        pad_left: 8
+                        pad_right: 8
+                        pad_top: 2
+                        pad_bottom: 2
+                        layout:
+                          type: flex
+                          flex_flow: column
+                          flex_align_main: center
+                          flex_align_cross: center
+                          flex_align_track: center
+                          pad_row: 0
+                        on_click:
+                          - script.execute:
+                              id: pk_sec_show
+                              section: 0
+                        widgets:
+                          - label:
+                              text: "Apps"
+                          - label:
+                              id: pk_sec_n0
+                              styles: caption_style
+                              text: ""
+                    - button:
+                        id: pk_sec_1
+                        styles: button_style
+                        checked:
+                          styles: checked_style
+                        width: size_content
+                        height: 48
+                        pad_left: 8
+                        pad_right: 8
+                        pad_top: 2
+                        pad_bottom: 2
+                        layout:
+                          type: flex
+                          flex_flow: column
+                          flex_align_main: center
+                          flex_align_cross: center
+                          flex_align_track: center
+                          pad_row: 0
+                        on_click:
+                          - script.execute:
+                              id: pk_sec_show
+                              section: 1
+                        widgets:
+                          - label:
+                              text: "Sensors"
+                          - label:
+                              id: pk_sec_n1
+                              styles: caption_style
+                              text: ""
+                    - button:
+                        id: pk_sec_2
+                        styles: button_style
+                        checked:
+                          styles: checked_style
+                        width: size_content
+                        height: 48
+                        pad_left: 8
+                        pad_right: 8
+                        pad_top: 2
+                        pad_bottom: 2
+                        layout:
+                          type: flex
+                          flex_flow: column
+                          flex_align_main: center
+                          flex_align_cross: center
+                          flex_align_track: center
+                          pad_row: 0
+                        on_click:
+                          - script.execute:
+                              id: pk_sec_show
+                              section: 2
+                        widgets:
+                          - label:
+                              text: "Drivers"
+                          - label:
+                              id: pk_sec_n2
+                              styles: caption_style
+                              text: ""
+                    - button:
+                        id: pk_sec_3
+                        styles: button_style
+                        checked:
+                          styles: checked_style
+                        width: size_content
+                        height: 48
+                        pad_left: 8
+                        pad_right: 8
+                        pad_top: 2
+                        pad_bottom: 2
+                        layout:
+                          type: flex
+                          flex_flow: column
+                          flex_align_main: center
+                          flex_align_cross: center
+                          flex_align_track: center
+                          pad_row: 0
+                        on_click:
+                          - script.execute:
+                              id: pk_sec_show
+                              section: 3
+                        widgets:
+                          - label:
+                              text: "Libraries"
+                          - label:
+                              id: pk_sec_n3
+                              styles: caption_style
+                              text: ""
+                    - button:
+                        id: pk_sec_4
+                        styles: button_style
+                        checked:
+                          styles: checked_style
+                        width: size_content
+                        height: 48
+                        pad_left: 8
+                        pad_right: 8
+                        pad_top: 2
+                        pad_bottom: 2
+                        layout:
+                          type: flex
+                          flex_flow: column
+                          flex_align_main: center
+                          flex_align_cross: center
+                          flex_align_track: center
+                          pad_row: 0
+                        on_click:
+                          - script.execute:
+                              id: pk_sec_show
+                              section: 4
+                        widgets:
+                          - label:
+                              text: "Developer"
+                          - label:
+                              id: pk_sec_n4
+                              styles: caption_style
+                              text: ""
+              - obj:
+                  id: pk_list
+                  styles: list_style
+                  width: 100%
+                  flex_grow: 1
+                  layout:
+                    type: flex
+                    flex_flow: column
+                  widgets: []
+              - obj:
+                  id: pk_add_row
+                  styles: plain_style
+                  hidden: true
+                  width: 100%
+                  height: size_content
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: row
+                    flex_align_cross: center
+                    pad_column: 8
+                  widgets:
+                    - textarea:
+                        id: pk_repo_name
+                        styles: button_style
+                        width: 140
+                        height: 44
+                        one_line: true
+                        max_length: 23
+                        placeholder_text: "Name"
+                        text: ""
+                        on_click:
+                          - lambda: |-
+                              lv_indev_t *indev = lv_indev_active();
+                              if (indev == nullptr || lv_indev_get_type(indev) != LV_INDEV_TYPE_POINTER)
+                                return;
+                              lv_obj_t *kb = id(spice_kb)->obj;
+                              lv_keyboard_set_textarea(kb, id(pk_repo_name));
+                              lv_keyboard_set_mode(kb, LV_KEYBOARD_MODE_TEXT_LOWER);
+                              id(osk_set)(true);
+                    - textarea:
+                        id: pk_repo_url
+                        styles: button_style
+                        width: 1
+                        flex_grow: 1
+                        height: 44
+                        one_line: true
+                        max_length: 127
+                        placeholder_text: "https://... (folder with a Packages index)"
+                        text: ""
+                        on_click:
+                          - lambda: |-
+                              lv_indev_t *indev = lv_indev_active();
+                              if (indev == nullptr || lv_indev_get_type(indev) != LV_INDEV_TYPE_POINTER)
+                                return;
+                              lv_obj_t *kb = id(spice_kb)->obj;
+                              lv_keyboard_set_textarea(kb, id(pk_repo_url));
+                              lv_keyboard_set_mode(kb, LV_KEYBOARD_MODE_TEXT_LOWER);
+                              id(osk_set)(true);
+                    - button:
+                        styles: accent_button_style
+                        height: 44
+                        pad_left: 18
+                        pad_right: 18
+                        on_click:
+                          - script.execute:
+                              id: pk_tap
+                              code: 902
+                        widgets:
+                          - label:
+                              align: center
+                              text: "Add"
+              - label:
+                  id: pk_note
+                  styles: caption_style
+                  width: 100%
+                  long_mode: wrap
+                  text: ""
+        - obj:
+            id: pk_dlg
+            styles: backdrop_style
+            hidden: true
+            floating: true
+            x: !lambda 'return 0 - esphome::lvgl_layout::value("gap");'
+            y: !lambda 'return 0 - esphome::lvgl_layout::value("gap");'
+            width: !lambda 'return lv_display_get_horizontal_resolution(nullptr);'
+            height: !lambda 'return lv_display_get_vertical_resolution(nullptr) - esphome::lvgl_layout::value("header_height");'
+            scrollable: false
+            widgets:
+              - obj:
+                  styles: dialog_style
+                  align: center
+                  width: !lambda 'return std::min<int32_t>(520, lv_display_get_horizontal_resolution(nullptr) - 2 * esphome::lvgl_layout::value("gap"));'
+                  height: size_content
+                  max_height: !lambda 'return lv_display_get_vertical_resolution(nullptr) - esphome::lvgl_layout::value("header_height") - 2 * esphome::lvgl_layout::value("gap");'
+                  scroll_dir: VER
+                  layout:
+                    type: flex
+                    flex_flow: column
+                    pad_row: 12
+                  widgets:
+                    - label:
+                        id: pk_dlg_title
+                        styles: title_style
+                        width: 100%
+                        long_mode: dot
+                        text: ""
+                    - label:
+                        id: pk_dlg_sub
+                        styles: caption_style
+                        width: 100%
+                        long_mode: wrap
+                        text: ""
+                    - checkbox:
+                        id: pk_dlg_expert
+                        hidden: true
+                        text: "Expert options"
+                        on_change:
+                          - script.execute:
+                              id: pk_tap
+                              code: 909
+                    - obj:
+                        id: pk_dlg_store_row
+                        styles: plain_style
+                        hidden: true
+                        width: 100%
+                        height: size_content
+                        scrollable: false
+                        layout:
+                          type: flex
+                          flex_flow: row
+                          flex_align_cross: center
+                          pad_column: 10
+                        widgets:
+                          - obj:
+                              styles: plain_style
+                              width: 1
+                              flex_grow: 1
+                              height: size_content
+                              scrollable: false
+                              layout:
+                                type: flex
+                                flex_flow: column
+                              widgets:
+                                - label:
+                                    text: "Install to"
+                                - label:
+                                    id: pk_dlg_space
+                                    styles: caption_style
+                                    text: "available stores  -  preset: the default store"
+                                - bar:
+                                    id: pk_dlg_space_bar
+                                    hidden: true
+                                    width: 100%
+                                    height: 4
+                                    min_value: 0
+                                    max_value: 100
+                                    value: 0
+                          - dropdown:
+                              id: pk_dlg_store
+                              on_change:
+                                - script.execute: pk_space_show
+                              styles: button_style
+                              width: 240
+                              height: 40
+                              options:
+                                - "Internal"
+                              dropdown_list:
+                                styles: [dropdown_list_style, dropdown_rows_style, dropdown_gap_style]
+                                selected:
+                                  styles: dropdown_rows_style
+                                  checked:
+                                    styles: dropdown_selected_style
+                                  pressed:
+                                    styles: dropdown_pressed_style
+                    - bar:
+                        id: pk_dlg_bar
+                        width: 100%
+                        height: 16
+                        min_value: 0
+                        max_value: 100
+                        value: 0
+                    - label:
+                        id: pk_dlg_files
+                        styles: caption_style
+                        hidden: true
+                        width: 100%
+                        long_mode: wrap
+                        text: ""
+                    - obj:
+                        id: pk_dlg_opts
+                        styles: list_style
+                        hidden: true
+                        width: 100%
+                        height: 300
+                        layout:
+                          type: flex
+                          flex_flow: column
+                        widgets: []
+                    - obj:
+                        id: pk_dlg_safe_row
+                        styles: plain_style
+                        width: 100%
+                        height: size_content
+                        scrollable: false
+                        hidden: true
+                        layout:
+                          type: flex
+                          flex_flow: row
+                          flex_align_cross: center
+                          pad_column: 8
+                        widgets:
+                          - label:
+                              id: pk_dlg_safe_label
+                              width: 1
+                              flex_grow: 1
+                              long_mode: wrap
+                              text: "Safe mode (keeps running there)"
+                          - switch:
+                              id: pk_dlg_safe
+                              on_change:
+                                - script.execute:
+                                    id: pk_tap
+                                    code: 905
+                    - obj:
+                        id: pk_dlg_row
+                        styles: plain_style
+                        width: 100%
+                        height: size_content
+                        scrollable: false
+                        layout:
+                          type: flex
+                          flex_flow: row
+                          flex_align_cross: center
+                          pad_column: 8
+                        widgets:
+                          - label:
+                              id: pk_dlg_status
+                              width: 1
+                              flex_grow: 1
+                              long_mode: wrap
+                              text: ""
+                          - switch:
+                              id: pk_dlg_hold
+                              hidden: true
+                              on_change:
+                                - script.execute:
+                                    id: pk_tap
+                                    code: 904
+                          - button:
+                              id: pk_dlg_cancel
+                              styles: button_style
+                              hidden: true
+                              height: 44
+                              pad_left: 18
+                              pad_right: 18
+                              on_click:
+                                - script.execute:
+                                    id: pk_tap
+                                    code: 907
+                              widgets:
+                                - label:
+                                    align: center
+                                    text: "Cancel"
+                          - button:
+                              id: pk_dlg_features
+                              styles: button_style
+                              hidden: true
+                              height: 44
+                              pad_left: 18
+                              pad_right: 18
+                              on_click:
+                                - script.execute:
+                                    id: pk_tap
+                                    code: 910
+                              widgets:
+                                - label:
+                                    align: center
+                                    text: "Features"
+                          - button:
+                              id: pk_dlg_button
+                              styles: button_style
+                              height: 44
+                              pad_left: 18
+                              pad_right: 18
+                              on_click:
+                                - script.execute:
+                                    id: pk_tap
+                                    code: 903
+                              widgets:
+                                - label:
+                                    id: pk_dlg_button_label
+                                    align: center
+                                    text: "Cancel"
+
+
+globals:
+  - id: pk_sec
+    type: int
+    initial_value: '0'
+  - id: restore_sel
+    type: uint64_t
+    initial_value: '0'
+  - id: restore_asked
+    type: bool
+    initial_value: 'false'
+  - id: pk_steps
+    type: std::vector<std::string>
+  - id: pk_final
+    type: std::string
+  - id: pk_step_shown
+    type: std::function<bool(const std::string &, bool)>
+    initial_value: |-
+      [](const std::string &name, bool shown) {
+        json::JsonBuilder doc;
+        JsonObject root = doc.root();
+        package_manager_id->dump_options(name, root);
+        const bool expert = lv_obj_has_state(pk_dlg_expert, LV_STATE_CHECKED);
+        JsonArray options = root["options"].as<JsonArray>();
+        for (JsonVariant v : options) {
+          if ((v["editable"] | false) && (!shown || expert || (v["basic"] | false)))
+            return true;
+        }
+        return false;
+      }
+  - id: pkf_name
+    type: std::string
+  - id: pkf_features
+    type: std::string
+  - id: pkf_prefer
+    type: std::string
+  - id: pkf_plan
+    type: std::string
+  - id: pk_feature_change
+    type: bool
+    initial_value: 'false'
+  - id: pkf_alts
+    type: std::vector<std::string>
+  - id: pkf_groups
+    type: std::vector<int>
+  - id: pkf_code
+    type: int
+  - id: pkf_sel
+    type: uint32_t
+  - id: pkf_go
+    type: bool
+  - id: desk_protocols
+    type: uint8_t
+    initial_value: '0'
+  - id: pk_tab
+    type: int
+    initial_value: '0'
+  - id: pk_held
+    type: std::string
+  - id: pk_dir
+    type: std::string
+  - id: pk_info
+    type: std::string
+  - id: pk_hooked
+    type: bool
+    initial_value: 'false'
+  - id: pk_store_code
+    type: int
+    initial_value: '-1'
+  - id: pk_store_go
+    type: bool
+    initial_value: 'false'
+  - id: pk_stores
+    type: std::vector<int>
+  - id: pk_store_file
+    type: bool
+    initial_value: 'false'
+  - id: !extend fm_pick_background
+    type: bool
+    initial_value: 'false'
+  - id: !extend ed_pick_log
+    type: bool
+    initial_value: 'false'
+
+script:
+  # A file opened in its app: pictures, video and audio in Media (at the file's folder)
+  - id: fm_open_file
+    parameters:
+      path: string
+    then:
+      - lambda: |-
+          const std::string name = path.substr(path.rfind('/') + 1);
+          const std::string ext = storage::browse::extension_of(name.c_str());
+          if (ext == ".iso") {
+          #ifdef USE_STORAGE_ISO_MOUNT
+            id(confirm_open)->execute(12, path, "Mount " + name + "?",
+                                      runtime_language::tr("It appears on the left as a read-only drive. Eject it there."), runtime_language::tr("Mount"));
+          #else
+            id(confirm_open)->execute(0, "", runtime_language::tr("No ISO mount"), name, runtime_language::tr("OK"));
+          #endif
+            return;
+          }
+          static const char *const TEXT[] = {".txt", ".log", ".json", ".yaml", ".yml", ".csv", ".md", ".ini", ".conf",
+                                             ".xml", ".html", ".h", ".cpp", ".py"};
+          for (const char *t : TEXT) {
+            if (ext == t) {
+              bool log_viewer = false;
+              if (ext == ".log" || id(ed_pick_log)) {
+                id(package_manager_id)->for_each([&](const package_manager::Package &p) {
+                  log_viewer = log_viewer || (p.used && std::strcmp(p.name, "log_viewer") == 0);
+                });
+              }
+              if (log_viewer)
+                id(file_open_with)->execute("log_viewer", "log_open", path);
+              else
+                id(file_open_with)->execute("editor", "editor_open", path);
+              return;
+            }
+          }
+          const int type = id(media_type_of)(name);
+          if (id(fm_pick_background)) {
+            id(fm_pick_background) = false;
+            if (type == 2) {
+              auto call = id(home_background_file).make_call();
+              call.set_value(path);
+              call.perform();
+              id(lvgl_ui).show_page(id(settings_page)->index, LV_SCREEN_LOAD_ANIM_NONE, 0);
+              return;
+            }
+          }
+          if (type < 0) {
+            id(confirm_open)->execute(0, "", runtime_language::tr("No app for this file yet"),
+                                      name + "\n\nPictures, video and audio open in Media, text files in the Editor, logs in the Log viewer.", runtime_language::tr("OK"));
+            return;
+          }
+          id(file_open_with)->execute("media", "media_open", path);
+  # A question or a notice above everything; yes runs confirm_yes for kind (0 a notice: OK only,
+  # 1 forget device target, 2 restart, 3 forget SPICE connection target, 4 forget WiFi network target;
+  # FileManager (fm_confirmed): 5 delete, 6 format, 7 unmount, 8 raw erase, 9 raw write, 10 replace).
+  - id: !extend bk_show
+    then:
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused() || lv_obj_is_hidden(id(set_bk_page)))
+            return;
+          lv_textarea_set_text(id(bk_yaml_path), id(yaml_export_path).state.c_str());
+          #ifndef USE_PREFERENCES_BACKUP
+          lv_obj_add_state(id(bk_prefs_export), LV_STATE_DISABLED);
+          lv_obj_add_state(id(bk_prefs_import), LV_STATE_DISABLED);
+          lv_label_set_text(id(bk_prefs_status), runtime_language::tr("No preferences backup in this panel's configuration"));
+          #endif
+          #if !defined(USE_STORE_YAML) || !defined(USE_STORE_YAML_EXPORT)
+          lv_obj_add_state(id(bk_yaml_export), LV_STATE_DISABLED);
+          lv_obj_add_state(id(bk_yaml_export_raw), LV_STATE_DISABLED);
+          lv_label_set_text(id(bk_yaml_status), runtime_language::tr("No stored YAML in this panel's configuration"));
+          #endif
+  - id: !extend bk_prefs_export_run
+    then:
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused() || lv_obj_is_hidden(id(set_bk_page)))
+            return;
+          #ifdef USE_PREFERENCES_BACKUP
+          const std::string path = lv_textarea_get_text(id(bk_prefs_path));
+          const char *format = lv_dropdown_get_selected(id(bk_prefs_format)->obj) == 1 ? "json" : "kv";
+          const bool ok = preferences::preferences_export_to_storage(path.c_str(), format, nullptr, 0, false, nullptr, 0);
+          lv_label_set_text(id(bk_prefs_status), ((ok ? "Exported to " : "Export failed: ") + path).c_str());
+          #endif
+  - id: !extend bk_prefs_import_run
+    then:
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused() || lv_obj_is_hidden(id(set_bk_page)))
+            return;
+          #ifdef USE_PREFERENCES_BACKUP
+          const std::string path = lv_textarea_get_text(id(bk_prefs_path));
+          const char *format = lv_dropdown_get_selected(id(bk_prefs_format)->obj) == 1 ? "json" : "kv";
+          const bool ok = preferences::preferences_import_from_storage(path.c_str(), format, true, nullptr, 0, false, nullptr, 0);
+          lv_label_set_text(id(bk_prefs_status), ((ok ? "Imported from " : "Import failed: ") + path).c_str());
+          #endif
+  - id: !extend bk_yaml_export_run
+    parameters:
+      raw: bool
+    then:
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused() || lv_obj_is_hidden(id(set_bk_page)))
+            return;
+          #if defined(USE_STORE_YAML) && defined(USE_STORE_YAML_EXPORT)
+          std::string path = lv_textarea_get_text(id(bk_yaml_path));
+          if (path != id(yaml_export_path).state)
+            id(yaml_export_path).make_call().set_value(path).perform();
+          if (raw)
+            path += "/backup.ehy1.zst";
+          const bool ok = store_yaml::global_store_yaml != nullptr && store_yaml::global_store_yaml->export_to_storage(path.c_str(), raw);
+          lv_label_set_text(id(bk_yaml_status), ((ok ? "Exported to " : "Export failed: ") + path).c_str());
+          #endif
+  # ====================================================================== SPICE ======
+  # The fields of the Desktop page and the SPICE popups (spice_kb_show which): 0 password popup,
+  # 1..3 edit popup name, host, port, 4..7 Desktop host, port, password, name.
+
+  # Desktop page: the saved connections, a row each (tapped: the password popup).
+
+  # The state shown: a session starting or ending, a connect failing, a saved connection changed
+  # (add_on_spice_callback, main loop), and once LVGL draws again after a session.
+
+  # The Browser's connection tapped (Remote-Desktop page): no password, the media relay starts it.
+
+  # The password popup for saved connection `index`.
+
+
+
+  # The add/edit popup: saved connection `index`, or a new one (-1).
+
+
+
+  # Desktop page: the name is needed while "Save this connection" is ticked.
+
+  # Desktop page: Connect -- saved first under its name if ticked.
+
+  # How a session is ended on the panel: as the dashboard closes ("Dashboard close key", "Dashboard
+  # close hold", "Dashboard touch hold").
+
+  - id: !extend video_full_apply
+    then:
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused())
+            return;
+          bool shown = package_manager::call("desktop_connected");
+          shown = shown || package_manager::call("emulator_active");
+          shown = shown || package_manager::call("fullscreen") || id(cam_direct) ||
+                  (id(cam_on) && id(cam_uvc_addr) != 0);
+          if (shown && !id(video_page)->is_showing()) {
+            id(video_prev_page) = id(lvgl_ui).get_current_page();
+            lv_obj_set_hidden(id(header_bar), true);
+            id(lvgl_ui).show_page(id(video_page)->index, LV_SCREEN_LOAD_ANIM_NONE, 0);
+          } else if (!shown && id(video_page)->is_showing()) {
+            lv_obj_set_hidden(id(header_bar), false);
+            id(lvgl_ui).show_page(id(video_prev_page), LV_SCREEN_LOAD_ANIM_NONE, 0);
+          }
+          lv_obj_set_hidden(id(video_full), !shown);
+
+# The Media browser's mode (its tabs set it): the type's default folder and filter, or the TV
+# channels. Where a TV stream shows: full screen (the panel's own picture) or the Media page's
+# canvas -- the relay is told at once and restarts the stream for it (on_value: also the restored
+# choice at boot). The theme's preset.
+# Screen capture (Settings > Screen capture; PrintScreen): a screenshot into the screenshot folder.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  - id: pk_open
+    then:
+      - lambda: |-
+          if (!id(pk_hooked)) {
+            id(pk_hooked) = true;
+            id(package_manager_id)->add_on_change_callback([]() { id(pk_changed)->execute(); });
+            id(package_manager_id)->add_on_install_end_callback([]() { id(pk_install_end)->execute(); });
+          #ifdef USE_PACKAGE_MANAGER_HTTP
+            id(package_manager_id)->add_on_progress_callback([](int percent) { id(pk_progress)->execute(percent); });
+          #endif
+          }
+      - script.execute:
+          id: pk_tab_show
+          tab: !lambda 'return id(pk_tab);'
+
+  - id: pk_sec_show
+    parameters:
+      section: int
+    then:
+      - delay: 0ms
+      - lambda: |-
+          id(pk_sec) = section;
+          id(pk_tab_show)->execute(id(pk_tab));
+
+  - id: pk_tab_show
+    parameters:
+      tab: int
+    then:
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused() || !id(packages_page)->is_showing())
+            return;
+          id(pk_tab) = tab;
+          lv_obj_t *const nav[] = {id(pk_nav_0), id(pk_nav_1), id(pk_nav_2), id(pk_nav_3)};
+          for (int i = 0; i < 4; i++)
+            id(kit_checked)(nav[i], i == tab);
+          lv_obj_set_hidden(id(pk_search), tab != 1);
+          lv_obj_set_hidden(id(pk_repo_filter)->obj, tab != 1);
+          lv_obj_set_hidden(id(pk_refresh), tab != 1);
+          lv_obj_set_hidden(id(pk_storage)->obj, tab != 2);
+          lv_obj_set_hidden(id(pk_up), tab != 2);
+          lv_obj_set_hidden(id(pk_add_row), tab != 3);
+          if (tab == 1) {
+            std::string options = "All repositories";
+          #ifdef USE_PACKAGE_MANAGER_HTTP
+            id(package_manager_id)->for_each_repository([&options](const package_manager::Repository &r) {
+              options += "\n";
+              options += r.name;
+            });
+          #endif
+            lv_dropdown_set_options(id(pk_repo_filter)->obj, options.c_str());
+          }
+          if (tab == 2) {
+            if (id(pk_dir).empty())
+              id(pk_dir) = storage::browse::first_root();
+            id(storage_options_fill)(id(pk_storage)->obj, id(pk_dir));
+          }
+      - script.execute: pk_show
+
+  - id: pk_show
+    then:
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused() || !id(packages_page)->is_showing())
+            return;
+          auto &pm = *id(package_manager_id);
+          {
+            const int shown_tab = id(pk_tab);
+            static int last_tab = -1;
+            static uint32_t last_sig = 0;
+            static uint32_t last_have = 0;
+            if (shown_tab != 0 && shown_tab != 1) {
+              last_tab = -1;
+            } else {
+              auto mix = [](uint32_t h, const char *s) {
+                for (; *s != '\0'; s++)
+                  h = (h ^ static_cast<uint8_t>(*s)) * 16777619U;
+                return h;
+              };
+              uint32_t sig = mix(2166136261U, pm.last_error());
+              sig = (sig ^ static_cast<uint32_t>(id(pk_sec))) * 16777619U;
+              uint32_t have = 2166136261U;
+              int count = 0;
+              pm.for_each([&](const package_manager::Package &p) {
+                count++;
+                have = mix(mix(have, p.name), p.version);
+                have = (have ^ (static_cast<uint32_t>(p.enabled != 0) << 1 | static_cast<uint32_t>(p.module.ok()))) * 16777619U;
+                have = mix(have, strcmp(pm.installing_name(), p.name) == 0 ? "1" : "0");
+                have = mix(have, pm.section(p).c_str());
+              });
+              if (shown_tab == 0)
+                sig = mix(sig, "installed");
+          #ifdef USE_PACKAGE_MANAGER_HTTP
+              if (shown_tab == 1) {
+                sig = mix(sig, lv_textarea_get_text(id(pk_search)));
+                sig = (sig ^ lv_dropdown_get_selected(id(pk_repo_filter)->obj)) * 16777619U;
+                sig = (sig ^ (pm.is_refreshing() ? 1U : 0U)) * 16777619U;
+                pm.for_each_available([&](const package_manager::AvailablePackage &p, const package_manager::Repository &r) {
+                  sig = mix(mix(mix(sig, p.name), p.version), r.name);
+                });
+              }
+          #endif
+              const bool same = shown_tab == last_tab && sig == last_sig;
+              if (same && have == last_have)
+                return;
+          #ifdef USE_PACKAGE_MANAGER_HTTP
+              if (same && shown_tab == 1) {
+                last_have = have;
+                lv_label_set_text(id(pk_nav_n0), std::to_string(count).c_str());
+                lv_obj_t *rows = id(pk_list);
+                for (uint32_t i = 0; i < lv_obj_get_child_count(rows); i++) {
+                  lv_obj_t *row = lv_obj_get_child(rows, i);
+                  for (int32_t c = static_cast<int32_t>(lv_obj_get_child_count(row)) - 1; c >= 0; c--) {
+                    lv_obj_t *button = lv_obj_get_child(row, c);
+                    const intptr_t code = reinterpret_cast<intptr_t>(lv_obj_get_user_data(button));
+                    if (code < 3000 || code >= 4000)
+                      continue;
+                    int index = 0;
+                    const char *name = nullptr;
+                    pm.for_each_available([&](const package_manager::AvailablePackage &p, const package_manager::Repository &) {
+                      if (index++ == code - 3000)
+                        name = p.name;
+                    });
+                    bool installed = false;
+                    if (name != nullptr)
+                      pm.for_each([&](const package_manager::Package &q) { installed = installed || strcmp(q.name, name) == 0; });
+                    if (installed) {
+                      lv_obj_delete(button);
+                      id(kit_label)(row, runtime_language::tr("Installed"), id(caption_style));
+                    }
+                  }
+                }
+                return;
+              }
+          #endif
+              last_tab = shown_tab;
+              last_sig = sig;
+              last_have = have;
+            }
+          }
+          lv_obj_t *list = id(pk_list);
+          lv_obj_clean(list);
+          static const lv_event_cb_t tap = [](lv_event_t *e) {
+            id(pk_tap)->execute(static_cast<int>(reinterpret_cast<intptr_t>(lv_obj_get_user_data(lv_event_get_current_target_obj(e)))));
+          };
+          auto kb = [](uint32_t bytes) {
+            char text[16];
+            snprintf(text, sizeof(text), "%u KB", static_cast<unsigned>((bytes + 1023) / 1024));
+            return std::string(text);
+          };
+          auto add_row = [&](const std::string &title, const std::string &sub) {
+            lv_obj_t *r = id(kit_row)(list, "\U000F03D6", title, -1, false, nullptr);
+            lv_obj_set_style_pad_column(r, 10, LV_PART_MAIN);
+            if (!sub.empty()) {
+              lv_obj_t *s = id(kit_label)(r, sub, id(caption_style));
+              lv_obj_set_width(s, 280);
+              lv_label_set_long_mode(s, LV_LABEL_LONG_MODE_DOTS);
+            }
+            return r;
+          };
+          auto add_button = [](lv_obj_t *r, const char *text, int code, int kind) {
+            lv_obj_t *b = id(kit_button)(r, "", text, code, kind);
+            lv_obj_remove_event_cb(b, id(kit_settings_cb));
+            lv_obj_add_event_cb(b, tap, LV_EVENT_CLICKED, nullptr);
+            lv_obj_set_height(b, 40);
+          };
+          auto add_switch = [](lv_obj_t *r, bool on, int code) {
+            lv_obj_t *s = lv_switch_create(r);
+            lv_obj_set_state(s, LV_STATE_CHECKED, on);
+            lv_obj_set_user_data(s, reinterpret_cast<void *>(static_cast<intptr_t>(code)));
+            lv_obj_add_event_cb(s, tap, LV_EVENT_VALUE_CHANGED, nullptr);
+          };
+          int installed = 0;
+          uint32_t flash = 0;
+          uint32_t psram = 0;
+          pm.for_each([&](const package_manager::Package &p) {
+            installed++;
+            flash += p.size;
+            psram += p.psram;
+          });
+          int available = 0;
+          int repos = 0;
+          #ifdef USE_PACKAGE_MANAGER_HTTP
+          pm.for_each_available([&available](const package_manager::AvailablePackage &, const package_manager::Repository &) { available++; });
+          pm.for_each_repository([&repos](const package_manager::Repository &) { repos++; });
+          #endif
+          lv_label_set_text(id(pk_nav_n0), std::to_string(installed).c_str());
+          lv_label_set_text(id(pk_nav_n1), available > 0 ? std::to_string(available).c_str() : "");
+          lv_label_set_text(id(pk_nav_n3), repos > 0 ? std::to_string(repos).c_str() : "");
+          std::string note = pm.last_error();
+          const int tab = id(pk_tab);
+          static const char *const SECTIONS[] = {"Apps", "Sensors", "Drivers", "Libraries", "Developer"};
+          int counts[5] = {0, 0, 0, 0, 0};
+          auto show_counts = [&counts]() {
+            lv_obj_t *const tabs[] = {id(pk_sec_0), id(pk_sec_1), id(pk_sec_2), id(pk_sec_3), id(pk_sec_4)};
+            lv_obj_t *const numbers[] = {id(pk_sec_n0), id(pk_sec_n1), id(pk_sec_n2), id(pk_sec_n3), id(pk_sec_n4)};
+            for (int i = 0; i < 5; i++) {
+              id(kit_checked)(tabs[i], i == id(pk_sec));
+              lv_label_set_text(numbers[i], std::to_string(counts[i]).c_str());
+            }
+          };
+          lv_obj_set_hidden(id(pk_sec_row), tab > 1);
+          if (tab == 0) {
+            lv_label_set_text(id(pk_top_label), ("Flash " + kb(flash) + " used  -  PSRAM " + kb(psram)).c_str());
+            for (int s = 0; s < 5; s++) {
+              const char *section = SECTIONS[s];
+              int index = 0;
+              pm.for_each([&](const package_manager::Package &p) {
+                const int code = index++;
+                std::string own = pm.section(p);
+                if (own != "Sensors" && own != "Drivers" && own != "Libraries" && own != "Developer")
+                  own = "Apps";
+                if (own != section)
+                  return;
+                counts[s]++;
+                if (s != id(pk_sec))
+                  return;
+                lv_obj_t *r = add_row(pm.title(p), "");
+                lv_obj_t *info = id(kit_button)(r, "\U000F02FD", "", 8000 + code, 0);
+                lv_obj_remove_event_cb(info, id(kit_settings_cb));
+                lv_obj_add_event_cb(info, tap, LV_EVENT_CLICKED, nullptr);
+                lv_obj_set_height(info, 40);
+                if (pm.is_core(p.name))
+                  return;
+                add_switch(r, p.enabled != 0, 1000 + code);
+                add_button(r, "Remove", 2000 + code, 1);
+              });
+            }
+            show_counts();
+            if (counts[id(pk_sec)] == 0)
+              id(kit_label)(list, installed == 0 ? "No packages installed" : "Nothing found", id(text_row_style));
+          } else if (tab == 1) {
+            lv_label_set_text(id(pk_top_label), "");
+          #ifdef USE_PACKAGE_MANAGER_HTTP
+            const char *search = lv_textarea_get_text(id(pk_search));
+            char filter[24] = "";
+            if (lv_dropdown_get_selected(id(pk_repo_filter)->obj) > 0)
+              lv_dropdown_get_selected_str(id(pk_repo_filter)->obj, filter, sizeof(filter));
+            int shown = 0;
+            for (int s = 0; s < 5; s++) {
+              const char *section = SECTIONS[s];
+              int index = 0;
+              pm.for_each_available([&](const package_manager::AvailablePackage &p, const package_manager::Repository &r) {
+                const int code = 3000 + index++;
+                const char *own = p.section;
+                if (strcmp(own, "Sensors") != 0 && strcmp(own, "Drivers") != 0 && strcmp(own, "Libraries") != 0 && strcmp(own, "Developer") != 0)
+                  own = "Apps";
+                if (strcmp(own, section) != 0)
+                  return;
+                if ((filter[0] != '\0' && strcmp(filter, r.name) != 0) || (search[0] != '\0' && strstr(p.name, search) == nullptr))
+                  return;
+                counts[s]++;
+                if (s != id(pk_sec))
+                  return;
+                bool have = false;
+                pm.for_each([&](const package_manager::Package &q) { have = have || strcmp(q.name, p.name) == 0; });
+                std::string sub = std::string(p.name) + " " + p.version + "  -  " + r.name + "  -  " + kb(p.size);
+                lv_obj_t *row = add_row(p.description[0] != '\0' ? std::string(p.description) : std::string(p.name), sub);
+                if (have) {
+                  id(kit_label)(row, runtime_language::tr("Installed"), id(caption_style));
+                } else {
+                  add_button(row, "Install", code, 3);
+                }
+                shown++;
+              });
+            }
+            show_counts();
+            if (shown == 0)
+              id(kit_label)(list, available == 0 ? "No repository index loaded: Refresh" : "Nothing found", id(text_row_style));
+            if (note.empty())
+              note = pm.is_refreshing() ? "Refreshing..." : "Only the packages built with this firmware are listed";
+          #else
+            id(kit_label)(list, runtime_language::tr("No http_request in this firmware: no repositories"), id(text_row_style));
+          #endif
+          } else if (tab == 2) {
+            lv_label_set_text(id(pk_top_label), id(pk_dir).c_str());
+            lv_obj_set_state(id(pk_up), LV_STATE_DISABLED, id(pk_dir).empty() || storage::browse::at_root(id(pk_dir)));
+            if (id(pk_dir).empty()) {
+              id(kit_label)(list, runtime_language::tr("No storage mounted"), id(text_row_style));
+            } else if (!storage::browse::ensure_memory() ||
+                       !storage::browse::list(id(pk_dir), 0, [](bool) { id(pk_storage_fill)->execute(); })) {
+              id(kit_label)(list, runtime_language::tr("Cannot read this folder now"), id(text_row_style));
+            } else {
+              id(kit_label)(list, runtime_language::tr("Loading..."), id(text_row_style));
+            }
+          } else {
+            lv_label_set_text(id(pk_top_label), "Package sources");
+          #ifdef USE_PACKAGE_MANAGER_HTTP
+            int index = 0;
+            pm.for_each_repository([&](const package_manager::Repository &r) {
+              std::string sub = r.url;
+              if (r.state == package_manager::RepoState::OK) {
+                sub += "  -  " + std::to_string(r.count) + " packages";
+              } else if (r.state == package_manager::RepoState::FAILED) {
+                sub += "  -  not reachable";
+              }
+              lv_obj_t *row = add_row(std::string(r.name) + (r.builtin ? "  (from the config)" : ""), sub);
+              add_switch(row, r.enabled != 0, 6000 + index);
+              if (!r.builtin)
+                add_button(row, "Delete", 7000 + index, 1);
+              index++;
+            });
+            if (repos == 0)
+              id(kit_label)(list, runtime_language::tr("No repository"), id(text_row_style));
+            const char *folder = pm.download_folder();
+            lv_obj_t *folder_row = add_row("Download folder", folder != nullptr ? folder : "none - choose one to install from a repository");
+            add_button(folder_row, "Change", 905, 0);
+            lv_obj_t *settings_row = add_row("Package settings", "Downloads, package disks, default storage");
+            add_button(settings_row, "Open", 908, 0);
+          #else
+            id(kit_label)(list, runtime_language::tr("No http_request in this firmware: no repositories"), id(text_row_style));
+          #endif
+          }
+          lv_label_set_text(id(pk_note), note.c_str());
+
+  - id: pk_storage_fill
+    then:
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused() || !id(packages_page)->is_showing() || id(pk_tab) != 2)
+            return;
+          static const lv_event_cb_t tap = [](lv_event_t *e) {
+            id(pk_tap)->execute(static_cast<int>(reinterpret_cast<intptr_t>(lv_obj_get_user_data(lv_event_get_current_target_obj(e)))));
+          };
+          lv_obj_t *list = id(pk_list);
+          lv_obj_clean(list);
+          const storage::browse::Page *page = storage::browse::state().shown;
+          int shown = 0;
+          for (size_t row = 0; page != nullptr && page->ok && row < page->count; row++) {
+            const storage::browse::Entry *e = storage::browse::entry_at(row);
+            if (e->is_dir) {
+              id(kit_row)(list, "\U000F024B", e->name, static_cast<intptr_t>(4000 + row), false, tap);
+              shown++;
+            } else if (storage::browse::extension_of(e->name) == ".ipk") {
+          #ifdef USE_PACKAGE_MANAGER_HTTP
+              std::string base = e->name;
+              base = base.substr(0, base.size() - 4);
+              const size_t first = base.find('_');
+              const size_t last = base.rfind('_');
+              std::string name = first != std::string::npos && last != first ? base.substr(0, first) : base;
+              for (char &c : name)
+                c = c == '-' ? '_' : c;
+              if (id(package_manager_id)->is_corepackage(name.c_str()))
+                continue;
+          #endif
+              lv_obj_t *r = id(kit_row)(list, "\U000F03D6", e->name, -1, false, nullptr);
+              lv_obj_set_style_pad_column(r, 10, LV_PART_MAIN);
+              id(kit_label)(r, storage::browse::size_text(e->size), id(caption_style));
+              lv_obj_t *b = id(kit_button)(r, "", runtime_language::tr("Install"), static_cast<intptr_t>(5000 + row), 0);
+              lv_obj_remove_event_cb(b, id(kit_settings_cb));
+              lv_obj_add_event_cb(b, tap, LV_EVENT_CLICKED, nullptr);
+              lv_obj_set_height(b, 40);
+              shown++;
+            }
+          }
+          if (page == nullptr || !page->ok) {
+            id(kit_label)(list, runtime_language::tr("Cannot read this folder"), id(text_row_style));
+          } else if (shown == 0) {
+            id(kit_label)(list, runtime_language::tr("No folders or .ipk files here"), id(text_row_style));
+          }
+
+  - id: pk_store_again
+    parameters:
+      code: int
+    then:
+      - delay: 0ms
+      - script.execute:
+          id: pk_tap
+          code: !lambda 'return code;'
+
+  - id: pk_tap
+    parameters:
+      code: int
+    then:
+      - delay: 0ms
+      - lambda: |-
+          auto &pm = *id(package_manager_id);
+          const int action = code / 1000;
+          const int index = code % 1000;
+          auto installed_at = [&pm](int at) {
+            std::string name;
+            int i = 0;
+            pm.for_each([&](const package_manager::Package &p) {
+              if (i++ == at)
+                name = p.name;
+            });
+            return name;
+          };
+          auto open_dialog = [](const std::string &name, const std::string &sub) {
+            id(pk_info).clear();
+            id(pko_host) = 0;
+            id(pk_store_code) = -1;
+            lv_obj_set_hidden(id(pk_dlg_store_row), true);
+            lv_obj_set_hidden(id(pk_dlg_cancel), true);
+            lv_obj_set_hidden(id(pk_dlg_opts), true);
+            lv_obj_set_hidden(id(pk_dlg_row), false);
+            lv_obj_set_hidden(id(pk_dlg_bar), false);
+            lv_obj_set_hidden(id(pk_dlg_files), true);
+            lv_obj_set_hidden(id(pk_dlg_hold), true);
+            lv_obj_set_hidden(id(pk_dlg_safe_row), true);
+            lv_obj_set_hidden(id(pk_dlg_expert), true);
+            lv_obj_set_hidden(id(pk_dlg_features), true);
+            lv_label_set_text(id(pk_dlg_title), ("Install " + name).c_str());
+            lv_label_set_text(id(pk_dlg_sub), sub.c_str());
+            lv_bar_set_value(id(pk_dlg_bar), 0, LV_ANIM_OFF);
+            lv_label_set_text(id(pk_dlg_status), "Starting...");
+            lv_label_set_text(id(pk_dlg_button_label), "Cancel");
+            lv_obj_set_hidden(id(pk_dlg), false);
+            lv_obj_move_foreground(id(pk_dlg));
+          };
+          auto store_step = [&pm, code](const std::string &name) {
+            bool file_kind = false;
+          #ifdef USE_PACKAGE_MANAGER_HTTP
+            const std::string &plan = id(pkf_plan);
+            pm.for_each_available([&](const package_manager::AvailablePackage &p, const package_manager::Repository &) {
+              const bool planned = id(pkf_go) && package_manager::name_listed(plan.data(), plan.size(), p.name, std::strlen(p.name));
+              file_kind = file_kind || ((name == p.name || planned) && p.file != 0);
+            });
+          #endif
+            if (file_kind && pm.install_dir() != nullptr)
+              return false;
+            if (id(pk_store_go)) {
+              id(pk_store_go) = false;
+              if (!file_kind)
+                return false;
+            }
+            id(pk_store_file) = file_kind;
+            std::string options;
+            int selected = 0;
+            id(pk_stores).clear();
+            if (file_kind) {
+              for (const auto &root : id(browser_roots))
+                options += (options.empty() ? "" : "\n") + root[1];
+              if (options.empty())
+                return false;
+            } else {
+              json::JsonBuilder doc;
+              JsonObject root = doc.root();
+              pm.dump_installed(root);
+              JsonArray stores = root["stores"].as<JsonArray>();
+              for (JsonObject s : stores) {
+                if (!(s["available"] | false) && !(s["default"] | false))
+                  continue;
+                const int store = s["store"] | 0;
+                if (s["default"] | false)
+                  selected = static_cast<int>(id(pk_stores).size());
+                options += std::string(options.empty() ? "" : "\n") + (store == 0 ? std::string("Internal") : std::string(s["path"] | "")) +
+                           ((s["default"] | false) ? " (default)" : "");
+                id(pk_stores).push_back(store);
+              }
+              if (id(pk_stores).size() < 2) {
+                pm.set_install_store(0xFF);
+                return false;
+              }
+            }
+            id(pk_info).clear();
+            id(pko_host) = 0;
+            id(pk_store_code) = code;
+            lv_dropdown_set_options(id(pk_dlg_store)->obj, options.c_str());
+            lv_dropdown_set_selected(id(pk_dlg_store)->obj, selected);
+            id(pk_space_show)->execute();
+            lv_obj_set_hidden(id(pk_dlg_store_row), false);
+            lv_obj_set_hidden(id(pk_dlg_cancel), false);
+            lv_obj_set_hidden(id(pk_dlg_opts), true);
+            lv_obj_set_hidden(id(pk_dlg_row), false);
+            lv_obj_set_hidden(id(pk_dlg_bar), true);
+            lv_obj_set_hidden(id(pk_dlg_files), true);
+            lv_obj_set_hidden(id(pk_dlg_hold), true);
+            lv_obj_set_hidden(id(pk_dlg_safe_row), true);
+            lv_obj_set_hidden(id(pk_dlg_expert), true);
+            lv_obj_set_hidden(id(pk_dlg_features), true);
+            lv_label_set_text(id(pk_dlg_title), ("Install " + name).c_str());
+            lv_label_set_text(id(pk_dlg_sub), "Store, then the package's options");
+            lv_label_set_text(id(pk_dlg_status), "");
+            lv_label_set_text(id(pk_dlg_button_label), "Install");
+            lv_obj_set_hidden(id(pk_dlg), false);
+            lv_obj_move_foreground(id(pk_dlg));
+            return true;
+          };
+          if (code == 907) {
+            id(pk_store_code) = -1;
+            id(pkf_go) = false;
+            lv_obj_set_hidden(id(pk_dlg), true);
+            return;
+          }
+          if (code == 903 && id(pk_store_code) >= 0) {
+            const uint32_t chosen = lv_dropdown_get_selected(id(pk_dlg_store)->obj);
+            const int again = id(pk_store_code);
+            id(pk_store_code) = -1;
+            if (id(pk_store_file)) {
+              pm.set_install_dir(id(storage_root_of)(chosen) + "/packages");
+            } else if (chosen < id(pk_stores).size()) {
+              pm.set_install_store(static_cast<uint8_t>(id(pk_stores)[chosen]));
+            }
+            id(pk_store_go) = true;
+            id(pk_store_again)->execute(again);
+            return;
+          }
+          if ((action == 1 || action == 2) && pm.is_core(installed_at(index))) {
+            return;
+          }
+          if (action == 1) {
+            const std::string name = installed_at(index);
+            bool on = false;
+            pm.for_each([&](const package_manager::Package &p) {
+              if (name == p.name)
+                on = p.enabled != 0;
+            });
+            pm.set_enabled(name, !on);
+          } else if (action == 2) {
+            const std::string name = installed_at(index);
+            id(confirm_open)->execute(13, name, "Remove " + name + "?", "Its flash space is freed; its settings stay.", "Remove");
+            return;
+          } else if (action == 4) {
+            const storage::browse::Entry *e = storage::browse::entry_at(static_cast<size_t>(index));
+            if (e != nullptr)
+              id(pk_dir) = storage::browse::join(id(pk_dir), e->name);
+          } else if (action == 5) {
+            const storage::browse::Entry *e = storage::browse::entry_at(static_cast<size_t>(index));
+            if (e == nullptr)
+              return;
+            std::string base = e->name;
+            base = base.substr(0, base.size() - 4);
+            const size_t first = base.find('_');
+            const size_t last = base.rfind('_');
+            std::string name = first != std::string::npos && last != first ? base.substr(0, first) : base;
+            for (char &c : name)
+              c = c == '-' ? '_' : c;
+            if (!id(pk_store_go))
+              lv_obj_set_state(id(pk_dlg_expert), LV_STATE_CHECKED, false);
+            if (store_step(name))
+              return;
+            pm.hold_start(name);
+            id(pk_held) = name;
+            if (pm.install(storage::browse::join(id(pk_dir), e->name), name, "", 0, package_manager::SettingsTarget::PREFERENCES, "")) {
+              open_dialog(name, "From " + id(pk_dir));
+            } else {
+              pm.hold_start("");
+              id(pk_held).clear();
+            }
+          } else if (code == 901) {
+            if (!storage::browse::at_root(id(pk_dir)))
+              id(pk_dir) = storage::browse::parent_of(id(pk_dir));
+          } else if (action == 8) {
+            id(pk_info) = installed_at(index);
+            id(pko_host) = 0;
+            lv_obj_set_hidden(id(pk_dlg_opts), true);
+            lv_obj_set_hidden(id(pk_dlg_row), false);
+            lv_obj_set_hidden(id(pk_dlg_bar), true);
+            lv_obj_set_hidden(id(pk_dlg_files), false);
+            const bool core = pm.is_core(id(pk_info));
+            std::string definition;
+            std::string selection;
+            pm.features_text(id(pk_info), definition, selection);
+            lv_obj_set_hidden(id(pk_dlg_hold), core);
+            lv_obj_set_hidden(id(pk_dlg_safe_row), core);
+            lv_obj_set_hidden(id(pk_dlg_expert), true);
+            lv_obj_set_hidden(id(pk_dlg_features), core || definition.empty());
+            lv_label_set_text(id(pk_dlg_button_label), "Close");
+            lv_obj_set_hidden(id(pk_dlg), false);
+            lv_obj_move_foreground(id(pk_dlg));
+            id(pk_info_show)->execute();
+            return;
+          } else if (code == 909) {
+            id(pk_opts_fill)->execute();
+            return;
+          } else if (code == 910) {
+            const std::string name = id(pk_info);
+            std::string definition;
+            std::string selection;
+            if (name.empty() || pm.is_core(name) || !pm.features_text(name, definition, selection))
+              return;
+            int at = -1;
+            int i = 0;
+            pm.for_each([&](const package_manager::Package &p) {
+              if (name == p.name)
+                at = i;
+              i++;
+            });
+            if (at < 0)
+              return;
+            id(pk_info).clear();
+            lv_obj_set_hidden(id(pk_dlg), true);
+            id(pkf_name) = name;
+            id(pkf_code) = 9000 + at;
+            id(pkf_prefer).clear();
+            id(pkf_sel) = 0;
+            int bit = 0;
+            const char *stored = selection.empty() ? nullptr : selection.c_str();
+            package_manager::each_feature(definition.c_str(), [&](const package_manager::PackageFeature &f) {
+              if (package_manager::feature_selected(f, stored))
+                id(pkf_sel) |= static_cast<uint32_t>(1) << bit;
+              bit++;
+              return true;
+            });
+            id(pkf_fill)->execute();
+            lv_obj_set_hidden(id(pkf_box), false);
+            lv_obj_move_foreground(id(pkf_box));
+            return;
+          } else if (action == 9) {
+            const std::string name = installed_at(index);
+            if (name.empty() || !id(pkf_go))
+              return;
+            if (store_step(name))
+              return;
+            id(pkf_go) = false;
+            id(pk_store_go) = false;
+            if (pm.set_features(name, id(pkf_features), id(pkf_prefer))) {
+              int needed = 0;
+          #ifdef USE_PACKAGE_MANAGER_HTTP
+              needed = pm.queue_left();
+          #endif
+              if (needed > 0 || pm.is_installing()) {
+                id(pk_held) = name;
+                id(pk_feature_change) = true;
+                char sub[48];
+                snprintf(sub, sizeof(sub), "Features  -  installs %d package(s)", needed + (pm.is_installing() ? 1 : 0));
+                open_dialog(name, sub);
+              }
+            }
+          } else if (code == 904) {
+            if (!id(pk_info).empty())
+              pm.set_hold(id(pk_info), lv_obj_has_state(id(pk_dlg_hold), LV_STATE_CHECKED));
+            return;
+          } else if (code == 905) {
+            if (!id(pk_info).empty())
+              pm.set_recovery(id(pk_info), lv_obj_has_state(id(pk_dlg_safe), LV_STATE_CHECKED));
+            return;
+          } else if (code == 903 && !id(pk_info).empty()) {
+            id(pk_info).clear();
+            lv_obj_set_hidden(id(pk_dlg), true);
+          } else if (code == 903) {
+            if (pm.is_installing()) {
+          #ifdef USE_PACKAGE_MANAGER_HTTP
+              pm.cancel_install();
+          #endif
+            } else {
+              lv_obj_set_hidden(id(pk_dlg), true);
+            }
+          }
+          #ifdef USE_PACKAGE_MANAGER_HTTP
+          else if (action == 3) {
+            std::string name;
+            std::string repo;
+            int i = 0;
+            pm.for_each_available([&](const package_manager::AvailablePackage &p, const package_manager::Repository &r) {
+              if (i++ == index) {
+                name = p.name;
+                repo = r.name;
+              }
+            });
+            if (!id(pk_store_go) && !id(pkf_go))
+              lv_obj_set_state(id(pk_dlg_expert), LV_STATE_CHECKED, false);
+            if (store_step(name))
+              return;
+            if (!id(pkf_go)) {
+              std::string definition;
+              std::string selection;
+              pm.features_text(name, definition, selection);
+              bool ask = !definition.empty();
+              pm.for_each_available([&](const package_manager::AvailablePackage &p, const package_manager::Repository &) {
+                if (name != p.name)
+                  return;
+                package_manager::each_group(p.depends, std::strlen(p.depends), [&](const char *group, size_t len, bool) {
+                  if (std::memchr(group, '|', len) != nullptr && !pm.plan_install(std::string(group, len), "").empty())
+                    ask = true;
+                  return true;
+                });
+              });
+              if (ask) {
+                id(pkf_name) = name;
+                id(pkf_code) = code;
+                id(pkf_prefer).clear();
+                id(pkf_sel) = 0;
+                int bit = 0;
+                const char *stored = selection.empty() ? nullptr : selection.c_str();
+                package_manager::each_feature(definition.c_str(), [&](const package_manager::PackageFeature &f) {
+                  if (package_manager::feature_selected(f, stored))
+                    id(pkf_sel) |= static_cast<uint32_t>(1) << bit;
+                  bit++;
+                  return true;
+                });
+                id(pkf_fill)->execute();
+                lv_obj_set_hidden(id(pkf_box), false);
+                lv_obj_move_foreground(id(pkf_box));
+                return;
+              }
+            }
+            pm.hold_start(name);
+            id(pk_held) = name;
+            const bool details = id(pkf_go);
+            id(pkf_go) = false;
+            if (details ? pm.install_selected(name, id(pkf_features), id(pkf_prefer)) : pm.install_from_repo(name)) {
+              const int needed = pm.queue_left();
+              open_dialog(name, needed > 0 ? "From " + repo + "  -  also installs " + std::to_string(needed) + " needed package(s)" : "From " + repo);
+            } else {
+              pm.hold_start("");
+              id(pk_held).clear();
+            }
+          } else if (action == 6) {
+            std::string name;
+            int i = 0;
+            pm.for_each_repository([&](const package_manager::Repository &r) {
+              if (i++ == index)
+                name = r.name;
+            });
+            bool on = false;
+            pm.for_each_repository([&](const package_manager::Repository &r) {
+              if (name == r.name)
+                on = r.enabled != 0;
+            });
+            pm.repo_enable(name, !on);
+          } else if (action == 7) {
+            std::string name;
+            int i = 0;
+            pm.for_each_repository([&](const package_manager::Repository &r) {
+              if (i++ == index)
+                name = r.name;
+            });
+            id(confirm_open)->execute(14, name, "Delete " + name + "?", "Its packages are no longer listed.", "Delete");
+            return;
+          } else if (code == 905) {
+            id(folder_pick_open)->execute(11);
+            return;
+          } else if (code == 908) {
+            id(settings_section) = 25;
+            id(lvgl_ui).show_page(id(settings_page)->index, LV_SCREEN_LOAD_ANIM_NONE, 0);
+            return;
+          } else if (code == 900) {
+            pm.refresh();
+          } else if (code == 902) {
+            if (pm.repo_add(lv_textarea_get_text(id(pk_repo_name)), lv_textarea_get_text(id(pk_repo_url)), "")) {
+              lv_textarea_set_text(id(pk_repo_name), "");
+              lv_textarea_set_text(id(pk_repo_url), "");
+            }
+          }
+          #endif
+      - script.execute: pk_show
+
+  - id: pk_confirmed
+    parameters:
+      kind: int
+    then:
+      - lambda: |-
+          if (kind == 13) {
+            id(package_manager_id)->remove(id(confirm_target));
+          }
+          #ifdef USE_PACKAGE_MANAGER_HTTP
+          if (kind == 14)
+            id(package_manager_id)->repo_delete(id(confirm_target));
+          #endif
+      - script.execute: pk_show
+
+  - id: pk_opts_fill
+    then:
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused() || lv_obj_is_hidden(id(pk_dlg)) || id(pko_host) != 1 ||
+              id(pko_fn) == nullptr)
+            return;
+          lv_obj_clean(id(pk_dlg_opts));
+          id(pko_fn)(1, 0, id(pk_dlg_opts), nullptr);
+
+  - id: pk_space_show
+    then:
+      - lambda: |-
+          const uint32_t chosen = lv_dropdown_get_selected(id(pk_dlg_store)->obj);
+          uint32_t free_bytes = 0;
+          uint32_t total_bytes = 0;
+          const bool known = !id(pk_store_file) && chosen < id(pk_stores).size() &&
+                             id(package_manager_id)->store_space(static_cast<uint8_t>(id(pk_stores)[chosen]), free_bytes, total_bytes) &&
+                             total_bytes > 0;
+          lv_obj_set_hidden(id(pk_dlg_space_bar), !known);
+          if (!known) {
+            lv_label_set_text(id(pk_dlg_space), "available stores  -  preset: the default store");
+            return;
+          }
+          char text[48];
+          snprintf(text, sizeof(text), "%.1f MB free of %.1f MB", free_bytes / 1048576.0f, total_bytes / 1048576.0f);
+          lv_label_set_text(id(pk_dlg_space), text);
+          lv_bar_set_value(id(pk_dlg_space_bar), static_cast<int32_t>(static_cast<uint64_t>(total_bytes - free_bytes) * 100 / total_bytes), LV_ANIM_OFF);
+
+  - id: pk_changed
+    then:
+      - lambda: |-
+          auto &pm = *id(package_manager_id);
+          int left = 0;
+          #ifdef USE_PACKAGE_MANAGER_HTTP
+          left = pm.queue_left();
+          #endif
+          if (!id(ui_ready) || id(lvgl_ui).is_paused() || !id(packages_page)->is_showing())
+            return;
+          if (!id(pk_info).empty()) {
+            if (!lv_obj_is_hidden(id(pk_dlg)))
+              id(pk_info_show)->execute();
+          } else if (!lv_obj_is_hidden(id(pk_dlg)) && !pm.is_installing() && left == 0 && id(pko_host) == 1) {
+            id(pk_opts_fill)->execute();
+          } else if (!lv_obj_is_hidden(id(pk_dlg)) && pm.is_installing()) {
+            lv_label_set_text(id(pk_dlg_status), (std::string("Installing ") + pm.installing_name()).c_str());
+          }
+          #ifdef USE_PACKAGE_MANAGER_HTTP
+          if (pm.queue_left() > 0)
+            return;
+          #endif
+          if (pm.is_installing())
+            return;
+          id(pk_show)->execute();
+
+  - id: pk_install_end
+    then:
+      - lambda: |-
+          auto &pm = *id(package_manager_id);
+          if (id(pk_held).empty())
+            return;
+          const std::string held = id(pk_held);
+          id(pk_held).clear();
+          const bool change = id(pk_feature_change);
+          id(pk_feature_change) = false;
+          const bool shown = id(ui_ready) && !id(lvgl_ui).is_paused() && id(packages_page)->is_showing() &&
+                             !lv_obj_is_hidden(id(pk_dlg));
+          if (pm.last_error()[0] != '\0') {
+            pm.hold_start("");
+            pm.clear_chain();
+            if (shown) {
+              lv_label_set_text(id(pk_dlg_status), pm.last_error());
+              lv_label_set_text(id(pk_dlg_button_label), "Close");
+            }
+            return;
+          }
+          if (!shown) {
+            pm.clear_chain();
+            pm.hold_start("");
+            if (!change)
+              pm.set_enabled(held, true);
+            return;
+          }
+          std::vector<std::string> steps;
+          std::string chain = pm.last_chain();
+          for (size_t start = 0; start < chain.size();) {
+            const size_t end = std::min(chain.find(',', start), chain.size());
+            const std::string name = chain.substr(start, end - start);
+            start = end + 1;
+            if (name != held && id(pk_step_shown)(name, false))
+              steps.push_back(name);
+          }
+          if (change)
+            id(pk_final).clear();
+          else if (id(pk_step_shown)(held, false))
+            steps.push_back(held);
+          else
+            id(pk_final) = held;
+          pm.clear_chain();
+          std::string first;
+          while (!steps.empty()) {
+            const std::string next = steps.front();
+            steps.erase(steps.begin());
+            if (id(pk_step_shown)(next, true)) {
+              first = next;
+              break;
+            }
+            pm.set_enabled(next, true);
+          }
+          id(pk_steps) = steps;
+          if (first.empty())
+            id(pk_final).clear();
+          const int editable = first.empty() ? 0 : 1;
+          if (editable > 0) {
+            if (id(pko_fn) == nullptr)
+              id(pko_nav_fill)->execute();
+            id(pko_host) = 1;
+            id(pko_name) = first;
+            id(pko_pending).clear();
+            lv_label_set_text(id(pk_dlg_title), ("Install " + first).c_str());
+            lv_label_set_text(id(pk_dlg_sub), "Its options before it starts the first time");
+            lv_obj_set_hidden(id(pk_dlg_bar), true);
+            lv_obj_set_hidden(id(pk_dlg_row), true);
+            lv_obj_set_hidden(id(pk_dlg_safe_row), true);
+            lv_obj_set_hidden(id(pk_dlg_opts), false);
+            lv_obj_set_hidden(id(pk_dlg_expert), false);
+            id(pk_opts_fill)->execute();
+            return;
+          }
+          if (!change)
+            pm.set_enabled(held, true);
+          lv_obj_set_hidden(id(pk_dlg), true);
+
+  - id: pk_progress
+    parameters:
+      percent: int
+    then:
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused() || !id(packages_page)->is_showing() || lv_obj_is_hidden(id(pk_dlg)) ||
+              !id(pk_info).empty())
+            return;
+          lv_bar_set_value(id(pk_dlg_bar), percent, LV_ANIM_OFF);
+          char text[64];
+          snprintf(text, sizeof(text), "Downloading %s  -  %d %%", id(package_manager_id)->installing_name(), percent);
+          lv_label_set_text(id(pk_dlg_status), text);
+
+  - id: pkf_fill
+    then:
+      - delay: 0ms
+      - lambda: |-
+          #ifdef USE_PACKAGE_MANAGER_HTTP
+          auto &pm = *id(package_manager_id);
+          const std::string name = id(pkf_name);
+          std::string definition;
+          std::string selection;
+          pm.features_text(name, definition, selection);
+          lv_label_set_text(id(pkf_title), ("Install " + name).c_str());
+          lv_obj_t *rows = id(pkf_rows);
+          lv_obj_clean(rows);
+          lv_obj_set_flex_flow(rows, LV_FLEX_FLOW_COLUMN);
+          auto &alts = id(pkf_alts);
+          auto &groups = id(pkf_groups);
+          alts.clear();
+          groups.clear();
+          std::string features;
+          std::string depends;
+          int next_group = 0;
+          lv_event_cb_t tap = [](lv_event_t *e) {
+            auto *row = static_cast<lv_obj_t *>(lv_event_get_target(e));
+            const auto picked = reinterpret_cast<intptr_t>(lv_obj_get_user_data(row));
+            if (picked < 100) {
+              id(pkf_sel) ^= static_cast<uint32_t>(1) << picked;
+            } else {
+              const size_t at = static_cast<size_t>(picked - 100);
+              if (at >= id(pkf_alts).size())
+                return;
+              std::string next;
+              const std::string &prefer = id(pkf_prefer);
+              for (size_t j = 0; j < id(pkf_alts).size(); j++) {
+                const std::string &alt = id(pkf_alts)[j];
+                if (id(pkf_groups)[j] != id(pkf_groups)[at] &&
+                    package_manager::name_listed(prefer.data(), prefer.size(), alt.data(), alt.size()))
+                  next += alt + ",";
+              }
+              id(pkf_prefer) = next + id(pkf_alts)[at];
+            }
+            id(pkf_fill)->execute();
+          };
+          auto add_groups = [&](const char *list, size_t len) {
+            package_manager::each_group(list, len, [&](const char *group, size_t group_len, bool) {
+              if (!depends.empty())
+                depends += ',';
+              depends.append(group, group_len);
+              if (std::memchr(group, '|', group_len) == nullptr)
+                return true;
+              if (pm.plan_install(std::string(group, group_len), "").empty())
+                return true;
+              std::vector<std::string> names;
+              package_manager::each_alternative(group, group_len, [&names](const char *alt) {
+                names.emplace_back(alt);
+                return true;
+              });
+              if (names.empty())
+                return true;
+              std::string chosen = names[0];
+              const std::string &prefer = id(pkf_prefer);
+              for (const auto &n : names) {
+                if (package_manager::name_listed(prefer.data(), prefer.size(), n.data(), n.size()))
+                  chosen = n;
+              }
+              const int group_index = next_group++;
+              for (const auto &n : names) {
+                id(kit_row)(rows, n == chosen ? LV_SYMBOL_OK : " ", "    " + n, static_cast<intptr_t>(100 + alts.size()), n == chosen, tap);
+                alts.push_back(n);
+                groups.push_back(group_index);
+              }
+              return true;
+            });
+          };
+          id(pkf_sel) = package_manager::features_allowed(definition.c_str(), id(pkf_sel));
+          int bit = 0;
+          package_manager::each_feature(definition.c_str(), [&](const package_manager::PackageFeature &f) {
+            const bool on = (id(pkf_sel) >> bit) & 1;
+            std::string title(f.title, f.title_len);
+            const std::string missing = package_manager::feature_needs_missing(definition.c_str(), f, id(pkf_sel));
+            if (!missing.empty())
+              title += std::string("  (") + runtime_language::tr("needs") + " " + missing + ")";
+            id(kit_row)(rows, on ? LV_SYMBOL_OK : " ", title, static_cast<intptr_t>(bit), on, tap);
+            bit++;
+            if (on) {
+              if (!features.empty())
+                features += ',';
+              features.append(f.id, f.id_len);
+              add_groups(f.depends, f.depends_len);
+            }
+            return true;
+          });
+          pm.for_each_available([&](const package_manager::AvailablePackage &p, const package_manager::Repository &) {
+            if (name == p.name)
+              add_groups(p.depends, std::strlen(p.depends));
+          });
+          id(pkf_features) = features;
+          const std::string plan = pm.plan_install(depends, id(pkf_prefer));
+          id(pkf_plan) = plan;
+          lv_label_set_text(id(pkf_sum), (std::string(runtime_language::tr("Will be installed:")) + " " + name + (plan.empty() ? "" : ", " + plan)).c_str());
+          #endif
+  - id: pkf_install
+    then:
+      - delay: 0ms
+      - lambda: |-
+          lv_obj_set_hidden(id(pkf_box), true);
+          id(pkf_go) = true;
+          id(pk_store_go) = true;
+          id(pk_tap)->execute(id(pkf_code));
+  - id: pkf_cancel
+    then:
+      - lambda: |-
+          lv_obj_set_hidden(id(pkf_box), true);
+          id(pkf_go) = false;
+
+  - id: pk_info_show
+    then:
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused() || !id(packages_page)->is_showing() || id(pk_info).empty())
+            return;
+          auto &pm = *id(package_manager_id);
+          const std::string name = id(pk_info);
+          auto kb = [](uint32_t bytes) {
+            char text[16];
+            snprintf(text, sizeof(text), "%u KB", static_cast<unsigned>((bytes + 1023) / 1024));
+            return std::string(text);
+          };
+          std::string title;
+          std::string text;
+          bool hold = false;
+          bool safe = false;
+          bool can_safe = false;
+          std::string credits;
+          pm.for_each([&](const package_manager::Package &p) {
+            if (name != p.name)
+              return;
+            const bool busy = strcmp(pm.installing_name(), p.name) == 0;
+            char abi[12];
+            snprintf(abi, sizeof(abi), "%08" PRIx32, p.abi);
+            title = pm.title(p);
+            text = std::string("Package: ") + p.name + "  " + p.version + "\n";
+            text += std::string("State: ") + (busy ? "installing" : p.module.ok() ? "running" : p.enabled ? "enabled" : "disabled");
+            text += "    Settings: preferences";
+            text += "\nFlash: " + kb(p.size) + " (code " + kb(p.length) + ")    PSRAM: " + kb(p.psram) + " (used " + kb(p.module.data_bytes()) + ")";
+            text += "\nIRAM: " + std::to_string(p.iram) + "    Firmware id: " + abi;
+            text += std::string("\nDepends: ") + (p.depends[0] != '\0' ? p.depends : "-");
+            text += std::string("    Safe mode: ") + ((p.recovery & package_manager::RECOVERY_BIT) ? "yes" : "no");
+            credits = pm.credits(p);
+            hold = (p.recovery & package_manager::HOLD_BIT) != 0;
+            safe = (p.recovery & package_manager::RECOVERY_BIT) != 0;
+            can_safe = (p.recovery & package_manager::SAFE_BIT) != 0;
+          });
+          if (title.empty()) {
+            id(pk_info).clear();
+            lv_obj_set_hidden(id(pk_dlg), true);
+            return;
+          }
+          json::JsonBuilder needed_doc;
+          JsonObject needed_root = needed_doc.root();
+          pm.dump_depends(name, true, false, needed_root);
+          std::string needed;
+          JsonArray needed_list = needed_root["needed_by"];
+          for (JsonVariant v : needed_list) {
+            needed += needed.empty() ? "" : ", ";
+            needed += v.as<const char *>();
+          }
+          text += "\nNeeded by: " + (needed.empty() ? std::string("-") : needed);
+          #ifdef USE_PACKAGE_MANAGER_HTTP
+          std::string repo;
+          pm.for_each_available([&](const package_manager::AvailablePackage &p, const package_manager::Repository &r) {
+            if (name == p.name)
+              repo = r.name;
+          });
+          text += "    Repository: " + (repo.empty() ? std::string("-") : repo);
+          #endif
+          if (!credits.empty())
+            text += "\nCredits: " + credits;
+          json::JsonBuilder files_doc;
+          JsonObject files_root = files_doc.root();
+          pm.dump_files(name, files_root);
+          std::string files = "Files: ";
+          bool any = false;
+          JsonArray files_list = files_root["files"];
+          for (JsonVariant v : files_list) {
+            files += any ? ", " : "";
+            files += v.as<const char *>();
+            any = true;
+          }
+          if (!any)
+            files += "-";
+          lv_label_set_text(id(pk_dlg_title), title.c_str());
+          lv_label_set_text(id(pk_dlg_sub), text.c_str());
+          lv_label_set_text(id(pk_dlg_files), files.c_str());
+          lv_label_set_text(id(pk_dlg_status), "Hold (kept as it is)");
+          lv_obj_set_state(id(pk_dlg_hold), LV_STATE_CHECKED, hold);
+          lv_obj_set_state(id(pk_dlg_safe), LV_STATE_CHECKED, safe);
+          lv_obj_set_hidden(id(pk_dlg_safe_row), !can_safe);
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

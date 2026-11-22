@@ -1,0 +1,1044 @@
+text_sensor:
+  - platform: sip_phone
+    state:
+      name: "Phone state"
+    peer:
+      name: "Phone peer"
+    message:
+      name: "Phone message"
+event:
+  - platform: sip_phone
+    name: "Phone call"
+sip_phone:
+  id: phone
+  microphone: voip_mic
+  speaker: voip_out
+  on_state:
+    - script.execute: phone_ui_update
+    - script.execute: phone_lists_fill
+    - lambda: |-
+        if (id(ui_ready) && !id(lvgl_ui).is_paused() && id(settings_page)->is_showing() && id(settings_section) == id(phone_settings_slot))
+          id(settings_fill)->execute(false);
+  on_incoming_call:
+    - media_player.speaker.play_on_device_media_file:
+        id: call_player
+        media_file: ring_sound_file
+        announcement: true
+  on_call_established:
+    - lambda: package_manager::call("call_active", "", 1);
+  on_call_ended:
+    - lambda: package_manager::call("call_active", "", 0);
+globals:
+  - id: phone_settings_slot
+    type: int
+    initial_value: '-1'
+lvgl:
+  pages:
+    - id: phone_page
+      styles: screen_style
+      pad_top: !lambda 'return esphome::lvgl_layout::value("header_height") + esphome::lvgl_layout::value("gap");'
+      pad_bottom: !lambda 'return esphome::lvgl_layout::value("gap");'
+      pad_left: !lambda 'return esphome::lvgl_layout::value("gap");'
+      pad_right: !lambda 'return esphome::lvgl_layout::value("gap");'
+      scrollable: false
+      layout:
+        type: flex
+        flex_flow: row
+        pad_column: !lambda 'return esphome::lvgl_layout::value("gap");'
+      on_load:
+        - script.execute:
+            id: nav_select
+            page: 8
+        - lambda: |-
+            id(hdr_page_icon) = "\U000F03F2";
+            id(hdr_page_title) = runtime_language::tr("Phone");
+        - script.execute: header_update
+        - script.execute: phone_ui_update
+        - script.execute: phone_lists_fill
+      on_unload:
+        - lambda: 'id(osk_set)(false);'
+        - script.execute: phone_ui_update
+      widgets:
+        - obj:
+            styles: card_style
+            flex_grow: 1
+            height: 100%
+            scroll_dir: VER
+            layout:
+              type: flex
+              flex_flow: column
+              pad_row: 10
+            widgets:
+              - label:
+                  id: phone_status
+                  styles: caption_style
+                  width: 100%
+                  long_mode: wrap
+                  text: ""
+              - obj:
+                  styles: plain_style
+                  width: 100%
+                  height: size_content
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: row
+                    flex_align_cross: center
+                    pad_column: 10
+                  widgets:
+                    - textarea:
+                        id: phone_number
+                        styles: button_style
+                        width: 1
+                        flex_grow: 1
+                        height: !lambda 'return esphome::lvgl_layout::value("small") ? 48 : 56;'
+                        pad_top: !lambda 'return esphome::lvgl_layout::value("small") ? 10 : 14;'
+                        one_line: true
+                        max_length: 95
+                        placeholder_text: "Number or sip:user@host"
+                        text: ""
+                        on_click:
+                          - script.execute:
+                              id: phone_kb_show
+                              which: 0
+                    - button:
+                        styles: button_style
+                        width: 56
+                        height: !lambda 'return esphome::lvgl_layout::value("small") ? 48 : 56;'
+                        pad_all: 0
+                        on_click:
+                          - lambda: 'lv_textarea_delete_char(id(phone_number));'
+                        widgets:
+                          - label:
+                              align: center
+                              text_font: font_mdi_26
+                              text: "\U000F0B5C"
+              - obj:
+                  styles: plain_style
+                  width: 100%
+                  height: size_content
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: row_wrap
+                    flex_align_main: space_between
+                    pad_row: 10
+                  widgets:
+                        - button:
+                            styles: button_style
+                            width: 31%
+                            height: !lambda 'return esphome::lvgl_layout::value("small") ? 48 : 56;'
+                            on_click:
+                              - script.execute:
+                                  id: phone_key
+                                  key: "1"
+                            widgets:
+                              - label:
+                                  align: center
+                                  text: "1"
+                        - button:
+                            styles: button_style
+                            width: 31%
+                            height: !lambda 'return esphome::lvgl_layout::value("small") ? 48 : 56;'
+                            on_click:
+                              - script.execute:
+                                  id: phone_key
+                                  key: "2"
+                            widgets:
+                              - label:
+                                  align: center
+                                  text: "2"
+                        - button:
+                            styles: button_style
+                            width: 31%
+                            height: !lambda 'return esphome::lvgl_layout::value("small") ? 48 : 56;'
+                            on_click:
+                              - script.execute:
+                                  id: phone_key
+                                  key: "3"
+                            widgets:
+                              - label:
+                                  align: center
+                                  text: "3"
+                        - button:
+                            styles: button_style
+                            width: 31%
+                            height: !lambda 'return esphome::lvgl_layout::value("small") ? 48 : 56;'
+                            on_click:
+                              - script.execute:
+                                  id: phone_key
+                                  key: "4"
+                            widgets:
+                              - label:
+                                  align: center
+                                  text: "4"
+                        - button:
+                            styles: button_style
+                            width: 31%
+                            height: !lambda 'return esphome::lvgl_layout::value("small") ? 48 : 56;'
+                            on_click:
+                              - script.execute:
+                                  id: phone_key
+                                  key: "5"
+                            widgets:
+                              - label:
+                                  align: center
+                                  text: "5"
+                        - button:
+                            styles: button_style
+                            width: 31%
+                            height: !lambda 'return esphome::lvgl_layout::value("small") ? 48 : 56;'
+                            on_click:
+                              - script.execute:
+                                  id: phone_key
+                                  key: "6"
+                            widgets:
+                              - label:
+                                  align: center
+                                  text: "6"
+                        - button:
+                            styles: button_style
+                            width: 31%
+                            height: !lambda 'return esphome::lvgl_layout::value("small") ? 48 : 56;'
+                            on_click:
+                              - script.execute:
+                                  id: phone_key
+                                  key: "7"
+                            widgets:
+                              - label:
+                                  align: center
+                                  text: "7"
+                        - button:
+                            styles: button_style
+                            width: 31%
+                            height: !lambda 'return esphome::lvgl_layout::value("small") ? 48 : 56;'
+                            on_click:
+                              - script.execute:
+                                  id: phone_key
+                                  key: "8"
+                            widgets:
+                              - label:
+                                  align: center
+                                  text: "8"
+                        - button:
+                            styles: button_style
+                            width: 31%
+                            height: !lambda 'return esphome::lvgl_layout::value("small") ? 48 : 56;'
+                            on_click:
+                              - script.execute:
+                                  id: phone_key
+                                  key: "9"
+                            widgets:
+                              - label:
+                                  align: center
+                                  text: "9"
+                        - button:
+                            styles: button_style
+                            width: 31%
+                            height: !lambda 'return esphome::lvgl_layout::value("small") ? 48 : 56;'
+                            on_click:
+                              - script.execute:
+                                  id: phone_key
+                                  key: "*"
+                            widgets:
+                              - label:
+                                  align: center
+                                  text: "*"
+                        - button:
+                            styles: button_style
+                            width: 31%
+                            height: !lambda 'return esphome::lvgl_layout::value("small") ? 48 : 56;'
+                            on_click:
+                              - script.execute:
+                                  id: phone_key
+                                  key: "0"
+                            widgets:
+                              - label:
+                                  align: center
+                                  text: "0"
+                        - button:
+                            styles: button_style
+                            width: 31%
+                            height: !lambda 'return esphome::lvgl_layout::value("small") ? 48 : 56;'
+                            on_click:
+                              - script.execute:
+                                  id: phone_key
+                                  key: "#"
+                            widgets:
+                              - label:
+                                  align: center
+                                  text: "#"
+              - obj:
+                  styles: plain_style
+                  width: 100%
+                  height: size_content
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: row
+                    flex_align_cross: center
+                    pad_column: 10
+                  widgets:
+                    - button:
+                        id: phone_call_button
+                        styles: accent_button_style
+                        flex_grow: 1
+                        height: !lambda 'return esphome::lvgl_layout::value("small") ? 48 : 56;'
+                        on_click:
+                          - script.execute: phone_dial
+                        widgets:
+                          - label:
+                              align: center
+                              text_font: font_mdi_26
+                              text: "\U000F03F2"
+                    - button:
+                        id: phone_answer_button
+                        hidden: true
+                        styles: accent_button_style
+                        flex_grow: 1
+                        height: !lambda 'return esphome::lvgl_layout::value("small") ? 48 : 56;'
+                        on_click:
+                          - script.execute: phone_answer
+                        widgets:
+                          - label:
+                              align: center
+                              text: "Answer"
+                    - button:
+                        id: phone_mute_button
+                        hidden: true
+                        styles: button_style
+                        checked:
+                          styles: checked_style
+                        width: 64
+                        height: !lambda 'return esphome::lvgl_layout::value("small") ? 48 : 56;'
+                        on_click:
+                          - script.execute: phone_mute_toggle
+                        widgets:
+                          - label:
+                              align: center
+                              text_font: font_mdi_26
+                              text: "\U000F036D"
+                    - button:
+                        id: phone_hangup_button
+                        hidden: true
+                        styles: button_style
+                        flex_grow: 1
+                        height: !lambda 'return esphome::lvgl_layout::value("small") ? 48 : 56;'
+                        on_click:
+                          - script.execute: phone_hangup
+                        widgets:
+                          - label:
+                              styles: danger_text_style
+                              align: center
+                              text_font: font_mdi_26
+                              text: "\U000F03F5"
+        - obj:
+            styles: card_style
+            flex_grow: 1
+            height: 100%
+            scroll_dir: VER
+            layout:
+              type: flex
+              flex_flow: column
+              pad_row: 10
+            widgets:
+              - obj:
+                  styles: plain_style
+                  width: 100%
+                  height: size_content
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: row
+                    flex_align_cross: center
+                    pad_column: 8
+                  widgets:
+                    - label:
+                        styles: caption_style
+                        flex_grow: 1
+                        text: "Contacts"
+                    - button:
+                        styles: [button_style, flat_button_style]
+                        width: 48
+                        height: 48
+                        pad_all: 0
+                        on_click:
+                          - script.execute: home_show
+                        widgets:
+                          - label:
+                              align: center
+                              text_font: font_mdi_26
+                              text: "\U000F0156"
+              - obj:
+                  id: phone_contacts
+                  styles: list_style
+                  width: 100%
+                  height: size_content
+                  scrollable: false
+              - label:
+                  styles: caption_style
+                  text: "Recent calls"
+              - obj:
+                  id: phone_recent
+                  styles: list_style
+                  width: 100%
+                  height: size_content
+                  scrollable: false
+  top_layer:
+    widgets:
+      - obj:
+          id: phone_overlay
+          hidden: true
+          styles: dialog_style
+          align: top_mid
+          y: !lambda 'return esphome::lvgl_layout::value("header_height") + esphome::lvgl_layout::value("gap");'
+          width: 560
+          height: size_content
+          scrollable: false
+          layout:
+            type: flex
+            flex_flow: column
+            pad_row: 10
+          widgets:
+            - label:
+                id: phone_ov_title
+                styles: caption_style
+                text: ""
+            - label:
+                id: phone_ov_peer
+                styles: title_style
+                width: 100%
+                long_mode: dot
+                text: ""
+            - obj:
+                styles: plain_style
+                width: 100%
+                height: size_content
+                scrollable: false
+                layout:
+                  type: flex
+                  flex_flow: row
+                  flex_align_main: end
+                  flex_align_cross: center
+                  pad_column: 12
+                widgets:
+                  - button:
+                      id: phone_ov_keypad
+                      styles: button_style
+                      height: 48
+                      on_click:
+                        - lvgl.page.show: phone_page
+                      widgets:
+                        - label:
+                            align: center
+                            text: "Keypad"
+                  - button:
+                      id: phone_ov_mute
+                      styles: button_style
+                      checked:
+                        styles: checked_style
+                      height: 48
+                      width: 64
+                      on_click:
+                        - script.execute: phone_mute_toggle
+                      widgets:
+                        - label:
+                            align: center
+                            text_font: font_mdi_26
+                            text: "\U000F036D"
+                  - button:
+                      id: phone_ov_hangup
+                      styles: button_style
+                      height: 48
+                      pad_left: 18
+                      pad_right: 18
+                      on_click:
+                        - script.execute: phone_hangup
+                      widgets:
+                        - label:
+                            id: phone_ov_hangup_label
+                            styles: danger_text_style
+                            align: center
+                            text: "Hang up"
+                  - button:
+                      id: phone_ov_answer
+                      styles: accent_button_style
+                      height: 48
+                      pad_left: 22
+                      pad_right: 22
+                      on_click:
+                        - script.execute: phone_answer
+                      widgets:
+                        - label:
+                            align: center
+                            text: "Answer"
+      - obj:
+          id: phone_acc_backdrop
+          on_cancel:
+            - script.execute: phone_acc_close
+          hidden: true
+          styles: backdrop_style
+          width: 100%
+          height: 100%
+          scrollable: false
+          widgets:
+            - obj:
+                styles: dialog_style
+                align: top_mid
+                y: 40
+                width: 560
+                height: size_content
+                max_height: !lambda 'return lv_display_get_vertical_resolution(nullptr) - 40 - 2 * esphome::lvgl_layout::value("gap");'
+                scroll_dir: VER
+                layout:
+                  type: flex
+                  flex_flow: column
+                widgets:
+                  - label:
+                      styles: title_style
+                      text: "Phone account"
+                  - label:
+                      styles: caption_style
+                      text: "Registrar (host or host:port)"
+                  - textarea:
+                      id: phone_acc_server
+                      styles: button_style
+                      width: 100%
+                      height: 48
+                      pad_top: 12
+                      one_line: true
+                      max_length: 63
+                      placeholder_text: "e.g. fritz.box"
+                      text: ""
+                      on_click:
+                        - script.execute:
+                            id: phone_kb_show
+                            which: 1
+                  - label:
+                      styles: caption_style
+                      text: "User name"
+                  - textarea:
+                      id: phone_acc_user
+                      styles: button_style
+                      width: 100%
+                      height: 48
+                      pad_top: 12
+                      one_line: true
+                      max_length: 63
+                      text: ""
+                      on_click:
+                        - script.execute:
+                            id: phone_kb_show
+                            which: 2
+                  - label:
+                      styles: caption_style
+                      text: "Password (empty: the saved one stays)"
+                  - textarea:
+                      id: phone_acc_password
+                      styles: button_style
+                      width: 100%
+                      height: 48
+                      pad_top: 12
+                      one_line: true
+                      password_mode: true
+                      max_length: 63
+                      text: ""
+                      on_click:
+                        - script.execute:
+                            id: phone_kb_show
+                            which: 3
+                  - label:
+                      styles: caption_style
+                      text: "Authentication user (empty: the user name)"
+                  - textarea:
+                      id: phone_acc_auth
+                      styles: button_style
+                      width: 100%
+                      height: 48
+                      pad_top: 12
+                      one_line: true
+                      max_length: 63
+                      text: ""
+                      on_click:
+                        - script.execute:
+                            id: phone_kb_show
+                            which: 4
+                  - label:
+                      styles: caption_style
+                      text: "Domain (empty: the registrar)"
+                  - textarea:
+                      id: phone_acc_domain
+                      styles: button_style
+                      width: 100%
+                      height: 48
+                      pad_top: 12
+                      one_line: true
+                      max_length: 63
+                      text: ""
+                      on_click:
+                        - script.execute:
+                            id: phone_kb_show
+                            which: 5
+                  - label:
+                      styles: caption_style
+                      text: "Display name"
+                  - textarea:
+                      id: phone_acc_display
+                      styles: button_style
+                      width: 100%
+                      height: 48
+                      pad_top: 12
+                      one_line: true
+                      max_length: 47
+                      text: ""
+                      on_click:
+                        - script.execute:
+                            id: phone_kb_show
+                            which: 6
+                  - obj:
+                      styles: plain_style
+                      width: 100%
+                      height: size_content
+                      pad_top: 8
+                      scrollable: false
+                      layout:
+                        type: flex
+                        flex_flow: row
+                        flex_align_main: end
+                        pad_column: 12
+                      widgets:
+                        - button:
+                            styles: button_style
+                            height: 48
+                            on_click:
+                              - script.execute: phone_acc_close
+                            widgets:
+                              - label:
+                                  align: center
+                                  text: "Cancel"
+                        - button:
+                            styles: accent_button_style
+                            height: 48
+                            pad_left: 22
+                            pad_right: 22
+                            on_click:
+                              - script.execute: phone_acc_save
+                            widgets:
+                              - label:
+                                  align: center
+                                  text: "Save"
+      - button:
+          id: set_nav_phone
+          styles: [button_style, flat_button_style]
+          checked:
+            styles: checked_style
+          width: 100%
+          height: 48
+          pad_left: 14
+          layout:
+            type: flex
+            flex_flow: row
+            flex_align_cross: center
+            flex_align_track: center
+            pad_column: 12
+          on_click:
+            - lvgl.widget.hide: [set_mice_page, set_remotes_page, set_pads_page, set_pad_page, set_net_page, set_wifi_page, set_eth_page, set_sp_page]
+            - lvgl.widget.show: settings_body
+            - script.execute:
+                id: settings_show
+                section: !lambda return id(phone_settings_slot);
+          widgets:
+            - label:
+                styles: dim_icon_style
+                checked:
+                  styles: checked_icon_style
+                text_font: font_mdi_22
+                text: "\U000F03F2"
+            - label:
+                text: "Phone"
+script:
+  - id: phone_key
+    parameters:
+      key: string
+    then:
+      - delay: 0ms
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused())
+            return;
+          if (id(phone).get_state() == sip_phone::PhoneState::IN_CALL) {
+            id(phone).send_dtmf(key);
+            return;
+          }
+          lv_textarea_add_text(id(phone_number), key.c_str());
+  - id: phone_dial
+    then:
+      - delay: 0ms
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused())
+            return;
+          const char *number = lv_textarea_get_text(id(phone_number));
+          if (number == nullptr || number[0] == '\0')
+            return;
+          id(osk_set)(false);
+          id(phone).call(number);
+  - id: phone_answer
+    then:
+      - delay: 0ms
+      - lambda: id(phone).answer();
+  - id: phone_hangup
+    then:
+      - delay: 0ms
+      - lambda: |-
+          if (id(phone).get_state() == sip_phone::PhoneState::RINGING)
+            id(phone).decline();
+          else
+            id(phone).hangup();
+  - id: phone_mute_toggle
+    then:
+      - delay: 0ms
+      - lambda: id(phone).set_mute(!id(phone).get_mute());
+      - script.execute: phone_ui_update
+  - id: phone_ui_update
+    mode: restart
+    then:
+      - delay: 0ms
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused())
+            return;
+          using sip_phone::PhoneState;
+          const PhoneState state = id(phone).get_state();
+          const bool ringing = state == PhoneState::RINGING;
+          const bool in_call = state == PhoneState::IN_CALL;
+          const bool active = ringing || in_call || state == PhoneState::CALLING;
+          std::string peer = id(phone).get_peer_name();
+          if (peer.empty())
+            peer = id(phone).get_peer_uri();
+          std::string title = ringing ? runtime_language::tr("Incoming call") : in_call ? runtime_language::tr("In call") : runtime_language::tr("Calling");
+          if (in_call && id(phone).get_codec()[0] != '\0')
+            title += std::string("  ") + id(phone).get_codec();
+          lv_obj_set_hidden(id(phone_overlay), !active || id(phone_page)->is_showing());
+          if (active) {
+            lv_label_set_text(id(phone_ov_title), title.c_str());
+            lv_label_set_text(id(phone_ov_peer), peer.c_str());
+            lv_obj_set_hidden(id(phone_ov_answer), !ringing);
+            lv_obj_set_hidden(id(phone_ov_mute), !in_call);
+            lv_obj_set_state(id(phone_ov_mute), LV_STATE_CHECKED, id(phone).get_mute());
+            lv_label_set_text(id(phone_ov_hangup_label), ringing ? runtime_language::tr("Decline") : runtime_language::tr("Hang up"));
+          }
+          std::string status;
+          if (active) {
+            status = title + ": " + peer;
+          } else if (id(phone).is_registered()) {
+            status = std::string(runtime_language::tr("Ready")) + " - " + id(phone).get_account().username + "@" +
+                     id(phone).get_registrar();
+          } else if (id(phone).get_registrar()[0] == '\0') {
+            status = runtime_language::tr("No account (Settings > Phone): calls go to sip:user@address");
+          } else if (id(phone).get_last_error()[0] != '\0') {
+            status = std::string(runtime_language::tr("Not registered")) + ": " + id(phone).get_last_error();
+          } else {
+            status = runtime_language::tr("Registering...");
+          }
+          lv_label_set_text(id(phone_status), status.c_str());
+          lv_obj_set_hidden(id(phone_call_button), active);
+          lv_obj_set_hidden(id(phone_answer_button), !ringing);
+          lv_obj_set_hidden(id(phone_mute_button), !in_call);
+          lv_obj_set_state(id(phone_mute_button), LV_STATE_CHECKED, id(phone).get_mute());
+          lv_obj_set_hidden(id(phone_hangup_button), !active);
+  - id: phone_lists_fill
+    mode: restart
+    then:
+      - delay: 0ms
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused() || !id(phone_page)->is_showing())
+            return;
+          auto tapped = [](lv_event_t *e) {
+            auto *row = static_cast<lv_obj_t *>(lv_event_get_current_target(e));
+            const int code = static_cast<int>(reinterpret_cast<intptr_t>(lv_obj_get_user_data(row)));
+            id(phone_row_call)->execute(code);
+          };
+          lv_obj_t *contacts = id(phone_contacts);
+          lv_obj_set_flex_flow(contacts, LV_FLEX_FLOW_COLUMN);
+          const uint32_t old_contacts = lv_obj_get_child_count(contacts);
+          for (size_t i = 0; i < id(phone).contact_count(); i++) {
+            const std::string text = std::string(id(phone).contact_name(i)) + "   " + id(phone).contact_uri(i);
+            id(kit_row)(contacts, "\U000F03F2", text, static_cast<intptr_t>(i), false, tapped);
+          }
+          if (id(phone).contact_count() == 0) {
+            lv_obj_t *label = id(kit_label)(contacts, runtime_language::tr("No contacts yet (YAML or Home Assistant)"), id(text_row_style));
+            lv_obj_set_width(label, lv_pct(100));
+          }
+          id(kit_swap)(contacts, old_contacts, "", false);
+          lv_obj_t *recent = id(phone_recent);
+          lv_obj_set_flex_flow(recent, LV_FLEX_FLOW_COLUMN);
+          const uint32_t old_recent = lv_obj_get_child_count(recent);
+          for (size_t i = 0; i < id(phone).recent_count(); i++) {
+            const sip_phone::CallRecord *call = id(phone).recent(i);
+            std::string text = call->peer_name[0] != '\0' ? call->peer_name : call->peer_uri;
+            const char *kind = call->outgoing ? runtime_language::tr("out") : call->answered ? runtime_language::tr("in") : runtime_language::tr("missed");
+            char duration[16];
+            snprintf(duration, sizeof(duration), "%u:%02u", static_cast<unsigned>(call->duration_s / 60),
+                     static_cast<unsigned>(call->duration_s % 60));
+            text += std::string("   ") + kind + (call->answered ? std::string("  ") + duration : std::string());
+            id(kit_row)(recent, "\U000F03F2", text, static_cast<intptr_t>(1000 + i), false, tapped);
+          }
+          if (id(phone).recent_count() == 0) {
+            lv_obj_t *label = id(kit_label)(recent, runtime_language::tr("No calls yet"), id(text_row_style));
+            lv_obj_set_width(label, lv_pct(100));
+          }
+          id(kit_swap)(recent, old_recent, "", false);
+  - id: phone_row_call
+    parameters:
+      code: int
+    then:
+      - delay: 0ms
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused())
+            return;
+          std::string target;
+          if (code >= 1000) {
+            const sip_phone::CallRecord *call = id(phone).recent(static_cast<size_t>(code - 1000));
+            if (call != nullptr)
+              target = call->peer_uri;
+          } else if (code >= 0 && static_cast<size_t>(code) < id(phone).contact_count()) {
+            target = id(phone).contact_uri(static_cast<size_t>(code));
+          }
+          if (target.empty())
+            return;
+          lv_textarea_set_text(id(phone_number), target.c_str());
+          id(phone).call(target);
+  - id: phone_kb_show
+    parameters:
+      which: int
+    then:
+      - lambda: |-
+          lv_obj_t *const fields[] = {id(phone_number), id(phone_acc_server), id(phone_acc_user), id(phone_acc_password),
+                                      id(phone_acc_auth), id(phone_acc_domain), id(phone_acc_display)};
+          if (which < 0 || which > 6)
+            return;
+          lv_obj_t *kb = id(spice_kb)->obj;
+          lv_keyboard_set_textarea(kb, fields[which]);
+          lv_keyboard_set_mode(kb, which == 0 ? LV_KEYBOARD_MODE_NUMBER : LV_KEYBOARD_MODE_TEXT_LOWER);
+          id(osk_set)(true);
+  - id: phone_acc_open
+    then:
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused())
+            return;
+          const sip_phone::Account &account = id(phone).get_account();
+          lv_textarea_set_text(id(phone_acc_server), account.server);
+          lv_textarea_set_text(id(phone_acc_user), account.username);
+          lv_textarea_set_text(id(phone_acc_password), "");
+          lv_textarea_set_text(id(phone_acc_auth), account.auth_username);
+          lv_textarea_set_text(id(phone_acc_domain), account.domain);
+          lv_textarea_set_text(id(phone_acc_display), account.display_name);
+          lv_obj_set_hidden(id(phone_acc_backdrop), false);
+          lv_obj_move_foreground(id(phone_acc_backdrop));
+  - id: phone_acc_close
+    then:
+      - lambda: |-
+          id(osk_set)(false);
+          lv_obj_set_hidden(id(phone_acc_backdrop), true);
+  - id: phone_acc_save
+    then:
+      - delay: 0ms
+      - lambda: |-
+          id(phone).set_account(lv_textarea_get_text(id(phone_acc_server)), lv_textarea_get_text(id(phone_acc_user)),
+                                lv_textarea_get_text(id(phone_acc_password)), lv_textarea_get_text(id(phone_acc_auth)),
+                                lv_textarea_get_text(id(phone_acc_domain)), lv_textarea_get_text(id(phone_acc_display)));
+          lv_textarea_set_text(id(phone_acc_password), "");
+      - script.execute: phone_acc_close
+      - script.execute: phone_ui_update
+esphome:
+  on_boot:
+    - priority: -100
+      then:
+        - lambda: |-
+            auto ext = [](int phase, int code, lv_obj_t *body, uint32_t *signature_out) -> bool {
+              if (phase == 0) {
+                uint32_t &signature = *signature_out;
+                signature = signature * 31 + static_cast<uint32_t>(id(phone).get_state()) * 2 + (id(phone).is_registered() ? 1 : 0);
+                signature = signature * 31 + fnv1_hash(id(phone).get_last_error()) + fnv1_hash(id(phone).get_registrar()) * 3;
+                signature = signature * 31 + fnv1_hash(id(phone).get_account().username) + (id(phone).get_dnd() ? 1 : 0) +
+                            (id(phone).get_auto_answer() ? 2 : 0);
+                signature = signature * 31 + id(phone).contact_count() + id(phone).recent_count() * 37;
+                for (select::Select *choice : {static_cast<select::Select *>(id(call_output_select)),
+                                               static_cast<select::Select *>(id(call_mic_select))}) {
+                  signature = signature * 31 + choice->active_index().value_or(0);
+                  for (const auto &option : choice->traits.get_options())
+                    signature = signature * 31 + fnv1_hash(option);
+                }
+                return false;
+              }
+              if (phase == 1) {
+                lv_obj_t *const actions = id(settings_actions);
+                auto caption = [](lv_obj_t *parent, const std::string &text) {
+                  lv_obj_t *label = id(kit_label)(parent, text, id(caption_style));
+                  lv_obj_set_width(label, lv_pct(100));
+                  lv_label_set_long_mode(label, LV_LABEL_LONG_MODE_WRAP);
+                  return label;
+                };
+                auto list = [](lv_obj_t *parent) { return id(kit_box)(parent, id(list_style), false); };
+                auto list_text = [](lv_obj_t *parent, const std::string &text) {
+                  lv_obj_t *label = id(kit_label)(parent, text, id(text_row_style));
+                  lv_obj_set_width(label, lv_pct(100));
+                  lv_label_set_long_mode(label, LV_LABEL_LONG_MODE_WRAP);
+                };
+                // A row of a list that is not tapped itself: its parts and buttons are.
+                auto line = [](lv_obj_t *parent, int32_t height) {
+                  lv_obj_t *row = id(kit_box)(parent, id(row_style), true);
+                  lv_obj_set_style_min_height(row, height, LV_PART_MAIN);
+                  lv_obj_set_style_pad_right(row, 12, LV_PART_MAIN);
+                  lv_obj_set_style_pad_ver(row, 8, LV_PART_MAIN);
+                  return row;
+                };
+                // Two lines of text that take the room left in a row: a name, a dim line under it.
+                auto two_lines = [](lv_obj_t *row, const std::string &name, const std::string &sub, lv_style_t *sub_style) {
+                  lv_obj_t *column = id(kit_box)(row, nullptr, false);
+                  lv_obj_set_width(column, 1);
+                  lv_obj_set_flex_grow(column, 1);
+                  lv_obj_set_style_pad_row(column, 4, LV_PART_MAIN);
+                  lv_obj_t *first = id(kit_label)(column, name, nullptr);
+                  lv_obj_set_width(first, lv_pct(100));
+                  lv_label_set_long_mode(first, LV_LABEL_LONG_MODE_DOTS);
+                  lv_obj_t *second = id(kit_label)(column, sub, id(caption_style));
+                  if (sub_style != nullptr)
+                    lv_obj_add_style(second, sub_style, LV_PART_MAIN);
+                  lv_obj_set_width(second, lv_pct(100));
+                  lv_label_set_long_mode(second, LV_LABEL_LONG_MODE_DOTS);
+                  return column;
+                };
+                const std::string server = id(phone).get_registrar();
+                const bool registered = id(phone).is_registered();
+                std::string state;
+                if (server.empty()) {
+                  state = runtime_language::tr("No account");
+                } else if (registered) {
+                  state = runtime_language::tr("Registered");
+                } else if (id(phone).get_last_error()[0] != '\0') {
+                  state = std::string(runtime_language::tr("Not registered")) + ": " + id(phone).get_last_error();
+                } else {
+                  state = runtime_language::tr("Registering...");
+                }
+                lv_obj_t *chip = id(kit_label)(actions, state, id(chip_style));
+                if (registered)
+                  lv_obj_add_style(chip, id(ok_text_style), LV_PART_MAIN);
+                else if (!server.empty())
+                  lv_obj_add_style(chip, id(warn_text_style), LV_PART_MAIN);
+                id(kit_button)(actions, LV_SYMBOL_EDIT, runtime_language::tr("Account"), 24000, 0);
+                caption(body, "The panel as a SIP phone: registered at the Fritz!Box (an IP phone there) or any SIP "
+                              "registrar; without an account it calls and is called peer to peer (sip:user@address).");
+                lv_obj_t *facts = list(body);
+                {
+                  const sip_phone::Account &account = id(phone).get_account();
+                  lv_obj_t *row = line(facts, 64);
+                  lv_obj_set_style_pad_left(row, 16, LV_PART_MAIN);
+                  std::string who = account.username;
+                  if (account.display_name[0] != '\0')
+                    who += std::string(" - ") + account.display_name;
+                  two_lines(row, server.empty() ? std::string(runtime_language::tr("No registrar")) : server, who, nullptr);
+                }
+                lv_obj_t *options = list(body);
+                id(kit_row)(options, id(phone).get_dnd() ? LV_SYMBOL_OK : " ", runtime_language::tr("Do not disturb"), 24001,
+                            id(phone).get_dnd(), id(kit_settings_cb));
+                id(kit_row)(options, id(phone).get_auto_answer() ? LV_SYMBOL_OK : " ", runtime_language::tr("Answer automatically"),
+                            24002, id(phone).get_auto_answer(), id(kit_settings_cb));
+                select::Select *const choices[] = {id(call_output_select), id(call_mic_select)};
+                const char *const choice_titles[] = {"Call output", "Call microphone"};
+                for (int c = 0; c < 2; c++) {
+                  caption(body, choice_titles[c]);
+                  lv_obj_t *rows = list(body);
+                  const size_t chosen = choices[c]->active_index().value_or(0);
+                  const auto &opts = choices[c]->traits.get_options();
+                  for (size_t n = 0; n < opts.size(); n++)
+                    id(kit_row)(rows, n == chosen ? LV_SYMBOL_OK : " ", opts[n], 24100 + c * 100 + static_cast<intptr_t>(n),
+                                n == chosen, id(kit_settings_cb));
+                }
+                caption(body, "Contacts - from the YAML and from Home Assistant (sip_phone_set_contacts)");
+                lv_obj_t *contacts = list(body);
+                for (size_t i = 0; i < id(phone).contact_count(); i++) {
+                  lv_obj_t *row = line(contacts, 64);
+                  lv_obj_set_style_pad_left(row, 16, LV_PART_MAIN);
+                  two_lines(row, id(phone).contact_name(i), id(phone).contact_uri(i), nullptr);
+                  id(kit_button)(row, "\U000F03F2", runtime_language::tr("Call"), 24300 + static_cast<intptr_t>(i), 3);
+                }
+                if (id(phone).contact_count() == 0)
+                  list_text(contacts, "No contacts yet.");
+                caption(body, "Recent calls");
+                lv_obj_t *recent = list(body);
+                for (size_t i = 0; i < id(phone).recent_count(); i++) {
+                  const sip_phone::CallRecord *call = id(phone).recent(i);
+                  lv_obj_t *row = line(recent, 64);
+                  lv_obj_set_style_pad_left(row, 16, LV_PART_MAIN);
+                  std::string what = call->outgoing ? runtime_language::tr("Outgoing") : call->answered ? runtime_language::tr("Incoming") : runtime_language::tr("Missed");
+                  if (call->answered) {
+                    char duration[16];
+                    snprintf(duration, sizeof(duration), " %u:%02u", static_cast<unsigned>(call->duration_s / 60),
+                             static_cast<unsigned>(call->duration_s % 60));
+                    what += duration;
+                  }
+                  what += std::string(" - ") + call->reason;
+                  two_lines(row, call->peer_name[0] != '\0' ? call->peer_name : call->peer_uri, what, nullptr);
+                  id(kit_button)(row, "\U000F03F2", runtime_language::tr("Call"), 24400 + static_cast<intptr_t>(i), 3);
+                }
+                if (id(phone).recent_count() == 0)
+                  list_text(recent, "No calls yet.");
+                return false;
+              }
+              if (code == 24000) {
+                id(phone_acc_open)->execute();
+                return true;
+              } else if (code == 24001) {
+                id(phone).set_dnd(!id(phone).get_dnd());
+              } else if (code == 24002) {
+                id(phone).set_auto_answer(!id(phone).get_auto_answer());
+              } else if (code >= 24100 && code < 24300) {
+                select::Select *choice = code < 24200 ? static_cast<select::Select *>(id(call_output_select))
+                                                      : static_cast<select::Select *>(id(call_mic_select));
+                const size_t index = static_cast<size_t>(code % 100);
+                if (index < choice->size())
+                  choice->make_call().set_index(index).perform();
+              } else if (code >= 24300 && code < 24400) {
+                const size_t index = static_cast<size_t>(code - 24300);
+                if (index < id(phone).contact_count())
+                  id(phone).call(id(phone).contact_uri(index));
+              } else if (code >= 24400 && code < 24500) {
+                const sip_phone::CallRecord *call = id(phone).recent(static_cast<size_t>(code - 24400));
+                if (call != nullptr)
+                  id(phone).call(call->peer_uri);
+              }
+              return false;
+            };
+            for (int i = 2; i < 4; i++) {
+              if (id(settings_ext_fn)[i] != nullptr)
+                continue;
+              id(settings_ext_fn)[i] = ext;
+              id(settings_ext_nav)[i] = id(set_nav_phone);
+              id(settings_ext_title)[i] = "Phone";
+              id(settings_ext_group)[i] = 3;
+              id(phone_settings_slot) = 24 + i;
+              break;
+            }
+            lv_obj_set_parent(id(set_nav_phone), id(set_group_3));
+            lv_obj_set_user_flag(id(phone_acc_backdrop), 0, true);
+            id(lvgl_ui)->add_on_resume_callback([]() { id(phone_ui_update)->execute(); });
+  on_shutdown:
+    - then:
+        - lambda: |-
+            const int slot = id(phone_settings_slot) - 24;
+            if (slot >= 0 && slot < 4) {
+              id(settings_ext_fn)[slot] = nullptr;
+              id(settings_ext_nav)[slot] = nullptr;
+              id(settings_ext_title)[slot] = nullptr;
+            }
+            id(phone_settings_slot) = -1;
+commands:
+  - command: sip_phone_status
+    then:
+      - command.respond:
+          data: !lambda 'id(phone).status_json(root);'
+
+package_handler:
+  - name: app_open_sip_phone
+    lambda: |-
+      id(lvgl_ui).show_page(id(phone_page)->index, LV_SCREEN_LOAD_ANIM_NONE, 0);
+      return true;

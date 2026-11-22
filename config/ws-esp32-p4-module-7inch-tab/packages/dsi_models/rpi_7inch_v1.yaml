@@ -1,0 +1,25 @@
+mipi_dsi_model:
+  - display_id: main_display
+    model: RPI-7INCH-V1
+    backlight_id: display_backlight_output
+    transform:
+      mirror_x: true
+      mirror_y: true
+    pclk_frequency: 30MHz
+    lane_bit_rate: 720Mbps
+    video_mode: burst
+
+i2c_device:
+  - id: display_i2c
+    address: 0x45
+    i2c_id: i2c_bus_a
+
+output:
+  - platform: template
+    id: display_backlight_output
+    type: float
+    min_power: 0.08
+    zero_means_zero: true
+    write_action:
+      - lambda: |-
+          id(display_i2c).write_byte(0x86, static_cast<uint8_t>(state * 255.0f));

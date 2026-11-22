@@ -1,0 +1,108 @@
+wifi:
+  on_connect:
+    then:
+      - package_manager.call:
+          name: net_changed
+      - package_manager.call:
+          name: safe_net_show
+  on_disconnect:
+    then:
+      - package_manager.call:
+          name: net_lost
+          number: 2
+      - package_manager.call:
+          name: safe_net_show
+  on_scan_results:
+    then:
+      - package_manager.call:
+          name: net_changed
+      - package_manager.call:
+          name: safe_net_show
+  power_save_mode: NONE
+  fast_connect: True
+  saved_networks: 8
+  ap:
+
+text_sensor:
+  - platform: wifi_info
+    ip_address:
+      name: "IP Address"
+      entity_group: "Network"
+      id: wifi_ip_address
+  - platform: wifi_info
+    mac_address:
+      name: "WiFi MAC"
+      entity_group: "Network"
+      id: wifi_mac_address
+
+sensor:
+  - platform: wifi_signal
+    name: "WiFi Signal"
+    entity_group: "Network"
+    id: wifi_signal_db
+    update_interval: 30s
+    unit_of_measurement: "dBm"
+
+commands:
+  - command: wifi_network_save
+    variables:
+      ssid: string
+      password: string
+      hidden: bool
+      static_ip: string
+      subnet: string
+      gateway: string
+      dns1: string
+      dns2: string
+    then:
+      - lambda: |-
+          wifi::WiFiAP ap;
+          ap.set_ssid(ssid);
+          ap.set_password(password);
+          ap.set_hidden(hidden);
+          if (!static_ip.empty()) {
+            wifi::ManualIP manual{};
+            manual.static_ip = network::IPAddress(static_ip);
+            manual.subnet = network::IPAddress(subnet);
+            manual.gateway = network::IPAddress(gateway);
+            manual.dns1 = network::IPAddress(dns1);
+            manual.dns2 = network::IPAddress(dns2);
+            if (!manual.static_ip.is_set() || !manual.subnet.is_set() || !manual.gateway.is_set()) {
+              ESP_LOGW("network", "wifi_network_save: static_ip, subnet and gateway are needed for a manual address");
+              return;
+            }
+            ap.set_manual_ip(manual);
+          }
+          if (!wifi::global_wifi_component->put_network(ap))
+            ESP_LOGW("network", "wifi_network_save: not saved (no room, or the name or password too long)");
+      - package_manager.call:
+          name: net_changed
+  - command: wifi_network_forget
+    variables:
+      ssid: string
+    then:
+      - lambda: |-
+          auto *wifi = wifi::global_wifi_component;
+          for (size_t i = 0; i < wifi->network_count(); i++) {
+            if (wifi->network_at(i).get_ssid() == ssid) {
+              wifi->forget_network(i);
+              break;
+            }
+          }
+      - package_manager.call:
+          name: net_changed
+  - command: wifi_network_move
+    variables:
+      ssid: string
+      delta: int
+    then:
+      - lambda: |-
+          auto *wifi = wifi::global_wifi_component;
+          for (size_t i = 0; i < wifi->network_count(); i++) {
+            if (wifi->network_at(i).get_ssid() == ssid) {
+              wifi->move_network(i, delta);
+              break;
+            }
+          }
+      - package_manager.call:
+          name: net_changed

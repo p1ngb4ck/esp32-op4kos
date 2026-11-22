@@ -1,0 +1,544 @@
+image:
+  - platform: file
+    id: pad_ds3_body_img
+    file: images/gamepad_dualshock3.png
+    type: GRAYSCALE
+    transparency: alpha_channel
+  - platform: file
+    id: pad_ds3_l2_img
+    file: images/gamepad_dualshock3_l2.png
+    type: GRAYSCALE
+    transparency: alpha_channel
+  - platform: file
+    id: pad_ds3_r2_img
+    file: images/gamepad_dualshock3_r2.png
+    type: GRAYSCALE
+    transparency: alpha_channel
+  - platform: file
+    id: pad_ds3_l1_img
+    file: images/gamepad_dualshock3_l1.png
+    type: GRAYSCALE
+    transparency: alpha_channel
+  - platform: file
+    id: pad_ds3_r1_img
+    file: images/gamepad_dualshock3_r1.png
+    type: GRAYSCALE
+    transparency: alpha_channel
+
+globals:
+  - id: gamepad_dualshock3_shown
+    type: bool
+    initial_value: 'false'
+  - id: gamepad_dualshock3_stopping
+    type: bool
+    initial_value: 'false'
+
+lvgl:
+  top_layer:
+    widgets:
+      - obj:
+          id: pad_ds3_art
+          styles: plain_style
+          width: 506
+          height: 329
+          hidden: true
+          scrollable: false
+          clickable: false
+          widgets:
+            - image:
+                id: pad_ds3_body
+                src: pad_ds3_body_img
+                x: 25
+                y: 0
+                styles: pad_art_style
+                clickable: false
+            - obj:
+                id: pad_ds3_p0
+                styles: plain_style
+                x: 97
+                y: 5
+                width: 39
+                height: 36
+                scrollable: false
+                clickable: false
+                widgets:
+                  - obj:
+                      id: pad_ds3_p0_fill
+                      styles: plain_style
+                      align: bottom_mid
+                      width: 100%
+                      height: 0
+                      scrollable: false
+                      clickable: false
+                      widgets:
+                        - image:
+                            id: pad_ds3_p0_shape
+                            src: pad_ds3_l2_img
+                            styles: pad_shape_lit_style
+                            align: bottom_mid
+                            clickable: false
+                  - label:
+                      align: center
+                      text: "L2"
+            - obj:
+                id: pad_ds3_p1
+                styles: plain_style
+                x: 369
+                y: 5
+                width: 39
+                height: 36
+                scrollable: false
+                clickable: false
+                widgets:
+                  - obj:
+                      id: pad_ds3_p1_fill
+                      styles: plain_style
+                      align: bottom_mid
+                      width: 100%
+                      height: 0
+                      scrollable: false
+                      clickable: false
+                      widgets:
+                        - image:
+                            id: pad_ds3_p1_shape
+                            src: pad_ds3_r2_img
+                            styles: pad_shape_lit_style
+                            align: bottom_mid
+                            clickable: false
+                  - label:
+                      align: center
+                      text: "R2"
+            - image:
+                id: pad_ds3_p2
+                src: pad_ds3_l1_img
+                styles: pad_shape_style
+                checked:
+                  styles: pad_shape_lit_style
+                x: 9
+                y: 24
+                clickable: false
+            - label:
+                styles: pad_part_style
+                bg_opa: transp
+                border_width: 0
+                x: 9
+                y: 72
+                width: 140
+                height: 14
+                text_align: center
+                text: "L1"
+            - image:
+                id: pad_ds3_p3
+                src: pad_ds3_r1_img
+                styles: pad_shape_style
+                checked:
+                  styles: pad_shape_lit_style
+                x: 9
+                y: 24
+                clickable: false
+            - label:
+                styles: pad_part_style
+                bg_opa: transp
+                border_width: 0
+                x: 9
+                y: 223
+                width: 412
+                height: 14
+                text_align: center
+                text: "R1"
+            - obj:
+                id: pad_ds3_p4
+                styles: [pad_part_style, pad_spot_style]
+                checked:
+                  styles: pad_lit_style
+                  bg_opa: cover
+                x: 101
+                y: 90
+                width: 24
+                height: 29
+                radius: 7
+                scrollable: false
+                clickable: false
+                widgets:
+                  - label:
+                      align: center
+                      text: "\uF077"
+            - obj:
+                id: pad_ds3_p5
+                styles: [pad_part_style, pad_spot_style]
+                checked:
+                  styles: pad_lit_style
+                  bg_opa: cover
+                x: 101
+                y: 133
+                width: 24
+                height: 29
+                radius: 7
+                scrollable: false
+                clickable: false
+                widgets:
+                  - label:
+                      align: center
+                      text: "\uF078"
+            - obj:
+                id: pad_ds3_p6
+                styles: [pad_part_style, pad_spot_style]
+                checked:
+                  styles: pad_lit_style
+                  bg_opa: cover
+                x: 77
+                y: 114
+                width: 29
+                height: 24
+                radius: 7
+                scrollable: false
+                clickable: false
+                widgets:
+                  - label:
+                      align: center
+                      text: "\uF053"
+            - obj:
+                id: pad_ds3_p7
+                styles: [pad_part_style, pad_spot_style]
+                checked:
+                  styles: pad_lit_style
+                  bg_opa: cover
+                x: 120
+                y: 114
+                width: 29
+                height: 24
+                radius: 7
+                scrollable: false
+                clickable: false
+                widgets:
+                  - label:
+                      align: center
+                      text: "\uF054"
+            - obj:
+                id: pad_ds3_p8
+                styles: [pad_part_style, pad_spot_style]
+                checked:
+                  styles: pad_lit_style
+                  bg_opa: cover
+                x: 379
+                y: 80
+                width: 28
+                height: 28
+                radius: 14
+                scrollable: false
+                clickable: false
+                widgets:
+                  - label:
+                      align: center
+                      text_font: font_mdi_22
+                      text: "\U000F0537"
+            - obj:
+                id: pad_ds3_p9
+                styles: [pad_part_style, pad_spot_style]
+                checked:
+                  styles: pad_lit_style
+                  bg_opa: cover
+                x: 347
+                y: 112
+                width: 28
+                height: 28
+                radius: 14
+                scrollable: false
+                clickable: false
+                widgets:
+                  - label:
+                      align: center
+                      text_font: font_mdi_22
+                      text: "\U000F0763"
+            - obj:
+                id: pad_ds3_p10
+                styles: [pad_part_style, pad_spot_style]
+                checked:
+                  styles: pad_lit_style
+                  bg_opa: cover
+                x: 413
+                y: 112
+                width: 28
+                height: 28
+                radius: 14
+                scrollable: false
+                clickable: false
+                widgets:
+                  - label:
+                      align: center
+                      text_font: font_mdi_22
+                      text: "\U000F0766"
+            - obj:
+                id: pad_ds3_p11
+                styles: [pad_part_style, pad_spot_style]
+                checked:
+                  styles: pad_lit_style
+                  bg_opa: cover
+                x: 379
+                y: 145
+                width: 28
+                height: 28
+                radius: 14
+                scrollable: false
+                clickable: false
+                widgets:
+                  - label:
+                      align: center
+                      text_font: font_mdi_22
+                      text: "\U000F0156"
+            - obj:
+                id: pad_ds3_p12
+                styles: [pad_part_style, pad_spot_style]
+                checked:
+                  styles: pad_lit_style
+                  bg_opa: cover
+                x: 242
+                y: 179
+                width: 23
+                height: 23
+                radius: 11
+                scrollable: false
+                clickable: false
+            - obj:
+                id: pad_ds3_p13
+                styles: [pad_part_style, pad_well_style, pad_spot_style]
+                x: 152
+                y: 159
+                width: 59
+                height: 59
+                radius: 29
+                scrollable: false
+                clickable: false
+                widgets:
+                  - obj:
+                      id: pad_ds3_p13_cap
+                      styles: pad_part_style
+                      checked:
+                        styles: pad_lit_style
+                      width: 42
+                      height: 42
+                      radius: 21
+                      align: center
+                      scrollable: false
+                      clickable: false
+            - obj:
+                id: pad_ds3_p14
+                styles: [pad_part_style, pad_well_style, pad_spot_style]
+                x: 296
+                y: 159
+                width: 59
+                height: 59
+                radius: 29
+                scrollable: false
+                clickable: false
+                widgets:
+                  - obj:
+                      id: pad_ds3_p14_cap
+                      styles: pad_part_style
+                      checked:
+                        styles: pad_lit_style
+                      width: 42
+                      height: 42
+                      radius: 21
+                      align: center
+                      scrollable: false
+                      clickable: false
+            - obj:
+                id: pad_ds3_p15
+                styles: [pad_part_style, pad_spot_style]
+                checked:
+                  styles: pad_lit_style
+                  bg_opa: cover
+                x: 212
+                y: 124
+                width: 20
+                height: 10
+                radius: 2
+                scrollable: false
+                clickable: false
+            - obj:
+                id: pad_ds3_p16
+                styles: [pad_part_style, pad_spot_style]
+                checked:
+                  styles: pad_lit_style
+                  bg_opa: cover
+                x: 276
+                y: 119
+                width: 20
+                height: 20
+                radius: 5
+                scrollable: false
+                clickable: false
+
+package_handler:
+  - name: gamepad_page
+    lambda: |-
+      lv_obj_t *art = id(pad_ds3_art);
+      const bool mine = !id(gamepad_dualshock3_stopping) && (number == 0 && (text == "DualShock 3"));
+      if (mine) {
+        if (lv_obj_get_parent(art) != id(pad_art_box))
+          lv_obj_set_parent(art, id(pad_art_box));
+        lv_obj_move_to_index(art, 0);
+      }
+      lv_obj_set_hidden(art, !mine);
+      id(gamepad_dualshock3_shown) = mine;
+      return mine;
+  - name: gamepad_draw
+    lambda: |-
+      if (!id(gamepad_dualshock3_shown) || id(pad_input) == nullptr)
+        return false;
+      id(gamepad_dualshock3_draw)->execute();
+      return true;
+
+script:
+  - id: gamepad_dualshock3_draw
+    then:
+      - lvgl.widget.update:
+          id: pad_ds3_p0_fill
+          height: !lambda |-
+            int32_t value = id(pad_input)->get_gamepad_state().axes[hid::PAD_LT];
+            if (value == 0 && id(pad_input)->is_key_down(hid::PAGE_BUTTON, 0x0C))
+              value = 65535;
+            return 36 * value / 65535;
+      - lvgl.widget.update:
+          id: pad_ds3_p1_fill
+          height: !lambda |-
+            int32_t value = id(pad_input)->get_gamepad_state().axes[hid::PAD_RT];
+            if (value == 0 && id(pad_input)->is_key_down(hid::PAGE_BUTTON, 0x0D))
+              value = 65535;
+            return 36 * value / 65535;
+      - lvgl.widget.update:
+          id: pad_ds3_p2
+          state:
+            checked: !lambda 'return id(pad_input)->is_key_down(hid::PAGE_BUTTON, 0x05);'
+      - lvgl.widget.update:
+          id: pad_ds3_p3
+          state:
+            checked: !lambda 'return id(pad_input)->is_key_down(hid::PAGE_BUTTON, 0x06);'
+      - lvgl.widget.update:
+          id: pad_ds3_p4
+          state:
+            checked: !lambda 'return id(pad_input)->is_key_down(hid::PAGE_GENERIC_DESKTOP, 0x90);'
+      - lvgl.widget.update:
+          id: pad_ds3_p5
+          state:
+            checked: !lambda 'return id(pad_input)->is_key_down(hid::PAGE_GENERIC_DESKTOP, 0x91);'
+      - lvgl.widget.update:
+          id: pad_ds3_p6
+          state:
+            checked: !lambda 'return id(pad_input)->is_key_down(hid::PAGE_GENERIC_DESKTOP, 0x93);'
+      - lvgl.widget.update:
+          id: pad_ds3_p7
+          state:
+            checked: !lambda 'return id(pad_input)->is_key_down(hid::PAGE_GENERIC_DESKTOP, 0x92);'
+      - lvgl.widget.update:
+          id: pad_ds3_p8
+          state:
+            checked: !lambda 'return id(pad_input)->is_key_down(hid::PAGE_BUTTON, 0x04);'
+      - lvgl.widget.update:
+          id: pad_ds3_p9
+          state:
+            checked: !lambda 'return id(pad_input)->is_key_down(hid::PAGE_BUTTON, 0x03);'
+      - lvgl.widget.update:
+          id: pad_ds3_p10
+          state:
+            checked: !lambda 'return id(pad_input)->is_key_down(hid::PAGE_BUTTON, 0x02);'
+      - lvgl.widget.update:
+          id: pad_ds3_p11
+          state:
+            checked: !lambda 'return id(pad_input)->is_key_down(hid::PAGE_BUTTON, 0x01);'
+      - lvgl.widget.update:
+          id: pad_ds3_p12
+          state:
+            checked: !lambda 'return id(pad_input)->is_key_down(hid::PAGE_BUTTON, 0x0B);'
+      - lvgl.widget.update:
+          id: pad_ds3_p13_cap
+          x: !lambda 'return static_cast<int32_t>(id(pad_input)->get_gamepad_state().axes[hid::PAD_LX] * 0.000259399f);'
+          y: !lambda 'return static_cast<int32_t>(id(pad_input)->get_gamepad_state().axes[hid::PAD_LY] * 0.000259399f);'
+          state:
+            checked: !lambda |-
+              const auto &axes = id(pad_input)->get_gamepad_state().axes;
+              return id(pad_input)->is_key_down(hid::PAGE_BUTTON, 0x09) || std::abs(axes[hid::PAD_LX]) > 4096 || std::abs(axes[hid::PAD_LY]) > 4096;
+      - lvgl.widget.update:
+          id: pad_ds3_p14_cap
+          x: !lambda 'return static_cast<int32_t>(id(pad_input)->get_gamepad_state().axes[hid::PAD_RX] * 0.000259399f);'
+          y: !lambda 'return static_cast<int32_t>(id(pad_input)->get_gamepad_state().axes[hid::PAD_RY] * 0.000259399f);'
+          state:
+            checked: !lambda |-
+              const auto &axes = id(pad_input)->get_gamepad_state().axes;
+              return id(pad_input)->is_key_down(hid::PAGE_BUTTON, 0x0A) || std::abs(axes[hid::PAD_RX]) > 4096 || std::abs(axes[hid::PAD_RY]) > 4096;
+      - lvgl.widget.update:
+          id: pad_ds3_p15
+          state:
+            checked: !lambda 'return id(pad_input)->is_key_down(hid::PAGE_BUTTON, 0x07);'
+      - lvgl.widget.update:
+          id: pad_ds3_p16
+          state:
+            checked: !lambda 'return id(pad_input)->is_key_down(hid::PAGE_BUTTON, 0x08);'
+      - lvgl.label.update:
+          id: set_pad_text
+          text: !lambda |-
+              std::string text;
+              auto add = [&text](const std::string &what) { text += (text.empty() ? "" : ", ") + what; };
+              const auto &axes = id(pad_input)->get_gamepad_state().axes;
+              {
+                int32_t value = axes[hid::PAD_LT];
+                if (value == 0 && id(pad_input)->is_key_down(hid::PAGE_BUTTON, 0x0C))
+                  value = 65535;
+                if (value > 655)
+                  add(std::string("L2 ") + std::to_string(value * 100 / 65535) + "%");
+              }
+              {
+                int32_t value = axes[hid::PAD_RT];
+                if (value == 0 && id(pad_input)->is_key_down(hid::PAGE_BUTTON, 0x0D))
+                  value = 65535;
+                if (value > 655)
+                  add(std::string("R2 ") + std::to_string(value * 100 / 65535) + "%");
+              }
+              if (id(pad_input)->is_key_down(hid::PAGE_BUTTON, 0x05)) add("L1");
+              if (id(pad_input)->is_key_down(hid::PAGE_BUTTON, 0x06)) add("R1");
+              if (id(pad_input)->is_key_down(hid::PAGE_GENERIC_DESKTOP, 0x90)) add("D-pad up");
+              if (id(pad_input)->is_key_down(hid::PAGE_GENERIC_DESKTOP, 0x91)) add("D-pad down");
+              if (id(pad_input)->is_key_down(hid::PAGE_GENERIC_DESKTOP, 0x93)) add("D-pad left");
+              if (id(pad_input)->is_key_down(hid::PAGE_GENERIC_DESKTOP, 0x92)) add("D-pad right");
+              if (id(pad_input)->is_key_down(hid::PAGE_BUTTON, 0x04)) add("Triangle");
+              if (id(pad_input)->is_key_down(hid::PAGE_BUTTON, 0x03)) add("Square");
+              if (id(pad_input)->is_key_down(hid::PAGE_BUTTON, 0x02)) add("Circle");
+              if (id(pad_input)->is_key_down(hid::PAGE_BUTTON, 0x01)) add("Cross");
+              if (id(pad_input)->is_key_down(hid::PAGE_BUTTON, 0x0B)) add("PS");
+              if (id(pad_input)->is_key_down(hid::PAGE_BUTTON, 0x09)) add("left stick pressed");
+              if (std::abs(axes[hid::PAD_LX]) > 8192 || std::abs(axes[hid::PAD_LY]) > 8192) {
+                std::string way;
+                if (axes[hid::PAD_LY] < -8192) way = "up";
+                if (axes[hid::PAD_LY] > 8192) way = "down";
+                if (axes[hid::PAD_LX] < -8192) way += way.empty() ? "left" : " left";
+                if (axes[hid::PAD_LX] > 8192) way += way.empty() ? "right" : " right";
+                add("left stick " + way);
+              }
+              if (id(pad_input)->is_key_down(hid::PAGE_BUTTON, 0x0A)) add("right stick pressed");
+              if (std::abs(axes[hid::PAD_RX]) > 8192 || std::abs(axes[hid::PAD_RY]) > 8192) {
+                std::string way;
+                if (axes[hid::PAD_RY] < -8192) way = "up";
+                if (axes[hid::PAD_RY] > 8192) way = "down";
+                if (axes[hid::PAD_RX] < -8192) way += way.empty() ? "left" : " left";
+                if (axes[hid::PAD_RX] > 8192) way += way.empty() ? "right" : " right";
+                add("right stick " + way);
+              }
+              if (id(pad_input)->is_key_down(hid::PAGE_BUTTON, 0x07)) add("Select");
+              if (id(pad_input)->is_key_down(hid::PAGE_BUTTON, 0x08)) add("Start");
+              return text.empty() ? std::string("Nothing pressed") : "Pressed: " + text;
+
+esphome:
+  on_shutdown:
+    - then:
+        - lambda: |-
+            id(gamepad_dualshock3_stopping) = true;
+            for (lv_obj_t *obj : {id(pad_ds3_body), id(pad_ds3_p0_shape), id(pad_ds3_p1_shape), id(pad_ds3_p2), id(pad_ds3_p3)})
+              ::lv_image_set_src(obj, nullptr);
+            for (image::Image *picture : {id(pad_ds3_body_img), id(pad_ds3_l2_img), id(pad_ds3_r2_img), id(pad_ds3_l1_img), id(pad_ds3_r1_img)})
+              image::notify_image_changed(picture, true);
+            if (id(gamepad_dualshock3_shown) && !id(lvgl_ui).is_paused()) {
+              id(gamepad_dualshock3_shown) = false;
+              lv_obj_set_hidden(id(pad_ds3_art), true);
+              id(devices_show)->execute();
+            }

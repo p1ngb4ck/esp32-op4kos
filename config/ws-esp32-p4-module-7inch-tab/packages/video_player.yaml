@@ -1,0 +1,28 @@
+media_player:
+  - platform: avi
+    id: avi_video
+    internal: true
+    display_id: main_display
+    lvgl_id: lvgl_ui
+    audio_codecs: [pcm, flac, mp3]
+    queue:
+      id: video_queue
+
+package_handler:
+  - name: stop_running
+    lambda: |-
+      id(avi_video).make_call().set_command(media_player::MEDIA_PLAYER_COMMAND_STOP).perform();
+      return false;
+
+esphome:
+  on_boot:
+    - priority: -100
+      then:
+        - lambda: |-
+            // PLAYING is reported before the player knows its output: a start shows once it has begun
+            // (LVGL already paused for the display, so only a canvas session shows it); what changed
+            // while paused shows on_resume.
+            id(avi_video).add_on_state_callback([](media_player::MediaPlayerState) {
+              package_manager::call("playing_changed");
+              package_manager::call("video_full_apply");
+            });

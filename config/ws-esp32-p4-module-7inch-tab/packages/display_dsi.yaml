@@ -1,0 +1,36 @@
+display:
+  - platform: mipi_dsi
+    model: RPI-7INCH-V1
+    id: main_display
+    boot_image: boot_emblem
+    i2c_id: i2c_bus_a
+    transform:
+      mirror_x: true
+      mirror_y: true
+    show_test_card: false
+    update_interval: never
+    color_depth: 16
+    pixel_mode: 16bit
+    byte_order: little_endian
+    pclk_frequency: 30MHz
+    lane_bit_rate: 720Mbps
+    frame_buffers: 2
+    video_mode: burst
+
+esp_ldo:
+  - id: dsi_power_phy1_pwr
+    channel: 0
+    voltage: 2.7V
+
+image:
+  - platform: file
+    id: boot_emblem
+    file: ws-esp32-p4-module-7inch-tab/boot_emblem.png
+    type: RGB565
+    byte_order: LITTLE_ENDIAN
+
+globals:
+  - id: display_init_done
+    restore_value: 'false'
+    type: bool
+    initial_value: 'false'

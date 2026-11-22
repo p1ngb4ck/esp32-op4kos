@@ -1,0 +1,132 @@
+usb_audio:
+  - id: usb_audio_id
+    audio_devices_id: audio_register
+    vid: 0x0
+    pid: 0x0
+    speaker:
+      sample_rate: 48000
+      bits_per_sample: 16bit
+      num_channels: 2
+    channel_pair: front
+    speaker_buffer_size: 6400
+    microphone_buffer_size: 6400
+    feedback: false
+    # The speaker stream (its USB host channels) only while used: closed 30 s after the speaker stopped,
+    # reopened (~30 ms) when it starts; the host controllers' channels are few with many devices.
+    stream_idle_timeout: 30s
+    volume_curve: linear
+  - id: usb_cam_audio
+    audio_devices_id: audio_register
+    vid: 0x0
+    pid: 0x0
+    microphone_buffer_size: 6400
+    feedback: false
+    microphone:
+      sample_rate: 32000
+      bits_per_sample: 16bit
+      num_channels: 1
+
+number:
+  # The USB microphones' digital gain (their MicrophoneSource gain factor: 0 / 6 / 12 / 18 / 24 dB = x1 .. x16)
+  - platform: template
+    id: usb_mic_gain
+    name: "USB microphone gain"
+    icon: mdi:microphone-plus
+    unit_of_measurement: dB
+    min_value: 0
+    max_value: 24
+    step: 6
+    initial_value: 0
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: |-
+          const int32_t factor = 1 << static_cast<int>(x / 6.0f + 0.5f);
+          id(usb_audio_id).set_microphone_gain(factor);
+          id(usb_cam_audio).set_microphone_gain(factor);
+          package_manager::call("settings_refresh", "", 35);
+
+globals:
+  - id: mic_level_hooked
+    type: std::vector<microphone::Microphone *>
+
+package_handler:
+  - name: usb_audio
+    lambda: |-
+      audio_devices::AudioDevices *const reg = id(audio_register);
+      if (number >= 200) {
+        const size_t index = static_cast<size_t>(number - 200);
+        return index < reg->input_count() && reg->input_at(index)->device_type() == audio_devices::DEVICE_USB;
+      }
+      int count = 0;
+      if (number >= 100) {
+        for (size_t n = 0; n < reg->input_count(); n++)
+          count += reg->input_at(n)->device_type() == audio_devices::DEVICE_USB ? 1 : 0;
+        return count > number - 100;
+      }
+      for (size_t n = 0; n < reg->output_count(); n++)
+        count += reg->output_at(n)->device_type() == audio_devices::DEVICE_USB ? 1 : 0;
+      return count > number;
+
+esphome:
+  on_shutdown:
+    - then:
+        - lambda: |-
+            id(usb_mic_fn) = nullptr;
+            id(mic_meter_mic) = nullptr;
+  on_boot:
+    - priority: -100
+      then:
+        - lambda: |-
+            id(usb_mic_fn) = [](int what, int value) -> int {
+              if (what == 2) {
+                if (value < 0 || static_cast<size_t>(value) >= id(audio_register)->input_count())
+                  return 0;
+                microphone::Microphone *const mic = id(audio_register)->input_at(static_cast<size_t>(value))->device_microphone();
+                return mic == nullptr ? 0 : static_cast<int>(mic->get_audio_stream_info().get_sample_rate() / 1000);
+              }
+              if (what == 1)
+                id(usb_mic_gain).make_call().set_value(value).perform();
+              return static_cast<int>(id(usb_mic_gain).state);
+            };
+            id(audio_register)->add_on_devices_callback([]() {
+              App.scheduler.set_timeout(id(audio_register), "mic_usb", 0, []() {
+                for (size_t i = 0; i < id(audio_register)->input_count(); i++) {
+                  audio_devices::InputDevice *const device = id(audio_register)->input_at(i);
+                  microphone::Microphone *source = device->device_microphone();
+                  auto &hooked = id(mic_level_hooked);
+                  if (device->device_type() != audio_devices::DEVICE_USB || source == nullptr ||
+                      std::find(hooked.begin(), hooked.end(), source) != hooked.end())
+                    continue;
+                  hooked.push_back(source);
+                  source->add_data_callback([source](const microphone::AudioCapture &x) {
+                    if (id(mic_meter_mic) != source)
+                      return;
+                    static uint32_t frames = 0;
+                    static uint64_t squares = 0;
+                    static uint32_t peak = 0;
+                    const int16_t *samples = reinterpret_cast<const int16_t *>(x.data.data());
+                    const size_t count = x.data.size() / sizeof(int16_t);
+                    for (size_t n = 0; n < count; n++) {
+                      const int32_t v = samples[n] < 0 ? -static_cast<int32_t>(samples[n]) : samples[n];
+                      squares += static_cast<uint64_t>(v) * v;
+                      if (static_cast<uint32_t>(v) > peak)
+                        peak = v;
+                    }
+                    frames += count;
+                    if (frames < source->get_audio_stream_info().get_sample_rate() / 4)
+                      return;
+                    id(usb_mic_rms) = static_cast<uint16_t>(std::min<double>(32767.0, std::sqrt(static_cast<double>(squares) / frames)));
+                    id(usb_mic_peak) = static_cast<uint16_t>(std::min<uint32_t>(peak, 32767));
+                    frames = 0;
+                    squares = 0;
+                    peak = 0;
+                    if (id(mic_meter_on))
+                      App.scheduler.set_timeout(id(audio_register), "mic_meter", 0, []() { id(mic_meter_show)->execute(); });
+                  });
+                }
+                if (id(mic_set_sel) >= static_cast<int>(id(audio_register)->input_count()))
+                  id(mic_set_sel) = 0;
+                package_manager::call("settings_refresh", "", 35);
+              });
+            });

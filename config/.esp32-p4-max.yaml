@@ -1,0 +1,431 @@
+esphome:
+  name: ${max_name}
+  build_path: build/${max_name}
+  includes:
+    - <esp_app_desc.h>   # Settings > Network and system: the build ID (esp_app_get_elf_sha256)
+  on_boot:
+    - priority: 900
+      then:
+        - lambda: |-
+            App.set_loop_interval(1);
+
+esp32:
+  toolchain: esp-idf
+  variant: ESP32P4
+  engineering_sample: ${engineering_sample}
+  flash_size: 16MB
+  partitions: ws-esp32-p4-module-7inch-tab/partitions.csv
+  flash_mode: qio
+  flash_frequency: ${flash_frequency}
+  cpu_frequency: 360MHz
+  framework:
+    type: esp-idf
+    version: 6.2.0
+    source: https://github.com/espressif/esp-idf.git@master
+    log_level: WARN
+    advanced:
+      minimum_chip_revision: "${minimum_chip_revision}"
+      enable_idf_experimental_features: yes
+      execute_from_psram: true
+      components_in_psram: false
+      loop_task_stack_size: 16384
+      enable_exfat: true 
+      ringbuf_in_iram: True
+    sdkconfig_options:
+      CONFIG_LOG_TAG_LEVEL_IMPL_NONE: "n"
+      CONFIG_LOG_TAG_LEVEL_IMPL_LINKED_LIST: "y"
+      CONFIG_LOG_DYNAMIC_LEVEL_CONTROL: "y"
+      CONFIG_ESP_MAIN_TASK_STACK_SIZE: "4096" 
+      CONFIG_ESP_MAIN_TASK_AFFINITY_CPU1: "y"
+      CONFIG_SDMMC_HOST_DEFAULT: "y"
+      CONFIG_USB_HOST_EXT_PORT_RESET_RECOVERY_DELAY_MS: "500"
+      CONFIG_USB_HOST_EXT_PORT_CUSTOM_POWER_ON_DELAY_ENABLE: "y"
+      CONFIG_USB_HOST_EXT_PORT_CUSTOM_POWER_ON_DELAY_MS: "100"
+      CONFIG_FATFS_VOLUME_COUNT: "5"
+      CONFIG_SPIRAM: "y"
+      CONFIG_SPIRAM_USE_MALLOC: "y"
+      CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL: "1024"
+      CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL: "32768"
+      CONFIG_SPIRAM_XIP_FROM_PSRAM: "y"
+      CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC: "y"
+      CONFIG_MBEDTLS_HARDWARE_ECDSA_VERIFY: "${hardware_ecdsa_verify}"
+      CONFIG_ESP_MM_CACHE_MSYNC_C2M_CHUNKED_OPS: "y"
+      CONFIG_LWIP_SO_RCVBUF: "y"
+      CONFIG_FREERTOS_USE_TRACE_FACILITY: "y"
+      CONFIG_ESP_TASK_WDT_TIMEOUT_S: "60"
+      CONFIG_ESPTOOLPY_FLASHSIZE_16MB: "y"
+      CONFIG_PM_POWER_DOWN_PERIPHERAL_IN_LIGHT_SLEEP: "n"
+      CONFIG_USB_TASK_STACK_SIZE: "8192"
+      CONFIG_USB_HOST_DWC_DMA_CAP_MEMORY_IN_PSRAM: "y"
+      CONFIG_USB_TRANSFER_FLAG_ZERO_PACK: "y"
+      CONFIG_USB_HOST_CONTROL_TRANSFER_MAX_SIZE: "2048"
+      CONFIG_ESP32_P4_EV_BOARD: "y"
+      CONFIG_ESP32P4_SELECTS_REV_LESS_V3: "${selects_rev_less_v3}"
+      CONFIG_HTTPD_MAX_REQ_HDR_LEN: "800"
+      CONFIG_HTTPD_WS_SUPPORT: "y"
+      CONFIG_FREERTOS_HZ: "1000"
+      CONFIG_SLAVE_IDF_TARGET_ESP32C6: "y"
+      CONFIG_SDMMC_FREQ_HIGHSPEED: "y"
+      CONFIG_BT_LOG_GATT_TRACE_LEVEL_ERROR: "y"
+      CONFIG_BT_SMP_CRYPTO_STACK_MBEDTLS: "y"
+
+packages:
+  display_dsi: !include ws-esp32-p4-module-7inch-tab/packages/display_dsi.yaml
+  dsi_dfr0550: !include ws-esp32-p4-module-7inch-tab/packages/dsi_models/dfr0550.yaml
+  dsi_eca20_mha1_i: !include ws-esp32-p4-module-7inch-tab/packages/dsi_models/eca20_mha1_i.yaml
+  dsi_jc1060p470: !include ws-esp32-p4-module-7inch-tab/packages/dsi_models/jc1060p470.yaml
+  dsi_jc1060p470_v2: !include ws-esp32-p4-module-7inch-tab/packages/dsi_models/jc1060p470_v2.yaml
+  dsi_jc4880p443: !include ws-esp32-p4-module-7inch-tab/packages/dsi_models/jc4880p443.yaml
+  dsi_jc8012p4a1: !include ws-esp32-p4-module-7inch-tab/packages/dsi_models/jc8012p4a1.yaml
+  dsi_jc8012p4a1_v2: !include ws-esp32-p4-module-7inch-tab/packages/dsi_models/jc8012p4a1_v2.yaml
+  dsi_rpi_7inch_v1: !include ws-esp32-p4-module-7inch-tab/packages/dsi_models/rpi_7inch_v1.yaml
+  dsi_ws_10_1_t_a: !include ws-esp32-p4-module-7inch-tab/packages/dsi_models/ws_10_1_t_a.yaml
+  dsi_ws_3_4_t_c: !include ws-esp32-p4-module-7inch-tab/packages/dsi_models/ws_3_4_t_c.yaml
+  dsi_ws_4_t_c: !include ws-esp32-p4-module-7inch-tab/packages/dsi_models/ws_4_t_c.yaml
+  dsi_ws_4_3_dsi: !include ws-esp32-p4-module-7inch-tab/packages/dsi_models/ws_4_3_dsi.yaml
+  dsi_ws_7_t_a: !include ws-esp32-p4-module-7inch-tab/packages/dsi_models/ws_7_t_a.yaml
+  dsi_ws_8_t_a: !include ws-esp32-p4-module-7inch-tab/packages/dsi_models/ws_8_t_a.yaml
+  dsi_ws_p4lcd_3_4c: !include ws-esp32-p4-module-7inch-tab/packages/dsi_models/ws_p4lcd_3_4c.yaml
+  dsi_ws_p4lcd_4c: !include ws-esp32-p4-module-7inch-tab/packages/dsi_models/ws_p4lcd_4c.yaml
+  dsi_ws_p4lcd_7b: !include ws-esp32-p4-module-7inch-tab/packages/dsi_models/ws_p4lcd_7b.yaml
+  dsi_ws_p4_86_panel: !include ws-esp32-p4-module-7inch-tab/packages/dsi_models/ws_p4_86_panel.yaml
+  dsi_ws_p4_nano_10_1: !include ws-esp32-p4-module-7inch-tab/packages/dsi_models/ws_p4_nano_10_1.yaml
+  touch_dfr0550: !include ws-esp32-p4-module-7inch-tab/packages/touch_models/dfr0550.yaml
+  touch_jc1060p470: !include ws-esp32-p4-module-7inch-tab/packages/touch_models/jc1060p470.yaml
+  touch_jc1060p470_v2: !include ws-esp32-p4-module-7inch-tab/packages/touch_models/jc1060p470_v2.yaml
+  touch_jc4880p443: !include ws-esp32-p4-module-7inch-tab/packages/touch_models/jc4880p443.yaml
+  touch_jc8012p4a1: !include ws-esp32-p4-module-7inch-tab/packages/touch_models/jc8012p4a1.yaml
+  touch_jc8012p4a1_v2: !include ws-esp32-p4-module-7inch-tab/packages/touch_models/jc8012p4a1_v2.yaml
+  touch_rpi_7inch_v1: !include ws-esp32-p4-module-7inch-tab/packages/touch_models/rpi_7inch_v1.yaml
+  touch_ws_10_1_t_a: !include ws-esp32-p4-module-7inch-tab/packages/touch_models/ws_10_1_t_a.yaml
+  touch_ws_3_4_t_c: !include ws-esp32-p4-module-7inch-tab/packages/touch_models/ws_3_4_t_c.yaml
+  touch_ws_4_t_c: !include ws-esp32-p4-module-7inch-tab/packages/touch_models/ws_4_t_c.yaml
+  touch_ws_4_3_dsi: !include ws-esp32-p4-module-7inch-tab/packages/touch_models/ws_4_3_dsi.yaml
+  touch_ws_7_t_a: !include ws-esp32-p4-module-7inch-tab/packages/touch_models/ws_7_t_a.yaml
+  touch_ws_8_t_a: !include ws-esp32-p4-module-7inch-tab/packages/touch_models/ws_8_t_a.yaml
+  touch_ws_p4lcd_3_4c: !include ws-esp32-p4-module-7inch-tab/packages/touch_models/ws_p4lcd_3_4c.yaml
+  touch_ws_p4lcd_4c: !include ws-esp32-p4-module-7inch-tab/packages/touch_models/ws_p4lcd_4c.yaml
+  touch_ws_p4lcd_7b: !include ws-esp32-p4-module-7inch-tab/packages/touch_models/ws_p4lcd_7b.yaml
+  touch_ws_p4_86_panel: !include ws-esp32-p4-module-7inch-tab/packages/touch_models/ws_p4_86_panel.yaml
+  touch_ws_p4_nano_10_1: !include ws-esp32-p4-module-7inch-tab/packages/touch_models/ws_p4_nano_10_1.yaml
+  display_backlight: !include ws-esp32-p4-module-7inch-tab/packages/display_backlight.yaml
+  lvgl: !include ws-esp32-p4-module-7inch-tab/packages/lvgl.yaml
+  panel_ui: !include ws-esp32-p4-module-7inch-tab/ui/lvgl_media.yaml
+  ui_layout_small: !include ws-esp32-p4-module-7inch-tab/packages/ui_layouts/small.yaml
+  ui_layout_medium: !include ws-esp32-p4-module-7inch-tab/packages/ui_layouts/medium.yaml
+  ui_layout_big: !include ws-esp32-p4-module-7inch-tab/packages/ui_layouts/big.yaml
+  package_system: !include ws-esp32-p4-module-7inch-tab/package_system.yaml
+  media: !include ws-esp32-p4-module-7inch-tab/packages/media.yaml
+  sip_phone: !include ws-esp32-p4-module-7inch-tab/packages/sip_phone.yaml
+  messenger: !include ws-esp32-p4-module-7inch-tab/packages/messenger.yaml
+  editor: !include ws-esp32-p4-module-7inch-tab/packages/editor.yaml
+  log_viewer: !include ws-esp32-p4-module-7inch-tab/packages/log_viewer.yaml
+  file_manager: !include ws-esp32-p4-module-7inch-tab/packages/file_manager.yaml
+  flash_programmer: !include ws-esp32-p4-module-7inch-tab/packages/flash_programmer.yaml
+  emulator: !include ws-esp32-p4-module-7inch-tab/packages/emulator.yaml
+  remote_desktop: !include ws-esp32-p4-module-7inch-tab/packages/remote_desktop.yaml
+  csi_camera: !include ws-esp32-p4-module-7inch-tab/packages/csi_camera.yaml
+  rtsp_server: !include ws-esp32-p4-module-7inch-tab/packages/rtsp_server.yaml
+  camera: !include ws-esp32-p4-module-7inch-tab/packages/camera.yaml
+  usb_uart: !include ws-esp32-p4-module-7inch-tab/packages/usb_uart.yaml
+  usb_uart_ch34x: !include ws-esp32-p4-module-7inch-tab/packages/usb_uart_ch34x.yaml
+  usb_uart_ch934x: !include ws-esp32-p4-module-7inch-tab/packages/usb_uart_ch934x.yaml
+  usb_uart_cp210x: !include ws-esp32-p4-module-7inch-tab/packages/usb_uart_cp210x.yaml
+  usb_uart_ft23xx: !include ws-esp32-p4-module-7inch-tab/packages/usb_uart_ft23xx.yaml
+  usb_uart_pl2303: !include ws-esp32-p4-module-7inch-tab/packages/usb_uart_pl2303.yaml
+  irtoy: !include ws-esp32-p4-module-7inch-tab/packages/irtoy.yaml
+  usb_audio: !include ws-esp32-p4-module-7inch-tab/packages/usb_audio.yaml
+  usb_hid: !include ws-esp32-p4-module-7inch-tab/packages/usb_hid.yaml
+  gamepad_dualsense: !include ws-esp32-p4-module-7inch-tab/packages/gamepad_dualsense.yaml
+  gamepad_dualshock4: !include ws-esp32-p4-module-7inch-tab/packages/gamepad_dualshock4.yaml
+  gamepad_dualshock3: !include ws-esp32-p4-module-7inch-tab/packages/gamepad_dualshock3.yaml
+  gamepad_xbox: !include ws-esp32-p4-module-7inch-tab/packages/gamepad_xbox.yaml
+  gamepad_xbox_one: !include ws-esp32-p4-module-7inch-tab/packages/gamepad_xbox_one.yaml
+  gamepad_generic: !include ws-esp32-p4-module-7inch-tab/packages/gamepad_generic.yaml
+  gamepad_switch_pro: !include ws-esp32-p4-module-7inch-tab/packages/gamepad_switch_pro.yaml
+  usb_uvc: !include ws-esp32-p4-module-7inch-tab/packages/usb_uvc.yaml
+  nfs_client: !include ws-esp32-p4-module-7inch-tab/packages/nfs_client.yaml
+  sd_storage: !include ws-esp32-p4-module-7inch-tab/packages/sd_storage.yaml
+  ethernet: !include ws-esp32-p4-module-7inch-tab/packages/ethernet.yaml
+  esp32_hosted: !include ws-esp32-p4-module-7inch-tab/packages/esp32_hosted.yaml
+  wifi: !include ws-esp32-p4-module-7inch-tab/packages/wifi.yaml
+  usb_ethernet: !include ws-esp32-p4-module-7inch-tab/packages/usb_ethernet.yaml
+  usb_wifi: !include ws-esp32-p4-module-7inch-tab/packages/usb_wifi.yaml
+  ir_remotes: !include ws-esp32-p4-module-7inch-tab/packages/ir_remotes.yaml
+  capture: !include ws-esp32-p4-module-7inch-tab/packages/capture.yaml
+  screen_capture: !include ws-esp32-p4-module-7inch-tab/packages/screen_capture.yaml
+  devctl: !include ws-esp32-p4-module-7inch-tab/packages/devctl.yaml
+  vnc: !include ws-esp32-p4-module-7inch-tab/packages/vnc.yaml
+  spice: !include ws-esp32-p4-module-7inch-tab/packages/spice.yaml
+  bme280: !include ws-esp32-p4-module-7inch-tab/packages/bme280.yaml
+  debug: !include ws-esp32-p4-module-7inch-tab/packages/debug.yaml
+  internal_temperature: !include ws-esp32-p4-module-7inch-tab/packages/internal_temperature.yaml
+  web_server: !include ws-esp32-p4-module-7inch-tab/packages/web_server.yaml
+  web_file_api: !include ws-esp32-p4-module-7inch-tab/packages/web_file_api.yaml
+  web_file_browser: !include ws-esp32-p4-module-7inch-tab/packages/web_file_browser.yaml
+  web_packages: !include ws-esp32-p4-module-7inch-tab/packages/web_packages.yaml
+  web_publishing: !include ws-esp32-p4-module-7inch-tab/packages/web_publishing.yaml
+  web_settings: !include ws-esp32-p4-module-7inch-tab/packages/web_settings.yaml
+  mqtt: !include ws-esp32-p4-module-7inch-tab/packages/mqtt.yaml
+  voice: !include ws-esp32-p4-module-7inch-tab/packages/voice.yaml
+  ha_api: !include ws-esp32-p4-module-7inch-tab/packages/ha_api.yaml
+  api_core: !include ws-esp32-p4-module-7inch-tab/packages/api_core.yaml
+  bluetooth: !include ws-esp32-p4-module-7inch-tab/packages/bluetooth.yaml
+  bluetooth_ui: !include ws-esp32-p4-module-7inch-tab/packages/bluetooth_ui.yaml
+  key_binding_commands: !include ws-esp32-p4-module-7inch-tab/packages/key_binding_commands.yaml
+  serial_forwards: !include ws-esp32-p4-module-7inch-tab/packages/serial_forwards.yaml
+  serial_forward_commands: !include ws-esp32-p4-module-7inch-tab/packages/serial_forward_commands.yaml
+  kbd_layout_commands: !include ws-esp32-p4-module-7inch-tab/packages/kbd_layout_commands.yaml
+  keyboard_layouts: !include ws-esp32-p4-module-7inch-tab/packages/keyboard_layouts.yaml
+  usb_host: !include ws-esp32-p4-module-7inch-tab/packages/usb_host.yaml
+  usb_storage: !include ws-esp32-p4-module-7inch-tab/packages/usb_storage.yaml
+  usb_cdrom: !include ws-esp32-p4-module-7inch-tab/packages/usb_cdrom.yaml
+  usb_bluetooth: !include ws-esp32-p4-module-7inch-tab/packages/usb_bluetooth.yaml
+  dashboard: !include ws-esp32-p4-module-7inch-tab/packages/dashboard.yaml
+  board_audio: !include ws-esp32-p4-module-7inch-tab/packages/board_audio.yaml
+  bt_audio: !include ws-esp32-p4-module-7inch-tab/packages/bt_audio.yaml
+  call_audio: !include ws-esp32-p4-module-7inch-tab/packages/call_audio.yaml
+  codec_wav: !include ws-esp32-p4-module-7inch-tab/packages/codec_wav.yaml
+  codec_flac: !include ws-esp32-p4-module-7inch-tab/packages/codec_flac.yaml
+  codec_mp3: !include ws-esp32-p4-module-7inch-tab/packages/codec_mp3.yaml
+  codec_opus: !include ws-esp32-p4-module-7inch-tab/packages/codec_opus.yaml
+  video_player: !include ws-esp32-p4-module-7inch-tab/packages/video_player.yaml
+  stream_receiver: !include ws-esp32-p4-module-7inch-tab/packages/stream_receiver.yaml
+  relay: !include ws-esp32-p4-module-7inch-tab/packages/relay.yaml
+  audio: !include ws-esp32-p4-module-7inch-tab/packages/audio.yaml
+
+ota:
+  - platform: esphome
+    id: ota_esphome_id
+    allow_partition_access: true
+    on_begin:
+      - package_manager.call:
+          name: ota_begin
+    on_progress:
+      - package_manager.call:
+          name: ota_progress
+          number: !lambda 'return static_cast<int>(x);'
+    on_error:
+      - package_manager.call:
+          name: ota_error
+          number: !lambda 'return static_cast<int>(x);'
+
+network:
+  on_active_interface:
+    then:
+      - package_manager.call:
+          name: net_changed
+      - package_manager.call:
+          name: safe_net_show
+  priority:
+    - wifi
+    - ethernet
+    - usb_ethernet
+    - usb_wifi
+  name_from_nvs:
+    namespace: identity
+
+http_request:
+
+safe_mode:
+  on_safe_mode:
+    - lambda: |-
+        package_manager::call_all("stop_running");
+    - package_manager.call:
+        name: safe_mode_ui
+        number: 1
+  on_normal_mode:
+    - package_manager.call:
+        name: safe_mode_ui
+        number: 0
+  storage: rtc
+  num_attempts: 3
+  wait_for_usb:
+    timeout: 30s
+  core_components: [improv_serial, store_yaml]
+  core_ids: [i2c_bus_a, sntp_time, yaml_export_path, safe_main_http, safe_main_path, safe_main_storage, safe_main_url, log_tcp]
+  keep_components: [sd_storage, binary_storage, web_server, package_manager]
+  keep_ids: [sntp_time, i2c_bus_a]
+  includes: [ws-esp32-p4-module-7inch-tab/safe/flash.yaml, ws-esp32-p4-module-7inch-tab/safe/recovery.yaml]
+
+logger:
+  level: DEBUG
+  hardware_uart: UART0
+  baud_rate: 115200
+  nvs_namespace: log_uart
+  # The Editor's live log (Log > This panel, live): the recent lines in PSRAM, taken when it is first opened
+  log_ring_size: 16kB
+  logs:
+    # Bluetooth: every BLE advertisement and GATT step is debug noise; pairing and
+    # connections stay visible (bt_pairing, bt_hid, a2dp_source, ble_client_hid at INFO)
+    esp32_ble_tracker: INFO
+    esp32_ble_client: INFO
+    ble_client_hid: INFO
+    touch: INFO
+  # The log as a UART (forwarded on port 4000 by uart_tcp below); UART0 output stays as it is
+  uart:
+    id: log_uart
+    boot_buffer_size: 128kB
+    live_buffer_size: 16kB
+    boot_hold: 10s
+
+# RS485 port (J5, MAX485): direction is switched by the board from TX, no DE pin
+uart:
+  - id: uart_rs485
+    nvs_namespace: uart_a
+    baud_rate: 115200
+  - id: uart_b
+    nvs_namespace: uart_b
+    baud_rate: 115200
+
+uart_tcp:
+  # The log on port 4000 (the boot log for a client within boot_hold)
+  - id: log_tcp
+    uart_id: log_uart
+    role: server
+    port: 4000
+
+
+psram:
+  mode: hex
+  speed: ${psram_speed}
+
+preferences:
+  initial_settings: initial_settings.save
+
+button:
+  - platform: restart
+    name: "Restart"
+          
+store_yaml:
+  allow_unencrypted: true
+
+
+binary_storage:
+  - type: spi_flash
+    spi_id: spi_bus_id
+    id: extra_flash
+    nvs_cs_pin:
+      namespace: spi_a
+      key: cs
+      lines: lines
+      data2_pin: d2
+      data3_pin: d3
+    assume_exclusive_bus: true
+    regions:
+      - format: littlefs
+        label: "External flash"
+        mount_path: /flash
+        auto_format: true
+
+time:
+  - platform: host
+    id: host_time
+    timezone: UTC0
+  - platform: sntp
+    id: sntp_time
+    timezone: UTC0
+    servers:
+      - 0.pool.ntp.org
+      - 1.pool.ntp.org
+      - 2.pool.ntp.org
+    update_interval: 3h
+
+# MIPI-CSI camera on J3 (OV5647; I2C on the ES8311's bus): runs only while an image or a stream is asked for,
+# every buffer from the player's pool (set_buffer_allocator in on_boot): 4 x 1,024,000 B while on (+ 768,000 B JPEG
+# output only while Home Assistant asks for images), 0 off; JPEGs with the player's encoder engine (set_jpeg_encoder)
+
+
+storage:
+  id: storage_registry
+  max_blocking_transfer_size: 1MB
+  psram_transfer_buffer_size: 2MB
+  # Files open at once: a screencast's and a screenshot's beside the pictures' and the audio queue's.
+  max_streams: 4
+  iso_mount:
+    mount_path: /iso
+  
+globals:
+  - id: safe_api_error
+    type: const char *
+    initial_value: 'nullptr'
+
+text:
+  - platform: template
+    id: yaml_export_path
+    name: "YAML Export Path"
+    icon: mdi:folder-outline
+    mode: text
+    optimistic: true
+    restore_value: true
+    initial_value: /data/config
+    min_length: 2
+    max_length: 128
+
+
+i2c:
+  - id: i2c_bus_a
+    nvs_namespace: i2c_bus_a
+    scan: True
+  - id: i2c_bus_b
+    nvs_namespace: i2c_bus_b
+    scan: True
+    
+spi:
+  - id: spi_bus_id
+    type: single
+    interface: spi2
+    nvs_pins:
+      namespace: spi_a
+      clk_pin: clk
+      mosi_pin: mosi
+      miso_pin: miso
+      data2_pin: d2
+      data3_pin: d3
+      lines: lines
+
+event:
+
+
+binary_sensor:
+
+# Screenshots (PrintScreen) and screencasts (Shift+PrintScreen) of the screen as it shows
+# (Settings > Screen capture, Home Assistant): JPEGs from the HW encoder; a screencast is an MJPEG
+# AVI with the microphone's sound, into its folder and/or to Media Relay. Only while no video, stream
+# (dashboard) or remote desktop has the panel; one of them starting ends it.
+
+# Remote desktop (Desktop page; SPICE or VNC, the picture through the media relay): up to 8 saved
+# connections (name, host, port, each USB slot's device; never the password) in a file on the SD card.
+
+
+
+
+
+commands:
+  - command: safe_mode_enter
+    then:
+      - lambda: |-
+          auto *safe = safe_mode::global_safe_mode_component;
+          id(safe_api_error) = safe == nullptr ? "no safe mode" : safe->switch_to_safe_mode() ? nullptr : safe->get_refusal();
+      - command.respond:
+          success: !lambda 'return id(safe_api_error) == nullptr;'
+          error_message: !lambda 'return id(safe_api_error) == nullptr ? "" : id(safe_api_error);'
+  - command: settings_backup
+    variables:
+      root: string
+      name: string
+    then:
+      - lambda: storage::browse::make_dir(root, "backup", [](storage::StorageError) {});
+      - delay: 0ms
+      - preferences.export:
+          path: !lambda 'return storage::browse::join(storage::browse::join(root, "backup"), name.c_str());'
+  # devctl restart: the restart signal - its boot announced (armed first), the caller answered, then restarted
+  # once the answer is out (the next main loop pass)
+  - command: restart
+    then:
+      - package_manager.call:
+          name: boot_watch
+      - command.respond:
+          success: true
+      - delay: 0ms
+      - lambda: App.safe_reboot();

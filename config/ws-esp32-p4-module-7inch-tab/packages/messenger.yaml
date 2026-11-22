@@ -1,0 +1,3412 @@
+api:
+  actions:
+    - action: messenger_receive
+      variables:
+        channel: string
+        chat_id: string
+        sender: string
+        body: string
+        kind: string
+        file_ref: string
+        file_name: string
+        size: int
+      then:
+        - messenger.receive:
+            channel: !lambda return channel;
+            chat_id: !lambda 'return static_cast<int64_t>(strtoll(chat_id.c_str(), nullptr, 10));'
+            sender: !lambda return sender;
+            text: !lambda return body;
+            kind: !lambda return kind;
+            file_ref: !lambda return file_ref;
+            file_name: !lambda return file_name;
+            size: !lambda 'return static_cast<uint32_t>(size < 0 ? 0 : size);'
+    - action: messenger_webhook
+      variables:
+        payload: string
+      then:
+        - messenger.receive_webhook:
+            payload: !lambda return payload;
+text:
+  - platform: template
+    id: msg_telegram_token
+    name: "Messenger Telegram bot token"
+    icon: mdi:key
+    entity_category: config
+    mode: password
+    optimistic: true
+    restore_value: true
+    initial_value: ""
+    max_length: 100
+    on_value:
+      - lambda: 'id(msg).set_token(messenger::Channel::TELEGRAM, x);'
+  - platform: template
+    id: msg_telegram_chats
+    name: "Messenger Telegram chats"
+    icon: mdi:account-multiple
+    entity_category: config
+    mode: text
+    optimistic: true
+    restore_value: true
+    initial_value: ""
+    max_length: 160
+    on_value:
+      - lambda: 'id(msg).set_allowed_chats(messenger::Channel::TELEGRAM, x);'
+  - platform: template
+    id: msg_whatsapp_chats
+    name: "Messenger WhatsApp numbers"
+    icon: mdi:account-multiple
+    entity_category: config
+    mode: text
+    optimistic: true
+    restore_value: true
+    initial_value: ""
+    max_length: 160
+    on_value:
+      - lambda: 'id(msg).set_allowed_chats(messenger::Channel::WHATSAPP, x);'
+  - platform: template
+    id: msg_facebook_token
+    name: "Messenger Facebook page token"
+    icon: mdi:key
+    entity_category: config
+    mode: password
+    optimistic: true
+    restore_value: true
+    initial_value: ""
+    max_length: 255
+    on_value:
+      - lambda: 'id(msg).set_token(messenger::Channel::FACEBOOK, x);'
+  - platform: template
+    id: msg_facebook_chats
+    name: "Messenger Facebook chats"
+    icon: mdi:account-multiple
+    entity_category: config
+    mode: text
+    optimistic: true
+    restore_value: true
+    initial_value: ""
+    max_length: 160
+    on_value:
+      - lambda: 'id(msg).set_allowed_chats(messenger::Channel::FACEBOOK, x);'
+  - platform: template
+    id: msg_dir
+    name: "Messenger folder"
+    icon: mdi:folder-account
+    entity_category: config
+    mode: text
+    optimistic: true
+    restore_value: true
+    initial_value: ""
+    max_length: 120
+    on_value:
+      - lambda: 'id(msg).set_save_dir(x.empty() ? std::string("${video_dir}/Messenger") : x);'
+mtproto:
+  id: tg
+  on_state:
+    - script.execute: msg_account_state
+messenger:
+  id: msg
+  camera: csi_cam
+  microphone: voip_mic
+  spool_dir: "${video_dir}/Messenger/out"
+  telegram:
+    transport: account
+    call:
+      speaker: voip_out
+      video_relay:
+        host: ""
+  whatsapp:
+    transport: home_assistant
+  facebook:
+    transport: direct
+  on_file:
+    - if:
+        condition:
+          lambda: return size <= 20u * 1024u * 1024u;
+        then:
+          - messenger.download_file:
+              channel: !lambda return channel;
+              file_ref: !lambda return file_ref;
+              path: !lambda |-
+                std::string name = file_name.empty() ? kind : file_name;
+                for (char &c : name) {
+                  if (c == '/' || c == '\\' || c == ':')
+                    c = '_';
+                }
+                const std::string dir = id(msg_dir).state.empty() ? std::string("${video_dir}/Messenger") : id(msg_dir).state;
+                if (file_ref.rfind("tg:", 0) == 0)
+                  return dir + "/" + name;
+                ESPTime now = id(sntp_time).now();
+                const std::string stamp = now.is_valid() ? now.strftime("%Y%m%d-%H%M%S") : std::to_string(millis());
+                return dir + "/" + stamp + "_" + name;
+  on_history:
+    - script.execute: msg_list_fill
+  on_photo:
+    - script.execute: msg_photo_show
+  on_avatar:
+    - script.execute:
+        id: msg_avatar_got
+        peer: !lambda return peer_id;
+        ok: !lambda return ok;
+  on_thumb:
+    - script.execute:
+        id: msg_thumb_got
+        message: !lambda return message_id;
+        ok: !lambda return ok;
+  on_call:
+    - script.execute: tg_call_update
+    - if:
+        condition:
+          lambda: return state == static_cast<uint8_t>(messenger::CallState::INCOMING);
+        then:
+          - if:
+              condition:
+                lambda: return id(call_player) != nullptr;
+              then:
+                - media_player.speaker.play_on_device_media_file:
+                    id: call_player
+                    media_file: ring_sound_file
+                    announcement: true
+    - if:
+        condition:
+          lambda: |-
+            return state == static_cast<uint8_t>(messenger::CallState::CONNECTING) ||
+                   state == static_cast<uint8_t>(messenger::CallState::ACTIVE);
+        then:
+          - lambda: package_manager::call("call_active", "", 1);
+    - if:
+        condition:
+          lambda: return state == static_cast<uint8_t>(messenger::CallState::ENDED);
+        then:
+          - lambda: package_manager::call("call_active", "", 0);
+  on_account:
+    - script.execute:
+        id: msg_ui_refresh
+        changes: !lambda return changes;
+  on_sent:
+    - script.execute:
+        id: msg_status_show
+        text: !lambda 'return error.empty() ? std::string() : channel + ": " + error;'
+    - script.execute: msg_voice_show
+  on_downloaded:
+    - lambda: |-
+        if (error.empty() && !path.empty()) {
+          auto &ready = id(msg_files_ready);
+          if (std::find(ready.begin(), ready.end(), path) == ready.end())
+            ready.push_back(path);
+        }
+    - if:
+        condition:
+          lambda: return error.empty() && !path.empty() && path == id(msg_open_path);
+        then:
+          - script.execute:
+              id: msg_media_open
+              path: !lambda return path;
+    - if:
+        condition:
+          lambda: return !error.empty();
+        then:
+          - script.execute:
+              id: msg_status_show
+              text: !lambda |-
+                return path.substr(path.rfind('/') + 1) + ": " + error;
+  on_outbound:
+    - if:
+        condition:
+          lambda: return package_feature_("remote");
+        then:
+          - homeassistant.action:
+              action: esphome_media_relay.messenger_out
+              data:
+                channel: !lambda return channel;
+                chat_id: !lambda return std::to_string(chat_id);
+                kind: !lambda return kind;
+                text: !lambda return text;
+                path: !lambda return path;
+                panel: !lambda return App.get_name();
+globals:
+  - id: msg_pick_dir
+    type: std::string
+  - id: msg_pick_paths
+    type: std::array<std::string, 12>
+  - id: msg_pick_first
+    type: int
+    initial_value: '0'
+  - id: msg_pick_page
+    type: int
+    initial_value: '0'
+  - id: msg_pick_fallback
+    type: bool
+    initial_value: 'false'
+  - id: msg_settings_slot
+    type: int
+    initial_value: '-1'
+  - id: msg_channel
+    type: int
+    initial_value: '-1'
+  - id: msg_chat
+    type: int64_t
+    initial_value: '0'
+  - id: msg_tab
+    type: int
+    initial_value: '0'
+  - id: msg_open_path
+    type: std::string
+  - id: msg_playing_id
+    type: int32_t
+    initial_value: '0'
+  - id: msg_play_started
+    type: bool
+    initial_value: 'false'
+  - id: msg_voice_pending
+    type: int32_t
+    initial_value: '0'
+  - id: msg_files_ready
+    type: std::vector<std::string>
+  - id: msg_photo_busy
+    type: bool
+    initial_value: 'false'
+  - id: msg_photo_closing
+    type: bool
+    initial_value: 'false'
+  - id: msg_photo_captured
+    type: bool
+    initial_value: 'false'
+  - id: msg_cam_on
+    type: bool
+    initial_value: 'false'
+  - id: msg_cam_source
+    type: int
+    initial_value: '0'
+  - id: msg_av_ids
+    type: int64_t *
+    initial_value: 'nullptr'
+  - id: msg_th_ids
+    type: int32_t *
+    initial_value: 'nullptr'
+  - id: msg_th_state
+    type: uint8_t *
+    initial_value: 'nullptr'
+  - id: msg_th_img
+    type: lv_obj_t **
+    initial_value: 'nullptr'
+  - id: msg_th_bufs
+    type: lv_draw_buf_t *
+    initial_value: 'nullptr'
+  - id: msg_th_px
+    type: uint8_t *
+    initial_value: 'nullptr'
+  - id: msg_th_busy
+    type: bool
+    initial_value: 'false'
+  - id: msg_av_state
+    type: uint8_t *
+    initial_value: 'nullptr'
+  - id: msg_av_px
+    type: uint8_t *
+    initial_value: 'nullptr'
+  - id: msg_av_bufs
+    type: lv_draw_buf_t *
+    initial_value: 'nullptr'
+  - id: msg_av_busy
+    type: bool
+    initial_value: 'false'
+  - id: msg_av_big_px
+    type: uint8_t *
+    initial_value: 'nullptr'
+  - id: msg_av_big_buf
+    type: lv_draw_buf_t
+  - id: msg_av_big_peer
+    type: int64_t
+    initial_value: '0'
+  - id: msg_av_big_state
+    type: uint8_t
+    initial_value: '0'
+  - id: msg_contact
+    type: int
+    initial_value: '-1'
+  - id: msg_contact_armed
+    type: bool
+    initial_value: 'false'
+  - id: msg_avatar_put
+    type: std::function<void(lv_obj_t *, int64_t)>
+  - id: msg_chat_ids
+    type: std::vector<int64_t>
+lvgl:
+  pages:
+    - id: messenger_page
+      styles: screen_style
+      pad_top: !lambda 'return esphome::lvgl_layout::value("header_height") + esphome::lvgl_layout::value("gap");'
+      pad_bottom: !lambda 'return esphome::lvgl_layout::value("gap");'
+      pad_left: !lambda 'return esphome::lvgl_layout::value("gap");'
+      pad_right: !lambda 'return esphome::lvgl_layout::value("gap");'
+      scrollable: false
+      layout:
+        type: flex
+        flex_flow: row
+        pad_column: !lambda 'return esphome::lvgl_layout::value("gap");'
+      on_load:
+        - script.execute:
+            id: nav_select
+            page: 9
+        - lambda: |-
+            lv_obj_set_hidden(id(msg_photo_button), !package_feature_("camera") || id(csi_cam) == nullptr);
+            id(hdr_page_icon) = "\U000F0361";
+            id(hdr_page_title) = "Messenger";
+        - script.execute: header_update
+        - script.execute:
+            id: msg_account_active
+            active: true
+        - script.execute: msg_voice_show
+        - script.execute: msg_account_state
+        - script.execute: msg_list_fill
+      on_unload:
+        - lambda: 'id(osk_set)(false);'
+        - script.execute: msg_cam_close
+        - script.execute: msg_photo_close
+        - script.execute:
+            id: msg_account_active
+            active: false
+      widgets:
+        - obj:
+            id: msg_account_card
+            styles: card_style
+            flex_grow: 1
+            height: 100%
+            hidden: true
+            scroll_dir: VER
+            layout:
+              type: flex
+              flex_flow: column
+              flex_align_cross: center
+              pad_row: 10
+            widgets:
+              - obj:
+                  styles: plain_style
+                  width: 100%
+                  height: size_content
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: row
+                    flex_align_cross: center
+                    pad_column: 8
+                  widgets:
+                    - dropdown:
+                        id: msg_type
+                        styles: button_style
+                        checked:
+                          styles: checked_style
+                        width: 200
+                        height: 48
+                        pad_left: 14
+                        pad_right: 14
+                        options:
+                          - "Telegram"
+                          - "WhatsApp"
+                          - "Facebook"
+                        dropdown_list:
+                          styles: [dropdown_list_style, dropdown_rows_style, dropdown_gap_style]
+                          selected:
+                            styles: dropdown_rows_style
+                            checked:
+                              styles: dropdown_selected_style
+                            pressed:
+                              styles: dropdown_pressed_style
+                        on_value:
+                          - script.execute: msg_account_update
+                    - label:
+                        styles: caption_style
+                        flex_grow: 1
+                        text: "Account"
+                    - button:
+                        styles: [button_style, flat_button_style]
+                        width: 48
+                        height: 48
+                        pad_all: 0
+                        on_click:
+                          - script.execute: home_show
+                        widgets:
+                          - label:
+                              align: center
+                              text_font: font_mdi_26
+                              text: "\U000F0156"
+              - label:
+                  id: msg_account_status
+                  width: 100%
+                  long_mode: wrap
+                  text_align: center
+                  text: ""
+              - qrcode:
+                  id: msg_qr
+                  size: 200
+                  hidden: true
+              - label:
+                  id: msg_qr_hint
+                  styles: caption_style
+                  width: 100%
+                  long_mode: wrap
+                  text_align: center
+                  hidden: true
+                  text: "On your phone: Telegram > Settings > Devices > Link Desktop Device, then scan this code. This panel gets its own session of the account."
+              - obj:
+                  id: msg_pw_box
+                  styles: plain_style
+                  width: 100%
+                  height: size_content
+                  scrollable: false
+                  hidden: true
+                  layout:
+                    type: flex
+                    flex_flow: column
+                    flex_align_cross: center
+                    pad_row: 10
+                  widgets:
+                    - label:
+                        styles: caption_style
+                        text: "Two-step verification password"
+                    - textarea:
+                        id: msg_pw
+                        styles: button_style
+                        width: 360
+                        height: 48
+                        pad_top: 12
+                        one_line: true
+                        password_mode: true
+                        max_length: 128
+                        text: ""
+                        on_click:
+                          - script.execute:
+                              id: msg_acc_kb
+                              which: 0
+                    - label:
+                        id: msg_pw_hint
+                        styles: caption_style
+                        text: ""
+                    - button:
+                        styles: [button_style, accent_button_style]
+                        width: 200
+                        height: 48
+                        on_click:
+                          - script.execute: msg_pw_submit
+                        widgets:
+                          - label:
+                              align: center
+                              text: "Log in"
+              - obj:
+                  id: msg_api_box
+                  styles: plain_style
+                  width: 100%
+                  height: size_content
+                  scrollable: false
+                  hidden: true
+                  layout:
+                    type: flex
+                    flex_flow: column
+                    flex_align_cross: center
+                    pad_row: 10
+                  widgets:
+                    - label:
+                        styles: caption_style
+                        width: 100%
+                        long_mode: wrap
+                        text_align: center
+                        text: "The app's API ID and hash from my.telegram.org > API development tools (once per panel)"
+                    - textarea:
+                        id: msg_api_id
+                        styles: button_style
+                        width: 360
+                        height: 48
+                        pad_top: 12
+                        one_line: true
+                        max_length: 10
+                        accepted_chars: "0123456789"
+                        placeholder_text: "API ID"
+                        text: ""
+                        on_click:
+                          - script.execute:
+                              id: msg_acc_kb
+                              which: 1
+                    - textarea:
+                        id: msg_api_hash
+                        styles: button_style
+                        width: 360
+                        height: 48
+                        pad_top: 12
+                        one_line: true
+                        max_length: 32
+                        accepted_chars: "0123456789abcdef"
+                        placeholder_text: "API hash"
+                        text: ""
+                        on_click:
+                          - script.execute:
+                              id: msg_acc_kb
+                              which: 2
+                    - button:
+                        styles: [button_style, accent_button_style]
+                        width: 200
+                        height: 48
+                        on_click:
+                          - script.execute: msg_api_save
+                        widgets:
+                          - label:
+                              align: center
+                              text: "Save"
+              - obj:
+                  id: msg_logged_box
+                  styles: plain_style
+                  width: 100%
+                  height: size_content
+                  scrollable: false
+                  hidden: true
+                  layout:
+                    type: flex
+                    flex_flow: column
+                    flex_align_cross: center
+                    pad_row: 10
+                  widgets:
+                    - label:
+                        id: msg_logged_name
+                        text: ""
+                    - obj:
+                        styles: plain_style
+                        width: size_content
+                        height: size_content
+                        scrollable: false
+                        layout:
+                          type: flex
+                          flex_flow: row
+                          pad_column: 10
+                        widgets:
+                          - button:
+                              styles: [button_style, accent_button_style]
+                              width: 180
+                              height: 48
+                              on_click:
+                                - script.execute:
+                                    id: msg_account_show
+                                    show: false
+                              widgets:
+                                - label:
+                                    align: center
+                                    text: "Messages"
+                          - button:
+                              styles: button_style
+                              width: 180
+                              height: 48
+                              on_click:
+                                - script.execute: msg_logout
+                              widgets:
+                                - label:
+                                    align: center
+                                    text: "Log out"
+        - obj:
+            id: msg_list_card
+            styles: card_style
+            width: 300
+            height: 100%
+            scrollable: false
+            layout:
+              type: flex
+              flex_flow: column
+              pad_row: 8
+            widgets:
+              - obj:
+                  styles: plain_style
+                  width: 100%
+                  height: size_content
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: row
+                    flex_align_cross: center
+                    pad_column: 6
+                  widgets:
+                    - button:
+                        id: msg_tab_chats
+                        styles: button_style
+                        checked:
+                          styles: checked_style
+                        flex_grow: 1
+                        height: 44
+                        on_click:
+                          - script.execute:
+                              id: msg_tab_set
+                              tab: 0
+                        widgets:
+                          - label:
+                              align: center
+                              text: "Chats"
+                    - button:
+                        id: msg_tab_contacts
+                        styles: button_style
+                        checked:
+                          styles: checked_style
+                        flex_grow: 1
+                        height: 44
+                        on_click:
+                          - script.execute:
+                              id: msg_tab_set
+                              tab: 1
+                        widgets:
+                          - label:
+                              align: center
+                              text: "Contacts"
+                    - button:
+                        styles: [button_style, flat_button_style]
+                        width: 44
+                        height: 44
+                        pad_all: 0
+                        on_click:
+                          - script.execute:
+                              id: msg_account_show
+                              show: true
+                        widgets:
+                          - label:
+                              align: center
+                              text_font: font_mdi_26
+                              text: "\U000F0009"
+              - obj:
+                  styles: plain_style
+                  width: 100%
+                  height: size_content
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: row
+                    flex_align_cross: center
+                    pad_column: 6
+                  widgets:
+                    - textarea:
+                        id: msg_search
+                        styles: button_style
+                        flex_grow: 1
+                        width: 1
+                        height: 44
+                        pad_top: 10
+                        one_line: true
+                        max_length: 40
+                        placeholder_text: "Search"
+                        text: ""
+                        on_click:
+                          - script.execute: msg_search_kb
+                        on_value:
+                          - script.execute: msg_list_fill
+                    - button:
+                        id: msg_add_button
+                        styles: [button_style, flat_button_style]
+                        width: 44
+                        height: 44
+                        pad_all: 0
+                        on_click:
+                          - script.execute:
+                              id: msg_add_show
+                              show: true
+                        widgets:
+                          - label:
+                              align: center
+                              text_font: font_mdi_26
+                              text: "\U000F0014"
+              - obj:
+                  id: msg_side_list
+                  styles: list_style
+                  width: 100%
+                  flex_grow: 1
+                  scroll_dir: VER
+        - obj:
+            id: msg_compose_card
+            styles: card_style
+            flex_grow: 1
+            height: 100%
+            scrollable: false
+            layout:
+              type: flex
+              flex_flow: column
+              pad_row: 8
+            widgets:
+              - obj:
+                  styles: plain_style
+                  width: 100%
+                  height: size_content
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: row
+                    flex_align_cross: center
+                    pad_column: 8
+                  widgets:
+                    - obj:
+                        id: msg_conv_avatar
+                        styles: checked_style
+                        width: 40
+                        height: 40
+                        radius: 20
+                        clip_corner: true
+                        pad_all: 0
+                        border_width: 0
+                        scrollable: false
+                        clickable: false
+                        widgets:
+                          - label:
+                              id: msg_conv_initials
+                              styles: checked_icon_style
+                              align: center
+                              text: ""
+                    - obj:
+                        styles: plain_style
+                        flex_grow: 1
+                        width: 1
+                        height: size_content
+                        scrollable: false
+                        layout:
+                          type: flex
+                          flex_flow: column
+                        widgets:
+                          - label:
+                              id: msg_conv_title
+                              width: 100%
+                              long_mode: dot
+                              text: ""
+                          - label:
+                              id: msg_conv_status
+                              styles: caption_style
+                              width: 100%
+                              long_mode: dot
+                              text: ""
+                    - button:
+                        id: msg_audio_call_button
+                        styles: [button_style, flat_button_style]
+                        width: 48
+                        height: 48
+                        pad_all: 0
+                        on_click:
+                          - script.execute: msg_audio_call
+                        widgets:
+                          - label:
+                              align: center
+                              text_font: font_mdi_26
+                              text: "\U000F03F2"
+                    - button:
+                        id: msg_call_button
+                        styles: [button_style, flat_button_style]
+                        width: 48
+                        height: 48
+                        pad_all: 0
+                        on_click:
+                          - script.execute: msg_video_call
+                        widgets:
+                          - label:
+                              align: center
+                              text_font: font_mdi_26
+                              text: "\U000F0567"
+                    - button:
+                        styles: [button_style, flat_button_style]
+                        width: 48
+                        height: 48
+                        pad_all: 0
+                        on_click:
+                          - script.execute: home_show
+                        widgets:
+                          - label:
+                              align: center
+                              text_font: font_mdi_26
+                              text: "\U000F0156"
+              - obj:
+                  id: msg_conv
+                  styles: plain_style
+                  width: 100%
+                  flex_grow: 1
+                  scroll_dir: VER
+              - obj:
+                  id: msg_pick_box
+                  styles: plain_style
+                  width: 100%
+                  flex_grow: 1
+                  hidden: true
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: column
+                    pad_row: 6
+                  widgets:
+                    - obj:
+                        styles: plain_style
+                        width: 100%
+                        height: size_content
+                        scrollable: false
+                        layout:
+                          type: flex
+                          flex_flow: row
+                          flex_align_cross: center
+                          pad_column: 6
+                        widgets:
+                          - button:
+                              id: msg_pick_up
+                              styles: [button_style, flat_button_style]
+                              width: 44
+                              height: 44
+                              pad_all: 0
+                              on_click:
+                                - script.execute: msg_pick_go_up
+                              widgets:
+                                - label:
+                                    align: center
+                                    text: "\U000F0143"
+                                    text_font: font_mdi_26
+                          - label:
+                              id: msg_pick_path
+                              styles: caption_style
+                              flex_grow: 1
+                              long_mode: dot
+                              text: ""
+                          - button:
+                              id: msg_pick_next
+                              styles: [button_style, flat_button_style]
+                              width: 44
+                              height: 44
+                              pad_all: 0
+                              on_click:
+                                - script.execute: msg_pick_more
+                              widgets:
+                                - label:
+                                    align: center
+                                    text: "\U000F0140"
+                                    text_font: font_mdi_26
+                          - button:
+                              styles: [button_style, flat_button_style]
+                              width: 44
+                              height: 44
+                              pad_all: 0
+                              on_click:
+                                - script.execute: msg_pick_close
+                              widgets:
+                                - label:
+                                    align: center
+                                    text: "\U000F0156"
+                                    text_font: font_mdi_26
+                    - obj:
+                        styles: plain_style
+                        width: 100%
+                        flex_grow: 1
+                        scroll_dir: VER
+                        layout:
+                          type: flex
+                          flex_flow: column
+                          pad_row: 2
+                        widgets:
+                        - button:
+                            id: msg_pick_row_0
+                            hidden: true
+                            styles: [button_style, flat_button_style]
+                            width: 100%
+                            height: 44
+                            on_click:
+                              - script.execute:
+                                  id: msg_pick_tap
+                                  index: 0
+                            widgets:
+                              - label:
+                                  id: msg_pick_name_0
+                                  align: left_mid
+                                  width: 100%
+                                  long_mode: dot
+                                  text: ""
+                        - button:
+                            id: msg_pick_row_1
+                            hidden: true
+                            styles: [button_style, flat_button_style]
+                            width: 100%
+                            height: 44
+                            on_click:
+                              - script.execute:
+                                  id: msg_pick_tap
+                                  index: 1
+                            widgets:
+                              - label:
+                                  id: msg_pick_name_1
+                                  align: left_mid
+                                  width: 100%
+                                  long_mode: dot
+                                  text: ""
+                        - button:
+                            id: msg_pick_row_2
+                            hidden: true
+                            styles: [button_style, flat_button_style]
+                            width: 100%
+                            height: 44
+                            on_click:
+                              - script.execute:
+                                  id: msg_pick_tap
+                                  index: 2
+                            widgets:
+                              - label:
+                                  id: msg_pick_name_2
+                                  align: left_mid
+                                  width: 100%
+                                  long_mode: dot
+                                  text: ""
+                        - button:
+                            id: msg_pick_row_3
+                            hidden: true
+                            styles: [button_style, flat_button_style]
+                            width: 100%
+                            height: 44
+                            on_click:
+                              - script.execute:
+                                  id: msg_pick_tap
+                                  index: 3
+                            widgets:
+                              - label:
+                                  id: msg_pick_name_3
+                                  align: left_mid
+                                  width: 100%
+                                  long_mode: dot
+                                  text: ""
+                        - button:
+                            id: msg_pick_row_4
+                            hidden: true
+                            styles: [button_style, flat_button_style]
+                            width: 100%
+                            height: 44
+                            on_click:
+                              - script.execute:
+                                  id: msg_pick_tap
+                                  index: 4
+                            widgets:
+                              - label:
+                                  id: msg_pick_name_4
+                                  align: left_mid
+                                  width: 100%
+                                  long_mode: dot
+                                  text: ""
+                        - button:
+                            id: msg_pick_row_5
+                            hidden: true
+                            styles: [button_style, flat_button_style]
+                            width: 100%
+                            height: 44
+                            on_click:
+                              - script.execute:
+                                  id: msg_pick_tap
+                                  index: 5
+                            widgets:
+                              - label:
+                                  id: msg_pick_name_5
+                                  align: left_mid
+                                  width: 100%
+                                  long_mode: dot
+                                  text: ""
+                        - button:
+                            id: msg_pick_row_6
+                            hidden: true
+                            styles: [button_style, flat_button_style]
+                            width: 100%
+                            height: 44
+                            on_click:
+                              - script.execute:
+                                  id: msg_pick_tap
+                                  index: 6
+                            widgets:
+                              - label:
+                                  id: msg_pick_name_6
+                                  align: left_mid
+                                  width: 100%
+                                  long_mode: dot
+                                  text: ""
+                        - button:
+                            id: msg_pick_row_7
+                            hidden: true
+                            styles: [button_style, flat_button_style]
+                            width: 100%
+                            height: 44
+                            on_click:
+                              - script.execute:
+                                  id: msg_pick_tap
+                                  index: 7
+                            widgets:
+                              - label:
+                                  id: msg_pick_name_7
+                                  align: left_mid
+                                  width: 100%
+                                  long_mode: dot
+                                  text: ""
+                        - button:
+                            id: msg_pick_row_8
+                            hidden: true
+                            styles: [button_style, flat_button_style]
+                            width: 100%
+                            height: 44
+                            on_click:
+                              - script.execute:
+                                  id: msg_pick_tap
+                                  index: 8
+                            widgets:
+                              - label:
+                                  id: msg_pick_name_8
+                                  align: left_mid
+                                  width: 100%
+                                  long_mode: dot
+                                  text: ""
+                        - button:
+                            id: msg_pick_row_9
+                            hidden: true
+                            styles: [button_style, flat_button_style]
+                            width: 100%
+                            height: 44
+                            on_click:
+                              - script.execute:
+                                  id: msg_pick_tap
+                                  index: 9
+                            widgets:
+                              - label:
+                                  id: msg_pick_name_9
+                                  align: left_mid
+                                  width: 100%
+                                  long_mode: dot
+                                  text: ""
+                        - button:
+                            id: msg_pick_row_10
+                            hidden: true
+                            styles: [button_style, flat_button_style]
+                            width: 100%
+                            height: 44
+                            on_click:
+                              - script.execute:
+                                  id: msg_pick_tap
+                                  index: 10
+                            widgets:
+                              - label:
+                                  id: msg_pick_name_10
+                                  align: left_mid
+                                  width: 100%
+                                  long_mode: dot
+                                  text: ""
+                        - button:
+                            id: msg_pick_row_11
+                            hidden: true
+                            styles: [button_style, flat_button_style]
+                            width: 100%
+                            height: 44
+                            on_click:
+                              - script.execute:
+                                  id: msg_pick_tap
+                                  index: 11
+                            widgets:
+                              - label:
+                                  id: msg_pick_name_11
+                                  align: left_mid
+                                  width: 100%
+                                  long_mode: dot
+                                  text: ""
+              - obj:
+                  id: msg_photo_box
+                  styles: plain_style
+                  width: 100%
+                  flex_grow: 1
+                  hidden: true
+                  scrollable: false
+                  clickable: true
+                  bg_color: 0x000000
+                  bg_opa: cover
+                  on_click:
+                    - script.execute: msg_photo_close
+                  widgets:
+                    - canvas:
+                        id: msg_photo_canvas
+                        align: center
+                        width: 100%
+                        height: 100%
+                        clickable: false
+                        external_buffer: true
+              - obj:
+                  id: msg_photo_actions
+                  styles: plain_style
+                  width: 100%
+                  height: size_content
+                  hidden: true
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: row
+                    flex_align_main: center
+                    flex_align_cross: center
+                    pad_column: 16
+                  widgets:
+                    - button:
+                        styles: button_style
+                        width: 180
+                        height: 56
+                        on_click:
+                          - script.execute: msg_cam_retake
+                        widgets:
+                          - label:
+                              align: center
+                              text: "Retake"
+                    - button:
+                        styles: [button_style, accent_button_style]
+                        width: 180
+                        height: 56
+                        on_click:
+                          - script.execute: msg_photo_send
+                        widgets:
+                          - label:
+                              align: center
+                              text: "Send"
+              - obj:
+                  id: msg_cam_box
+                  styles: plain_style
+                  width: 100%
+                  flex_grow: 1
+                  hidden: true
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: column
+                    pad_row: 8
+                  widgets:
+                    - obj:
+                        id: msg_cam_view
+                        width: 100%
+                        flex_grow: 1
+                        bg_color: 0x000000
+                        bg_opa: cover
+                        border_width: 0
+                        radius: 0
+                        pad_all: 0
+                        clickable: false
+                        scrollable: false
+                    - obj:
+                        styles: plain_style
+                        width: 100%
+                        height: size_content
+                        scrollable: false
+                        layout:
+                          type: flex
+                          flex_flow: row
+                          flex_align_main: center
+                          flex_align_cross: center
+                          pad_column: 24
+                        widgets:
+                          - button:
+                              styles: button_style
+                              width: 64
+                              height: 64
+                              pad_all: 0
+                              on_click:
+                                - script.execute: msg_cam_close
+                              widgets:
+                                - label:
+                                    align: center
+                                    text_font: font_mdi_26
+                                    text: "\U000F0156"
+                          - button:
+                              id: msg_cam_shutter
+                              styles: [button_style, accent_button_style]
+                              width: 72
+                              height: 72
+                              radius: 36
+                              pad_all: 0
+                              on_click:
+                                - script.execute: msg_cam_shoot
+                              widgets:
+                                - label:
+                                    align: center
+                                    text_font: font_mdi_26
+                                    text: "\U000F05A0"
+              - obj:
+                  id: msg_contact_box
+                  styles: plain_style
+                  width: 100%
+                  flex_grow: 1
+                  hidden: true
+                  scroll_dir: VER
+                  layout:
+                    type: flex
+                    flex_flow: column
+                    flex_align_main: center
+                    flex_align_cross: center
+                    pad_row: 12
+                  widgets:
+                    - obj:
+                        id: msg_contact_avatar
+                        styles: checked_style
+                        width: 96
+                        height: 96
+                        radius: 48
+                        clip_corner: true
+                        pad_all: 0
+                        border_width: 0
+                        scrollable: false
+                        clickable: false
+                        widgets:
+                          - label:
+                              id: msg_contact_initials
+                              styles: checked_icon_style
+                              align: center
+                              text: ""
+                    - label:
+                        id: msg_contact_name
+                        styles: title_style
+                        width: 100%
+                        text_align: center
+                        long_mode: dot
+                        text: ""
+                    - label:
+                        id: msg_contact_info
+                        styles: caption_style
+                        width: 100%
+                        text_align: center
+                        long_mode: wrap
+                        text: ""
+                    - obj:
+                        styles: plain_style
+                        width: 100%
+                        height: size_content
+                        scrollable: false
+                        layout:
+                          type: flex
+                          flex_flow: row
+                          flex_align_main: center
+                          flex_align_cross: center
+                          pad_column: 12
+                        widgets:
+                          - button:
+                              styles: [button_style, accent_button_style]
+                              width: 140
+                              height: 48
+                              on_click:
+                                - script.execute:
+                                    id: msg_contact_action
+                                    action: 0
+                              widgets:
+                                - label:
+                                    align: center
+                                    text: "Message"
+                          - button:
+                              styles: button_style
+                              width: 120
+                              height: 48
+                              on_click:
+                                - script.execute:
+                                    id: msg_contact_action
+                                    action: 1
+                              widgets:
+                                - label:
+                                    align: center
+                                    text: "Call"
+                          - button:
+                              styles: button_style
+                              width: 140
+                              height: 48
+                              on_click:
+                                - script.execute:
+                                    id: msg_contact_action
+                                    action: 2
+                              widgets:
+                                - label:
+                                    align: center
+                                    text: "Video call"
+                    - button:
+                        styles: [button_style, flat_button_style]
+                        height: 48
+                        on_click:
+                          - script.execute:
+                              id: msg_contact_action
+                              action: 3
+                        widgets:
+                          - label:
+                              id: msg_contact_delete_label
+                              styles: danger_text_style
+                              align: center
+                              text: "Delete contact"
+              - obj:
+                  id: msg_add_box
+                  styles: plain_style
+                  width: 100%
+                  flex_grow: 1
+                  hidden: true
+                  scroll_dir: VER
+                  layout:
+                    type: flex
+                    flex_flow: column
+                    flex_align_cross: center
+                    pad_row: 10
+                  widgets:
+                    - label:
+                        styles: title_style
+                        text: "New contact"
+                    - textarea:
+                        id: msg_add_first
+                        styles: button_style
+                        width: 360
+                        height: 48
+                        pad_top: 12
+                        one_line: true
+                        max_length: 40
+                        placeholder_text: "First name"
+                        text: ""
+                        on_click:
+                          - script.execute:
+                              id: msg_add_kb
+                              which: 0
+                    - textarea:
+                        id: msg_add_last
+                        styles: button_style
+                        width: 360
+                        height: 48
+                        pad_top: 12
+                        one_line: true
+                        max_length: 40
+                        placeholder_text: "Last name"
+                        text: ""
+                        on_click:
+                          - script.execute:
+                              id: msg_add_kb
+                              which: 1
+                    - textarea:
+                        id: msg_add_phone
+                        styles: button_style
+                        width: 360
+                        height: 48
+                        pad_top: 12
+                        one_line: true
+                        max_length: 20
+                        accepted_chars: "+0123456789 "
+                        placeholder_text: "Phone number with country code"
+                        text: ""
+                        on_click:
+                          - script.execute:
+                              id: msg_add_kb
+                              which: 2
+                    - obj:
+                        styles: plain_style
+                        width: 100%
+                        height: size_content
+                        scrollable: false
+                        layout:
+                          type: flex
+                          flex_flow: row
+                          flex_align_main: center
+                          pad_column: 12
+                        widgets:
+                          - button:
+                              styles: button_style
+                              width: 160
+                              height: 48
+                              on_click:
+                                - script.execute:
+                                    id: msg_add_show
+                                    show: false
+                              widgets:
+                                - label:
+                                    align: center
+                                    text: "Cancel"
+                          - button:
+                              styles: [button_style, accent_button_style]
+                              width: 160
+                              height: 48
+                              on_click:
+                                - script.execute: msg_add_save
+                              widgets:
+                                - label:
+                                    align: center
+                                    text: "Add"
+              - label:
+                  id: msg_status
+                  styles: caption_style
+                  width: 100%
+                  long_mode: wrap
+                  text: ""
+              - obj:
+                  id: msg_input_row
+                  styles: plain_style
+                  width: 100%
+                  height: size_content
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: row
+                    flex_align_cross: center
+                    pad_column: 6
+                  widgets:
+                    - textarea:
+                        id: msg_text
+                        styles: button_style
+                        flex_grow: 1
+                        width: 1
+                        height: 56
+                        max_length: 1000
+                        placeholder_text: "Message"
+                        text: ""
+                        on_click:
+                          - script.execute: msg_kb_show
+                    - button:
+                        id: msg_pick_button
+                        styles: button_style
+                        width: 52
+                        height: 56
+                        pad_all: 0
+                        on_click:
+                          - script.execute: msg_pick_open
+                        widgets:
+                          - label:
+                              align: center
+                              text_font: font_mdi_26
+                              text: "\U000F03E2"
+                    - button:
+                        id: msg_photo_button
+                        styles: button_style
+                        width: 52
+                        height: 56
+                        pad_all: 0
+                        on_click:
+                          - script.execute: msg_cam_open
+                        widgets:
+                          - label:
+                              align: center
+                              text_font: font_mdi_26
+                              text: "\U000F05A0"
+                    - button:
+                        id: msg_voice_button
+                        styles: button_style
+                        checked:
+                          styles: checked_style
+                        width: 52
+                        height: 56
+                        pad_all: 0
+                        on_click:
+                          - script.execute: msg_voice_toggle
+                        widgets:
+                          - label:
+                              align: center
+                              text_font: font_mdi_26
+                              text: "\U000F036C"
+                    - button:
+                        id: msg_send_button
+                        styles: [button_style, accent_button_style]
+                        width: 52
+                        height: 56
+                        pad_all: 0
+                        on_click:
+                          - script.execute: msg_send
+                        widgets:
+                          - label:
+                              align: center
+                              text_font: font_mdi_26
+                              text: "\U000F048A"
+              - button:
+                  id: msg_voice_cancel_button
+                  styles: button_style
+                  width: 100%
+                  height: 48
+                  hidden: true
+                  on_click:
+                    - script.execute: msg_voice_cancel
+                  widgets:
+                    - label:
+                        align: center
+                        text: "Cancel recording"
+  top_layer:
+    widgets:
+      - button:
+          id: set_nav_messenger
+          styles: [button_style, flat_button_style]
+          checked:
+            styles: checked_style
+          width: 100%
+          height: 48
+          pad_left: 14
+          layout:
+            type: flex
+            flex_flow: row
+            flex_align_cross: center
+            flex_align_track: center
+            pad_column: 12
+          on_click:
+            - lvgl.widget.hide: [set_mice_page, set_remotes_page, set_pads_page, set_pad_page, set_net_page, set_wifi_page, set_eth_page, set_sp_page]
+            - lvgl.widget.show: settings_body
+            - script.execute:
+                id: settings_show
+                section: !lambda return id(msg_settings_slot);
+          widgets:
+            - label:
+                styles: dim_icon_style
+                checked:
+                  styles: checked_icon_style
+                text_font: font_mdi_22
+                text: "\U000F0361"
+            - label:
+                text: "Messenger"
+      - obj:
+          id: tg_call_overlay
+          hidden: true
+          width: 100%
+          height: 100%
+          bg_color: 0x2A3355
+          bg_grad_color: 0x141824
+          bg_grad_dir: VER
+          bg_opa: cover
+          border_width: 0
+          radius: 0
+          pad_all: 24
+          scrollable: false
+          layout:
+            type: flex
+            flex_flow: column
+            flex_align_main: center
+            flex_align_cross: center
+            pad_row: 12
+          widgets:
+            - label:
+                id: tg_call_name
+                styles: title_style
+                width: 100%
+                text_align: center
+                long_mode: dot
+                text: ""
+            - label:
+                id: tg_call_status
+                styles: caption_style
+                width: 100%
+                text_align: center
+                text: ""
+            - obj:
+                styles: plain_style
+                width: 100%
+                height: size_content
+                scrollable: false
+                layout:
+                  type: flex
+                  flex_flow: row
+                  flex_align_main: center
+                  flex_align_cross: center
+                  pad_column: 24
+                widgets:
+                  - button:
+                      id: tg_call_mute
+                      styles: button_style
+                      checked:
+                        styles: checked_style
+                      width: 64
+                      height: 64
+                      radius: 32
+                      pad_all: 0
+                      on_click:
+                        - script.execute: tg_call_mute_toggle
+                      widgets:
+                        - label:
+                            align: center
+                            text_font: font_mdi_26
+                            text: "\U000F036D"
+                  - button:
+                      id: tg_call_hangup_button
+                      styles: button_style
+                      bg_color: ${ui_danger}
+                      border_color: ${ui_danger}
+                      width: 64
+                      height: 64
+                      radius: 32
+                      pad_all: 0
+                      on_click:
+                        - script.execute: tg_call_hangup
+                      widgets:
+                        - label:
+                            align: center
+                            text_font: font_mdi_26
+                            text: "\U000F0156"
+                  - button:
+                      id: tg_call_accept_button
+                      styles: [button_style, accent_button_style]
+                      width: 64
+                      height: 64
+                      radius: 32
+                      pad_all: 0
+                      on_click:
+                        - script.execute: tg_call_accept
+                      widgets:
+                        - label:
+                            align: center
+                            text_font: font_mdi_26
+                            text: "\U000F03F2"
+script:
+  - id: msg_pick_open
+    then:
+      - delay: 0ms
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused() || !id(messenger_page)->is_showing())
+            return;
+          const int channel = id(msg_channel) < 0 || id(msg_channel) > 2 ? 0 : id(msg_channel);
+          const bool account = channel == 0 && id(msg).is_account(messenger::Channel::TELEGRAM);
+          if (account ? !id(msg).account()->has_open_chat() : id(msg_chat) == 0) {
+            lv_label_set_text(id(msg_status), runtime_language::tr("Choose a chat first"));
+            return;
+          }
+          if (!storage::browse::ensure_memory()) {
+            lv_label_set_text(id(msg_status), runtime_language::tr("The files cannot be listed now"));
+            return;
+          }
+          id(msg_pick_dir) = "/usb/screenshots";
+          id(msg_pick_first) = 0;
+          id(msg_pick_page) = 0;
+          id(msg_pick_fallback) = true;
+          lv_obj_set_hidden(id(msg_conv), true);
+          lv_obj_set_hidden(id(msg_pick_box), false);
+      - script.execute: msg_pick_fill
+  - id: msg_pick_fill
+    mode: restart
+    then:
+      - lambda: |-
+          if (id(msg_pick_dir).empty() ||
+              !storage::browse::list(id(msg_pick_dir), id(msg_pick_page), [](bool ok) { id(msg_pick_show)->execute(ok); }))
+            id(msg_pick_show)->execute(id(msg_pick_dir).empty());
+  - id: msg_pick_show
+    parameters:
+      ok: bool
+    then:
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused() || lv_obj_is_hidden(id(msg_pick_box)))
+            return;
+          if (!ok && id(msg_pick_fallback)) {
+            id(msg_pick_fallback) = false;
+            id(msg_pick_dir).clear();
+            id(msg_pick_fill)->execute();
+            return;
+          }
+          id(msg_pick_fallback) = false;
+          lv_obj_t *const rows[] = {id(msg_pick_row_0), id(msg_pick_row_1), id(msg_pick_row_2), id(msg_pick_row_3), id(msg_pick_row_4), id(msg_pick_row_5), id(msg_pick_row_6), id(msg_pick_row_7), id(msg_pick_row_8), id(msg_pick_row_9), id(msg_pick_row_10), id(msg_pick_row_11)};
+          lv_obj_t *const names[] = {id(msg_pick_name_0), id(msg_pick_name_1), id(msg_pick_name_2), id(msg_pick_name_3), id(msg_pick_name_4), id(msg_pick_name_5), id(msg_pick_name_6), id(msg_pick_name_7), id(msg_pick_name_8), id(msg_pick_name_9), id(msg_pick_name_10), id(msg_pick_name_11)};
+          auto &paths = id(msg_pick_paths);
+          const std::string &folder = id(msg_pick_dir);
+          size_t found = 0;
+          size_t shown = 0;
+          auto show = [&](const std::string &label, const std::string &path) {
+            if (found++ < static_cast<size_t>(id(msg_pick_first)) || shown >= 12)
+              return;
+            lv_label_set_text(names[shown], label.c_str());
+            lv_obj_set_hidden(rows[shown], false);
+            paths[shown++] = path;
+          };
+          if (folder.empty()) {
+            for (int i = 0; i < 4; i++) {
+              auto *ps = storage::browse::path_storage(i);
+              if (ps != nullptr)
+                show(std::string(LV_SYMBOL_DRIVE "  ") + ps->get_mount_path(), std::string("d") + ps->get_mount_path());
+            }
+          } else {
+            for (size_t i = ok ? storage::browse::PAGE_SIZE : 0; i > 0; i--) {
+              const auto *entry = storage::browse::entry_at(i - 1);
+              if (entry == nullptr)
+                continue;
+              const std::string extension = storage::browse::lower(storage::browse::extension_of(entry->name));
+              if (entry->is_dir)
+                show(std::string(LV_SYMBOL_DIRECTORY "  ") + entry->name, "d" + storage::browse::join(folder, entry->name));
+              else if (extension == ".jpg" || extension == ".jpeg" || extension == ".png")
+                show(entry->name, "f" + storage::browse::join(folder, entry->name));
+            }
+          }
+          for (size_t i = shown; i < 12; i++) {
+            lv_obj_set_hidden(rows[i], true);
+            paths[i].clear();
+          }
+          lv_label_set_text(id(msg_pick_path), folder.c_str());
+          const bool more = id(msg_pick_first) + shown < found ||
+                            (!folder.empty() && static_cast<size_t>(id(msg_pick_page)) + 1 < storage::browse::page_count());
+          lv_obj_set_hidden(id(msg_pick_next), !more);
+          lv_obj_set_hidden(id(msg_pick_up), folder.empty());
+  - id: msg_pick_tap
+    parameters:
+      index: int
+    then:
+      - delay: 0ms
+      - lambda: |-
+          if (index < 0 || index >= 12 || id(msg_pick_paths)[index].empty())
+            return;
+          const std::string chosen = id(msg_pick_paths)[index];
+          if (chosen[0] == 'd') {
+            id(msg_pick_dir) = chosen.substr(1);
+            id(msg_pick_first) = 0;
+            id(msg_pick_page) = 0;
+            id(msg_pick_fill)->execute();
+            return;
+          }
+          const char *caption = lv_textarea_get_text(id(msg_text));
+          const int channel = id(msg_channel) < 0 || id(msg_channel) > 2 ? 0 : id(msg_channel);
+          if (!id(msg).send_file(static_cast<messenger::Channel>(channel), id(msg_chat), chosen.substr(1),
+                                 messenger::FileKind::PHOTO, caption != nullptr ? caption : "")) {
+            lv_label_set_text(id(msg_status), runtime_language::tr("Picture not sent: choose a chat first"));
+            return;
+          }
+          lv_textarea_set_text(id(msg_text), "");
+          lv_label_set_text(id(msg_status), runtime_language::tr("Sending the picture..."));
+          id(msg_pick_close)->execute();
+  - id: msg_pick_go_up
+    then:
+      - delay: 0ms
+      - lambda: |-
+          id(msg_pick_dir) = storage::browse::at_root(id(msg_pick_dir)) ? std::string() : storage::browse::parent_of(id(msg_pick_dir));
+          id(msg_pick_first) = 0;
+          id(msg_pick_page) = 0;
+          id(msg_pick_fill)->execute();
+  - id: msg_pick_more
+    then:
+      - delay: 0ms
+      - lambda: |-
+          id(msg_pick_first) += 12;
+          if (!id(msg_pick_dir).empty() && static_cast<size_t>(id(msg_pick_page)) + 1 < storage::browse::page_count()) {
+            bool last = true;
+            for (int i = 0; i < 12; i++)
+              last = last && id(msg_pick_paths)[i].empty();
+            if (last) {
+              id(msg_pick_page)++;
+              id(msg_pick_first) = 0;
+            }
+          }
+          id(msg_pick_fill)->execute();
+  - id: msg_pick_close
+    then:
+      - lambda: |-
+          storage::browse::release_memory();
+          for (auto &path : id(msg_pick_paths))
+            path.clear();
+          if (!id(ui_ready) || id(lvgl_ui).is_paused())
+            return;
+          lv_obj_set_hidden(id(msg_pick_box), true);
+          lv_obj_set_hidden(id(msg_conv), false);
+  - id: msg_kb_show
+    then:
+      - lambda: |-
+          lv_obj_t *kb = id(spice_kb)->obj;
+          lv_keyboard_set_textarea(kb, id(msg_text));
+          lv_keyboard_set_mode(kb, LV_KEYBOARD_MODE_TEXT_LOWER);
+          id(osk_set)(true);
+  - id: msg_status_show
+    parameters:
+      text: string
+    then:
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused())
+            return;
+          lv_label_set_text(id(msg_status), text.c_str());
+  - id: msg_photo
+    then:
+      - delay: 0ms
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused())
+            return;
+          const char *caption = lv_textarea_get_text(id(msg_text));
+          const auto channel = static_cast<messenger::Channel>(id(msg_channel));
+          if (!package_feature_("camera") ||
+              !id(msg).send_camera_photo(channel, id(msg_chat), caption != nullptr ? caption : "")) {
+            lv_label_set_text(id(msg_status), runtime_language::tr("No photo: no chat, not set up or the camera is busy"));
+            return;
+          }
+          lv_label_set_text(id(msg_status), runtime_language::tr("Taking a photo..."));
+          lv_textarea_set_text(id(msg_text), "");
+  - id: msg_voice_toggle
+    then:
+      - delay: 0ms
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused())
+            return;
+          if (id(msg).is_recording()) {
+            id(msg).voice_stop_and_send();
+            lv_label_set_text(id(msg_status), runtime_language::tr("Sending the voice note..."));
+          } else if (id(msg).voice_start(static_cast<messenger::Channel>(id(msg_channel)), id(msg_chat))) {
+            lv_label_set_text(id(msg_status), runtime_language::tr("Recording - tap the microphone again to send"));
+          } else {
+            lv_label_set_text(id(msg_status), runtime_language::tr("No recording: no chat, not set up or busy"));
+          }
+      - script.execute: msg_voice_show
+  - id: msg_account_state
+    then:
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused() || !id(messenger_page)->is_showing())
+            return;
+          if (id(msg).is_account(messenger::Channel::TELEGRAM) && !id(tg).logged_in()) {
+            id(msg_account_show)->execute(true);
+          } else {
+            id(msg_account_update)->execute();
+          }
+  - id: msg_account_show
+    parameters:
+      show: bool
+    then:
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused())
+            return;
+          lv_obj_set_hidden(id(msg_account_card), !show);
+          lv_obj_set_hidden(id(msg_compose_card), show);
+          lv_obj_set_hidden(id(msg_list_card), show);
+          if (!show)
+            id(osk_set)(false);
+      - script.execute: msg_account_update
+      - script.execute: msg_list_fill
+  - id: msg_account_update
+    then:
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused() || !id(messenger_page)->is_showing())
+            return;
+          const uint32_t type = lv_dropdown_get_selected(id(msg_type)->obj);
+          id(msg_channel) = static_cast<int>(type);
+          bool qr = false;
+          bool pw = false;
+          bool api = false;
+          bool logged = false;
+          std::string status;
+          if (type == 0) {
+            if (!id(msg).is_account(messenger::Channel::TELEGRAM)) {
+              status = runtime_language::tr("Telegram on this panel is not set to its own account (transport: account)");
+            } else {
+              switch (id(tg).state()) {
+                case mtproto::State::NO_API:
+                  api = true;
+                  status = id(tg).error();
+                  break;
+                case mtproto::State::CONNECTING:
+                  status = runtime_language::tr("Connecting to Telegram...");
+                  break;
+                case mtproto::State::LOGIN_QR: {
+                  qr = true;
+                  static std::string shown;
+                  const std::string url = id(tg).qr_url();
+                  if (url != shown) {
+                    shown = url;
+                    lv_qrcode_update(id(msg_qr), url.c_str(), url.size());
+                  }
+                  status = id(tg).error();
+                  break;
+                }
+                case mtproto::State::PASSWORD: {
+                  pw = true;
+                  status = id(tg).error();
+                  const std::string hint = id(tg).password_hint();
+                  lv_label_set_text(id(msg_pw_hint), hint.empty() ? "" : (std::string(runtime_language::tr("Hint: ")) + hint).c_str());
+                  break;
+                }
+                case mtproto::State::LOGGED_IN:
+                  logged = true;
+                  lv_label_set_text(id(msg_logged_name),
+                                    (std::string(runtime_language::tr("Logged in as ")) + id(tg).user_name()).c_str());
+                  break;
+                case mtproto::State::ERROR:
+                  status = id(tg).error();
+                  if (status.empty())
+                    status = runtime_language::tr("No connection to Telegram - trying again");
+                  break;
+                default:
+                  status = runtime_language::tr("Telegram is off");
+                  break;
+              }
+            }
+          } else {
+            const auto channel = type == 1 ? messenger::Channel::WHATSAPP : messenger::Channel::FACEBOOK;
+            if (!id(msg).is_enabled(channel)) {
+              status = runtime_language::tr("Not set up on this panel");
+            } else if (id(msg).is_ready(channel)) {
+              status = runtime_language::tr("Ready");
+            } else {
+              status = runtime_language::tr("Not set up (Home Assistant: Messenger token)");
+            }
+          }
+          lv_obj_set_hidden(id(msg_qr), !qr);
+          lv_obj_set_hidden(id(msg_qr_hint), !qr);
+          lv_obj_set_hidden(id(msg_pw_box), !pw);
+          lv_obj_set_hidden(id(msg_api_box), !api);
+          lv_obj_set_hidden(id(msg_logged_box), !logged);
+          lv_label_set_text(id(msg_account_status), status.c_str());
+  - id: msg_acc_kb
+    parameters:
+      which: int
+    then:
+      - lambda: |-
+          lv_obj_t *kb = id(spice_kb)->obj;
+          lv_obj_t *field = which == 0 ? id(msg_pw) : (which == 1 ? id(msg_api_id) : id(msg_api_hash));
+          lv_keyboard_set_textarea(kb, field);
+          lv_keyboard_set_mode(kb, which == 1 ? LV_KEYBOARD_MODE_NUMBER : LV_KEYBOARD_MODE_TEXT_LOWER);
+          id(osk_set)(true);
+  - id: msg_pw_submit
+    then:
+      - delay: 0ms
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused())
+            return;
+          const char *text = lv_textarea_get_text(id(msg_pw));
+          if (text == nullptr || text[0] == '\0')
+            return;
+          id(tg).check_password(std::string(text));
+          lv_textarea_set_text(id(msg_pw), "");
+          id(osk_set)(false);
+          lv_label_set_text(id(msg_account_status), runtime_language::tr("Checking the password..."));
+  - id: msg_api_save
+    then:
+      - delay: 0ms
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused())
+            return;
+          const char *api_id = lv_textarea_get_text(id(msg_api_id));
+          const char *api_hash = lv_textarea_get_text(id(msg_api_hash));
+          const long value = api_id != nullptr ? strtol(api_id, nullptr, 10) : 0;
+          if (value <= 0 || api_hash == nullptr || strlen(api_hash) != 32) {
+            lv_label_set_text(id(msg_account_status), runtime_language::tr("API ID (a number) and hash (32 characters) from my.telegram.org"));
+            return;
+          }
+          id(tg).set_api(static_cast<int32_t>(value), std::string(api_hash));
+          lv_textarea_set_text(id(msg_api_hash), "");
+          id(osk_set)(false);
+          lv_label_set_text(id(msg_account_status), runtime_language::tr("Connecting to Telegram..."));
+  - id: msg_logout
+    then:
+      - delay: 0ms
+      - lambda: 'id(tg).logout();'
+  - id: msg_video_call
+    then:
+      - delay: 0ms
+      - lambda: |-
+          if (!package_feature_("video_call"))
+            return;
+          if (!id(ui_ready) || id(lvgl_ui).is_paused())
+            return;
+          const int channel = id(msg_channel) < 0 || id(msg_channel) > 2 ? 0 : id(msg_channel);
+          if (channel != 0 || !id(msg).is_account(messenger::Channel::TELEGRAM) || !id(msg).call_open_chat(true)) {
+            lv_label_set_text(id(msg_status), runtime_language::tr("Video calls: Telegram private chats only"));
+            return;
+          }
+          lv_label_set_text(id(msg_status), "");
+      - script.execute: tg_call_update
+  - id: msg_voice_cancel
+    then:
+      - delay: 0ms
+      - lambda: |-
+          id(msg).voice_cancel();
+          if (id(ui_ready) && !id(lvgl_ui).is_paused())
+            lv_label_set_text(id(msg_status), "");
+      - script.execute: msg_voice_show
+  - id: msg_voice_show
+    then:
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused())
+            return;
+          const bool recording = id(msg).is_recording();
+          lv_obj_set_state(id(msg_voice_button), LV_STATE_CHECKED, recording);
+          lv_obj_set_hidden(id(msg_voice_cancel_button), !recording);
+  - id: msg_target_show
+    then:
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused() || !id(messenger_page)->is_showing())
+            return;
+          static const char *const NAMES[] = {"Telegram", "WhatsApp", "Facebook"};
+          int channel = id(msg_channel);
+          if (channel < 0 || channel > 2)
+            channel = 0;
+          std::string title;
+          if (channel == 0 && id(msg).is_account(messenger::Channel::TELEGRAM)) {
+            title = id(msg).account()->open_title();
+          } else if (id(msg_chat) != 0) {
+            char text[48];
+            snprintf(text, sizeof(text), "%s  %lld", NAMES[channel], static_cast<long long>(id(msg_chat)));
+            title = text;
+            for (size_t i = id(msg).history_count(); i > 0; i--) {
+              if (static_cast<int>(id(msg).history_channel(i - 1)) == channel && id(msg).history_chat(i - 1) == id(msg_chat) &&
+                  !id(msg).history_outgoing(i - 1) && !id(msg).history_from(i - 1).empty()) {
+                title = id(msg).history_from(i - 1);
+                break;
+              }
+            }
+          }
+          if (title.empty())
+            title = runtime_language::tr("Choose a chat");
+          lv_label_set_text(id(msg_conv_title), title.c_str());
+          std::string status;
+          int64_t peer = 0;
+          if (channel == 0 && id(msg).is_account(messenger::Channel::TELEGRAM)) {
+            status = id(msg).account()->open_status();
+            peer = id(msg).account()->open_peer_id();
+          }
+          lv_label_set_text(id(msg_conv_status), status.c_str());
+          lv_obj_set_hidden(id(msg_conv_status), status.empty());
+          std::string letters;
+          size_t i = 0;
+          for (int words = 0; words < 2 && i < title.size() && peer != 0; words++) {
+            while (i < title.size() && title[i] == ' ')
+              i++;
+            if (i >= title.size())
+              break;
+            const unsigned char c = static_cast<unsigned char>(title[i]);
+            const size_t len = c < 0x80 ? 1 : c >= 0xF0 ? 4 : c >= 0xE0 ? 3 : 2;
+            letters += c < 0x80 ? std::string(1, static_cast<char>(toupper(c))) : title.substr(i, len);
+            while (i < title.size() && title[i] != ' ')
+              i++;
+          }
+          lv_obj_t *avatar = id(msg_conv_avatar);
+          while (lv_obj_get_child_count(avatar) > 1)
+            lv_obj_delete(lv_obj_get_child(avatar, 1));
+          lv_label_set_text(id(msg_conv_initials), letters.c_str());
+          lv_obj_set_hidden(id(msg_conv_initials), false);
+          lv_obj_set_hidden(avatar, peer == 0);
+          if (peer != 0 && id(msg_avatar_put))
+            id(msg_avatar_put)(avatar, peer);
+  - id: msg_tab_set
+    parameters:
+      tab: int
+    then:
+      - lambda: |-
+          id(msg_tab) = tab;
+          if (!id(ui_ready) || id(lvgl_ui).is_paused())
+            return;
+          lv_obj_set_state(id(msg_tab_chats), LV_STATE_CHECKED, tab == 0);
+          lv_obj_set_state(id(msg_tab_contacts), LV_STATE_CHECKED, tab == 1);
+      - script.execute: msg_list_fill
+  - id: msg_account_active
+    mode: queued
+    parameters:
+      active: bool
+    then:
+      - delay: 0ms
+      - lambda: |-
+          constexpr size_t SLOTS = 48;
+          constexpr size_t SLOT_BYTES = 40 * 40 * 2;
+          constexpr size_t BIG_BYTES = (90 * 90 * 2 + 127) / 128 * 128;
+          if (!id(msg_avatar_put)) {
+            id(msg_avatar_put) = [](lv_obj_t *box, int64_t peer) {
+              if (box == nullptr || peer == 0 || id(msg_av_ids) == nullptr || lv_obj_get_child_count(box) > 1)
+                return;
+              for (size_t k = 0; k < SLOTS; k++) {
+                if (id(msg_av_state)[k] == 2 && id(msg_av_ids)[k] == peer) {
+                  if (lv_obj_get_child_count(box) == 1)
+                    lv_obj_set_hidden(lv_obj_get_child(box, 0), true);
+                  lv_obj_t *image = lv_image_create(box);
+                  lv_image_set_src(image, &id(msg_av_bufs)[k]);
+                  lv_obj_center(image);
+                  return;
+                }
+              }
+            };
+          }
+          if (active && id(msg_av_ids) == nullptr) {
+            id(msg_av_ids) = static_cast<int64_t *>(heap_caps_calloc(SLOTS, sizeof(int64_t), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+            id(msg_av_state) = static_cast<uint8_t *>(heap_caps_calloc(SLOTS, 1, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+            id(msg_av_bufs) = static_cast<lv_draw_buf_t *>(heap_caps_calloc(SLOTS, sizeof(lv_draw_buf_t), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+            id(msg_av_px) = static_cast<uint8_t *>(heap_caps_aligned_alloc(128, SLOTS * SLOT_BYTES, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+            id(msg_av_big_px) = static_cast<uint8_t *>(heap_caps_aligned_alloc(128, BIG_BYTES, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+            id(msg_av_busy) = false;
+            id(msg_av_big_peer) = 0;
+            id(msg_av_big_state) = 0;
+          } else if (!active && id(msg_av_ids) != nullptr && !id(msg_av_busy)) {
+            heap_caps_free(id(msg_av_ids));
+            heap_caps_free(id(msg_av_state));
+            heap_caps_free(id(msg_av_bufs));
+            heap_caps_free(id(msg_av_px));
+            heap_caps_free(id(msg_av_big_px));
+            id(msg_av_ids) = nullptr;
+            id(msg_av_state) = nullptr;
+            id(msg_av_bufs) = nullptr;
+            id(msg_av_px) = nullptr;
+            id(msg_av_big_px) = nullptr;
+            id(msg).avatar_release();
+          }
+          constexpr size_t TH_SLOTS = 12;
+          constexpr size_t TH_BYTES = 112 * 84 * 2;
+          if (active && id(msg_th_ids) == nullptr) {
+            id(msg_th_ids) = static_cast<int32_t *>(heap_caps_calloc(TH_SLOTS, sizeof(int32_t), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+            id(msg_th_state) = static_cast<uint8_t *>(heap_caps_calloc(TH_SLOTS, 1, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+            id(msg_th_img) = static_cast<lv_obj_t **>(heap_caps_calloc(TH_SLOTS, sizeof(lv_obj_t *), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+            id(msg_th_bufs) = static_cast<lv_draw_buf_t *>(heap_caps_calloc(TH_SLOTS, sizeof(lv_draw_buf_t), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+            id(msg_th_px) = static_cast<uint8_t *>(heap_caps_aligned_alloc(128, TH_SLOTS * TH_BYTES, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+            id(msg_th_busy) = false;
+            if (id(msg_th_ids) == nullptr || id(msg_th_state) == nullptr || id(msg_th_img) == nullptr ||
+                id(msg_th_bufs) == nullptr || id(msg_th_px) == nullptr) {
+              heap_caps_free(id(msg_th_ids));
+              heap_caps_free(id(msg_th_state));
+              heap_caps_free(id(msg_th_img));
+              heap_caps_free(id(msg_th_bufs));
+              heap_caps_free(id(msg_th_px));
+              id(msg_th_ids) = nullptr;
+              id(msg_th_state) = nullptr;
+              id(msg_th_img) = nullptr;
+              id(msg_th_bufs) = nullptr;
+              id(msg_th_px) = nullptr;
+            }
+          } else if (!active && id(msg_th_ids) != nullptr && !id(msg_th_busy)) {
+            heap_caps_free(id(msg_th_ids));
+            heap_caps_free(id(msg_th_state));
+            heap_caps_free(id(msg_th_img));
+            heap_caps_free(id(msg_th_bufs));
+            heap_caps_free(id(msg_th_px));
+            id(msg_th_ids) = nullptr;
+            id(msg_th_state) = nullptr;
+            id(msg_th_img) = nullptr;
+            id(msg_th_bufs) = nullptr;
+            id(msg_th_px) = nullptr;
+            id(msg).thumb_release();
+          }
+          if (id(msg).is_account(messenger::Channel::TELEGRAM))
+            id(msg).account()->set_active(active);
+  - id: msg_ui_refresh
+    parameters:
+      changes: int
+    then:
+      - if:
+          condition:
+            lambda: 'return (changes & 3) != 0;'
+          then:
+            - script.execute: msg_list_fill
+      - if:
+          condition:
+            lambda: 'return (changes & 4) != 0;'
+          then:
+            - script.execute: msg_target_show
+            - script.execute: msg_conv_fill
+      - if:
+          condition:
+            lambda: 'return (changes & 16) != 0;'
+          then:
+            - script.execute: msg_result_show
+  - id: msg_list_fill
+    mode: restart
+    then:
+      - delay: 0ms
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused() || !id(messenger_page)->is_showing())
+            return;
+          lv_obj_set_state(id(msg_tab_chats), LV_STATE_CHECKED, id(msg_tab) == 0);
+          lv_obj_set_state(id(msg_tab_contacts), LV_STATE_CHECKED, id(msg_tab) == 1);
+          auto initials = [](const std::string &name) {
+            std::string out;
+            size_t i = 0;
+            for (int words = 0; words < 2 && i < name.size(); words++) {
+              while (i < name.size() && name[i] == ' ')
+                i++;
+              if (i >= name.size())
+                break;
+              const unsigned char c = static_cast<unsigned char>(name[i]);
+              const size_t len = c < 0x80 ? 1 : c >= 0xF0 ? 4 : c >= 0xE0 ? 3 : 2;
+              out += c < 0x80 ? std::string(1, static_cast<char>(toupper(c))) : name.substr(i, len);
+              while (i < name.size() && name[i] != ' ')
+                i++;
+            }
+            return out;
+          };
+          auto when = [](uint32_t t) -> std::string {
+            if (t == 0)
+              return "";
+            ESPTime now = id(sntp_time).now();
+            ESPTime at = ESPTime::from_epoch_local(static_cast<time_t>(t));
+            char buf[8];
+            if (now.is_valid() && now.year == at.year && now.day_of_year == at.day_of_year) {
+              at.strftime(buf, sizeof(buf), "%H:%M");
+            } else {
+              at.strftime(buf, sizeof(buf), "%d.%m");
+            }
+            return buf;
+          };
+          auto tapped = [](lv_event_t *e) {
+            auto *row = static_cast<lv_obj_t *>(lv_event_get_current_target(e));
+            id(msg_row_tap)->execute(static_cast<int>(reinterpret_cast<intptr_t>(lv_obj_get_user_data(row))));
+          };
+          lv_obj_t *list = id(msg_side_list);
+          lv_obj_set_flex_flow(list, LV_FLEX_FLOW_COLUMN);
+          std::string query = lv_textarea_get_text(id(msg_search));
+          for (char &c : query)
+            c = static_cast<char>(tolower(static_cast<unsigned char>(c)));
+          auto matches = [&query](const std::string &name) {
+            if (query.empty())
+              return true;
+            std::string lower = name;
+            for (char &c : lower)
+              c = static_cast<char>(tolower(static_cast<unsigned char>(c)));
+            return lower.find(query) != std::string::npos;
+          };
+          auto add_row = [&](const std::string &title, const std::string &sub, const std::string &right, int badge,
+                             intptr_t data, int64_t peer) {
+            lv_obj_t *row = lv_button_create(list);
+            lv_obj_remove_style_all(row);
+            lv_obj_add_style(row, id(row_style), LV_PART_MAIN);
+            lv_obj_add_style(row, id(row_checked_style), LV_STATE_CHECKED);
+            lv_obj_add_style(row, id(pressed_style), LV_STATE_PRESSED);
+            lv_obj_add_style(row, id(row_focus_style), LV_STATE_FOCUS_KEY);
+            lv_obj_set_size(row, lv_pct(100), 64);
+            lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
+            lv_obj_set_flex_align(row, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+            lv_obj_t *avatar = id(kit_box)(row, id(checked_style), true);
+            lv_obj_set_size(avatar, 40, 40);
+            lv_obj_set_style_radius(avatar, LV_RADIUS_CIRCLE, LV_PART_MAIN);
+            lv_obj_set_flex_align(avatar, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+            lv_obj_set_style_clip_corner(avatar, true, LV_PART_MAIN);
+            id(kit_label)(avatar, initials(title), id(checked_icon_style));
+            if (id(msg_avatar_put))
+              id(msg_avatar_put)(avatar, peer);
+            lv_obj_t *col = id(kit_box)(row, nullptr, false);
+            lv_obj_set_width(col, 0);
+            lv_obj_set_flex_grow(col, 1);
+            lv_obj_set_style_pad_row(col, 2, LV_PART_MAIN);
+            lv_obj_t *name = id(kit_label)(col, title, nullptr);
+            lv_obj_set_width(name, lv_pct(100));
+            lv_label_set_long_mode(name, LV_LABEL_LONG_MODE_DOTS);
+            lv_obj_t *line = id(kit_label)(col, sub, id(caption_style));
+            lv_obj_add_style(line, id(checked_text_style), LV_STATE_CHECKED);
+            lv_obj_set_width(line, lv_pct(100));
+            lv_label_set_long_mode(line, LV_LABEL_LONG_MODE_DOTS);
+            if (badge > 0) {
+              char count_text[12];
+              snprintf(count_text, sizeof(count_text), "%d", badge);
+              lv_obj_t *count = id(kit_label)(row, count_text, id(accent_button_style));
+              lv_obj_set_style_radius(count, LV_RADIUS_CIRCLE, LV_PART_MAIN);
+              lv_obj_set_style_pad_hor(count, 8, LV_PART_MAIN);
+              lv_obj_set_style_pad_ver(count, 2, LV_PART_MAIN);
+              lv_obj_set_style_text_font(count, lv_obj_get_style_text_font(line, LV_PART_MAIN), LV_PART_MAIN);
+            } else if (!right.empty()) {
+              id(kit_label)(row, right, id(caption_style));
+            }
+            lv_obj_set_user_data(row, reinterpret_cast<void *>(data));
+            lv_obj_add_event_cb(row, tapped, LV_EVENT_CLICKED, nullptr);
+            return row;
+          };
+          const uint32_t old_rows = lv_obj_get_child_count(list);
+          size_t shown = 0;
+          const int channel = id(msg_channel) < 0 || id(msg_channel) > 2 ? 0 : id(msg_channel);
+          if (channel == 0 && id(msg).is_account(messenger::Channel::TELEGRAM)) {
+            auto *account = id(msg).account();
+            if (id(msg_tab) == 0) {
+              const std::string open = account->open_title();
+              for (size_t i = 0; i < account->chat_count(); i++) {
+                const std::string title = account->chat_title(i);
+                if (!matches(title))
+                  continue;
+                lv_obj_t *row = add_row(title, account->chat_last(i), when(account->chat_date(i)), account->chat_unread(i),
+                                        static_cast<intptr_t>(i), account->chat_peer_id(i));
+                lv_obj_set_state(row, LV_STATE_CHECKED, !open.empty() && title == open);
+                shown++;
+              }
+            } else {
+              for (size_t i = 0; i < account->contact_count(); i++) {
+                const std::string name = account->contact_name(i);
+                if (!matches(name))
+                  continue;
+                std::string sub = account->contact_status(i);
+                if (sub.empty())
+                  sub = account->contact_phone(i);
+                lv_obj_t *row = add_row(name, sub, "", 0, static_cast<intptr_t>(i), account->contact_user_id(i));
+                lv_obj_set_state(row, LV_STATE_CHECKED, static_cast<int>(i) == id(msg_contact) &&
+                                                            !lv_obj_is_hidden(id(msg_contact_box)));
+                shown++;
+              }
+            }
+          } else {
+            id(msg_chat_ids).clear();
+            for (size_t i = id(msg).history_count(); i > 0; i--) {
+              const size_t index = i - 1;
+              if (static_cast<int>(id(msg).history_channel(index)) != channel)
+                continue;
+              const int64_t chat = id(msg).history_chat(index);
+              bool seen = false;
+              for (int64_t known : id(msg_chat_ids))
+                seen = seen || known == chat;
+              if (seen)
+                continue;
+              id(msg_chat_ids).push_back(chat);
+              std::string title = id(msg).history_from(index);
+              if (title.empty() || id(msg).history_outgoing(index)) {
+                char chat_text[24];
+                snprintf(chat_text, sizeof(chat_text), "%lld", static_cast<long long>(chat));
+                title = chat_text;
+              }
+              if (!matches(title))
+                continue;
+              lv_obj_t *row = add_row(title, id(msg).history_text(index), when(id(msg).history_date(index)), 0,
+                                      static_cast<intptr_t>(id(msg_chat_ids).size() - 1), 0);
+              lv_obj_set_state(row, LV_STATE_CHECKED, chat == id(msg_chat));
+              shown++;
+            }
+          }
+          if (shown == 0) {
+            const char *empty = id(msg_tab) == 1 ? runtime_language::tr("No contacts") : runtime_language::tr("No chats yet");
+            lv_obj_t *label = id(kit_label)(list, empty, id(text_row_style));
+            lv_obj_set_width(label, lv_pct(100));
+          }
+          id(kit_swap)(list, old_rows, "", false);
+      - script.execute: msg_target_show
+      - script.execute: msg_conv_fill
+      - script.execute: msg_avatar_next
+  - id: msg_row_tap
+    parameters:
+      code: int
+    then:
+      - delay: 0ms
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused() || code < 0)
+            return;
+          const int channel = id(msg_channel) < 0 || id(msg_channel) > 2 ? 0 : id(msg_channel);
+          if (channel == 0 && id(msg).is_account(messenger::Channel::TELEGRAM)) {
+            auto *account = id(msg).account();
+            if (id(msg_tab) == 0) {
+              account->open_chat(static_cast<size_t>(code));
+              id(msg_view_set)->execute(0);
+            } else {
+              id(msg_contact) = code;
+              id(msg_contact_armed) = false;
+              id(msg_av_big_peer) = account->contact_user_id(static_cast<size_t>(code));
+              id(msg_av_big_state) = 0;
+              account->request_about(static_cast<size_t>(code));
+              id(msg_view_set)->execute(1);
+              id(msg_contact_fill)->execute();
+              id(msg_avatar_next)->execute();
+            }
+          } else if (static_cast<size_t>(code) < id(msg_chat_ids).size()) {
+            id(msg_chat) = id(msg_chat_ids)[code];
+          }
+          lv_label_set_text(id(msg_status), "");
+      - script.execute: msg_list_fill
+  - id: msg_conv_fill
+    mode: restart
+    then:
+      - delay: 0ms
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused() || !id(messenger_page)->is_showing())
+            return;
+          lv_obj_t *conv = id(msg_conv);
+          lv_obj_clean(conv);
+          if (id(msg_th_img) != nullptr) {
+            for (size_t k = 0; k < 12; k++)
+              id(msg_th_img)[k] = nullptr;
+          }
+          lv_obj_set_flex_flow(conv, LV_FLEX_FLOW_COLUMN);
+          lv_obj_set_style_pad_row(conv, 6, LV_PART_MAIN);
+          auto when = [](uint32_t t) -> std::string {
+            if (t == 0)
+              return "";
+            ESPTime at = ESPTime::from_epoch_local(static_cast<time_t>(t));
+            char buf[8];
+            at.strftime(buf, sizeof(buf), "%H:%M");
+            return buf;
+          };
+          auto file_tapped = [](lv_event_t *e) {
+            auto *bubble = static_cast<lv_obj_t *>(lv_event_get_current_target(e));
+            const size_t index = static_cast<size_t>(reinterpret_cast<intptr_t>(lv_obj_get_user_data(bubble)));
+            if (index < id(msg).history_count() && !id(msg).history_path(index).empty())
+              id(fm_open_file)->execute(id(msg).history_path(index));
+          };
+          lv_obj_update_layout(conv);
+          const int32_t text_width = lv_obj_get_content_width(conv) * 78 / 100 - 24;
+          auto bubble = [&](bool out, const std::string &from, const std::string &text, uint32_t date, const char *icon,
+                            int ticks) {
+            lv_obj_t *row = id(kit_box)(conv, nullptr, false);
+            lv_obj_set_flex_align(row, LV_FLEX_ALIGN_START, out ? LV_FLEX_ALIGN_END : LV_FLEX_ALIGN_START,
+                                  out ? LV_FLEX_ALIGN_END : LV_FLEX_ALIGN_START);
+            lv_obj_t *box = id(kit_box)(row, id(button_style), false);
+            if (out)
+              lv_obj_add_style(box, id(checked_style), LV_PART_MAIN);
+            lv_obj_set_width(box, LV_SIZE_CONTENT);
+            lv_obj_set_style_pad_hor(box, 12, LV_PART_MAIN);
+            lv_obj_set_style_pad_ver(box, 8, LV_PART_MAIN);
+            lv_obj_set_style_pad_row(box, 2, LV_PART_MAIN);
+            if (!from.empty())
+              id(kit_label)(box, from, id(checked_icon_style));
+            lv_obj_t *parent = box;
+            if (icon != nullptr) {
+              parent = id(kit_box)(box, nullptr, true);
+              lv_obj_set_width(parent, LV_SIZE_CONTENT);
+              lv_obj_set_style_pad_column(parent, 8, LV_PART_MAIN);
+              lv_obj_t *glyph = id(kit_label)(parent, icon, id(checked_icon_style));
+              lv_obj_set_style_text_font(glyph, id(font_mdi_26)->get_lv_font(), LV_PART_MAIN);
+            }
+            if (icon != nullptr || !text.empty()) {
+              lv_obj_t *label = id(kit_label)(parent, text, nullptr);
+              lv_label_set_long_mode(label, LV_LABEL_LONG_MODE_WRAP);
+              lv_obj_set_width(label, LV_SIZE_CONTENT);
+              lv_obj_set_style_max_width(label, icon != nullptr ? text_width - 34 : text_width, LV_PART_MAIN);
+            }
+            const std::string time = when(date);
+            if (!time.empty())
+              id(kit_label)(box, time, id(caption_style));
+            if (ticks > 0) {
+              lv_obj_t *mark = id(kit_label)(box, ticks > 1 ? LV_SYMBOL_OK LV_SYMBOL_OK : LV_SYMBOL_OK, id(checked_icon_style));
+              lv_obj_set_style_text_font(mark, lv_obj_get_style_text_font(box, LV_PART_MAIN), LV_PART_MAIN);
+            }
+            return box;
+          };
+          size_t shown = 0;
+          const int channel = id(msg_channel) < 0 || id(msg_channel) > 2 ? 0 : id(msg_channel);
+          if (channel == 0 && id(msg).is_account(messenger::Channel::TELEGRAM)) {
+            auto *account = id(msg).account();
+            if (account->has_open_chat()) {
+              auto media_tapped = [](lv_event_t *e) {
+                auto *box = static_cast<lv_obj_t *>(lv_event_get_current_target(e));
+                id(msg_media_tap)->execute(static_cast<int>(reinterpret_cast<intptr_t>(lv_obj_get_user_data(box))));
+              };
+              constexpr size_t TH_SLOTS = 12;
+              auto thumb_slot = [](int32_t message) -> int {
+                if (id(msg_th_ids) == nullptr)
+                  return -1;
+                for (size_t k = 0; k < TH_SLOTS; k++) {
+                  if (id(msg_th_state)[k] != 0 && id(msg_th_ids)[k] == message)
+                    return static_cast<int>(k);
+                }
+                return -1;
+              };
+              if (id(msg_th_ids) != nullptr) {
+                int32_t want[TH_SLOTS];
+                size_t wants = 0;
+                for (size_t i = account->message_count(); i-- > 0 && wants < TH_SLOTS;) {
+                  if (account->message_media(i) == 1 && !account->message_file_name(i).empty())
+                    want[wants++] = account->message_id(i);
+                }
+                for (size_t k = 0; k < TH_SLOTS; k++) {
+                  id(msg_th_img)[k] = nullptr;
+                  if (id(msg_th_state)[k] == 0 || id(msg_th_state)[k] == 2)
+                    continue;
+                  bool keep = false;
+                  for (size_t j = 0; j < wants && !keep; j++)
+                    keep = want[j] == id(msg_th_ids)[k];
+                  if (!keep)
+                    id(msg_th_state)[k] = 0;
+                }
+                for (size_t j = 0; j < wants; j++) {
+                  if (thumb_slot(want[j]) >= 0)
+                    continue;
+                  for (size_t k = 0; k < TH_SLOTS; k++) {
+                    if (id(msg_th_state)[k] == 0) {
+                      id(msg_th_ids)[k] = want[j];
+                      id(msg_th_state)[k] = 1;
+                      break;
+                    }
+                  }
+                }
+              }
+              for (size_t i = 0; i < account->message_count(); i++, shown++) {
+                const bool file = !account->message_file_name(i).empty();
+                const uint8_t kind = account->message_media(i);
+                std::string text = account->message_text(i);
+                const char *icon = nullptr;
+                if (file) {
+                  static const char *const NAMES[] = {"", "Photo", "Voice message", "Video", "File", "File"};
+                  if (!text.empty() && text[0] == '[') {
+                    const size_t end = text.find(']');
+                    text = end == std::string::npos ? std::string() : text.substr(std::min(text.size(), end + 2));
+                  }
+                  if (text.empty() && (kind != 1 || thumb_slot(account->message_id(i)) < 0))
+                    text = runtime_language::tr(NAMES[kind < 6 ? kind : 5]);
+                  if (kind == 1) {
+                    icon = thumb_slot(account->message_id(i)) < 0 ? "\U000F02E9" : nullptr;
+                  } else if (kind == 2) {
+                    icon = id(msg_playing_id) == account->message_id(i) ? "\U000F03E4" : "\U000F040A";
+                  } else if (kind == 3) {
+                    icon = "\U000F0230";
+                  } else {
+                    icon = "\U000F0253";
+                  }
+                }
+                lv_obj_t *box = bubble(account->message_out(i), account->message_from(i), text, account->message_date(i),
+                                       icon, account->message_out(i) ? (account->message_read(i) ? 2 : 1) : 0);
+                if (!file)
+                  continue;
+                const int slot = kind == 1 ? thumb_slot(account->message_id(i)) : -1;
+                if (slot >= 0) {
+                  lv_obj_t *image = lv_image_create(box);
+                  lv_obj_move_to_index(image, account->message_from(i).empty() ? 0 : 1);
+                  lv_obj_set_size(image, 112, 84);
+                  lv_obj_set_style_bg_color(image, lv_color_hex(0x000000), LV_PART_MAIN);
+                  lv_obj_set_style_bg_opa(image, LV_OPA_COVER, LV_PART_MAIN);
+                  id(msg_th_img)[slot] = image;
+                  if (id(msg_th_state)[slot] == 3)
+                    lv_image_set_src(image, &id(msg_th_bufs)[slot]);
+                }
+                lv_obj_set_clickable(box, true);
+                lv_obj_add_style(box, id(pressed_style), LV_STATE_PRESSED);
+                lv_obj_add_style(box, id(row_focus_style), LV_STATE_FOCUS_KEY);
+                lv_obj_set_user_data(box, reinterpret_cast<void *>(static_cast<intptr_t>(i)));
+                lv_obj_add_event_cb(box, media_tapped, LV_EVENT_CLICKED, nullptr);
+                if (lv_group_get_default() != nullptr)
+                  lv_group_add_obj(lv_group_get_default(), box);
+              }
+            }
+          } else if (id(msg_chat) != 0) {
+            for (size_t i = 0; i < id(msg).history_count(); i++) {
+              if (static_cast<int>(id(msg).history_channel(i)) != channel || id(msg).history_chat(i) != id(msg_chat))
+                continue;
+              const bool out = id(msg).history_outgoing(i);
+              lv_obj_t *label = bubble(out, out ? "" : id(msg).history_from(i), id(msg).history_text(i), id(msg).history_date(i),
+                                       nullptr, 0);
+              if (!id(msg).history_path(i).empty()) {
+                lv_obj_set_clickable(label, true);
+                lv_obj_set_user_data(label, reinterpret_cast<void *>(static_cast<intptr_t>(i)));
+                lv_obj_add_event_cb(label, file_tapped, LV_EVENT_CLICKED, nullptr);
+              }
+              shown++;
+            }
+          }
+          if (shown == 0) {
+            lv_obj_t *label = id(kit_label)(conv, runtime_language::tr("No messages"), id(text_row_style));
+            lv_obj_set_width(label, lv_pct(100));
+          }
+          lv_obj_update_layout(conv);
+          lv_obj_scroll_to_y(conv, LV_COORD_MAX, LV_ANIM_OFF);
+      - script.execute: msg_thumb_next
+  - id: msg_thumb_next
+    then:
+      - delay: 0ms
+      - lambda: |-
+          constexpr size_t TH_SLOTS = 12;
+          if (id(msg_th_busy) || id(msg_th_ids) == nullptr || !id(messenger_page)->is_showing() ||
+              !id(msg).is_account(messenger::Channel::TELEGRAM))
+            return;
+          for (size_t k = 0; k < TH_SLOTS; k++) {
+            if (id(msg_th_state)[k] != 1)
+              continue;
+            id(msg_th_state)[k] = 2;
+            if (id(msg).load_thumb(id(msg_th_ids)[k])) {
+              id(msg_th_busy) = true;
+            } else {
+              id(msg_th_state)[k] = 1;
+            }
+            return;
+          }
+  - id: msg_thumb_got
+    parameters:
+      message: int32_t
+      ok: bool
+    then:
+      - lambda: |-
+          constexpr size_t TH_SLOTS = 12;
+          constexpr size_t TH_BYTES = 112 * 84 * 2;
+          id(msg_th_busy) = false;
+          if (id(msg_th_ids) == nullptr) {
+            id(msg).thumb_release();
+            return;
+          }
+          size_t slot = TH_SLOTS;
+          for (size_t k = 0; k < TH_SLOTS; k++) {
+            if (id(msg_th_ids)[k] == message && id(msg_th_state)[k] == 2)
+              slot = k;
+          }
+          if (!ok || id(msg).thumb_data() == nullptr || slot == TH_SLOTS) {
+            id(msg).thumb_release();
+            if (slot != TH_SLOTS)
+              id(msg_th_state)[slot] = 4;
+            id(msg_thumb_next)->execute();
+            return;
+          }
+          id(msg_th_busy) = true;
+          const bool taken = id(msg).decode_into(
+              id(msg).thumb_data(), id(msg).thumb_size(), id(msg_th_px) + slot * TH_BYTES, TH_BYTES, 112, 84,
+              112 * 2, [slot, message](bool done) {
+                id(msg).thumb_release();
+                id(msg_th_busy) = false;
+                if (id(msg_th_ids) == nullptr)
+                  return;
+                if (id(msg_th_ids)[slot] == message && id(msg_th_state)[slot] == 2) {
+                  id(msg_th_state)[slot] = done ? 3 : 4;
+                  if (done) {
+                    lv_draw_buf_t *buf = &id(msg_th_bufs)[slot];
+                    lv_draw_buf_init(buf, 112, 84, LV_COLOR_FORMAT_RGB565, 112 * 2, id(msg_th_px) + slot * TH_BYTES, TH_BYTES);
+                    lv_obj_t *image = id(msg_th_img)[slot];
+                    if (image != nullptr && id(ui_ready) && !id(lvgl_ui).is_paused()) {
+                      lv_image_set_src(image, buf);
+                    }
+                  }
+                }
+                id(msg_thumb_next)->execute();
+              });
+          if (!taken) {
+            id(msg).thumb_release();
+            id(msg_th_busy) = false;
+            id(msg_th_state)[slot] = 1;
+            App.scheduler.set_timeout(id(lvgl_ui), "msg_th_retry", 300, []() { id(msg_thumb_next)->execute(); });
+          }
+  - id: msg_send
+    then:
+      - delay: 0ms
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused())
+            return;
+          const char *text = lv_textarea_get_text(id(msg_text));
+          if (text == nullptr || text[0] == 0)
+            return;
+          const int channel = id(msg_channel) < 0 || id(msg_channel) > 2 ? 0 : id(msg_channel);
+          if (!id(msg).send_message(static_cast<messenger::Channel>(channel), id(msg_chat), text)) {
+            lv_label_set_text(id(msg_status), runtime_language::tr("Not sent: choose a chat first"));
+            return;
+          }
+          lv_label_set_text(id(msg_status), "");
+          lv_textarea_set_text(id(msg_text), "");
+          id(osk_set)(false);
+  - id: msg_media_tap
+    parameters:
+      index: int
+    then:
+      - delay: 0ms
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused() || index < 0)
+            return;
+          auto *account = id(msg).account();
+          const size_t at = static_cast<size_t>(index);
+          const std::string name = account->message_file_name(at);
+          if (name.empty())
+            return;
+          const uint8_t kind = account->message_media(at);
+          const int32_t message = account->message_id(at);
+          char ref[16];
+          snprintf(ref, sizeof(ref), "tg:%ld", static_cast<long>(message));
+          if (kind == 1) {
+            const bool ok = id(msg).view_account_photo(message);
+            lv_label_set_text(id(msg_status), ok ? runtime_language::tr("Loading the picture...") : runtime_language::tr("Picture not possible now"));
+            return;
+          }
+          if (kind == 2) {
+            if (id(msg_playing_id) == message) {
+              id(msg_voice_stop)->execute();
+              return;
+            }
+            const std::string voice = (id(msg_dir).state.empty() ? std::string("${video_dir}/Messenger") : id(msg_dir).state) + "/" + name;
+            id(msg_voice_pending) = message;
+            auto &ready = id(msg_files_ready);
+            if (std::find(ready.begin(), ready.end(), voice) != ready.end()) {
+              id(msg_media_open)->execute(voice);
+              return;
+            }
+            if (!id(msg).download_file(messenger::Channel::TELEGRAM, ref, voice)) {
+              lv_label_set_text(id(msg_status), runtime_language::tr("Voice message not possible now"));
+              return;
+            }
+            id(msg_open_path) = voice;
+            lv_label_set_text(id(msg_status), runtime_language::tr("Loading the voice message..."));
+            return;
+          }
+          const std::string path = (id(msg_dir).state.empty() ? std::string("${video_dir}/Messenger") : id(msg_dir).state) + "/" + name;
+          auto &ready = id(msg_files_ready);
+          if (std::find(ready.begin(), ready.end(), path) != ready.end()) {
+            id(fm_open_file)->execute(path);
+            return;
+          }
+          if (!id(msg).download_file(messenger::Channel::TELEGRAM, ref, path)) {
+            lv_label_set_text(id(msg_status), runtime_language::tr("Download not possible now"));
+            return;
+          }
+          id(msg_open_path) = path;
+          lv_label_set_text(id(msg_status), (std::string(runtime_language::tr("Downloading ")) + name).c_str());
+  - id: msg_media_open
+    parameters:
+      path: string
+    then:
+      - lambda: |-
+          id(msg_open_path).clear();
+          if (id(ui_ready) && !id(lvgl_ui).is_paused())
+            lv_label_set_text(id(msg_status), "");
+      - if:
+          condition:
+            lambda: 'return path.size() > 4 && path.compare(path.size() - 4, 4, ".ogg") == 0;'
+          then:
+            - lambda: |-
+                static bool hooked = false;
+                if (!hooked && id(call_player) != nullptr) {
+                  hooked = true;
+                  id(call_player)->add_on_state_callback([](media_player::MediaPlayerState state) {
+                    if (id(msg_playing_id) == 0)
+                      return;
+                    if (state == media_player::MEDIA_PLAYER_STATE_PLAYING || state == media_player::MEDIA_PLAYER_STATE_ANNOUNCING) {
+                      id(msg_play_started) = true;
+                      return;
+                    }
+                    if (!id(msg_play_started))
+                      return;
+                    id(msg_playing_id) = 0;
+                    id(msg_play_started) = false;
+                    App.scheduler.set_timeout(id(lvgl_ui), "msg_voice_end", 0, []() { id(msg_conv_fill)->execute(); });
+                  });
+                }
+                id(msg_playing_id) = id(msg_voice_pending);
+                id(msg_play_started) = false;
+            - lambda: |-
+                if (id(call_player) != nullptr)
+                  id(call_player)->make_call().set_media_url("file://" + path).perform();
+            - script.execute: msg_conv_fill
+          else:
+            - lambda: 'id(fm_open_file)->execute(path);'
+  - id: msg_voice_stop
+    then:
+      - lambda: |-
+          id(msg_playing_id) = 0;
+          id(msg_play_started) = false;
+      - lambda: |-
+          if (id(call_player) != nullptr)
+            id(call_player)->make_call().set_command(media_player::MEDIA_PLAYER_COMMAND_STOP).perform();
+      - script.execute: msg_conv_fill
+  - id: msg_photo_show
+    then:
+      - delay: 0ms
+      - lambda: |-
+          const uint8_t *data = id(msg).photo_data();
+          const size_t length = id(msg).photo_size();
+          if (data == nullptr || id(msg_photo_busy))
+            return;
+          id(msg_photo_captured) = id(msg_cam_on);
+          if (id(msg_cam_on))
+            id(msg_cam_close)->execute();
+          if (!id(ui_ready) || id(lvgl_ui).is_paused() || !id(messenger_page)->is_showing()) {
+            id(msg).photo_release();
+            return;
+          }
+          lv_obj_set_hidden(id(msg_conv), true);
+          lv_obj_set_hidden(id(msg_photo_actions), !id(msg_photo_captured));
+          lv_obj_set_hidden(id(msg_photo_box), false);
+          lv_obj_update_layout(id(msg_photo_canvas));
+          const int32_t photo_w = lv_obj_get_width(id(msg_photo_canvas));
+          const int32_t photo_h = lv_obj_get_height(id(msg_photo_canvas));
+          const bool taken = id(msg).decode_photo(photo_w, photo_h, [photo_w, photo_h](bool ok) {
+            id(msg_photo_busy) = false;
+            static lv_draw_buf_t photo_buf;
+            if (ok && id(ui_ready) && !id(lvgl_ui).is_paused()) {
+              lv_draw_buf_init(&photo_buf, photo_w, photo_h, LV_COLOR_FORMAT_RGB565, photo_w * 2, id(msg).photo_pixels(),
+                               id(msg).photo_pixels_size());
+              lv_canvas_set_draw_buf(id(msg_photo_canvas), &photo_buf);
+              lv_obj_invalidate(id(msg_photo_canvas));
+            }
+            if (!id(msg_photo_captured))
+              id(msg).photo_release();
+            if (id(msg_photo_closing)) {
+              id(msg_photo_closing) = false;
+              id(msg_photo_close)->execute();
+              return;
+            }
+            if (!id(ui_ready) || id(lvgl_ui).is_paused() || lv_obj_is_hidden(id(msg_photo_box)))
+              return;
+            lv_label_set_text(id(msg_status), ok ? "" : runtime_language::tr("The picture could not be shown"));
+          });
+          if (!taken) {
+            if (!id(msg_photo_captured))
+              id(msg).photo_release();
+            lv_label_set_text(id(msg_status), runtime_language::tr("The picture could not be shown now"));
+            return;
+          }
+          id(msg_photo_busy) = true;
+          lv_label_set_text(id(msg_status), "");
+  - id: msg_photo_close
+    then:
+      - lambda: |-
+          if (id(msg_photo_busy)) {
+            id(msg_photo_closing) = true;
+            return;
+          }
+          id(msg).photo_release();
+          if (id(ui_ready) && !id(lvgl_ui).is_paused())
+            lv_image_set_src(id(msg_photo_canvas), static_cast<const void *>(nullptr));
+          id(msg).photo_pixels_release();
+          id(msg_photo_captured) = false;
+          if (!id(ui_ready) || id(lvgl_ui).is_paused())
+            return;
+          lv_obj_set_hidden(id(msg_photo_box), true);
+          lv_obj_set_hidden(id(msg_photo_actions), true);
+          lv_obj_set_hidden(id(msg_conv), !lv_obj_is_hidden(id(msg_cam_box)));
+  - id: msg_cam_open
+    then:
+      - delay: 0ms
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused() || !id(messenger_page)->is_showing() || id(msg_cam_on))
+            return;
+          const int channel = id(msg_channel) < 0 || id(msg_channel) > 2 ? 0 : id(msg_channel);
+          const bool account = channel == 0 && id(msg).is_account(messenger::Channel::TELEGRAM);
+          if (account ? !id(msg).account()->has_open_chat() : id(msg_chat) == 0) {
+            lv_label_set_text(id(msg_status), runtime_language::tr("Choose a chat first"));
+            return;
+          }
+          if (id(cam_on)) {
+            lv_label_set_text(id(msg_status), runtime_language::tr("The camera is in use"));
+            return;
+          }
+          if (!package_feature_("camera") || id(csi_cam) == nullptr) {
+            lv_label_set_text(id(msg_status), runtime_language::tr("No camera picture possible now"));
+            return;
+          }
+          package_manager::call("video_release");
+          lv_obj_set_hidden(id(msg_conv), true);
+          lv_obj_set_hidden(id(msg_cam_box), false);
+          lv_obj_update_layout(id(msg_cam_box));
+          if (!id(lvgl_ui).scanout_layer_start(id(msg_cam_view))) {
+            lv_obj_set_hidden(id(msg_cam_box), true);
+            lv_obj_set_hidden(id(msg_conv), false);
+            lv_label_set_text(id(msg_status), runtime_language::tr("No camera picture possible now"));
+            return;
+          }
+          id(msg_cam_source) = id(cam_source);
+          id(cam_source) = 0;
+          id(cam_on) = true;
+          id(msg_cam_on) = true;
+          id(cam_csi_apply)->execute();
+          id(csi_cam).set_direct(true);
+          lv_label_set_text(id(msg_status), "");
+  - id: msg_cam_close
+    then:
+      - lambda: |-
+          if (!id(msg_cam_on))
+            return;
+          id(msg_cam_on) = false;
+          id(cam_call)->execute(2);
+          id(cam_source) = id(msg_cam_source);
+          if (!id(ui_ready) || id(lvgl_ui).is_paused())
+            return;
+          lv_obj_set_hidden(id(msg_cam_box), true);
+          lv_obj_set_hidden(id(msg_conv), !lv_obj_is_hidden(id(msg_photo_box)));
+  - id: msg_cam_shoot
+    then:
+      - delay: 0ms
+      - lambda: |-
+          if (!id(msg_cam_on) || !id(cam_on)) {
+            id(msg_cam_close)->execute();
+            return;
+          }
+          const bool ok = id(msg).capture_photo();
+          lv_label_set_text(id(msg_status), ok ? runtime_language::tr("Taking the picture...") : runtime_language::tr("The camera is busy"));
+  - id: msg_cam_retake
+    then:
+      - script.execute: msg_photo_close
+      - script.execute: msg_cam_open
+  - id: msg_photo_send
+    then:
+      - delay: 0ms
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused())
+            return;
+          const char *caption = lv_textarea_get_text(id(msg_text));
+          const int channel = id(msg_channel) < 0 || id(msg_channel) > 2 ? 0 : id(msg_channel);
+          if (!id(msg).send_photo(static_cast<messenger::Channel>(channel), id(msg_chat), caption != nullptr ? caption : "")) {
+            lv_label_set_text(id(msg_status), runtime_language::tr("Picture not sent: choose a chat first"));
+            return;
+          }
+          lv_textarea_set_text(id(msg_text), "");
+          lv_label_set_text(id(msg_status), runtime_language::tr("Sending the picture..."));
+      - script.execute: msg_photo_close
+  - id: msg_audio_call
+    then:
+      - delay: 0ms
+      - lambda: |-
+          if (!package_feature_("audio_call"))
+            return;
+          if (!id(ui_ready) || id(lvgl_ui).is_paused())
+            return;
+          const int channel = id(msg_channel) < 0 || id(msg_channel) > 2 ? 0 : id(msg_channel);
+          if (channel != 0 || !id(msg).is_account(messenger::Channel::TELEGRAM) || !id(msg).call_open_chat(false)) {
+            lv_label_set_text(id(msg_status), runtime_language::tr("Calls: Telegram private chats only"));
+            return;
+          }
+          lv_label_set_text(id(msg_status), "");
+      - script.execute: tg_call_update
+  - id: tg_call_accept
+    then:
+      - delay: 0ms
+      - lambda: 'id(msg).call()->accept();'
+      - script.execute: tg_call_update
+  - id: tg_call_hangup
+    then:
+      - delay: 0ms
+      - lambda: 'id(msg).call()->hangup();'
+      - script.execute: tg_call_update
+  - id: tg_call_mute_toggle
+    then:
+      - delay: 0ms
+      - lambda: 'id(msg).call()->set_mute(!id(msg).call()->muted());'
+      - script.execute: tg_call_update
+  - id: tg_call_update
+    mode: restart
+    then:
+      - delay: 0ms
+      - lambda: |-
+          using messenger::CallState;
+          auto *call = id(msg).call();
+          const CallState state = call->state();
+          const bool shown = state != CallState::IDLE && state != CallState::ENDED;
+          if (state == CallState::ACTIVE) {
+            App.scheduler.set_interval(id(lvgl_ui), "tg_call_tick", 1000, []() { id(tg_call_update)->execute(); });
+          } else {
+            App.scheduler.cancel_interval(id(lvgl_ui), "tg_call_tick");
+          }
+          if (!id(ui_ready) || id(lvgl_ui).is_paused())
+            return;
+          lv_obj_set_hidden(id(tg_call_overlay), !shown);
+          if (!shown) {
+            const std::string error = call->error();
+            if (id(messenger_page)->is_showing() && !error.empty())
+              lv_label_set_text(id(msg_status), error.c_str());
+            return;
+          }
+          lv_obj_move_foreground(id(tg_call_overlay));
+          std::string status;
+          switch (state) {
+            case CallState::INCOMING:
+              status = runtime_language::tr("Incoming Telegram call");
+              break;
+            case CallState::OUTGOING:
+              status = runtime_language::tr("Calling...");
+              break;
+            case CallState::RINGING:
+              status = runtime_language::tr("Ringing...");
+              break;
+            case CallState::CONNECTING:
+              status = runtime_language::tr("Connecting...");
+              break;
+            default: {
+              const uint32_t s = call->seconds();
+              char clock[16];
+              snprintf(clock, sizeof(clock), "%02u:%02u", static_cast<unsigned>(s / 60), static_cast<unsigned>(s % 60));
+              status = std::string(runtime_language::tr("Telegram call")) + "  " + clock;
+              break;
+            }
+          }
+          lv_label_set_text(id(tg_call_name), call->peer_name().c_str());
+          lv_label_set_text(id(tg_call_status), status.c_str());
+          lv_obj_set_hidden(id(tg_call_accept_button), state != CallState::INCOMING);
+          lv_obj_set_hidden(id(tg_call_mute), state != CallState::ACTIVE && state != CallState::CONNECTING);
+          lv_obj_set_state(id(tg_call_mute), LV_STATE_CHECKED, call->muted());
+  - id: msg_view_set
+    parameters:
+      view: int
+    then:
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused())
+            return;
+          if (view != 0) {
+            id(msg_cam_close)->execute();
+            id(msg_photo_close)->execute();
+          }
+          lv_obj_set_hidden(id(msg_contact_box), view != 1);
+          lv_obj_set_hidden(id(msg_add_box), view != 2);
+          lv_obj_set_hidden(id(msg_input_row), view != 0);
+          lv_obj_set_hidden(id(msg_conv), view != 0 || !lv_obj_is_hidden(id(msg_photo_box)) ||
+                                              !lv_obj_is_hidden(id(msg_cam_box)));
+          if (view != 0)
+            id(osk_set)(false);
+  - id: msg_contact_fill
+    then:
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused() || lv_obj_is_hidden(id(msg_contact_box)))
+            return;
+          auto *account = id(msg).account();
+          const size_t at = static_cast<size_t>(id(msg_contact) < 0 ? 0 : id(msg_contact));
+          if (id(msg_contact) < 0 || at >= account->contact_count()) {
+            id(msg_view_set)->execute(0);
+            return;
+          }
+          const std::string name = account->contact_name(at);
+          lv_label_set_text(id(msg_contact_name), name.c_str());
+          std::string info;
+          const std::string phone = account->contact_phone(at);
+          if (!phone.empty())
+            info += (phone[0] == '+' ? "" : "+") + phone;
+          const std::string user = account->contact_username(at);
+          if (!user.empty())
+            info += (info.empty() ? "@" : "   @") + user;
+          const std::string status = account->contact_status(at);
+          if (!status.empty())
+            info += (info.empty() ? "" : "\n") + status;
+          const std::string about = account->about();
+          if (!about.empty())
+            info += (info.empty() ? "" : "\n\n") + about;
+          lv_label_set_text(id(msg_contact_info), info.c_str());
+          std::string letters;
+          size_t i = 0;
+          for (int words = 0; words < 2 && i < name.size(); words++) {
+            while (i < name.size() && name[i] == ' ')
+              i++;
+            if (i >= name.size())
+              break;
+            const unsigned char c = static_cast<unsigned char>(name[i]);
+            const size_t len = c < 0x80 ? 1 : c >= 0xF0 ? 4 : c >= 0xE0 ? 3 : 2;
+            letters += c < 0x80 ? std::string(1, static_cast<char>(toupper(c))) : name.substr(i, len);
+            while (i < name.size() && name[i] != ' ')
+              i++;
+          }
+          lv_label_set_text(id(msg_contact_initials), letters.c_str());
+          lv_obj_t *avatar = id(msg_contact_avatar);
+          while (lv_obj_get_child_count(avatar) > 1)
+            lv_obj_delete(lv_obj_get_child(avatar, 1));
+          if (id(msg_av_big_state) == 2 && id(msg_av_big_peer) == account->contact_user_id(at)) {
+            lv_obj_t *image = lv_image_create(avatar);
+            lv_image_set_src(image, &id(msg_av_big_buf));
+            lv_obj_center(image);
+          }
+          lv_label_set_text(id(msg_contact_delete_label),
+                            id(msg_contact_armed) ? runtime_language::tr("Tap again to delete") : runtime_language::tr("Delete contact"));
+  - id: msg_contact_action
+    parameters:
+      action: int
+    then:
+      - delay: 0ms
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused() || id(msg_contact) < 0)
+            return;
+          auto *account = id(msg).account();
+          const size_t at = static_cast<size_t>(id(msg_contact));
+          if (action == 3) {
+            if (!id(msg_contact_armed)) {
+              id(msg_contact_armed) = true;
+              id(msg_contact_fill)->execute();
+              return;
+            }
+            id(msg_contact_armed) = false;
+            if (account->delete_contact(at))
+              lv_label_set_text(id(msg_status), runtime_language::tr("Deleting the contact..."));
+            id(msg_contact) = -1;
+            id(msg_view_set)->execute(0);
+            return;
+          }
+          if (!account->open_contact(at))
+            return;
+          id(msg_tab) = 0;
+          id(msg_view_set)->execute(0);
+          if (action == 1)
+            id(msg_audio_call)->execute();
+          if (action == 2)
+            id(msg_video_call)->execute();
+          id(msg_list_fill)->execute();
+  - id: msg_add_show
+    parameters:
+      show: bool
+    then:
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused())
+            return;
+          lv_textarea_set_text(id(msg_add_first), "");
+          lv_textarea_set_text(id(msg_add_last), "");
+          lv_textarea_set_text(id(msg_add_phone), "");
+          id(msg_view_set)->execute(show ? 2 : 0);
+  - id: msg_add_kb
+    parameters:
+      which: int
+    then:
+      - lambda: |-
+          lv_obj_t *kb = id(spice_kb)->obj;
+          lv_obj_t *field = which == 0 ? id(msg_add_first) : which == 1 ? id(msg_add_last) : id(msg_add_phone);
+          lv_keyboard_set_textarea(kb, field);
+          lv_keyboard_set_mode(kb, which == 2 ? LV_KEYBOARD_MODE_NUMBER : LV_KEYBOARD_MODE_TEXT_LOWER);
+          id(osk_set)(true);
+  - id: msg_search_kb
+    then:
+      - lambda: |-
+          lv_obj_t *kb = id(spice_kb)->obj;
+          lv_keyboard_set_textarea(kb, id(msg_search));
+          lv_keyboard_set_mode(kb, LV_KEYBOARD_MODE_TEXT_LOWER);
+          id(osk_set)(true);
+  - id: msg_add_save
+    then:
+      - delay: 0ms
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused())
+            return;
+          std::string phone;
+          for (const char *c = lv_textarea_get_text(id(msg_add_phone)); *c != 0; c++) {
+            if (*c != ' ')
+              phone += *c;
+          }
+          const std::string first = lv_textarea_get_text(id(msg_add_first));
+          const std::string last = lv_textarea_get_text(id(msg_add_last));
+          if (phone.size() < 6 || (first.empty() && last.empty())) {
+            lv_label_set_text(id(msg_status), runtime_language::tr("A name and the phone number with country code"));
+            return;
+          }
+          if (!id(msg).account()->add_contact(first, last, phone)) {
+            lv_label_set_text(id(msg_status), runtime_language::tr("Not possible now"));
+            return;
+          }
+          id(osk_set)(false);
+          lv_label_set_text(id(msg_status), runtime_language::tr("Adding the contact..."));
+  - id: msg_result_show
+    then:
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused() || !id(messenger_page)->is_showing())
+            return;
+          const std::string result = id(msg).account()->result();
+          if (!result.empty())
+            lv_label_set_text(id(msg_status), result.c_str());
+          if (result == "Contact added" && !lv_obj_is_hidden(id(msg_add_box)))
+            id(msg_add_show)->execute(false);
+          id(msg_contact_fill)->execute();
+  - id: msg_avatar_next
+    then:
+      - delay: 0ms
+      - lambda: |-
+          constexpr size_t SLOTS = 48;
+          if (id(msg_av_busy) || id(msg_av_ids) == nullptr || !id(messenger_page)->is_showing() ||
+              !id(msg).is_account(messenger::Channel::TELEGRAM))
+            return;
+          auto *account = id(msg).account();
+          auto known = [](int64_t peer) {
+            for (size_t k = 0; k < SLOTS; k++) {
+              if (id(msg_av_state)[k] != 0 && id(msg_av_ids)[k] == peer)
+                return true;
+            }
+            return false;
+          };
+          int64_t want = 0;
+          bool big = false;
+          if (id(msg_av_big_peer) != 0 && id(msg_av_big_state) == 0 && !lv_obj_is_hidden(id(msg_contact_box))) {
+            messenger::AccountPeer peer{};
+            int64_t photo = 0;
+            int32_t dc = 0;
+            if (account->photo_location(id(msg_av_big_peer), &peer, &photo, &dc)) {
+              want = id(msg_av_big_peer);
+              big = true;
+            } else {
+              id(msg_av_big_state) = 3;
+            }
+          }
+          const int64_t open = account->open_peer_id();
+          if (want == 0 && open != 0 && !known(open)) {
+            messenger::AccountPeer peer{};
+            int64_t photo = 0;
+            int32_t dc = 0;
+            if (account->photo_location(open, &peer, &photo, &dc))
+              want = open;
+          }
+          if (want == 0 && id(msg_tab) == 0) {
+            for (size_t i = 0; i < account->chat_count() && want == 0; i++) {
+              if (account->chat_has_photo(i) && !known(account->chat_peer_id(i)))
+                want = account->chat_peer_id(i);
+            }
+          } else if (want == 0) {
+            for (size_t i = 0; i < account->contact_count() && i < 80 && want == 0; i++) {
+              if (account->contact_has_photo(i) && !known(account->contact_user_id(i)))
+                want = account->contact_user_id(i);
+            }
+          }
+          if (want == 0)
+            return;
+          if (!big) {
+            size_t slot = SLOTS;
+            for (size_t k = 0; k < SLOTS && slot == SLOTS; k++) {
+              if (id(msg_av_state)[k] == 0)
+                slot = k;
+            }
+            if (slot == SLOTS)
+              return;
+            id(msg_av_ids)[slot] = want;
+            id(msg_av_state)[slot] = 1;
+          } else {
+            id(msg_av_big_state) = 1;
+          }
+          if (!id(msg).load_avatar(want)) {
+            for (size_t k = 0; k < SLOTS; k++) {
+              if (id(msg_av_ids)[k] == want && id(msg_av_state)[k] == 1)
+                id(msg_av_state)[k] = 0;
+            }
+            if (big)
+              id(msg_av_big_state) = 0;
+            return;
+          }
+          id(msg_av_busy) = true;
+  - id: msg_avatar_got
+    parameters:
+      peer: int64_t
+      ok: bool
+    then:
+      - lambda: |-
+          constexpr size_t SLOTS = 48;
+          id(msg_av_busy) = false;
+          if (id(msg_av_ids) == nullptr) {
+            id(msg).avatar_release();
+            return;
+          }
+          const bool big = peer == id(msg_av_big_peer) && id(msg_av_big_state) == 1;
+          size_t slot = SLOTS;
+          for (size_t k = 0; k < SLOTS; k++) {
+            if (id(msg_av_ids)[k] == peer && id(msg_av_state)[k] == 1)
+              slot = k;
+          }
+          if (!ok || id(msg).avatar_data() == nullptr || (!big && slot == SLOTS)) {
+            id(msg).avatar_release();
+            if (big)
+              id(msg_av_big_state) = 3;
+            else if (slot != SLOTS)
+              id(msg_av_state)[slot] = 3;
+            id(msg_avatar_next)->execute();
+            return;
+          }
+          const int32_t side = big ? 90 : 40;
+          uint8_t *target = big ? id(msg_av_big_px) : id(msg_av_px) + slot * 40 * 40 * 2;
+          const size_t capacity = big ? (90 * 90 * 2 + 127) / 128 * 128 : 40 * 40 * 2;
+          lv_draw_buf_t *buf = big ? &id(msg_av_big_buf) : &id(msg_av_bufs)[slot];
+          lv_draw_buf_init(buf, side, side, LV_COLOR_FORMAT_RGB565, side * 2, target, capacity);
+          const bool taken = id(msg).decode_into(
+              id(msg).avatar_data(), id(msg).avatar_size(), target, capacity, side, side, side * 2,
+              [peer, big, slot](bool done) {
+                id(msg).avatar_release();
+                if (id(msg_av_ids) == nullptr)
+                  return;
+                if (big) {
+                  id(msg_av_big_state) = done ? 2 : 3;
+                  id(msg_contact_fill)->execute();
+                } else {
+                  id(msg_av_state)[slot] = done ? 2 : 3;
+                  id(msg_avatar_apply)->execute(peer);
+                }
+                id(msg_avatar_next)->execute();
+              });
+          if (!taken) {
+            id(msg).avatar_release();
+            if (big)
+              id(msg_av_big_state) = 0;
+            else
+              id(msg_av_state)[slot] = 0;
+            App.scheduler.set_timeout(id(lvgl_ui), "msg_av_retry", 300, []() { id(msg_avatar_next)->execute(); });
+            return;
+          }
+          id(msg_av_busy) = true;
+  - id: msg_avatar_apply
+    parameters:
+      peer: int64_t
+    then:
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused() || !id(messenger_page)->is_showing() || !id(msg_avatar_put))
+            return;
+          auto *account = id(msg).account();
+          lv_obj_t *list = id(msg_side_list);
+          for (uint32_t r = 0; r < lv_obj_get_child_count(list); r++) {
+            lv_obj_t *row = lv_obj_get_child(list, static_cast<int32_t>(r));
+            if (!lv_obj_check_type(row, &lv_button_class))
+              continue;
+            const size_t index = static_cast<size_t>(reinterpret_cast<intptr_t>(lv_obj_get_user_data(row)));
+            const int64_t row_peer = id(msg_tab) == 0 ? account->chat_peer_id(index) : account->contact_user_id(index);
+            if (row_peer == peer && lv_obj_get_child_count(row) > 0)
+              id(msg_avatar_put)(lv_obj_get_child(row, 0), peer);
+          }
+          if (account->open_peer_id() == peer)
+            id(msg_avatar_put)(id(msg_conv_avatar), peer);
+esphome:
+  on_boot:
+    - priority: -100
+      then:
+        - lambda: |-
+            lv_obj_set_hidden(id(msg_call_button), !package_feature_("video_call"));
+            lv_obj_set_hidden(id(msg_audio_call_button), !package_feature_("audio_call"));
+            auto ext = [](int phase, int code, lv_obj_t *body, uint32_t *signature_out) -> bool {
+              if (phase == 0) {
+                uint32_t &signature = *signature_out;
+                signature = signature * 31 + fnv1_hash(id(msg_dir).state);
+                return false;
+              }
+              if (phase == 1) {
+                auto caption = [](lv_obj_t *parent, const std::string &text) {
+                  lv_obj_t *label = id(kit_label)(parent, text, id(caption_style));
+                  lv_obj_set_width(label, lv_pct(100));
+                  lv_label_set_long_mode(label, LV_LABEL_LONG_MODE_WRAP);
+                  return label;
+                };
+                auto list = [](lv_obj_t *parent) { return id(kit_box)(parent, id(list_style), false); };
+                auto line = [](lv_obj_t *parent, int32_t height) {
+                  lv_obj_t *row = id(kit_box)(parent, id(row_style), true);
+                  lv_obj_set_style_min_height(row, height, LV_PART_MAIN);
+                  lv_obj_set_style_pad_right(row, 12, LV_PART_MAIN);
+                  lv_obj_set_style_pad_ver(row, 8, LV_PART_MAIN);
+                  return row;
+                };
+                // Two lines of text that take the room left in a row: a name, a dim line under it.
+                auto two_lines = [](lv_obj_t *row, const std::string &name, const std::string &sub, lv_style_t *sub_style) {
+                  lv_obj_t *column = id(kit_box)(row, nullptr, false);
+                  lv_obj_set_width(column, 1);
+                  lv_obj_set_flex_grow(column, 1);
+                  lv_obj_set_style_pad_row(column, 4, LV_PART_MAIN);
+                  lv_obj_t *first = id(kit_label)(column, name, nullptr);
+                  lv_obj_set_width(first, lv_pct(100));
+                  lv_label_set_long_mode(first, LV_LABEL_LONG_MODE_DOTS);
+                  lv_obj_t *second = id(kit_label)(column, sub, id(caption_style));
+                  if (sub_style != nullptr)
+                    lv_obj_add_style(second, sub_style, LV_PART_MAIN);
+                  lv_obj_set_width(second, lv_pct(100));
+                  lv_label_set_long_mode(second, LV_LABEL_LONG_MODE_DOTS);
+                  return column;
+                };
+                auto mdi = [](lv_obj_t *parent, const char *symbol, lv_style_t *style, bool large) {
+                  lv_obj_t *icon = id(kit_label)(parent, symbol, style);
+                  lv_obj_set_style_text_font(icon, large ? id(font_mdi_26)->get_lv_font() : id(font_mdi_22)->get_lv_font(),
+                                             LV_PART_MAIN);
+                  return icon;
+                };
+                caption(body, "Where the Messenger keeps its files: pictures, voice messages, videos and files, sent and "
+                              "received.");
+                lv_obj_t *folders = list(body);
+                lv_obj_t *row = line(folders, 72);
+                lv_obj_set_style_pad_left(row, 16, LV_PART_MAIN);
+                lv_obj_set_style_pad_column(row, 14, LV_PART_MAIN);
+                mdi(row, "\U000F0253", id(accent_icon_style), false);
+                const std::string &dir = id(msg_dir).state;
+                two_lines(row, "Files", dir.empty() ? std::string("${video_dir}/Messenger  (default)") : dir, nullptr);
+                id(kit_button)(row, LV_SYMBOL_DIRECTORY, runtime_language::tr("Choose..."), 25000, 0);
+                id(kit_button)(row, LV_SYMBOL_REFRESH, runtime_language::tr("Reset"), 25001, 1);
+                return false;
+              }
+              if (code == 25000) {
+                id(folder_pick_ext_target) = id(msg_dir);
+                id(folder_pick_ext_default) = "${video_dir}/Messenger";
+                id(folder_pick_ext_title) = "Where the Messenger keeps its files";
+                id(folder_pick_ext_section) = id(msg_settings_slot);
+                id(folder_pick_open)->execute(10);
+                return true;
+              }
+              auto call = id(msg_dir).make_call();
+              call.set_value(std::string());
+              call.perform();
+              return false;
+            };
+            for (int i = 2; i < 4; i++) {
+              if (id(settings_ext_fn)[i] != nullptr)
+                continue;
+              id(settings_ext_fn)[i] = ext;
+              id(settings_ext_nav)[i] = id(set_nav_messenger);
+              id(settings_ext_title)[i] = "Messenger";
+              id(settings_ext_group)[i] = 3;
+              id(msg_settings_slot) = 24 + i;
+              break;
+            }
+            lv_obj_set_parent(id(set_nav_messenger), id(set_group_3));
+            id(lvgl_ui)->add_on_resume_callback([]() { id(msg_account_state)->execute(); });
+  on_shutdown:
+    - then:
+        - lambda: |-
+            const int slot = id(msg_settings_slot) - 24;
+            if (slot >= 0 && slot < 4) {
+              id(settings_ext_fn)[slot] = nullptr;
+              id(settings_ext_nav)[slot] = nullptr;
+              id(settings_ext_title)[slot] = nullptr;
+            }
+            id(msg_settings_slot) = -1;
+            if (id(folder_pick_ext_target) == id(msg_dir)) {
+              id(folder_pick_ext_target) = nullptr;
+              id(folder_pick_ext_title) = nullptr;
+            }
+commands:
+  - command: messenger_send
+    variables:
+      channel: string
+      chat_id: string
+      body: string
+    then:
+      - lambda: |-
+          const auto ch = id(msg).resolve_channel(channel);
+          const int64_t chat = strtoll(chat_id.c_str(), nullptr, 10);
+          id(msg).send_message(ch, chat != 0 ? chat : id(msg).default_chat(ch), body);
+  - command: messenger_send_file
+    variables:
+      channel: string
+      chat_id: string
+      path: string
+      kind: string
+      caption: string
+    then:
+      - lambda: |-
+          const auto ch = id(msg).resolve_channel(channel);
+          const int64_t chat = strtoll(chat_id.c_str(), nullptr, 10);
+          id(msg).send_file(ch, chat != 0 ? chat : id(msg).default_chat(ch), path,
+                            kind.empty() ? messenger::FileKind::DOCUMENT : messenger::file_kind_from_name(kind), caption);
+  - command: messenger_send_photo
+    variables:
+      channel: string
+      chat_id: string
+      caption: string
+    then:
+      - lambda: |-
+          const auto ch = id(msg).resolve_channel(channel);
+          const int64_t chat = strtoll(chat_id.c_str(), nullptr, 10);
+          if (package_feature_("camera"))
+            id(msg).send_camera_photo(ch, chat != 0 ? chat : id(msg).default_chat(ch), caption);
+
+package_handler:
+  - name: app_open_messenger
+    lambda: |-
+      id(lvgl_ui).show_page(id(messenger_page)->index, LV_SCREEN_LOAD_ANIM_NONE, 0);
+      return true;

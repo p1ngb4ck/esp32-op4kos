@@ -1,0 +1,936 @@
+lvgl:
+  pages:
+    - id: log_page
+      styles: screen_style
+      pad_top: !lambda 'return esphome::lvgl_layout::value("header_height") + esphome::lvgl_layout::value("gap");'
+      pad_bottom: !lambda 'return esphome::lvgl_layout::value("gap");'
+      pad_left: !lambda 'return esphome::lvgl_layout::value("gap");'
+      pad_right: !lambda 'return esphome::lvgl_layout::value("gap");'
+      scrollable: false
+      layout:
+        type: flex
+        flex_flow: row
+        pad_column: !lambda 'return esphome::lvgl_layout::value("gap");'
+      on_load:
+        - script.execute:
+            id: nav_select
+            page: 9
+        - lambda: |-
+            id(hdr_page_icon) = "\U000F0DC9";
+            id(hdr_page_title) = "Log viewer";
+        - script.execute: header_update
+        - script.execute:
+            id: lg_show
+            reload: false
+      on_unload:
+        - lambda: 'id(lg_live_on) = false;'
+      widgets:
+        - obj:
+            id: lg_side
+            styles: card_style
+            width: !lambda 'return esphome::lvgl_layout::value("settings_nav_width");'
+            height: 100%
+            pad_all: 12
+            layout:
+              type: flex
+              flex_flow: column
+              pad_row: 8
+            widgets:
+              - obj:
+                  styles: plain_style
+                  width: 100%
+                  height: size_content
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: row
+                    flex_align_main: end
+                    pad_column: 6
+                  widgets:
+                    - button:
+                        styles: [button_style, flat_button_style]
+                        width: 44
+                        height: 44
+                        pad_all: 0
+                        on_click:
+                          - script.execute: home_show
+                        widgets:
+                          - label:
+                              align: center
+                              text_font: font_mdi_26
+                              text: "\U000F0156"
+              - label:
+                  styles: caption_style
+                  text: "Source"
+              - obj:
+                  styles: plain_style
+                  width: 100%
+                  height: size_content
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: row_wrap
+                    flex_align_main: space_between
+                    pad_row: 8
+                    pad_column: 8
+                  widgets:
+                    - button:
+                        id: lg_b_src_file
+                        styles: button_style
+                        checked:
+                          styles: checked_style
+                        width: 100%
+                        height: 48
+                        pad_all: 4
+                        layout:
+                          type: flex
+                          flex_flow: row
+                          flex_align_main: center
+                          flex_align_cross: center
+                          flex_align_track: center
+                          pad_row: 2
+                          pad_column: 10
+                        on_click:
+                          - script.execute:
+                              id: lg_click
+                              code: 20
+                        widgets:
+                          - label:
+                              styles: dim_icon_style
+                              checked:
+                                styles: checked_icon_style
+                              text_font: font_mdi_22
+                              text: "\U000F09EE"
+                          - label:
+                              styles: small_style
+                              text: "A file..."
+                    - button:
+                        id: lg_b_src_live
+                        styles: button_style
+                        checked:
+                          styles: checked_style
+                        width: 100%
+                        height: 48
+                        pad_all: 4
+                        layout:
+                          type: flex
+                          flex_flow: row
+                          flex_align_main: center
+                          flex_align_cross: center
+                          flex_align_track: center
+                          pad_row: 2
+                          pad_column: 10
+                        on_click:
+                          - script.execute:
+                              id: lg_click
+                              code: 21
+                        widgets:
+                          - label:
+                              styles: dim_icon_style
+                              checked:
+                                styles: checked_icon_style
+                              text_font: font_mdi_22
+                              text: "\U000F018D"
+                          - label:
+                              styles: small_style
+                              text: "This panel, live"
+              - label:
+                  id: lg_src_fact
+                  styles: caption_style
+                  width: 100%
+                  long_mode: wrap
+                  text: ""
+              - label:
+                  styles: caption_style
+                  text: "Level"
+              - obj:
+                  styles: plain_style
+                  width: 100%
+                  height: size_content
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: row
+                    pad_column: 6
+                  widgets:
+                    - button:
+                        id: lg_lv_e
+                        styles: button_style
+                        checked:
+                          styles: checked_style
+                        flex_grow: 1
+                        height: 40
+                        pad_all: 0
+                        on_click:
+                          - script.execute:
+                              id: lg_click
+                              code: 30
+                        widgets:
+                          - label:
+                              align: center
+                              text: "E"
+                    - button:
+                        id: lg_lv_w
+                        styles: button_style
+                        checked:
+                          styles: checked_style
+                        flex_grow: 1
+                        height: 40
+                        pad_all: 0
+                        on_click:
+                          - script.execute:
+                              id: lg_click
+                              code: 31
+                        widgets:
+                          - label:
+                              align: center
+                              text: "W"
+                    - button:
+                        id: lg_lv_i
+                        styles: button_style
+                        checked:
+                          styles: checked_style
+                        flex_grow: 1
+                        height: 40
+                        pad_all: 0
+                        on_click:
+                          - script.execute:
+                              id: lg_click
+                              code: 32
+                        widgets:
+                          - label:
+                              align: center
+                              text: "I"
+                    - button:
+                        id: lg_lv_d
+                        styles: button_style
+                        checked:
+                          styles: checked_style
+                        flex_grow: 1
+                        height: 40
+                        pad_all: 0
+                        on_click:
+                          - script.execute:
+                              id: lg_click
+                              code: 33
+                        widgets:
+                          - label:
+                              align: center
+                              text: "D"
+                    - button:
+                        id: lg_lv_v
+                        styles: button_style
+                        checked:
+                          styles: checked_style
+                        flex_grow: 1
+                        height: 40
+                        pad_all: 0
+                        on_click:
+                          - script.execute:
+                              id: lg_click
+                              code: 34
+                        widgets:
+                          - label:
+                              align: center
+                              text: "V"
+              - label:
+                  styles: caption_style
+                  text: "View"
+              - obj:
+                  styles: plain_style
+                  width: 100%
+                  height: size_content
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: row_wrap
+                    flex_align_main: space_between
+                    pad_row: 8
+                    pad_column: 8
+                  widgets:
+                    - button:
+                        id: lg_b_follow
+                        styles: button_style
+                        checked:
+                          styles: checked_style
+                        width: 48%
+                        height: 64
+                        pad_all: 4
+                        layout:
+                          type: flex
+                          flex_flow: column
+                          flex_align_main: center
+                          flex_align_cross: center
+                          flex_align_track: center
+                          pad_row: 2
+                          pad_column: 10
+                        on_click:
+                          - script.execute:
+                              id: lg_click
+                              code: 22
+                        widgets:
+                          - label:
+                              styles: dim_icon_style
+                              checked:
+                                styles: checked_icon_style
+                              text_font: font_mdi_22
+                              text: "\U000F0792"
+                          - label:
+                              styles: small_style
+                              text: "Follow"
+                    - button:
+                        id: lg_b_pause
+                        styles: button_style
+                        checked:
+                          styles: checked_style
+                        width: 48%
+                        height: 64
+                        pad_all: 4
+                        layout:
+                          type: flex
+                          flex_flow: column
+                          flex_align_main: center
+                          flex_align_cross: center
+                          flex_align_track: center
+                          pad_row: 2
+                          pad_column: 10
+                        on_click:
+                          - script.execute:
+                              id: lg_click
+                              code: 23
+                        widgets:
+                          - label:
+                              styles: dim_icon_style
+                              checked:
+                                styles: checked_icon_style
+                              text_font: font_mdi_22
+                              text: "\U000F03E4"
+                          - label:
+                              styles: small_style
+                              text: "Pause"
+                    - button:
+                        styles: button_style
+                        width: 48%
+                        height: 64
+                        pad_all: 4
+                        layout:
+                          type: flex
+                          flex_flow: column
+                          flex_align_main: center
+                          flex_align_cross: center
+                          flex_align_track: center
+                          pad_row: 2
+                          pad_column: 10
+                        on_click:
+                          - script.execute:
+                              id: lg_click
+                              code: 5
+                        widgets:
+                          - label:
+                              styles: dim_icon_style
+                              checked:
+                                styles: checked_icon_style
+                              text_font: font_mdi_22
+                              text: "\U000F0349"
+                          - label:
+                              styles: small_style
+                              text: "Search"
+                    - button:
+                        styles: button_style
+                        width: 48%
+                        height: 64
+                        pad_all: 4
+                        layout:
+                          type: flex
+                          flex_flow: column
+                          flex_align_main: center
+                          flex_align_cross: center
+                          flex_align_track: center
+                          pad_row: 2
+                          pad_column: 10
+                        on_click:
+                          - script.execute:
+                              id: lg_click
+                              code: 24
+                        widgets:
+                          - label:
+                              styles: dim_icon_style
+                              checked:
+                                styles: checked_icon_style
+                              text_font: font_mdi_22
+                              text: "\U000F01DA"
+                          - label:
+                              styles: small_style
+                              text: "Save to file"
+        - obj:
+            id: lg_body
+            styles: card_style
+            flex_grow: 1
+            height: 100%
+            scrollable: false
+            layout:
+              type: flex
+              flex_flow: column
+              pad_row: 8
+            widgets:
+              - obj:
+                  styles: plain_style
+                  width: 100%
+                  height: size_content
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: row
+                    flex_align_cross: center
+                    pad_column: 8
+                  widgets:
+                    - label:
+                        id: lg_path
+                        styles: title_style
+                        flex_grow: 1
+                        long_mode: dot
+                        text: ""
+                    - button:
+                        styles: [button_style, flat_button_style]
+                        width: 48
+                        height: 48
+                        pad_all: 0
+                        on_click:
+                          - script.execute:
+                              id: lg_click
+                              code: 5
+                        widgets:
+                          - label:
+                              align: center
+                              text_font: font_mdi_26
+                              text: "\U000F0349"
+                    - button:
+                        styles: [button_style, flat_button_style]
+                        width: 48
+                        height: 48
+                        pad_all: 0
+                        on_click:
+                          - script.execute: home_show
+                        widgets:
+                          - label:
+                              align: center
+                              text_font: font_mdi_26
+                              text: "\U000F0156"
+              - obj:
+                  id: lg_view
+                  styles: list_style
+                  width: 100%
+                  flex_grow: 1
+                  pad_all: 10
+                  widgets:
+                    - label:
+                        id: lg_view_text
+                        text_font: font_mono_16
+                        width: 100%
+                        long_mode: wrap
+                        text: ""
+              - obj:
+                  id: lg_find_row
+                  styles: plain_style
+                  hidden: true
+                  width: 100%
+                  height: size_content
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: row
+                    flex_align_cross: center
+                    pad_column: 8
+                  widgets:
+                    - textarea:
+                        id: lg_find_text
+                        styles: button_style
+                        flex_grow: 1
+                        height: 44
+                        one_line: true
+                        max_length: 128
+                        placeholder_text: "Search for"
+                        text: ""
+                        on_click:
+                          - lambda: |-
+                              lv_indev_t *indev = lv_indev_active();
+                              if (indev == nullptr || lv_indev_get_type(indev) != LV_INDEV_TYPE_POINTER)
+                                return;
+                              lv_obj_t *kb = id(spice_kb)->obj;
+                              lv_keyboard_set_textarea(kb, id(lg_find_text));
+                              lv_keyboard_set_mode(kb, LV_KEYBOARD_MODE_TEXT_LOWER);
+                              id(osk_set)(true);
+                        on_ready:
+                          - script.execute:
+                              id: lg_click
+                              code: 41
+                    - button:
+                        styles: button_style
+                        height: 44
+                        on_click:
+                          - script.execute:
+                              id: lg_click
+                              code: 40
+                        widgets:
+                          - label:
+                              align: center
+                              text: ""
+                    - button:
+                        styles: button_style
+                        height: 44
+                        on_click:
+                          - script.execute:
+                              id: lg_click
+                              code: 41
+                        widgets:
+                          - label:
+                              align: center
+                              text: ""
+                    - button:
+                        styles: button_style
+                        height: 44
+                        on_click:
+                          - script.execute:
+                              id: lg_click
+                              code: 44
+                        widgets:
+                          - label:
+                              align: center
+                              text: ""
+              - label:
+                  id: lg_status
+                  styles: caption_style
+                  width: 100%
+                  long_mode: dot
+                  text: ""
+  top_layer:
+    widgets:
+      - obj:
+          id: lg_name_backdrop
+          on_cancel:
+            - script.execute: lg_name_hide
+          hidden: true
+          styles: backdrop_style
+          width: 100%
+          height: 100%
+          scrollable: false
+          widgets:
+            - obj:
+                styles: dialog_style
+                align: top_mid
+                y: !lambda 'return esphome::lvgl_layout::value("header_height") + esphome::lvgl_layout::value("gap") * 2;'
+                width: 720
+                height: size_content
+                max_height: !lambda 'return lv_display_get_vertical_resolution(nullptr) - esphome::lvgl_layout::value("header_height") - 4 * esphome::lvgl_layout::value("gap");'
+                scroll_dir: VER
+                layout:
+                  type: flex
+                  flex_flow: column
+                  pad_row: 14
+                widgets:
+                  - label:
+                      styles: title_style
+                      width: 100%
+                      long_mode: dot
+                      text: "Save the log shown as"
+                  - textarea:
+                      id: lg_name_text
+                      styles: button_style
+                      width: 100%
+                      height: 48
+                      one_line: true
+                      max_length: 250
+                      text: ""
+                      on_click:
+                        - lambda: |-
+                            lv_indev_t *indev = lv_indev_active();
+                            if (indev == nullptr || lv_indev_get_type(indev) != LV_INDEV_TYPE_POINTER)
+                              return;
+                            lv_obj_t *kb = id(spice_kb)->obj;
+                            lv_keyboard_set_textarea(kb, id(lg_name_text));
+                            lv_keyboard_set_mode(kb, LV_KEYBOARD_MODE_TEXT_LOWER);
+                            id(osk_set)(true);
+                      on_ready:
+                        - script.execute: lg_name_done
+                  - label:
+                      id: lg_name_error
+                      styles: [caption_style, danger_text_style]
+                      width: 100%
+                      hidden: true
+                      long_mode: wrap
+                      text: ""
+                  - obj:
+                      styles: plain_style
+                      width: 100%
+                      height: size_content
+                      scrollable: false
+                      layout:
+                        type: flex
+                        flex_flow: row
+                        flex_align_main: end
+                        pad_column: 10
+                      widgets:
+                        - button:
+                            styles: button_style
+                            height: 48
+                            on_click:
+                              - script.execute: lg_name_hide
+                            widgets:
+                              - label:
+                                  align: center
+                                  text: "Cancel"
+                        - button:
+                            styles: accent_button_style
+                            height: 48
+                            on_click:
+                              - script.execute: lg_name_done
+                            widgets:
+                              - label:
+                                  align: center
+                                  text: "OK"
+globals:
+  - id: lg_live
+    type: bool
+    initial_value: 'false'
+  - id: lg_live_on
+    type: bool
+    initial_value: 'false'
+  - id: lg_live_queued
+    type: bool
+    initial_value: 'false'
+  - id: lg_follow
+    type: bool
+    initial_value: 'true'
+  - id: lg_paused
+    type: bool
+    initial_value: 'false'
+  - id: lg_level
+    type: int
+    restore_value: true
+    initial_value: '3'
+  - id: lg_find_pos
+    type: int
+    initial_value: '-1'
+  - id: lg_note
+    type: std::string
+  - id: lg_reload
+    type: bool
+    initial_value: 'false'
+script:
+  - id: log_open
+    parameters:
+      path: string
+    then:
+      - lambda: |-
+          auto &d = storage::text::doc(1);
+          id(ed_pick_log) = false;
+          id(lg_live) = false;
+          id(lg_find_pos) = -1;
+          d.path = path;
+          id(lg_reload) = true;
+          if (!id(ui_ready) || id(lvgl_ui).is_paused())
+            return;
+          if (!id(log_page)->is_showing())
+            id(lvgl_ui).show_page(id(log_page)->index, LV_SCREEN_LOAD_ANIM_NONE, 0);
+          else
+            id(lg_show)->execute(true);
+
+  - id: lg_read
+    then:
+      - lambda: |-
+          auto &d = storage::text::doc(1);
+          if (d.path.empty() || d.busy)
+            return;
+          id(lg_reload) = false;
+          const auto err = storage::text::load(d, d.path, [](storage::StorageError e, const char *text, size_t n) {
+            if (e != storage::StorageError::STORAGE_ERROR_OK) {
+              id(lg_note) = std::string("Not read: ") + storage::error_to_string(e);
+            } else if (id(lg_note) == "Reading...") {
+              id(lg_note).clear();
+            }
+            if (!id(ui_ready) || id(lvgl_ui).is_paused() || !id(log_page)->is_showing()) {
+              id(lg_reload) = true;
+              return;
+            }
+            if (e == storage::StorageError::STORAGE_ERROR_OK) {
+              storage::text::filter_levels(const_cast<char *>(text), n, static_cast<uint8_t>(id(lg_level)));
+              lv_label_set_text(id(lg_view_text), text);
+            }
+            id(lg_show)->execute(false);
+          });
+          if (err != storage::StorageError::STORAGE_ERROR_OK)
+            id(lg_note) = std::string("Not read: ") + (err == storage::StorageError::STORAGE_ERROR_NOT_READY
+                                                          ? "the storage or the transfer buffer is busy"
+                                                          : storage::error_to_string(err));
+          else
+            id(lg_note) = "Reading...";
+
+  - id: lg_show
+    parameters:
+      reload: bool
+    then:
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused() || !id(log_page)->is_showing())
+            return;
+          static bool hooked = false;
+          if (!hooked) {
+            hooked = true;
+            #ifdef USE_STORAGE_CHANGE_FEED
+            storage::global_storage_registry->add_on_dir_changed_callback([](const std::string &dir) {
+              const auto &d = storage::text::doc(1);
+              if (!id(lg_live) && id(lg_follow) && !id(lg_paused) && !d.path.empty() &&
+                  dir == storage::browse::parent_of(d.path) && id(log_page)->is_showing())
+                id(lg_read)->execute();
+            });
+            #endif
+          }
+          auto &d = storage::text::doc(1);
+          const bool open = !d.path.empty();
+          id(kit_checked)(id(lg_b_src_file), !id(lg_live));
+          id(kit_checked)(id(lg_b_src_live), id(lg_live));
+          id(kit_checked)(id(lg_b_follow), id(lg_follow));
+          id(kit_checked)(id(lg_b_pause), id(lg_paused));
+          lv_obj_t *const levels[] = {id(lg_lv_e), id(lg_lv_w), id(lg_lv_i), id(lg_lv_d), id(lg_lv_v)};
+          static const int LEVELS[] = {1, 2, 3, 5, 6};
+          for (int i = 0; i < 5; i++)
+            id(kit_checked)(levels[i], id(lg_level) == LEVELS[i]);
+          id(lg_live_on) = id(lg_live);
+          if (id(lg_live)) {
+            id(lg_live_draw)->execute();
+          } else if ((reload || id(lg_reload)) && open) {
+            id(lg_read)->execute();
+          } else if (id(lg_follow)) {
+            lv_obj_update_layout(id(lg_view));
+            lv_obj_scroll_to_y(id(lg_view), LV_COORD_MAX, LV_ANIM_OFF);
+          }
+          const std::string name = open ? std::string(storage::browse::base_of(d.path.c_str())) : std::string();
+          if (id(lg_live))
+            lv_label_set_text(id(lg_path), runtime_language::tr("This panel - its log, live"));
+          else
+            lv_label_set_text(id(lg_path), open ? d.path.c_str() : "Pick a log file");
+          #ifdef USE_LOGGER_LOG_RING
+          const std::string live_fact = std::to_string(logger::LogRing::instance().line_count()) + " lines since it was opened";
+          #else
+          const std::string live_fact = "The live log is not configured (logger: log_ring_size)";
+          #endif
+          lv_label_set_text(id(lg_src_fact), id(lg_live) ? live_fact.c_str() : (open ? (name + " - " + storage::browse::size_text(d.file_size)).c_str() : "Pick a log file"));
+          id(lg_status_show)->execute();
+
+  - id: lg_live_draw
+    then:
+      - lambda: |-
+          #ifdef USE_LOGGER_LOG_RING
+          if (!id(ui_ready) || id(lvgl_ui).is_paused() || !id(log_page)->is_showing() || storage::text::doc(1).busy)
+            return;
+          static constexpr size_t SHOWN = 16 * 1024;
+          char *v = reinterpret_cast<char *>(storage::text::borrow(SHOWN + 1));
+          if (v == nullptr) {
+            id(lg_note) = "The transfer buffer is busy: the log shows again once it is free";
+            id(lg_status_show)->execute();
+            return;
+          }
+          logger::LogRing::instance().render(v, SHOWN + 1, static_cast<uint8_t>(id(lg_level)));
+          lv_label_set_text(id(lg_view_text), v);
+          storage::text::give_back();
+          if (id(lg_follow)) {
+            lv_obj_update_layout(id(lg_view));
+            lv_obj_scroll_to_y(id(lg_view), LV_COORD_MAX, LV_ANIM_OFF);
+          }
+          #endif
+
+  - id: lg_status_show
+    then:
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused() || !id(log_page)->is_showing())
+            return;
+          std::string text = id(lg_paused) ? "Paused" : id(lg_follow) ? "Following" : "Not following";
+          if (!id(lg_note).empty())
+            text += "   " + id(lg_note);
+          lv_label_set_text(id(lg_status), text.c_str());
+
+  - id: lg_live_queue
+    then:
+      - lambda: |-
+          if (!id(lg_live_on) || id(lg_paused) || id(lg_live_queued))
+            return;
+          id(lg_live_queued) = true;
+          App.scheduler.set_timeout(id(lvgl_ui), "lg_live", 250, []() {
+            id(lg_live_queued) = false;
+            id(lg_live_draw)->execute();
+            id(lg_status_show)->execute();
+          });
+
+  - id: lg_click
+    mode: queued
+    parameters:
+      code: int
+    then:
+      - delay: 0ms
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused())
+            return;
+          auto &d = storage::text::doc(1);
+          id(lg_note).clear();
+          bool reload = false;
+          switch (code) {
+            case 5: {
+              const bool show = lv_obj_is_hidden(id(lg_find_row));
+              lv_obj_set_hidden(id(lg_find_row), !show);
+              if (show)
+                lv_group_focus_obj(id(lg_find_text));
+              return;
+            }
+            case 20:
+              id(folder_pick_dir) = d.path.empty() ? std::string() : storage::browse::parent_of(d.path);
+              id(folder_pick_open)->execute(15);
+              return;
+            case 21:
+              #ifdef USE_LOGGER_LOG_RING
+              if (!logger::LogRing::instance().enable()) {
+                id(lg_note) = "No PSRAM for the live log";
+                break;
+              }
+              logger::LogRing::instance().set_listener([](void *) { id(lg_live_queue)->execute(); }, nullptr);
+              id(lg_live) = true;
+              #else
+              id(lg_note) = "The live log is not configured (logger: log_ring_size)";
+              #endif
+              break;
+            case 22:
+              id(lg_follow) = !id(lg_follow);
+              reload = id(lg_follow) && !id(lg_live);
+              break;
+            case 23:
+              id(lg_paused) = !id(lg_paused);
+              break;
+            case 24: {
+              char name[48];
+              const time_t now = ::time(nullptr);
+              strftime(name, sizeof(name), "/panel-log-%Y%m%d-%H%M%S.log", localtime(&now));
+              std::string dir = !package_feature_("relay") || id(test_log_dir).state.empty() ? std::string("/usb") : id(test_log_dir).state;
+              lv_textarea_set_text(id(lg_name_text), (dir + name).c_str());
+              lv_obj_set_hidden(id(lg_name_error), true);
+              lv_obj_set_hidden(id(lg_name_backdrop), false);
+              lv_obj_move_foreground(id(lg_name_backdrop));
+              lv_group_focus_obj(id(lg_name_text));
+              return;
+            }
+            case 30:
+            case 31:
+            case 32:
+            case 33:
+            case 34: {
+              static const int LEVELS[] = {1, 2, 3, 5, 6};
+              id(lg_level) = LEVELS[code - 30];
+              reload = !id(lg_live);
+              break;
+            }
+            case 40:
+            case 41: {
+              const char *needle = lv_textarea_get_text(id(lg_find_text));
+              if (needle == nullptr || needle[0] == '\0')
+                return;
+              const char *text = lv_label_get_text(id(lg_view_text));
+              const size_t len = text != nullptr ? strlen(text) : 0;
+              const size_t from = id(lg_find_pos) < 0 ? 0 : static_cast<size_t>(id(lg_find_pos)) + (code == 40 ? 0 : 1);
+              const int64_t pos = storage::text::find_in(text, len, needle, from, code != 40);
+              id(lg_find_pos) = static_cast<int>(pos);
+              if (pos < 0) {
+                id(lg_note) = "Not found";
+                break;
+              }
+              lv_point_t at{};
+              lv_label_get_letter_pos(id(lg_view_text), storage::text::char_index(text, static_cast<size_t>(pos)), &at);
+              lv_obj_scroll_to_y(id(lg_view), std::max<int32_t>(0, at.y - 60), LV_ANIM_OFF);
+              id(lg_follow) = false;
+              break;
+            }
+            case 44:
+              lv_obj_set_hidden(id(lg_find_row), true);
+              id(osk_set)(false);
+              return;
+            default:
+              return;
+          }
+          id(lg_show)->execute(reload);
+
+  - id: lg_name_hide
+    then:
+      - lambda: |-
+          lv_obj_set_hidden(id(lg_name_backdrop), true);
+          id(osk_set)(false);
+
+  - id: lg_name_done
+    then:
+      - delay: 0ms
+      - lambda: |-
+          const std::string path = lv_textarea_get_text(id(lg_name_text));
+          auto fail = [](const std::string &why) {
+            lv_label_set_text(id(lg_name_error), why.c_str());
+            lv_obj_set_hidden(id(lg_name_error), false);
+          };
+          if (path.empty() || path[0] != '/' || path.back() == '/') {
+            fail("A full path with the file name, e.g. /usb/panel.log");
+            return;
+          }
+          if (storage::browse::resolve(path, nullptr) == nullptr) {
+            fail("No storage there");
+            return;
+          }
+          const char *shown = lv_label_get_text(id(lg_view_text));
+          const auto err = storage::text::save(storage::text::doc(1), path, shown, strlen(shown), [](storage::StorageError e) {
+            if (e == storage::StorageError::STORAGE_ERROR_OK) {
+              char at[16];
+              const time_t now = ::time(nullptr);
+              strftime(at, sizeof(at), "%H:%M", localtime(&now));
+              id(lg_note) = std::string("Saved ") + at;
+            } else {
+              id(lg_note) = std::string("Not saved: ") + storage::error_to_string(e);
+            }
+            id(lg_show)->execute(false);
+          });
+          if (err != storage::StorageError::STORAGE_ERROR_OK) {
+            fail(std::string("Not saved: ") + storage::error_to_string(err));
+            return;
+          }
+          id(lg_live) = false;
+          id(lg_name_hide)->execute();
+package_handler:
+  - name: app_open_log_viewer
+    lambda: |-
+      id(lvgl_ui).show_page(id(log_page)->index, LV_SCREEN_LOAD_ANIM_NONE, 0);
+      return true;
+  - name: log_open
+    lambda: |-
+      id(log_open)->execute(text);
+      return true;
+  - name: back
+    lambda: |-
+      if (id(lvgl_ui).is_paused() || !id(log_page)->is_showing())
+        return false;
+      if (lv_obj_is_hidden(id(lg_find_row)))
+        id(home_show)->execute();
+      else
+        id(lg_click)->execute(44);
+      return true;
+  - name: key
+    lambda: |-
+      if (!id(ui_ready) || id(lvgl_ui).is_paused() || !id(log_page)->is_showing())
+        return false;
+      if (number == 5 || number == 41)
+        id(lg_click)->execute(number);
+      return true;
+esphome:
+  on_boot:
+    - priority: -100
+      then:
+        - lambda: |-
+            lv_obj_set_user_flag(id(lg_name_backdrop), 0, true);
+  on_shutdown:
+    - then:
+        - lambda: |-
+            id(lg_live_on) = false;
+            App.scheduler.cancel_timeout(id(lvgl_ui), "lg_live");
+            #ifdef USE_LOGGER_LOG_RING
+            logger::LogRing::instance().set_listener(nullptr, nullptr);
+            #endif

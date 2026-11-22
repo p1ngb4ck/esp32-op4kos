@@ -1,0 +1,50 @@
+name: Max builds
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: max-builds
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: [self-hosted, p4-builds]
+    timeout-minutes: 360
+    env:
+      ESPHOME: ${{ vars.ESPHOME }}
+      ESPHOME_SOURCE: ${{ vars.ESPHOME_SOURCE }}
+      COMMIT_MESSAGE: ${{ runner.temp }}/commit-message.txt
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          clean: false
+
+      - name: No other compile on the build server
+        run: python3 scripts/build.py check
+
+      - name: Compile esp32-p4-max-rev0 (chip revision below v1.0)
+        run: python3 scripts/build.py compile esp32-p4-max-rev0
+
+      - name: Compile esp32-p4-max-rev1 (chip revision v1.0 to below v3.0)
+        run: python3 scripts/build.py compile esp32-p4-max-rev1
+
+      - name: Compile esp32-p4-max-rev3 (chip revision v3.0 and newer)
+        run: python3 scripts/build.py compile esp32-p4-max-rev3
+
+      - name: Copy firmware and packages
+        run: python3 scripts/build.py collect
+
+      - name: Commit and push
+        run: |
+          git config user.name "${{ github.actor }}"
+          git config user.email "${{ github.actor }}@users.noreply.github.com"
+          git add -A esp32-p4-max-rev0 esp32-p4-max-rev1 esp32-p4-max-rev3 BUILDS.json
+          if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
+          git commit -q -F "$COMMIT_MESSAGE"
+          git push origin HEAD:${{ github.ref_name }}

@@ -1,0 +1,15 @@
+touchscreen:
+  - platform: ft5x06
+    i2c_id: i2c_bus_a
+    address: 0x38
+    id: touch_ws_4_3_dsi
+    display: main_display
+    transform:
+      mirror_x: true
+      mirror_y: true
+    update_interval: 100ms
+    on_touch:
+      - logger.log:
+          tag: touch
+          format: "touch x=%d y=%d"
+          args: [touch.x, touch.y]

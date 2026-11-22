@@ -1,0 +1,11 @@
+commands:
+  # Keyboard layouts (as Settings > Keyboards): the layout a device or a keyboard's standard types
+  # with -- device: an option of "Keyboard device", its name, its key (usb:046d:c31c,
+  # bt:AA:BB:CC:DD:EE:FF) or a keyboard's name; layout: an XKB name (de, de(nodeadkeys)), "",
+  # "standard" or "own" none (the standard / the keyboard's own).
+  - command: relay_keyboard_layout
+    variables:
+      device: string
+      layout: string
+    then:
+      - lambda: 'id(kbd_layouts).keyboard_assign_named(device, layout);'

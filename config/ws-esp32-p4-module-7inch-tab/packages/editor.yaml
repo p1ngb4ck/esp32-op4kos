@@ -1,0 +1,1368 @@
+lvgl:
+  pages:
+    # Editor (FileManager opens text files here): Edit a text file, or Log: a log file followed while it
+    # grows, or this panel's own log live. Left its file and actions, right the text (ed_*).
+    - id: editor_page
+      styles: screen_style
+      pad_top: !lambda 'return esphome::lvgl_layout::value("header_height") + esphome::lvgl_layout::value("gap");'
+      pad_bottom: !lambda 'return esphome::lvgl_layout::value("gap");'
+      pad_left: !lambda 'return esphome::lvgl_layout::value("gap");'
+      pad_right: !lambda 'return esphome::lvgl_layout::value("gap");'
+      scrollable: false
+      layout:
+        type: flex
+        flex_flow: row
+        pad_column: !lambda 'return esphome::lvgl_layout::value("gap");'
+      on_load:
+        - script.execute:
+            id: nav_select
+            page: 5
+        - script.execute:
+            id: ed_show
+            reload: false
+      widgets:
+        - obj:
+            id: ed_side
+            styles: card_style
+            width: !lambda 'return esphome::lvgl_layout::value("settings_nav_width");'
+            height: 100%
+            pad_all: 12
+            layout:
+              type: flex
+              flex_flow: column
+              pad_row: 8
+            widgets:
+              - obj:
+                  styles: plain_style
+                  width: 100%
+                  height: size_content
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: row
+                    flex_align_main: end
+                    pad_column: 6
+                  widgets:
+                    - button:
+                        styles: [button_style, flat_button_style]
+                        width: 44
+                        height: 44
+                        pad_all: 0
+                        on_click:
+                          - script.execute: home_show
+                        widgets:
+                          - label:
+                              align: center
+                              text_font: font_mdi_26
+                              text: "\U000F0156"
+              - obj:
+                  id: ed_edit_side
+                  styles: plain_style
+                  width: 100%
+                  flex_grow: 1
+                  layout:
+                    type: flex
+                    flex_flow: column
+                    pad_row: 8
+                  widgets:
+                    - obj:
+                        id: ed_filecard
+                        styles: box_style
+                        width: 100%
+                        height: size_content
+                        scrollable: false
+                        layout:
+                          type: flex
+                          flex_flow: row
+                          flex_align_cross: center
+                          pad_column: 12
+                        widgets:
+                          - label:
+                              styles: accent_icon_style
+                              text_font: font_mdi_26
+                              text: "\U000F09EE"
+                          - obj:
+                              styles: plain_style
+                              flex_grow: 1
+                              height: size_content
+                              scrollable: false
+                              layout:
+                                type: flex
+                                flex_flow: column
+                                pad_row: 2
+                              widgets:
+                                - label:
+                                    id: ed_file_name
+                                    width: 100%
+                                    long_mode: dot
+                                    text: "No file"
+                                - label:
+                                    id: ed_file_info
+                                    styles: caption_style
+                                    width: 100%
+                                    long_mode: dot
+                                    text: ""
+                                - label:
+                                    id: ed_file_changed
+                                    styles: caption_style
+                                    width: 100%
+                                    long_mode: dot
+                                    text: ""
+                    - label:
+                        styles: caption_style
+                        text: "File"
+                    - obj:
+                        styles: plain_style
+                        width: 100%
+                        height: size_content
+                        scrollable: false
+                        layout:
+                          type: flex
+                          flex_flow: row_wrap
+                          flex_align_main: space_between
+                          pad_row: 8
+                          pad_column: 8
+                        widgets:
+                          - button:
+                              id: ed_b_open
+                              styles: button_style
+                              width: 48%
+                              height: 64
+                              pad_all: 4
+                              layout:
+                                type: flex
+                                flex_flow: column
+                                flex_align_main: center
+                                flex_align_cross: center
+                                flex_align_track: center
+                                pad_row: 2
+                                pad_column: 10
+                              on_click:
+                                - script.execute:
+                                    id: ed_click
+                                    code: 1
+                              widgets:
+                                - label:
+                                    styles: dim_icon_style
+                                    checked:
+                                      styles: checked_icon_style
+                                    text_font: font_mdi_22
+                                    text: "\U000F0DCF"
+                                - label:
+                                    styles: small_style
+                                    text: "Open"
+                          - button:
+                              id: ed_b_save
+                              styles: button_style
+                              width: 48%
+                              height: 64
+                              pad_all: 4
+                              layout:
+                                type: flex
+                                flex_flow: column
+                                flex_align_main: center
+                                flex_align_cross: center
+                                flex_align_track: center
+                                pad_row: 2
+                                pad_column: 10
+                              on_click:
+                                - script.execute:
+                                    id: ed_click
+                                    code: 2
+                              widgets:
+                                - label:
+                                    styles: dim_icon_style
+                                    checked:
+                                      styles: checked_icon_style
+                                    text_font: font_mdi_22
+                                    text: "\U000F0193"
+                                - label:
+                                    styles: small_style
+                                    text: "Save"
+                          - button:
+                              id: ed_b_saveas
+                              styles: button_style
+                              width: 48%
+                              height: 64
+                              pad_all: 4
+                              layout:
+                                type: flex
+                                flex_flow: column
+                                flex_align_main: center
+                                flex_align_cross: center
+                                flex_align_track: center
+                                pad_row: 2
+                                pad_column: 10
+                              on_click:
+                                - script.execute:
+                                    id: ed_click
+                                    code: 3
+                              widgets:
+                                - label:
+                                    styles: dim_icon_style
+                                    checked:
+                                      styles: checked_icon_style
+                                    text_font: font_mdi_22
+                                    text: "\U000F0CFC"
+                                - label:
+                                    styles: small_style
+                                    text: "Save as"
+                          - button:
+                              id: ed_b_undo
+                              styles: button_style
+                              width: 48%
+                              height: 64
+                              pad_all: 4
+                              layout:
+                                type: flex
+                                flex_flow: column
+                                flex_align_main: center
+                                flex_align_cross: center
+                                flex_align_track: center
+                                pad_row: 2
+                                pad_column: 10
+                              on_click:
+                                - script.execute:
+                                    id: ed_click
+                                    code: 4
+                              widgets:
+                                - label:
+                                    styles: dim_icon_style
+                                    checked:
+                                      styles: checked_icon_style
+                                    text_font: font_mdi_22
+                                    text: "\U000F054C"
+                                - label:
+                                    styles: small_style
+                                    text: "Undo"
+                    - label:
+                        styles: caption_style
+                        text: "Find"
+                    - obj:
+                        styles: plain_style
+                        width: 100%
+                        height: size_content
+                        scrollable: false
+                        layout:
+                          type: flex
+                          flex_flow: row_wrap
+                          flex_align_main: space_between
+                          pad_row: 8
+                          pad_column: 8
+                        widgets:
+                          - button:
+                              id: ed_b_search
+                              styles: button_style
+                              width: 48%
+                              height: 64
+                              pad_all: 4
+                              layout:
+                                type: flex
+                                flex_flow: column
+                                flex_align_main: center
+                                flex_align_cross: center
+                                flex_align_track: center
+                                pad_row: 2
+                                pad_column: 10
+                              on_click:
+                                - script.execute:
+                                    id: ed_click
+                                    code: 5
+                              widgets:
+                                - label:
+                                    styles: dim_icon_style
+                                    checked:
+                                      styles: checked_icon_style
+                                    text_font: font_mdi_22
+                                    text: "\U000F0349"
+                                - label:
+                                    styles: small_style
+                                    text: "Search"
+                          - button:
+                              id: ed_b_goto
+                              styles: button_style
+                              width: 48%
+                              height: 64
+                              pad_all: 4
+                              layout:
+                                type: flex
+                                flex_flow: column
+                                flex_align_main: center
+                                flex_align_cross: center
+                                flex_align_track: center
+                                pad_row: 2
+                                pad_column: 10
+                              on_click:
+                                - script.execute:
+                                    id: ed_click
+                                    code: 6
+                              widgets:
+                                - label:
+                                    styles: dim_icon_style
+                                    checked:
+                                      styles: checked_icon_style
+                                    text_font: font_mdi_22
+                                    text: "\U000F027B"
+                                - label:
+                                    styles: small_style
+                                    text: "Go to line"
+                    - label:
+                        styles: caption_style
+                        text: "View"
+                    - obj:
+                        styles: plain_style
+                        width: 100%
+                        height: size_content
+                        scrollable: false
+                        layout:
+                          type: flex
+                          flex_flow: row_wrap
+                          flex_align_main: space_between
+                          pad_row: 8
+                          pad_column: 8
+                        widgets:
+                          - button:
+                              id: ed_b_wrap
+                              styles: button_style
+                              checked:
+                                styles: checked_style
+                              width: 48%
+                              height: 64
+                              pad_all: 4
+                              layout:
+                                type: flex
+                                flex_flow: column
+                                flex_align_main: center
+                                flex_align_cross: center
+                                flex_align_track: center
+                                pad_row: 2
+                                pad_column: 10
+                              on_click:
+                                - script.execute:
+                                    id: ed_click
+                                    code: 7
+                              widgets:
+                                - label:
+                                    styles: dim_icon_style
+                                    checked:
+                                      styles: checked_icon_style
+                                    text_font: font_mdi_22
+                                    text: "\U000F05B6"
+                                - label:
+                                    styles: small_style
+                                    text: "Wrap"
+                          - button:
+                              id: ed_b_numbers
+                              styles: button_style
+                              checked:
+                                styles: checked_style
+                              width: 48%
+                              height: 64
+                              pad_all: 4
+                              layout:
+                                type: flex
+                                flex_flow: column
+                                flex_align_main: center
+                                flex_align_cross: center
+                                flex_align_track: center
+                                pad_row: 2
+                                pad_column: 10
+                              on_click:
+                                - script.execute:
+                                    id: ed_click
+                                    code: 8
+                              widgets:
+                                - label:
+                                    styles: dim_icon_style
+                                    checked:
+                                      styles: checked_icon_style
+                                    text_font: font_mdi_22
+                                    text: "\U000F027B"
+                                - label:
+                                    styles: small_style
+                                    text: "Numbers"
+                          - button:
+                              id: ed_b_size
+                              styles: button_style
+                              checked:
+                                styles: checked_style
+                              width: 48%
+                              height: 64
+                              pad_all: 4
+                              layout:
+                                type: flex
+                                flex_flow: column
+                                flex_align_main: center
+                                flex_align_cross: center
+                                flex_align_track: center
+                                pad_row: 2
+                                pad_column: 10
+                              on_click:
+                                - script.execute:
+                                    id: ed_click
+                                    code: 9
+                              widgets:
+                                - label:
+                                    styles: dim_icon_style
+                                    checked:
+                                      styles: checked_icon_style
+                                    text_font: font_mdi_22
+                                    text: "\U000F027F"
+                                - label:
+                                    styles: small_style
+                                    text: "Text size"
+                          - button:
+                              id: ed_b_ro
+                              styles: button_style
+                              checked:
+                                styles: checked_style
+                              width: 48%
+                              height: 64
+                              pad_all: 4
+                              layout:
+                                type: flex
+                                flex_flow: column
+                                flex_align_main: center
+                                flex_align_cross: center
+                                flex_align_track: center
+                                pad_row: 2
+                                pad_column: 10
+                              on_click:
+                                - script.execute:
+                                    id: ed_click
+                                    code: 10
+                              widgets:
+                                - label:
+                                    styles: dim_icon_style
+                                    checked:
+                                      styles: checked_icon_style
+                                    text_font: font_mdi_22
+                                    text: "\U000F0341"
+                                - label:
+                                    styles: small_style
+                                    text: "Read only"
+        - obj:
+            id: ed_body
+            styles: card_style
+            flex_grow: 1
+            height: 100%
+            scrollable: false
+            layout:
+              type: flex
+              flex_flow: column
+              pad_row: 8
+            widgets:
+              - obj:
+                  styles: plain_style
+                  width: 100%
+                  height: size_content
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: row
+                    flex_align_cross: center
+                    pad_column: 8
+                  widgets:
+                    - label:
+                        id: ed_path
+                        styles: title_style
+                        flex_grow: 1
+                        long_mode: dot
+                        text: ""
+                    - button:
+                        styles: [button_style, flat_button_style]
+                        width: 48
+                        height: 48
+                        pad_all: 0
+                        on_click:
+                          - script.execute:
+                              id: ed_click
+                              code: 5
+                        widgets:
+                          - label:
+                              align: center
+                              text_font: font_mdi_26
+                              text: "\U000F0349"
+                    - button:   # back to the Home page (asks about unsaved changes)
+                        styles: [button_style, flat_button_style]
+                        width: 48
+                        height: 48
+                        pad_all: 0
+                        on_click:
+                          - script.execute:
+                              id: ed_click
+                              code: 50
+                        widgets:
+                          - label:
+                              align: center
+                              text_font: font_mdi_26
+                              text: "\U000F0156"
+              # The text: line numbers, the text area (Edit), the view (Log, read only)
+              - obj:
+                  id: ed_area
+                  styles: list_style
+                  width: 100%
+                  flex_grow: 1
+                  scrollable: false
+                  pad_all: 0
+                  layout:
+                    type: flex
+                    flex_flow: row
+                  widgets:
+                    - obj:
+                        id: ed_gutter_box
+                        styles: plain_style
+                        hidden: true
+                        width: 64
+                        height: 100%
+                        scrollable: false
+                        clickable: false
+                        widgets:
+                          - label:
+                              id: ed_gutter
+                              styles: caption_style
+                              text_font: font_mono_16
+                              width: 56
+                              x: 0
+                              y: 10
+                              text_align: right
+                              text: ""
+                    - textarea:
+                        id: ed_ta
+                        styles: plain_style
+                        flex_grow: 1
+                        height: 100%
+                        pad_all: 10
+                        text_font: font_mono_16
+                        text: ""
+                        on_click:
+                          - lambda: |-
+                              lv_indev_t *indev = lv_indev_active();
+                              if (indev == nullptr || lv_indev_get_type(indev) != LV_INDEV_TYPE_POINTER || id(ed_read_only))
+                                return;
+                              lv_obj_t *kb = id(spice_kb)->obj;
+                              lv_keyboard_set_textarea(kb, id(ed_ta));
+                              lv_keyboard_set_mode(kb, LV_KEYBOARD_MODE_TEXT_LOWER);
+                              id(osk_set)(true);
+                          - script.execute: ed_status_show
+              # Search and replace
+              - obj:
+                  id: ed_find_row
+                  styles: plain_style
+                  hidden: true
+                  width: 100%
+                  height: size_content
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: row
+                    flex_align_cross: center
+                    pad_column: 8
+                  widgets:
+                    - textarea:
+                        id: ed_find_text
+                        styles: button_style
+                        flex_grow: 1
+                        height: 44
+                        one_line: true
+                        max_length: 128
+                        placeholder_text: "Search for"
+                        text: ""
+                        on_click:
+                          - lambda: |-
+                              lv_indev_t *indev = lv_indev_active();
+                              if (indev == nullptr || lv_indev_get_type(indev) != LV_INDEV_TYPE_POINTER)
+                                return;
+                              lv_obj_t *kb = id(spice_kb)->obj;
+                              lv_keyboard_set_textarea(kb, id(ed_find_text));
+                              lv_keyboard_set_mode(kb, LV_KEYBOARD_MODE_TEXT_LOWER);
+                              id(osk_set)(true);
+                        on_ready:
+                          - script.execute:
+                              id: ed_click
+                              code: 41
+                    - textarea:
+                        id: ed_repl_text
+                        styles: button_style
+                        flex_grow: 1
+                        height: 44
+                        one_line: true
+                        max_length: 128
+                        placeholder_text: "Replace with"
+                        text: ""
+                        on_click:
+                          - lambda: |-
+                              lv_indev_t *indev = lv_indev_active();
+                              if (indev == nullptr || lv_indev_get_type(indev) != LV_INDEV_TYPE_POINTER)
+                                return;
+                              lv_obj_t *kb = id(spice_kb)->obj;
+                              lv_keyboard_set_textarea(kb, id(ed_repl_text));
+                              lv_keyboard_set_mode(kb, LV_KEYBOARD_MODE_TEXT_LOWER);
+                              id(osk_set)(true);
+                    - button:
+                        id: ed_f_prev
+                        styles: button_style
+                        height: 44
+                        on_click:
+                          - script.execute:
+                              id: ed_click
+                              code: 40
+                        widgets:
+                          - label:
+                              align: center
+                              text: "\uF077"
+                    - button:
+                        id: ed_f_next
+                        styles: button_style
+                        height: 44
+                        on_click:
+                          - script.execute:
+                              id: ed_click
+                              code: 41
+                        widgets:
+                          - label:
+                              align: center
+                              text: "\uF078"
+                    - button:
+                        id: ed_f_repl
+                        styles: button_style
+                        height: 44
+                        on_click:
+                          - script.execute:
+                              id: ed_click
+                              code: 42
+                        widgets:
+                          - label:
+                              align: center
+                              text: "Replace"
+                    - button:
+                        id: ed_f_all
+                        styles: button_style
+                        height: 44
+                        on_click:
+                          - script.execute:
+                              id: ed_click
+                              code: 43
+                        widgets:
+                          - label:
+                              align: center
+                              text: "All"
+                    - button:
+                        id: ed_f_close
+                        styles: button_style
+                        height: 44
+                        on_click:
+                          - script.execute:
+                              id: ed_click
+                              code: 44
+                        widgets:
+                          - label:
+                              align: center
+                              text: "\uF00D"
+              - label:
+                  id: ed_status
+                  styles: caption_style
+                  width: 100%
+                  long_mode: dot
+                  text: ""
+  top_layer:
+    widgets:
+      # ---- Editor: a path (Save as, Save to file) or a line number (Go to line) ------------------------
+      - obj:
+          id: ed_name_backdrop
+          on_cancel:
+            - script.execute: ed_name_hide
+          hidden: true
+          styles: backdrop_style
+          width: 100%
+          height: 100%
+          scrollable: false
+          widgets:
+            - obj:
+                styles: dialog_style
+                align: top_mid
+                y: !lambda 'return esphome::lvgl_layout::value("header_height") + esphome::lvgl_layout::value("gap") * 2;'
+                width: 720
+                height: size_content
+                max_height: !lambda 'return lv_display_get_vertical_resolution(nullptr) - esphome::lvgl_layout::value("header_height") - 4 * esphome::lvgl_layout::value("gap");'
+                scroll_dir: VER
+                layout:
+                  type: flex
+                  flex_flow: column
+                  pad_row: 14
+                widgets:
+                  - label:
+                      id: ed_name_title
+                      styles: title_style
+                      width: 100%
+                      long_mode: dot
+                      text: ""
+                  - textarea:
+                      id: ed_name_text
+                      styles: button_style
+                      width: 100%
+                      height: 48
+                      one_line: true
+                      max_length: 250
+                      text: ""
+                      on_click:
+                        - lambda: |-
+                            lv_indev_t *indev = lv_indev_active();
+                            if (indev == nullptr || lv_indev_get_type(indev) != LV_INDEV_TYPE_POINTER)
+                              return;
+                            lv_obj_t *kb = id(spice_kb)->obj;
+                            lv_keyboard_set_textarea(kb, id(ed_name_text));
+                            lv_keyboard_set_mode(kb, id(ed_name_kind) == 2 ? LV_KEYBOARD_MODE_NUMBER : LV_KEYBOARD_MODE_TEXT_LOWER);
+                            id(osk_set)(true);
+                      on_ready:
+                        - script.execute: ed_name_done
+                  - label:
+                      id: ed_name_error
+                      styles: [caption_style, danger_text_style]
+                      width: 100%
+                      hidden: true
+                      long_mode: wrap
+                      text: ""
+                  - obj:
+                      styles: plain_style
+                      width: 100%
+                      height: size_content
+                      scrollable: false
+                      layout:
+                        type: flex
+                        flex_flow: row
+                        flex_align_main: end
+                        pad_column: 10
+                      widgets:
+                        - button:
+                            styles: button_style
+                            height: 48
+                            on_click:
+                              - script.execute: ed_name_hide
+                            widgets:
+                              - label:
+                                  align: center
+                                  text: "Cancel"
+                        - button:
+                            styles: accent_button_style
+                            height: 48
+                            on_click:
+                              - script.execute: ed_name_done
+                            widgets:
+                              - label:
+                                  align: center
+                                  text: "OK"
+
+      # ---- Editor: leaving or opening another file with changes not saved ---------------------------
+      - obj:
+          id: ed_unsaved_backdrop
+          on_cancel:
+            - lvgl.widget.hide: ed_unsaved_backdrop
+          hidden: true
+          styles: backdrop_style
+          width: 100%
+          height: 100%
+          scrollable: false
+          widgets:
+            - obj:
+                styles: dialog_style
+                align: center
+                width: 560
+                height: size_content
+                max_height: !lambda 'return lv_display_get_vertical_resolution(nullptr) - 4 * esphome::lvgl_layout::value("gap");'
+                scroll_dir: VER
+                layout:
+                  type: flex
+                  flex_flow: column
+                  pad_row: 14
+                widgets:
+                  - label:
+                      styles: title_style
+                      text: "Save the changes?"
+                  - label:
+                      id: ed_unsaved_text
+                      styles: caption_style
+                      width: 100%
+                      long_mode: wrap
+                      text: ""
+                  - obj:
+                      styles: plain_style
+                      width: 100%
+                      height: size_content
+                      scrollable: false
+                      layout:
+                        type: flex
+                        flex_flow: row
+                        flex_align_main: end
+                        pad_column: 10
+                      widgets:
+                        - button:
+                            styles: button_style
+                            height: 48
+                            on_click:
+                              - lvgl.widget.hide: ed_unsaved_backdrop
+                            widgets:
+                              - label:
+                                  align: center
+                                  text: "Cancel"
+                        - button:
+                            styles: button_style
+                            height: 48
+                            on_click:
+                              - script.execute:
+                                  id: ed_unsaved_answer
+                                  save: false
+                            widgets:
+                              - label:
+                                  align: center
+                                  text: "Discard"
+                        - button:
+                            styles: accent_button_style
+                            height: 48
+                            on_click:
+                              - script.execute:
+                                  id: ed_unsaved_answer
+                                  save: true
+                            widgets:
+                              - label:
+                                  align: center
+                                  text: "Save"
+
+globals:
+  - id: ed_wrap
+    type: bool
+    restore_value: true
+    initial_value: 'true'
+  - id: ed_numbers
+    type: bool
+    restore_value: true
+    initial_value: 'false'
+  - id: ed_big
+    type: bool
+    restore_value: true
+    initial_value: 'false'
+  - id: ed_read_only
+    type: bool
+    initial_value: 'false'
+  - id: ed_find_pos
+    type: int
+    initial_value: '-1'
+  - id: ed_name_kind
+    type: int
+    initial_value: '0'
+  - id: ed_pending_kind
+    type: int
+    initial_value: '0'
+  - id: ed_pending
+    type: std::string
+  - id: ed_note
+    type: std::string
+  - id: ed_reload
+    type: bool
+    initial_value: 'false'
+  - id: ed_setting
+    type: bool
+    initial_value: 'false'
+  - id: ed_undoing
+    type: bool
+    initial_value: 'false'
+script:
+  # ===================================================================== Editor ======
+  # The text lives in its widget only (Edit: the text area, Log: the view label - LVGL's own copy); a file
+  # is read into the borrowed transfer buffer and handed to the widget (storage::text, no buffer of its own).
+  # Opens a file in the Editor (FileManager, editor_open action): Edit, or Log for a log. Changes not
+  # saved: asked first (ed_unsaved_backdrop).
+  - id: editor_open
+    parameters:
+      path: string
+    then:
+      - lambda: |-
+          auto &d = storage::text::doc();
+          // LVGL paused (dashboard, video): read once the page shows
+          const bool ui = id(ui_ready) && !id(lvgl_ui).is_paused();
+          if (d.dirty) {
+            if (!ui)
+              return;  // the changes are not dropped unasked
+            id(ed_pending) = path;
+            id(ed_pending_kind) = 1;
+            lv_label_set_text(id(ed_unsaved_text), (storage::browse::base_of(d.path.c_str()) + std::string(" has changes that are not saved.")).c_str());
+            lv_obj_set_hidden(id(ed_unsaved_backdrop), false);
+            if (!id(editor_page)->is_showing())
+              id(lvgl_ui).show_page(id(editor_page)->index, LV_SCREEN_LOAD_ANIM_NONE, 0);
+            return;
+          }
+          id(ed_pick_log) = false;
+          id(ed_find_pos) = -1;
+          d.path = path;
+          d.dirty = false;
+          storage::text::forget_undo();
+          id(ed_reload) = true;
+          if (!ui)
+            return;
+          if (!id(editor_page)->is_showing())
+            id(lvgl_ui).show_page(id(editor_page)->index, LV_SCREEN_LOAD_ANIM_NONE, 0);  // on_load reads it
+          else
+            id(ed_show)->execute(true);
+
+  # Reads the document's file into the widget of the mode (the other one emptied: one copy only).
+  # Called by ed_show when a read is due (ed_reload) and by Follow.
+  - id: ed_read
+    then:
+      - lambda: |-
+          auto &d = storage::text::doc();
+          if (d.path.empty() || d.busy)
+            return;
+          id(ed_reload) = false;
+          const auto err = storage::text::load(d.path, [](storage::StorageError e, const char *text, size_t n) {
+            auto &d = storage::text::doc();
+            if (e != storage::StorageError::STORAGE_ERROR_OK) {
+              id(ed_note) = std::string("Not read: ") + storage::error_to_string(e);
+            } else if (!d.editable) {
+              id(ed_note) = d.binary ? "Not text (NUL bytes): read only" : "Larger than 256 KB: read only, its end shown";
+            } else if (id(ed_note) == "Reading...") {
+              id(ed_note).clear();
+            }
+            if (!id(ui_ready) || id(lvgl_ui).is_paused() || !id(editor_page)->is_showing()) {
+              id(ed_reload) = true;  // the text is not kept: read again when shown
+              return;
+            }
+            if (e == storage::StorageError::STORAGE_ERROR_OK) {
+              id(ed_setting) = true;
+              lv_textarea_set_text(id(ed_ta), text);
+              id(ed_setting) = false;
+            }
+            id(ed_show)->execute(false);
+          });
+          if (err != storage::StorageError::STORAGE_ERROR_OK)
+            id(ed_note) = std::string("Not read: ") + (err == storage::StorageError::STORAGE_ERROR_NOT_READY
+                                                          ? "the storage or the transfer buffer is busy"
+                                                          : storage::error_to_string(err));
+          else
+            id(ed_note) = "Reading...";
+
+  # The page as the document and the settings are: sides, buttons, which widget shows, fonts, wrap, the
+  # line numbers, the status line; a read when one is due. Only while LVGL runs and the Editor shows.
+  - id: ed_show
+    parameters:
+      reload: bool
+    then:
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused() || !id(editor_page)->is_showing())
+            return;
+          static bool hooked = false;
+          if (!hooked) {
+            hooked = true;
+            // Before every change of the text area: read only drops it; else the undo step notes it
+            lv_obj_add_event_cb(id(ed_ta), [](lv_event_t *e) {
+              const auto &d = storage::text::doc();
+              if (id(ed_setting))
+                return;
+              if (id(ed_read_only) || !d.editable || d.busy) {
+                lv_textarea_set_insert_replace(id(ed_ta), "");
+                return;
+              }
+              if (id(ed_undoing))
+                return;
+              const char *added = static_cast<const char *>(lv_event_get_param(e));
+              // A key's control character (Escape, the arrows' codes) is no text: dropped
+              if (added != nullptr && added[0] != '\0' && added[1] == '\0' && added[0] != LV_KEY_DEL &&
+                  static_cast<uint8_t>(added[0]) < 0x20 && added[0] != '\n' && added[0] != '\t') {
+                lv_textarea_set_insert_replace(id(ed_ta), "");
+                return;
+              }
+              const char *now = lv_textarea_get_text(id(ed_ta));
+              const uint32_t cursor = lv_textarea_get_cursor_pos(id(ed_ta));
+              if (added != nullptr && added[0] == LV_KEY_DEL && added[1] == '\0')
+                storage::text::note_delete(now, cursor, millis());
+              else
+                storage::text::note_insert(now, cursor, added, millis());
+            }, LV_EVENT_INSERT, nullptr);
+            lv_obj_add_event_cb(id(ed_ta), [](lv_event_t *e) {
+              if (id(ed_setting))
+                return;
+              storage::text::doc().dirty = true;
+              id(ed_status_show)->execute();
+            }, LV_EVENT_VALUE_CHANGED, nullptr);
+            lv_obj_add_event_cb(id(ed_ta), [](lv_event_t *e) {
+              lv_obj_set_y(id(ed_gutter), 10 - lv_obj_get_scroll_y(id(ed_ta)));
+            }, LV_EVENT_SCROLL, nullptr);
+          }
+          auto &d = storage::text::doc();
+          const bool open = !d.path.empty();
+          const bool writable = open && d.editable && !id(ed_read_only);
+          id(kit_checked)(id(ed_b_wrap), id(ed_wrap));
+          id(kit_checked)(id(ed_b_numbers), id(ed_numbers));
+          id(kit_checked)(id(ed_b_size), id(ed_big));
+          id(kit_checked)(id(ed_b_ro), id(ed_read_only) || (open && !d.editable));
+          lv_obj_set_state(id(ed_b_save), LV_STATE_DISABLED, !writable);
+          lv_obj_set_state(id(ed_b_saveas), LV_STATE_DISABLED, !open);
+          lv_obj_set_state(id(ed_b_numbers), LV_STATE_DISABLED, id(ed_wrap));
+          const lv_font_t *font = id(ed_big) ? id(font_mono_20)->get_lv_font() : id(font_mono_16)->get_lv_font();
+          for (lv_obj_t *o : {id(ed_ta), id(ed_gutter)})
+            lv_obj_set_style_text_font(o, font, LV_PART_MAIN);
+          // Wrap: the text at the box's width, or its lines as long as they are (scrolled sideways)
+          lv_obj_t *ta_label = lv_textarea_get_label(id(ed_ta));
+          lv_obj_set_width(ta_label, id(ed_wrap) ? lv_pct(100) : LV_SIZE_CONTENT);
+          lv_label_set_long_mode(ta_label, id(ed_wrap) ? LV_LABEL_LONG_MODE_WRAP : LV_LABEL_LONG_MODE_CLIP);
+          if ((reload || id(ed_reload)) && open)
+            id(ed_read)->execute();
+          id(ed_gutter_show)->execute();
+          // The file card, the path, the source
+          const std::string name = open ? std::string(storage::browse::base_of(d.path.c_str())) : std::string("No file");
+          lv_label_set_text(id(ed_file_name), name.c_str());
+          std::string info;
+          if (open)
+            info = storage::browse::size_text(d.file_size) + " - " +
+                   std::to_string(storage::text::line_count(lv_textarea_get_text(id(ed_ta)))) + " lines";
+          lv_label_set_text(id(ed_file_info), info.c_str());
+          lv_label_set_text(id(ed_path), open ? d.path.c_str() : "Open a file in the FileManager");
+          id(ed_status_show)->execute();
+
+  # Line numbers beside the text area (Wrap off; up to 9999 lines), built in the borrowed transfer buffer
+  - id: ed_gutter_show
+    then:
+      - lambda: |-
+          const auto &d = storage::text::doc();
+          const char *text = lv_textarea_get_text(id(ed_ta));
+          const size_t lines = storage::text::line_count(text);
+          const bool shown = !d.path.empty() && id(ed_numbers) && !id(ed_wrap) && lines <= 9999;
+          lv_obj_set_hidden(id(ed_gutter_box), !shown);
+          if (!shown)
+            return;
+          const size_t need = std::max<size_t>(lines, 1) * 5 + 1;
+          char *v = reinterpret_cast<char *>(storage::text::borrow(need));
+          if (v == nullptr)
+            return;
+          size_t out = 0;
+          for (size_t n = 1; n <= std::max<size_t>(lines, 1); n++)
+            out += snprintf(v + out, need - out, n == 1 ? "%u" : "\n%u", static_cast<unsigned>(n));
+          lv_label_set_text(id(ed_gutter), v);  // LVGL's copy; the buffer goes back
+          storage::text::give_back();
+          lv_obj_set_y(id(ed_gutter), 10 - lv_obj_get_scroll_y(id(ed_ta)));
+
+  # The status line and what a change alters on the left: where the cursor is, the size, a message
+  - id: ed_status_show
+    then:
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused() || !id(editor_page)->is_showing())
+            return;
+          const auto &d = storage::text::doc();
+          std::string text;
+          if (!d.path.empty()) {
+            const char *buf = lv_textarea_get_text(id(ed_ta));
+            size_t line = 1, col = 1;
+            storage::text::line_col(buf, storage::text::byte_of(buf, lv_textarea_get_cursor_pos(id(ed_ta))), &line, &col);
+            text = "Line " + std::to_string(line) + ", column " + std::to_string(col) + "   " +
+                   storage::browse::size_text(strlen(buf)) + (d.editable ? " of 256 KB" : "");
+            if (id(ed_read_only) || !d.editable)
+              text += "   read only";
+            else if (d.dirty)
+              text += "   changed";
+            if (id(ed_numbers) && !id(ed_wrap))
+              id(ed_gutter_show)->execute();
+          }
+          if (!id(ed_note).empty())
+            text += (text.empty() ? "" : "   ") + id(ed_note);
+          lv_label_set_text(id(ed_status), text.c_str());
+          id(kit_checked)(id(ed_b_save), d.dirty);
+          lv_obj_set_state(id(ed_b_undo), LV_STATE_DISABLED, !storage::text::can_undo());
+          lv_label_set_text(id(ed_file_changed), d.dirty ? runtime_language::tr("Changed, not saved") : "");
+
+  # The buttons (code): 1 Open, 2 Save, 3 Save as, 4 Undo, 5 Search, 6 Go to line, 7 Wrap, 8 Numbers,
+  # 9 Text size, 10 Read only, 11 / 12 Edit / Log, 20 a log file, 21 this panel live, 22 Follow, 23 Pause,
+  # 24 Save the log to a file, 30..34 level E W I D V, 40 / 41 previous / next match, 42 Replace, 43 All,
+  # 44 close the search, 50 close the Editor.
+  - id: ed_click
+    mode: queued
+    parameters:
+      code: int
+    then:
+      - delay: 0ms
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused())
+            return;
+          auto &d = storage::text::doc();
+          auto open_files = [](const std::string &dir) { id(folder_pick_dir) = dir; id(folder_pick_open)->execute(14); };
+          auto saved = [](storage::StorageError e) { id(ed_saved)->execute(static_cast<int>(e)); };
+          id(ed_note).clear();
+          bool reload = false;
+          switch (code) {
+            case 1:
+              id(ed_pick_log) = false;
+              open_files(d.path.empty() ? std::string() : storage::browse::parent_of(d.path));
+              return;
+            case 2: {
+              if (!d.editable || d.path.empty() || id(ed_read_only))
+                return;
+              const char *text = lv_textarea_get_text(id(ed_ta));  // unchanged until saved: changes wait
+              const auto err = storage::text::save(d.path, text, strlen(text), saved);
+              if (err != storage::StorageError::STORAGE_ERROR_OK)
+                id(ed_note) = std::string("Not saved: ") + storage::error_to_string(err);
+              break;
+            }
+            case 3:
+              if (!d.path.empty())
+                id(ed_name_show)->execute(1, "Save as", d.path);
+              return;
+            case 4: {
+              uint32_t pos = 0, remove = 0;
+              std::string restore;
+              if (!storage::text::take_undo(&pos, &remove, &restore))
+                return;
+              id(ed_undoing) = true;
+              lv_textarea_set_cursor_pos(id(ed_ta), pos + remove);
+              for (uint32_t i = 0; i < remove; i++)
+                lv_textarea_delete_char(id(ed_ta));
+              lv_textarea_add_text(id(ed_ta), restore.c_str());
+              id(ed_undoing) = false;
+              break;
+            }
+            case 5: {
+              const bool show = lv_obj_is_hidden(id(ed_find_row));
+              lv_obj_set_hidden(id(ed_find_row), !show);
+              if (show)
+                lv_group_focus_obj(id(ed_find_text));
+              return;
+            }
+            case 6:
+              if (!d.path.empty())
+                id(ed_name_show)->execute(2, "Go to line (1 - " + std::to_string(storage::text::line_count(lv_textarea_get_text(id(ed_ta)))) + ")", "");
+              return;
+            case 7:
+              id(ed_wrap) = !id(ed_wrap);
+              break;
+            case 8:
+              id(ed_numbers) = !id(ed_numbers);
+              break;
+            case 9:
+              id(ed_big) = !id(ed_big);
+              break;
+            case 10:
+              id(ed_read_only) = !id(ed_read_only);
+              break;
+            case 40:
+            case 41:
+            case 42:
+            case 43: {
+              const char *needle = lv_textarea_get_text(id(ed_find_text));
+              if (needle == nullptr || needle[0] == '\0')
+                return;
+              if (code == 43) {
+                if (id(ed_read_only) || !d.editable)
+                  return;
+                const char *text = lv_textarea_get_text(id(ed_ta));
+                const size_t cap = storage::text::EDIT_MAX + 1;
+                char *out = reinterpret_cast<char *>(storage::text::borrow(cap));
+                if (out == nullptr) {
+                  id(ed_note) = "The transfer buffer is busy";
+                  break;
+                }
+                size_t count = 0;
+                const int64_t n = storage::text::replace_all(text, strlen(text), needle, lv_textarea_get_text(id(ed_repl_text)),
+                                                             out, cap, &count);
+                if (n >= 0 && count > 0) {
+                  lv_textarea_set_text(id(ed_ta), out);  // LVGL's copy; the buffer goes back
+                  d.dirty = true;
+                  storage::text::forget_undo();
+                }
+                storage::text::give_back();
+                id(ed_note) = n < 0 ? std::string("Too long with the replacements") : std::to_string(count) + " replaced";
+                id(ed_find_pos) = -1;
+                break;
+              }
+              const char *text = lv_textarea_get_text(id(ed_ta));
+              const size_t len = text != nullptr ? strlen(text) : 0;
+              if (code == 42 && !id(ed_read_only) && d.editable && id(ed_find_pos) >= 0 &&
+                  static_cast<size_t>(id(ed_find_pos)) + strlen(needle) <= len &&
+                  storage::text::find_in(text + id(ed_find_pos), strlen(needle), needle, 0, true) == 0) {
+                // The match replaced through the text area itself (its undo step notes it)
+                const uint32_t at = storage::text::char_index(text, static_cast<size_t>(id(ed_find_pos)));
+                const uint32_t chars = storage::text::char_index(text + id(ed_find_pos), strlen(needle));
+                lv_textarea_set_cursor_pos(id(ed_ta), at + chars);
+                for (uint32_t i = 0; i < chars; i++)
+                  lv_textarea_delete_char(id(ed_ta));
+                lv_textarea_add_text(id(ed_ta), lv_textarea_get_text(id(ed_repl_text)));
+                text = lv_textarea_get_text(id(ed_ta));
+              }
+              const size_t now_len = text != nullptr ? strlen(text) : 0;
+              const size_t from = id(ed_find_pos) < 0 ? 0 : static_cast<size_t>(id(ed_find_pos)) + (code == 40 ? 0 : 1);
+              const int64_t pos = storage::text::find_in(text, now_len, needle, from, code != 40);
+              id(ed_find_pos) = static_cast<int>(pos);
+              if (pos < 0) {
+                id(ed_note) = "Not found";
+                break;
+              }
+              lv_textarea_set_cursor_pos(id(ed_ta), storage::text::char_index(text, static_cast<size_t>(pos)));
+              break;
+            }
+            case 44:
+              lv_obj_set_hidden(id(ed_find_row), true);
+              id(osk_set)(false);
+              return;
+            case 50:
+              if (d.dirty) {
+                id(ed_pending_kind) = 2;
+                lv_label_set_text(id(ed_unsaved_text), (std::string(storage::browse::base_of(d.path.c_str())) + " has changes that are not saved.").c_str());
+                lv_obj_set_hidden(id(ed_unsaved_backdrop), false);
+                return;
+              }
+              id(home_show)->execute();
+              return;
+            default:
+              return;
+          }
+          id(ed_show)->execute(reload);
+
+  - id: ed_saved
+    parameters:
+      err: int
+    then:
+      - lambda: |-
+          const auto e = static_cast<storage::StorageError>(err);
+          if (e == storage::StorageError::STORAGE_ERROR_OK) {
+            char at[16];
+            const time_t now = ::time(nullptr);
+            strftime(at, sizeof(at), "%H:%M", localtime(&now));
+            id(ed_note) = std::string("Saved ") + at;
+          } else {
+            id(ed_note) = std::string("Not saved: ") + storage::error_to_string(e);
+          }
+          id(ed_show)->execute(false);
+          if (e == storage::StorageError::STORAGE_ERROR_OK && id(ed_pending_kind) != 0)
+            id(ed_pending_run)->execute();
+
+  # The name popup: a path (Save as, Save the log) or a line number (Go to line)
+  - id: ed_name_show
+    parameters:
+      kind: int
+      title: string
+      text: string
+    then:
+      - lambda: |-
+          id(ed_name_kind) = kind;
+          lv_label_set_text(id(ed_name_title), title.c_str());
+          lv_textarea_set_text(id(ed_name_text), text.c_str());
+          lv_obj_set_hidden(id(ed_name_error), true);
+          lv_obj_set_hidden(id(ed_name_backdrop), false);
+          lv_group_focus_obj(id(ed_name_text));
+
+  - id: ed_name_hide
+    then:
+      - lambda: |-
+          lv_obj_set_hidden(id(ed_name_backdrop), true);
+          id(osk_set)(false);
+
+  - id: ed_name_done
+    then:
+      - delay: 0ms
+      - lambda: |-
+          const std::string text = lv_textarea_get_text(id(ed_name_text));
+          auto fail = [](const std::string &why) {
+            lv_label_set_text(id(ed_name_error), why.c_str());
+            lv_obj_set_hidden(id(ed_name_error), false);
+          };
+          auto saved = [](storage::StorageError e) { id(ed_saved)->execute(static_cast<int>(e)); };
+          if (id(ed_name_kind) == 2) {
+            const int line = atoi(text.c_str());
+            if (line < 1) {
+              fail("A line number from 1 on");
+              return;
+            }
+            id(ed_name_hide)->execute();
+            const char *buf = lv_textarea_get_text(id(ed_ta));
+            lv_textarea_set_cursor_pos(id(ed_ta), storage::text::char_index(buf, storage::text::line_start(buf, line - 1)));
+            return;
+          }
+          if (text.empty() || text[0] != '/' || text.back() == '/') {
+            fail("A full path with the file name, e.g. /usb/notes.txt");
+            return;
+          }
+          if (storage::browse::resolve(text, nullptr) == nullptr) {
+            fail("No storage there");
+            return;
+          }
+          // The text shown is what is written (unchanged until saved: changes and redraws wait)
+          const char *shown = lv_textarea_get_text(id(ed_ta));
+          const auto err = storage::text::save(text, shown, strlen(shown), saved);
+          if (err != storage::StorageError::STORAGE_ERROR_OK) {
+            fail(std::string("Not saved: ") + storage::error_to_string(err));
+            return;
+          }
+          id(ed_name_hide)->execute();
+
+  # The unsaved-changes question answered: save first, or drop the changes; then what was asked
+  - id: ed_unsaved_answer
+    parameters:
+      save: bool
+    then:
+      - lambda: |-
+          lv_obj_set_hidden(id(ed_unsaved_backdrop), true);
+          auto &d = storage::text::doc();
+          if (save) {
+            const char *text = lv_textarea_get_text(id(ed_ta));
+            const auto err = storage::text::save(d.path, text, strlen(text), [](storage::StorageError e) { id(ed_saved)->execute(static_cast<int>(e)); });
+            if (err != storage::StorageError::STORAGE_ERROR_OK) {
+              id(ed_note) = std::string("Not saved: ") + storage::error_to_string(err);
+              id(ed_pending_kind) = 0;
+              id(ed_show)->execute(false);
+            }
+            return;
+          }
+          d.dirty = false;
+          id(ed_pending_run)->execute();
+
+  - id: ed_pending_run
+    then:
+      - lambda: |-
+          const int kind = id(ed_pending_kind);
+          id(ed_pending_kind) = 0;
+          if (kind == 1)
+            id(editor_open)->execute(id(ed_pending));
+          else if (kind == 2)
+            id(home_show)->execute();
+package_handler:
+  - name: app_open_editor
+    lambda: |-
+      id(lvgl_ui).show_page(id(editor_page)->index, LV_SCREEN_LOAD_ANIM_NONE, 0);
+      return true;
+  - name: editor_open
+    lambda: |-
+      id(editor_open)->execute(text);
+      return true;
+  - name: back
+    lambda: |-
+      if (id(lvgl_ui).is_paused() || !id(editor_page)->is_showing())
+        return false;
+      id(ed_click)->execute(lv_obj_is_hidden(id(ed_find_row)) ? 50 : 44);
+      return true;
+  - name: key
+    lambda: |-
+      if (!id(ui_ready) || id(lvgl_ui).is_paused() || !id(editor_page)->is_showing())
+        return false;
+      id(ed_click)->execute(number);
+      return true;
+esphome:
+  on_boot:
+    - priority: -100
+      then:
+        - lambda: |-
+            lv_obj_set_user_flag(id(ed_name_backdrop), 0, true);
+            lv_obj_set_user_flag(id(ed_unsaved_backdrop), 0, true);
+
+commands:
+  # editor_open: a text file in the Editor (log: in Log mode, followed while it grows)
+  - command: editor_open
+    variables:
+      path: string
+      log: bool
+    then:
+      - if:
+          condition:
+            lambda: 'return (log && package_manager::call("log_open", path)) || package_manager::call("editor_open", path);'
+          then:
+            - command.respond:
+                success: true
+          else:
+            - command.respond:
+                success: false
+                error_message: not installed

@@ -1,0 +1,206 @@
+micro_wake_word:
+  id: mww
+  microphone: va_mic
+  task_stack_in_psram: true
+  models:
+    - okay_nabu
+    - hey_jarvis
+  on_wake_word_detected:
+    - voice_assistant.start:
+        wake_word: !lambda return wake_word;
+
+voice_assistant:
+  id: va
+  microphone: va_mic
+  media_player: va_player
+  micro_wake_word: mww
+  on_end:
+    - wait_until:
+        condition:
+          - media_player.is_announcing: va_player
+        timeout: 0.5s
+    - wait_until:
+        - and:
+            - not:
+                media_player.is_announcing: va_player
+            - not:
+                media_player.is_playing: va_player
+    - if:
+        condition:
+          lambda: return id(wake_word_on).state && !id(mww).is_running();
+        then:
+          - micro_wake_word.start:
+  on_client_connected:
+    - if:
+        condition:
+          lambda: return id(wake_word_on).state && !id(mww).is_running();
+        then:
+          - micro_wake_word.start:
+  on_client_disconnected:
+    - micro_wake_word.stop:
+
+switch:
+  - platform: template
+    id: wake_word_on
+    name: "Wake word"
+    icon: mdi:microphone-message
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    on_turn_on:
+      - if:
+          condition:
+            lambda: return api_is_connected() && !id(va).is_running();
+          then:
+            - micro_wake_word.start:
+    on_turn_off:
+      - micro_wake_word.stop:
+  - platform: template
+    name: "Ring Timer"
+    id: timer_ringing
+    optimistic: true
+    restore_mode: ALWAYS_OFF
+    on_turn_off:
+        # Stop playing the alarm
+        - media_player.stop:
+            id: va_player
+            announcement: true
+    on_turn_on:
+        - while:
+            condition:
+                switch.is_on: timer_ringing
+            then:
+                # Play the alarm sound as an announcement
+                - media_player.speaker.play_on_device_media_file:
+                    id: va_player
+                    media_file: wake_sound_file
+                    announcement: true
+                # Wait until the alarm sound starts playing
+                - wait_until:
+                    media_player.is_announcing: va_player
+                # Wait until the alarm sound stops playing
+                - wait_until:
+                    not:
+                      media_player.is_announcing: va_player
+
+script:
+  - id: voice_player_announcement
+    then:
+      - if:
+          condition:
+            - microphone.is_capturing:
+                id: va_mic
+          then:
+            - micro_wake_word.stop: {}
+  - id: voice_player_idle
+    then:
+      - if:
+          condition:
+            - not:
+                voice_assistant.is_running: {}
+          then:
+            - if:
+                condition:
+                  lambda: return id(wake_word_on).state && !id(mww).is_running();
+                then:
+                  - micro_wake_word.start: {}
+
+package_handler:
+  - name: voice
+    lambda: |-
+      if (number == 1)
+        return id(wake_word_on).state;
+      if (number == 2)
+        id(wake_word_on).toggle();
+      if (number == 3)
+        return id(mww).is_running();
+      if (number >= 100 && number < 300) {
+        const size_t input = static_cast<size_t>(number % 100);
+        if (input >= id(audio_register)->input_count())
+          return false;
+        microphone::Microphone *const device = id(audio_register)->input_at(input)->device_microphone();
+        for (size_t i = 0; i < id(va_mic)->source_count(); i++) {
+          if (id(va_mic)->source_microphone(i) != device)
+            continue;
+          if (number < 200)
+            return id(va_mic)->get_source() == static_cast<int>(i);
+          id(mic_src_va).make_call().set_index(i).perform();
+          return true;
+        }
+        return false;
+      }
+      return true;
+  - name: stop_running
+    lambda: |-
+      id(timer_ringing).turn_off();
+      id(va_player)->make_call().set_command(media_player::MEDIA_PLAYER_COMMAND_STOP).set_announcement(true).perform();
+      return false;
+
+esphome:
+  on_boot:
+    - priority: -100
+      then:
+        - lambda: |-
+            id(va_player).add_on_state_callback([](media_player::MediaPlayerState state) {
+              if (state == media_player::MEDIA_PLAYER_STATE_ANNOUNCING) {
+                id(voice_player_announcement).execute();
+              } else if (state == media_player::MEDIA_PLAYER_STATE_IDLE) {
+                id(voice_player_idle).execute();
+              }
+            });
+            id(announcement_out)->add_on_outputs_changed_callback([]() {
+              package_manager::call("settings_refresh", "", 34);
+            });
+
+microphone:
+  # The microphones the uses take: each passes on one of its sources (the board's, every USB microphone plugged in),
+  # switched at runtime (Settings > Microphone, Home Assistant). Both can run at once, each on its own source.
+  - platform: resampler
+    id: va_mic                     # the wake word and the voice assistant
+    audio_devices_id: audio_register
+    sample_rate: 16000
+    num_channels: 1
+
+select:
+  # Which microphone a use takes (Settings > Microphone): the board's or a USB one (the board's while that is unplugged)
+  - platform: resampler
+    id: mic_src_va
+    microphone_id: va_mic
+    name: "Wake word microphone"
+  - platform: resampler
+    resampler_id: announcement_out
+    name: "TTS output"
+
+speaker:
+  - platform: resampler
+    id: announcement_out
+    audio_devices_id: audio_register
+    title: "Announcement (TTS) output"
+    sample_rate: 48000
+    num_channels: 2
+    buffer_duration: 500ms
+    task_stack_in_psram: true
+    on_output_taken:
+      - micro_wake_word.stop:
+    on_output_free:
+      - if:
+          condition:
+            and:
+              - switch.is_on: wake_word_on
+              - api.connected:
+              - not:
+                  voice_assistant.is_running:
+          then:
+            - micro_wake_word.start:
+
+media_player:
+  - platform: speaker
+    id: va_player
+    internal: true
+    task_stack_in_psram: true
+    volume_initial: 70%
+    volume_max: 70%
+    announcement_pipeline:
+      speaker: announcement_out
+    files:
+      - id: wake_sound_file
+        file: 'sounds/timer_finished.flac'

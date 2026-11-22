@@ -1,0 +1,153 @@
+audio_dac:
+  - platform: es8311
+    id: es8311_codec
+    i2c_id: i2c_bus_a
+    address: 0x18
+    bits_per_sample: 16bit
+    # The bus's rate: microphone and I2S speaker share its clocks (full_duplex), the wake word needs 16 kHz.
+    sample_rate: 16000
+    use_mclk: True
+    dac_reference: true
+    mic_gain: 24DB                 # at boot; then the "Microphone gain" select
+    # The DAC volume 0..1 (media volume x the I2S output's volume) spans -40..+6.5 dB. Top: Olli's measurement on
+    # the board (2026-10-19), the loudest level without distortion was about 80 % of the former whole-register
+    # volume (0.8 x 255 = register 204 = +6.5 dB); the -14 dB from the datasheets (NS4150 2.0 W at 1 % THD) was
+    # ~30 % of that, far too quiet. Bottom -40 dB: with -62 dB, 20 % was hardly audible (Olli).
+    volume_min_db: -40
+    volume_max_db: 6.5
+
+i2s_audio:
+  - id: i2s_output
+    i2s_lrclk_pin: GPIO10
+    i2s_bclk_pin: GPIO12
+    i2s_mclk_pin: GPIO13
+    # Microphone (ES8311 ADC -> GPIO48) and speaker (GPIO9 -> ES8311 DAC) at the same time: one channel pair,
+    # shared clocks (same rate, bits, mode on both).
+    full_duplex: true
+
+microphone:
+  - platform: i2s_audio
+    id: external_mic
+    i2s_audio_id: i2s_output
+    i2s_mode: primary
+    adc_type: external
+    i2s_din_pin: GPIO11
+    sample_rate: 16000
+    bits_per_sample: 16bit
+    channel: stereo
+    # The level per 250 ms (peak and RMS, 0..32767) for Settings > Microphone and debug_state. Runs on the
+    # microphone's task: it only stores the two values; the meter is drawn from the main loop.
+    on_data:
+      - lambda: |-
+          static uint32_t frames = 0;
+          static uint64_t squares = 0;
+          static uint32_t peak = 0;
+          const int16_t *samples = reinterpret_cast<const int16_t *>(x.data());
+          const size_t count = x.size() / (2 * sizeof(int16_t));
+          for (size_t i = 0; i < count; i++) {
+            const int32_t v = samples[2 * i] < 0 ? -static_cast<int32_t>(samples[2 * i]) : samples[2 * i];
+            squares += static_cast<uint64_t>(v) * v;
+            if (static_cast<uint32_t>(v) > peak)
+              peak = v;
+          }
+          frames += count;
+          if (frames < 4000)
+            return;
+          id(mic_rms) = static_cast<uint16_t>(std::min<double>(32767.0, std::sqrt(static_cast<double>(squares) / frames)));
+          id(mic_peak) = static_cast<uint16_t>(std::min<uint32_t>(peak, 32767));
+          frames = 0;
+          squares = 0;
+          peak = 0;
+          if (id(mic_meter_on))
+            App.scheduler.set_timeout(id(audio_register), "mic_meter", 0, []() { id(mic_meter_show)->execute(); });
+
+speaker:
+  - platform: i2s_audio
+    i2s_audio_id: i2s_output
+    id: speaker_id
+    i2s_dout_pin: GPIO09
+    enable_pin: GPIO53             # PA-CTRL: the amplifier on only while the I2S clocks run
+    dac_type: external
+    sample_rate: 16000             # the full duplex bus's (the microphone's)
+    bits_per_sample: 16bit
+    channel: left
+    audio_dac: es8311_codec
+    buffer_duration: 500ms
+    i2s_mode: primary
+
+audio_port:
+  - id: board_speaker_port
+    audio_devices_id: audio_register
+    speaker: speaker_id
+    name: "I2S"
+    type: i2s
+    sample_rate: 16000
+    bits_per_sample: 16
+    num_channels: 1
+    task_stack_in_psram: true
+    default_volume: 0.07
+  - id: board_mic_port
+    audio_devices_id: audio_register
+    microphone: external_mic
+    name: "Board"
+    type: i2s
+    bits_per_sample: 16
+    channels: [0]
+    reference_channel: 1
+
+select:
+  # The ES8311's microphone amplifier (PGA) before its ADC, written at once.
+  - platform: template
+    id: mic_gain_select
+    name: "Microphone gain"
+    icon: mdi:microphone-plus
+    options: ["0 dB", "6 dB", "12 dB", "18 dB", "24 dB", "30 dB", "36 dB", "42 dB"]
+    initial_option: "24 dB"
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: id(es8311_codec).set_mic_gain(static_cast<es8311::ES8311MicGain>(i));
+      - lambda: |-
+          package_manager::call("settings_refresh", "", 35);
+
+esphome:
+  on_shutdown:
+    - then:
+        - lambda: |-
+            id(board_mic_fn) = nullptr;
+            id(board_mic_gain_fn) = nullptr;
+            if (id(mic_meter_mic) == id(external_mic))
+              id(mic_meter_mic) = nullptr;
+  on_boot:
+    - priority: -100
+      then:
+        - lambda: |-
+            id(board_mic_gain_fn) = []() -> std::string { return std::string(id(mic_gain_select).current_option().c_str()); };
+            if (package_feature_("ui"))
+            id(board_mic_fn) = [](int mode, int code, lv_obj_t *left) -> bool {
+              if (mode == 2) {
+                if (code >= 19000 && code < 19000 + static_cast<int>(id(mic_gain_select).size())) {
+                  id(mic_gain_select).make_call().set_index(static_cast<size_t>(code - 19000)).perform();
+                  return true;
+                }
+                return false;
+              }
+              auto caption = [](lv_obj_t *parent, const std::string &text) {
+                lv_obj_t *label = id(kit_label)(parent, text, id(caption_style));
+                lv_obj_set_width(label, lv_pct(100));
+                lv_label_set_long_mode(label, LV_LABEL_LONG_MODE_WRAP);
+                return label;
+              };
+              auto list = [](lv_obj_t *parent) { return id(kit_box)(parent, id(list_style), false); };
+              caption(left, runtime_language::tr("Gain"));
+              lv_obj_t *rows = list(left);
+              const auto picked = id(mic_gain_select).active_index();
+              for (size_t g = 0; g < id(mic_gain_select).size(); g++) {
+                const bool on = picked.has_value() && *picked == g;
+                id(kit_row)(rows, on ? LV_SYMBOL_OK : " ", std::string(id(mic_gain_select).option_at(g)),
+                            19000 + static_cast<intptr_t>(g), on, id(kit_settings_cb));
+              }
+              caption(left, "The amplifier before the converter. Speech near the panel should peak below -6 dBFS; "
+                            "too much gain clips loud speech, too little hides the wake word.");
+              return true;
+            };

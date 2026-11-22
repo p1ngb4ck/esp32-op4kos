@@ -1,0 +1,154 @@
+globals:
+  - id: !extend media_types
+    type: std::array<std::vector<std::string>, 3>
+  - id: !extend media_type_of
+    type: std::function<int(const std::string &)>
+  - id: !extend tp_kind
+    type: int
+    initial_value: '0'
+  - id: !extend tp_steps
+    type: std::vector<storage::bench::Step>
+  - id: !extend tp_done
+    type: bool
+    initial_value: 'false'
+  - id: !extend browser_roots
+    type: std::vector<std::array<std::string, 2>>
+  - id: !extend picker_role
+    type: int
+    initial_value: '-1'
+  - id: !extend picker_before_color
+    type: uint32_t
+    initial_value: '0'
+
+script:
+  # ===================================================================== Tests ======
+  # The steps popup: a test of several steps (a storage's speed test, Media Relay's tests), each step and
+  # its state as the run goes on; drawn while LVGL runs (on_resume draws it again).
+  - id: !extend tp_show
+    parameters:
+      kind: int
+      title: string
+    then:
+      - lambda: |-
+          id(tp_kind) = kind;
+          id(tp_done) = false;
+          if (!id(ui_ready) || id(lvgl_ui).is_paused())
+            return;
+          lv_label_set_text(id(tp_title), title.c_str());
+          lv_obj_set_hidden(id(tp_backdrop), false);
+          id(tp_fill)->execute();
+
+  - id: !extend tp_fill
+    then:
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused() || lv_obj_is_hidden(id(tp_backdrop)) || id(tp_kind) == 0)
+            return;
+          const auto &steps = id(tp_kind) == 1 ? storage::bench::run().steps : id(tp_steps);
+          lv_obj_clean(id(tp_list));
+          for (const auto &s : steps) {
+            lv_obj_t *row = id(kit_box)(id(tp_list), id(row_style), true);
+            lv_obj_set_height(row, LV_SIZE_CONTENT);  // two lines: its name and its figure
+            lv_obj_set_style_pad_ver(row, 10, LV_PART_MAIN);
+            lv_obj_set_style_pad_column(row, 12, LV_PART_MAIN);
+            lv_obj_set_flex_align(row, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+            lv_obj_t *column = id(kit_box)(row, nullptr, false);
+            lv_obj_set_width(column, 1);
+            lv_obj_set_flex_grow(column, 1);
+            id(kit_label)(column, s.name, nullptr);
+            if (!s.detail.empty()) {
+              lv_obj_t *detail = id(kit_label)(column, s.detail, id(caption_style));
+              lv_obj_set_width(detail, lv_pct(100));
+              lv_label_set_long_mode(detail, LV_LABEL_LONG_MODE_WRAP);
+            }
+            lv_style_t *style = s.state == storage::bench::STEP_OK       ? id(ok_text_style)
+                                : s.state == storage::bench::STEP_WARN   ? id(warn_text_style)
+                                : s.state == storage::bench::STEP_FAILED ? id(danger_text_style)
+                                : s.state == storage::bench::STEP_RUNNING ? id(accent_icon_style)
+                                                                         : id(caption_style);
+            id(kit_label)(row, storage::bench::state_text(s.state), style);
+          }
+          const bool running = id(tp_kind) == 1 ? storage::bench::run().busy : !id(tp_done);
+          std::string summary = running ? "Running..." : "Done.";
+          if (id(tp_kind) == 2 && !running && !id(tp_done_text).empty())
+            summary = "Done: " + id(tp_done_text);
+          lv_label_set_text(id(tp_summary), summary.c_str());
+
+  - id: !extend browser_roots_scan
+    then:
+      - lambda: |-
+          using namespace esphome::storage;
+          struct Scan {
+            std::vector<PathStorage *> todo;
+            std::vector<std::array<std::string, 2>> roots;
+            StorageInfo info{};
+            size_t next{0};
+            bool busy{false};
+            bool again{false};
+          };
+          static Scan s;
+          static void (*step)() = nullptr;
+          if (s.busy) {
+            s.again = true;
+            return;
+          }
+          if (global_storage_worker == nullptr)
+            return;
+          s.busy = true;
+          s.again = false;
+          s.next = 0;
+          s.todo.clear();
+          s.roots.clear();
+          id(storage_registry)->for_each_path_based(
+              [](PathStorage *storage, void *context) {
+                static_cast<std::vector<PathStorage *> *>(context)->push_back(storage);
+              },
+              &s.todo);
+          step = []() {
+            if (s.again) {
+              s.busy = false;
+              id(browser_roots_scan)->execute();
+              return;
+            }
+            if (s.next >= s.todo.size()) {
+              std::vector<PathStorage *>().swap(s.todo);
+              id(browser_roots) = std::move(s.roots);
+              s.roots = {};
+              s.busy = false;
+              package_manager::call_all("storages_changed");
+              if (id(ui_ready) && !id(lvgl_ui).is_paused() && !lv_obj_is_hidden(id(folder_backdrop)))
+                id(folder_pick_fill)->execute(false);
+              return;
+            }
+            PathStorage *storage = s.todo[s.next];
+            if (!id(storage_registry)->is_registered(storage)) {
+              s.next++;
+              step();
+              return;
+            }
+            s.info = StorageInfo{};
+            const StorageError submitted = global_storage_worker->async_get_info(storage, &s.info, [storage](StorageError err) {
+              s.next++;
+              if (s.info.is_mounted && id(storage_registry)->is_registered(storage)) {
+                const char *symbol = LV_SYMBOL_DRIVE;
+                if (s.info.kind != nullptr && strcmp(s.info.kind, "usb") == 0)
+                  symbol = LV_SYMBOL_USB;
+                else if (s.info.kind != nullptr && strcmp(s.info.kind, "sd") == 0)
+                  symbol = LV_SYMBOL_SD_CARD;
+                std::string text = storage->get_mount_path() + 1;
+                if (err == StorageError::STORAGE_ERROR_OK && (s.info.total_bytes != 0 || s.info.free_bytes != 0)) {
+                  char free[24];
+                  if (s.info.free_bytes >= (1ULL << 30)) {
+                    snprintf(free, sizeof(free), "%.1f GB", static_cast<double>(s.info.free_bytes) / (1ULL << 30));
+                  } else {
+                    snprintf(free, sizeof(free), "%.1f MB", static_cast<double>(s.info.free_bytes) / (1ULL << 20));
+                  }
+                  text += std::string("   (") + free + " free)";
+                }
+                s.roots.push_back({symbol, text});
+              }
+              step();
+            });
+            if (submitted != StorageError::STORAGE_ERROR_OK)
+              App.scheduler.set_timeout(id(lvgl_ui), "roots_scan_retry", 100, []() { step(); });
+          };
+          step();

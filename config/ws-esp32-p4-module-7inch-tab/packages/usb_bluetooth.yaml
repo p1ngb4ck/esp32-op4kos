@@ -1,0 +1,8 @@
+usb_bluetooth:
+    id: usb_bt
+    c6_offload: true
+
+package_handler:
+  - name: usb_bt_connected
+    lambda: |-
+      return id(usb_bt).is_connected();

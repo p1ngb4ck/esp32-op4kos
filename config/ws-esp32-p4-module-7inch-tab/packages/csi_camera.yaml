@@ -1,0 +1,58 @@
+mipi_csi:
+  id: csi_cam
+  lvgl_id: lvgl_ui
+  name: "Camera"
+  i2c_id: i2c_bus_a
+  sensor: OV5647
+  resolution: 800x640
+  pixel_format: RGB565
+  framerate: 30 fps
+  sccb_frequency: 100kHz
+  init_ldo: false
+  encoder:
+    type: h264
+    id: cam_h264
+    fps: 30
+    gop: 30
+
+globals:
+  - id: cam_frame_fn
+    type: void (*)(const uint8_t *, uint16_t, uint16_t)
+    initial_value: 'nullptr'
+  - id: csi_fps
+    type: int
+    restore_value: true
+    initial_value: '10'
+  - id: csi_quality
+    type: int
+    restore_value: true
+    initial_value: '40'
+  - id: csi_mirror
+    type: bool
+    restore_value: true
+    initial_value: 'false'
+  - id: csi_flip
+    type: bool
+    restore_value: true
+    initial_value: 'false'
+
+script:
+  - id: cam_csi_apply
+    then:
+      - lambda: |-
+          id(csi_cam).set_framerate(static_cast<uint8_t>(id(csi_fps)));
+          id(csi_cam).set_jpeg_quality(static_cast<uint8_t>(id(csi_quality)));
+          id(csi_cam).set_mirror(id(csi_mirror));
+          id(csi_cam).set_upside_down(id(csi_flip));
+
+esphome:
+  on_boot:
+    - priority: -100
+      then:
+        - lambda: |-
+            id(csi_cam).add_on_direct_frame_callback([](const uint8_t *data, uint16_t width, uint16_t height) {
+              if (id(cam_frame_fn) != nullptr)
+                id(cam_frame_fn)(data, width, height);
+              else if (data != nullptr)
+                id(csi_cam).release_direct_frame();
+            });

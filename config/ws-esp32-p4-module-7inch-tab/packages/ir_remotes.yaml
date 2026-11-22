@@ -1,0 +1,517 @@
+ir_remotes:
+  id: ir_lib
+  receivers:
+    - id: ir
+      name: IR Toy
+  transmitters:
+    - id: ir
+      name: IR Toy
+
+esphome:
+  on_shutdown:
+    - then:
+        - lambda: |-
+            if (package_feature_("ui")) {
+            id(settings_ext_fn)[6] = nullptr;
+            id(settings_ext_nav)[6] = nullptr;
+            id(settings_ext_title)[6] = nullptr;
+            }
+  on_boot:
+    - priority: -100
+      then:
+        - lambda: |-
+            if (!package_feature_("ui"))
+              return;
+            id(settings_ext_nav)[6] = id(set_nav_ir);
+            id(settings_ext_title)[6] = "IR remotes";
+            id(settings_ext_group)[6] = 0;
+            static bool ir_listening = false;
+            if (!ir_listening) {
+              ir_listening = true;
+              id(ir_lib).add_on_change_callback([]() {
+                if (id(settings_ext_fn)[6] != nullptr)
+                  id(settings_ext_fn)[6](10, 0, nullptr, nullptr);
+                if (id(settings_page)->is_showing() && id(settings_section) == 30)
+                  id(settings_fill)->execute(false);
+              });
+            }
+            id(settings_ext_fn)[6] = [](int mode, int code, lv_obj_t *body, uint32_t *signature) -> bool {
+              if (mode == 9) {
+                id(ir_view) = 0;
+                id(ir_folder) = id(ir_lib).folder();
+                id(ir_lib).scan();
+                return true;
+              }
+              auto &ir = *id(ir_lib);
+              int &view = id(ir_view);
+              int &sel = id(ir_sel);
+              using ir_remotes::LearnState;
+              static const char *const KEY_NAME[] = {"UP", "DOWN", "LEFT", "RIGHT", "SELECT", "AC_BACK", "AC_HOME", "MENU",
+                                                     "MEDIA_PLAY_PAUSE", "MEDIA_STOP", "MEDIA_NEXT", "MEDIA_PREVIOUS",
+                                                     "MEDIA_REWIND", "MEDIA_FAST_FORWARD", "VOLUME_UP", "VOLUME_DOWN", "MUTE",
+                                                     "CHANNEL_UP", "CHANNEL_DOWN", "POWER", "1", "2", "3", "4", "5", "6", "7",
+                                                     "8", "9", "0"};
+              static const char *const KEY_LABEL[] = {"Up", "Down", "Left", "Right", "OK", "Back", "Home", "Menu",
+                                                      "Play / Pause", "Stop", "Next", "Previous", "Rewind", "Fast forward",
+                                                      "Volume +", "Volume -", "Mute", "Channel +", "Channel -", "Power", "1",
+                                                      "2", "3", "4", "5", "6", "7", "8", "9", "0"};
+              constexpr int KEY_COUNT = 30;
+              constexpr int DIGIT_FIRST = 20;
+              auto key_index = [](const char *name) {
+                for (int i = 0; i < KEY_COUNT; i++) {
+                  if (std::strcmp(KEY_NAME[i], name) == 0)
+                    return i;
+                }
+                return KEY_COUNT;
+              };
+              auto has = [&ir](const char *name) {
+                const ir_remotes::Remote *draft = ir.draft();
+                if (draft == nullptr)
+                  return false;
+                for (const auto &button : draft->buttons) {
+                  if (std::strcmp(button.name, name) == 0)
+                    return true;
+                }
+                return false;
+              };
+              auto learn_next = [&]() {
+                for (int i = 0; i < KEY_COUNT; i++) {
+                  if (!has(KEY_NAME[i]) && (id(ir_skip) & (1u << i)) == 0) {
+                    id(ir_key) = i;
+                    ir.learn_button(KEY_NAME[i]);
+                    return;
+                  }
+                }
+                id(ir_key) = KEY_COUNT;
+                view = 5;
+              };
+              if (mode == 10) {
+                if (view == 2 && id(ir_key) < KEY_COUNT && ir.learn_state() == LearnState::LEARNED &&
+                    has(KEY_NAME[id(ir_key)]))
+                  learn_next();
+                return true;
+              }
+              if (mode == 0) {
+                uint32_t s = *signature * 31 + static_cast<uint32_t>(view * 7 + sel + id(ir_rx) * 131);
+                s = s * 31 + static_cast<uint32_t>(id(ir_key)) + id(ir_skip) * 64 + (id(ir_use) ? 1 : 0);
+                s = s * 31 + ir.detect_presses();
+                s = s * 31 + static_cast<uint32_t>(ir.learn_state()) + ir.learn_presses() * 4 + (ir.learn_mismatch() ? 2048 : 0);
+                s = s * 31 + (ir.is_busy() ? 1 : 0) + static_cast<uint32_t>(ir.transmitter_index()) * 2;
+                const ir_remotes::Remote *draft = ir.draft();
+                s = s * 31 + (draft != nullptr ? draft->buttons.size() : 0);
+                for (size_t i = 0; i < ir.remote_count(); i++) {
+                  const ir_remotes::Remote *remote = ir.remote(i);
+                  s = s * 31 + fnv1_hash(remote->name) + remote->buttons.size() * 4 + (remote->in_use ? 1 : 0) + (remote->loaded ? 2 : 0);
+                }
+                *signature = s;
+                return true;
+              }
+              if (mode == 2) {
+                if (code == 40001) {
+                  id(ir_name).clear();
+                  view = 1;
+                } else if (code == 40002) {
+                  ir.cancel_learn();
+                  view = 0;
+                } else if (code == 40003) {
+                  if (!ir.begin_detect(id(ir_name).c_str(), static_cast<size_t>(id(ir_rx))))
+                    return true;
+                  id(ir_button).clear();
+                  id(ir_key) = 0;
+                  id(ir_skip) = 0;
+                  id(ir_use) = true;
+                  view = 4;
+                } else if (code == 40004) {
+                  id(ir_key) = KEY_COUNT;
+                  ir.learn_button(id(ir_button).c_str());
+                } else if (code == 40005) {
+                  const ir_remotes::Remote *draft = ir.draft();
+                  if (draft != nullptr && draft->buttons.empty()) {
+                    ir.cancel_learn();
+                  } else if (draft != nullptr) {
+                    const std::string name = draft->name;
+                    ir.finish_learn();
+                    for (size_t i = 0; i < ir.remote_count() && !id(ir_use); i++) {
+                      if (name == ir.remote(i)->name)
+                        ir.set_in_use(i, false);
+                    }
+                  }
+                  view = 0;
+                } else if (code == 40011) {
+                  if (id(ir_key) < KEY_COUNT)
+                    id(ir_skip) |= 1u << id(ir_key);
+                  learn_next();
+                } else if (code == 40012) {
+                  const ir_remotes::Remote *draft = ir.draft();
+                  if (draft != nullptr && !draft->buttons.empty()) {
+                    const std::string last = draft->buttons.back().name;
+                    id(ir_key) = key_index(last.c_str());
+                    ir.learn_button(last.c_str());
+                  }
+                } else if (code == 40014) {
+                  view = 5;
+                } else if (code == 40015) {
+                  if (ir.learn_state() == LearnState::DETECTING)
+                    return true;
+                  view = 2;
+                  learn_next();
+                } else if (code == 40016) {
+                  for (int i = DIGIT_FIRST; i < KEY_COUNT; i++)
+                    id(ir_skip) |= 1u << i;
+                  learn_next();
+                } else if (code == 40017) {
+                  id(ir_use) = !id(ir_use);
+                } else if (code == 40019) {
+                  ir.cancel_learn();
+                  view = 1;
+                } else if (code == 40020) {
+                  view = 4;
+                } else if (code == 40021) {
+                  view = 2;
+                } else if (code >= 40600 && code < 40600 + KEY_COUNT) {
+                  id(ir_key) = code - 40600;
+                  id(ir_skip) &= ~(1u << id(ir_key));
+                  ir.learn_button(KEY_NAME[id(ir_key)]);
+                } else if (code == 40006) {
+                  view = 0;
+                } else if (code == 40007) {
+                  const ir_remotes::Remote *remote = ir.remote(static_cast<size_t>(sel));
+                  if (remote == nullptr || !ir.begin_learn_more(static_cast<size_t>(sel), static_cast<size_t>(id(ir_rx))))
+                    return true;
+                  id(ir_button).clear();
+                  id(ir_skip) = 0;
+                  id(ir_use) = remote->in_use;
+                  view = 2;
+                  learn_next();
+                } else if (code == 40008) {
+                  ir.rename_remote(static_cast<size_t>(sel), id(ir_name).c_str());
+                } else if (code == 40009) {
+                  if (ir.delete_remote(static_cast<size_t>(sel)))
+                    view = 0;
+                } else if (code == 40010) {
+                  ir.set_folder(id(ir_folder).c_str());
+                } else if (code >= 40100 && code < 40200) {
+                  sel = code - 40100;
+                  const ir_remotes::Remote *remote = ir.remote(static_cast<size_t>(sel));
+                  if (remote == nullptr)
+                    return true;
+                  id(ir_name) = remote->name;
+                  view = 3;
+                } else if (code >= 40200 && code < 40300) {
+                  const ir_remotes::Remote *remote = ir.remote(static_cast<size_t>(code - 40200));
+                  if (remote != nullptr)
+                    ir.set_in_use(static_cast<size_t>(code - 40200), !remote->in_use);
+                } else if (code >= 40300 && code < 40400) {
+                  if (view == 2)
+                    ir.send_draft(static_cast<size_t>(code - 40300));
+                  else
+                    ir.send(static_cast<size_t>(sel), static_cast<size_t>(code - 40300));
+                  return true;
+                } else if (code >= 40400 && code < 40500) {
+                  id(ir_rx) = code - 40400;
+                } else if (code >= 40500 && code < 40600) {
+                  ir.set_transmitter_index(static_cast<size_t>(code - 40500));
+                } else {
+                  return false;
+                }
+                id(settings_fill)->execute(true);
+                return true;
+              }
+              auto caption = [](lv_obj_t *parent, const char *text) {
+                lv_obj_t *label = id(kit_label)(parent, text, id(caption_style));
+                lv_obj_set_width(label, lv_pct(100));
+                lv_label_set_long_mode(label, LV_LABEL_LONG_MODE_WRAP);
+              };
+              auto list = [](lv_obj_t *parent) { return id(kit_box)(parent, id(list_style), false); };
+              auto line = [](lv_obj_t *parent) {
+                lv_obj_t *row = id(kit_box)(parent, id(row_style), true);
+                lv_obj_set_style_min_height(row, 64, LV_PART_MAIN);
+                lv_obj_set_style_pad_left(row, 16, LV_PART_MAIN);
+                lv_obj_set_style_pad_right(row, 12, LV_PART_MAIN);
+                lv_obj_set_style_pad_ver(row, 8, LV_PART_MAIN);
+                lv_obj_set_style_pad_column(row, 10, LV_PART_MAIN);
+                return row;
+              };
+              auto two_lines = [](lv_obj_t *row, const std::string &name, const std::string &sub) {
+                lv_obj_t *column = id(kit_box)(row, nullptr, false);
+                lv_obj_set_width(column, 1);
+                lv_obj_set_flex_grow(column, 1);
+                lv_obj_set_style_pad_row(column, 4, LV_PART_MAIN);
+                lv_obj_t *first = id(kit_label)(column, name, nullptr);
+                lv_obj_set_width(first, lv_pct(100));
+                lv_label_set_long_mode(first, LV_LABEL_LONG_MODE_DOTS);
+                lv_obj_t *second = id(kit_label)(column, sub, id(caption_style));
+                lv_obj_set_width(second, lv_pct(100));
+                lv_label_set_long_mode(second, LV_LABEL_LONG_MODE_DOTS);
+              };
+              auto field = [](lv_obj_t *parent, std::string *target, const char *hint) {
+                lv_obj_t *ta = lv_textarea_create(parent);
+                lv_obj_add_style(ta, id(button_style), LV_PART_MAIN);
+                lv_obj_add_style(ta, id(focus_style), LV_STATE_FOCUS_KEY);
+                lv_obj_set_width(ta, 1);
+                lv_obj_set_flex_grow(ta, 1);
+                lv_textarea_set_one_line(ta, true);
+                lv_textarea_set_placeholder_text(ta, hint);
+                lv_textarea_set_text(ta, target->c_str());
+                lv_obj_add_event_cb(ta, [](lv_event_t *e) {
+                  *static_cast<std::string *>(lv_event_get_user_data(e)) = lv_textarea_get_text(lv_event_get_current_target_obj(e));
+                }, LV_EVENT_VALUE_CHANGED, target);
+                lv_obj_add_event_cb(ta, id(kbd_osk_cb), LV_EVENT_CLICKED, nullptr);
+                lv_obj_add_event_cb(ta, id(kbd_osk_gone_cb), LV_EVENT_DELETE, nullptr);
+              };
+              auto receivers = [&]() {
+                caption(body, "Receiver");
+                lv_obj_t *rows = list(body);
+                for (size_t i = 0; i < ir.receiver_count(); i++) {
+                  const bool chosen = static_cast<int>(i) == id(ir_rx);
+                  id(kit_row)(rows, chosen ? LV_SYMBOL_OK : " ", ir.receiver_name(i), 40400 + static_cast<intptr_t>(i), chosen, id(kit_settings_cb));
+                }
+              };
+              auto sends = [&](const ir_remotes::Remote *remote) {
+                lv_obj_t *rows = list(body);
+                for (size_t i = 0; i < remote->buttons.size() && i < 100; i++) {
+                  lv_obj_t *row = line(rows);
+                  char text[40];
+                  snprintf(text, sizeof(text), "raw, %u kHz", static_cast<unsigned>(remote->buttons[i].carrier / 1000));
+                  const int index = key_index(remote->buttons[i].name);
+                  two_lines(row, index < KEY_COUNT ? KEY_LABEL[index] : remote->buttons[i].name, text);
+                  if (ir.transmitter_count() > 0)
+                    id(kit_button)(row, "", "Send", 40300 + static_cast<intptr_t>(i), 0);
+                }
+              };
+              lv_obj_t *actions = id(settings_actions);
+              if (view == 1) {
+                caption(body, "Step 1 of 4: the remote. Name it, then choose what listens.");
+                field(id(kit_box)(body, nullptr, true), &id(ir_name), "Name");
+                receivers();
+                id(kit_button)(actions, "", "Cancel", 40002, 0);
+                id(kit_button)(actions, "", "Next", 40003, 3);
+                return false;
+              }
+              auto protocol_text = [](const ir_remotes::Remote *draft, char *out, size_t len) {
+                if (draft->detected)
+                  snprintf(out, len, "%s, address 0x%04X, %u bits", ir_remotes::protocol_name(draft->base.protocol),
+                           static_cast<unsigned>(draft->base.address), static_cast<unsigned>(draft->base.bits));
+                else
+                  snprintf(out, len, "RAW: learned from the timings");
+              };
+              if (view == 4) {
+                const ir_remotes::Remote *draft = ir.draft();
+                if (draft == nullptr) {
+                  view = 0;
+                  return false;
+                }
+                caption(body, "Step 2 of 4: the remote's protocol");
+                lv_obj_t *title = id(kit_label)(body, draft->name, id(title_style));
+                lv_obj_set_width(title, lv_pct(100));
+                if (ir.learn_state() == LearnState::DETECTING) {
+                  caption(body, "Point the remote at the receiver and press different buttons, one after the other.");
+                  char seen[64];
+                  snprintf(seen, sizeof(seen), "Buttons seen: %u", static_cast<unsigned>(ir.detect_presses()));
+                  caption(body, seen);
+                  caption(body, "3 different buttons with the same protocol and address decide it; without that after 6 "
+                                "(or 3 unknown) the buttons are learned from their timings.");
+                  id(kit_button)(actions, "", "Back", 40019, 0);
+                  id(kit_button)(actions, "", "Cancel", 40002, 0);
+                  return false;
+                }
+                char text[80];
+                protocol_text(draft, text, sizeof(text));
+                caption(body, draft->detected ? "Protocol recognised" : "No common protocol");
+                lv_obj_t *result = id(kit_label)(body, text, nullptr);
+                lv_obj_set_width(result, lv_pct(100));
+                caption(body, draft->detected ? "Every button of this remote is learned with this protocol."
+                                              : "That works too: each button then takes two matching presses.");
+                id(kit_button)(actions, "", "Back", 40019, 0);
+                id(kit_button)(actions, "", "Cancel", 40002, 0);
+                id(kit_button)(actions, "", "Next", 40015, 3);
+                return false;
+              }
+              if (view == 2) {
+                const ir_remotes::Remote *draft = ir.draft();
+                if (draft == nullptr) {
+                  view = 0;
+                  return false;
+                }
+                const int key = id(ir_key);
+                char step[64];
+                int learned = 0;
+                for (int i = 0; i < KEY_COUNT; i++)
+                  learned += has(KEY_NAME[i]) ? 1 : 0;
+                snprintf(step, sizeof(step), "Step 3 of 4: the buttons (%d of %d)", learned, KEY_COUNT);
+                caption(body, step);
+                lv_obj_t *now = id(kit_box)(body, id(list_style), false);
+                lv_obj_set_style_pad_all(now, 12, LV_PART_MAIN);
+                lv_obj_set_style_pad_row(now, 6, LV_PART_MAIN);
+                caption(now, "Press on the remote");
+                lv_obj_t *label = id(kit_label)(now, key < KEY_COUNT ? KEY_LABEL[key] : id(ir_button).c_str(), nullptr);
+                lv_obj_set_style_text_font(label, id(font_text_20), LV_PART_MAIN);
+                if (key < KEY_COUNT) {
+                  char name[48];
+                  snprintf(name, sizeof(name), "key %s", KEY_NAME[key]);
+                  caption(now, name);
+                }
+                const char *state = "Learned.";
+                if (ir.learn_state() == LearnState::WAITING) {
+                  state = ir.learn_mismatch()   ? "The presses differ. Press it again."
+                          : ir.learn_presses() ? "Press it again."
+                                               : "Press the button, pointing at the receiver.";
+                }
+                caption(now, state);
+                lv_obj_t *keys = id(kit_box)(now, nullptr, true);
+                lv_obj_set_style_pad_column(keys, 10, LV_PART_MAIN);
+                id(kit_button)(keys, "", "Skip", 40011, 0);
+                id(kit_button)(keys, "", "Redo last", 40012, 0);
+                if (key >= DIGIT_FIRST && key < KEY_COUNT)
+                  id(kit_button)(keys, "", "Skip 0-9", 40016, 0);
+                lv_obj_t *own = id(kit_box)(body, nullptr, true);
+                lv_obj_set_style_pad_column(own, 10, LV_PART_MAIN);
+                field(own, &id(ir_button), "Own button");
+                id(kit_button)(own, "", "+ Own button", 40004, 0);
+                lv_obj_t *rows = list(body);
+                for (int i = 0; i < KEY_COUNT; i++) {
+                  const bool done = has(KEY_NAME[i]);
+                  const bool skipped = (id(ir_skip) & (1u << i)) != 0;
+                  const char *mark = i == key ? LV_SYMBOL_RIGHT : done ? LV_SYMBOL_OK : skipped ? LV_SYMBOL_MINUS : " ";
+                  id(kit_row)(rows, mark, KEY_LABEL[i], 40600 + static_cast<intptr_t>(i), i == key, id(kit_settings_cb));
+                }
+                std::string owns;
+                for (const auto &button : draft->buttons) {
+                  if (key_index(button.name) < KEY_COUNT)
+                    continue;
+                  owns += owns.empty() ? "Own: " : ", ";
+                  owns += button.name;
+                }
+                if (!owns.empty())
+                  caption(body, owns.c_str());
+                id(kit_button)(actions, "", "Back", 40020, 0);
+                id(kit_button)(actions, "", "Cancel", 40002, 0);
+                id(kit_button)(actions, "", "Done", 40014, 3);
+                return false;
+              }
+              if (view == 5) {
+                const ir_remotes::Remote *draft = ir.draft();
+                if (draft == nullptr) {
+                  view = 0;
+                  return false;
+                }
+                caption(body, "Step 4 of 4: save");
+                lv_obj_t *title = id(kit_label)(body, draft->name, id(title_style));
+                lv_obj_set_width(title, lv_pct(100));
+                char text[80];
+                protocol_text(draft, text, sizeof(text));
+                int standard = 0;
+                std::string learned_keys, skipped_keys, owns;
+                for (int i = 0; i < KEY_COUNT; i++) {
+                  if (has(KEY_NAME[i])) {
+                    standard++;
+                    learned_keys += learned_keys.empty() ? "" : "  ";
+                    learned_keys += KEY_LABEL[i];
+                  } else {
+                    skipped_keys += skipped_keys.empty() ? "Not learned: " : ", ";
+                    skipped_keys += KEY_LABEL[i];
+                  }
+                }
+                for (const auto &button : draft->buttons) {
+                  if (key_index(button.name) < KEY_COUNT)
+                    continue;
+                  owns += owns.empty() ? "Own: " : ", ";
+                  owns += button.name;
+                }
+                char summary[128];
+                snprintf(summary, sizeof(summary), "%s  -  %u buttons (%d standard keys, %u own)", text,
+                         static_cast<unsigned>(draft->buttons.size()), standard,
+                         static_cast<unsigned>(draft->buttons.size()) - static_cast<unsigned>(standard));
+                caption(body, summary);
+                if (!learned_keys.empty())
+                  caption(body, learned_keys.c_str());
+                if (!skipped_keys.empty())
+                  caption(body, skipped_keys.c_str());
+                if (!owns.empty())
+                  caption(body, owns.c_str());
+                lv_obj_t *use = list(body);
+                id(kit_row)(use, id(ir_use) ? LV_SYMBOL_OK : " ", "Use as input device (In use)", 40017, id(ir_use), id(kit_settings_cb));
+                id(kit_button)(actions, "", "Back", 40021, 0);
+                id(kit_button)(actions, "", "Cancel", 40002, 0);
+                id(kit_button)(actions, "", "Save remote", 40005, 3);
+                return false;
+              }
+              if (view == 3) {
+                const ir_remotes::Remote *remote = ir.remote(static_cast<size_t>(sel));
+                if (remote == nullptr) {
+                  view = 0;
+                  return false;
+                }
+                id(kit_button)(actions, "", "Back", 40006, 0);
+                id(kit_button)(actions, "", "Delete", 40009, 2);
+                id(kit_button)(actions, "", "Add buttons", 40007, 0);
+                caption(body, remote->path);
+                lv_obj_t *name = id(kit_box)(body, nullptr, true);
+                lv_obj_set_style_pad_column(name, 10, LV_PART_MAIN);
+                field(name, &id(ir_name), "Name");
+                id(kit_button)(name, "", "Rename", 40008, 0);
+                lv_obj_t *use = list(body);
+                id(kit_row)(use, remote->in_use ? LV_SYMBOL_OK : " ", "In use", 40200 + static_cast<intptr_t>(sel), remote->in_use, id(kit_settings_cb));
+                if (ir.transmitter_count() > 0) {
+                  caption(body, "Send with");
+                  lv_obj_t *rows = list(body);
+                  for (size_t i = 0; i < ir.transmitter_count(); i++) {
+                    const bool chosen = i == ir.transmitter_index();
+                    id(kit_row)(rows, chosen ? LV_SYMBOL_OK : " ", ir.transmitter_name(i), 40500 + static_cast<intptr_t>(i), chosen, id(kit_settings_cb));
+                  }
+                }
+                receivers();
+                caption(body, remote->loaded ? "Buttons" : "Not loaded: switch In use on to see the buttons.");
+                sends(remote);
+                return false;
+              }
+              id(kit_button)(actions, "", "New remote", 40001, 3);
+              caption(body, "Saved remotes. In use: loaded at start, sends and works as keys. Learned buttons can be bound in Key bindings.");
+              lv_obj_t *rows = list(body);
+              for (size_t i = 0; i < ir.remote_count() && i < 100; i++) {
+                const ir_remotes::Remote *remote = ir.remote(i);
+                lv_obj_t *row = line(rows);
+                char sub[48];
+                if (remote->loaded)
+                  snprintf(sub, sizeof(sub), "%u buttons", static_cast<unsigned>(remote->buttons.size()));
+                else
+                  snprintf(sub, sizeof(sub), "not loaded");
+                two_lines(row, remote->name, sub);
+                id(kit_button)(row, remote->in_use ? LV_SYMBOL_OK : "", "In use", 40200 + static_cast<intptr_t>(i), remote->in_use ? 4 : 0);
+                id(kit_button)(row, "", "Open", 40100 + static_cast<intptr_t>(i), 0);
+              }
+              if (ir.remote_count() == 0)
+                caption(rows, "No remote yet.");
+              caption(body, "Save new remotes to");
+              lv_obj_t *folder = id(kit_box)(body, nullptr, true);
+              lv_obj_set_style_pad_column(folder, 10, LV_PART_MAIN);
+              field(folder, &id(ir_folder), "Folder");
+              id(kit_button)(folder, "", "Set", 40010, 0);
+              return false;
+            };
+
+globals:
+  - id: ir_key
+    type: int
+    initial_value: '0'
+  - id: ir_skip
+    type: uint32_t
+    initial_value: '0'
+  - id: ir_use
+    type: bool
+    initial_value: 'true'
+  - id: ir_view
+    type: int
+    initial_value: '0'
+  - id: ir_sel
+    type: int
+    initial_value: '0'
+  - id: ir_rx
+    type: int
+    initial_value: '0'
+  - id: ir_name
+    type: std::string
+  - id: ir_button
+    type: std::string
+  - id: ir_folder
+    type: std::string

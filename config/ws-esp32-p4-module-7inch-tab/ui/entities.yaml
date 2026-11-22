@@ -1,0 +1,956 @@
+button:
+  - platform: template
+    id: language_template_button
+    name: "Write language template"
+    icon: mdi:translate
+    on_press:
+      - runtime_language.write_template:
+          path: ${video_dir}/language-template.yaml
+  # Network (Settings > Network): a scan for the WiFi networks around, Ethernet's manual address applied.
+  - platform: template
+    id: wifi_scan
+    name: "WiFi scan"
+    entity_group: "Network"
+    icon: mdi:wifi-refresh
+    entity_category: config
+    on_press:
+      - lambda: |-
+          if (network::wifi_addon != nullptr && network::wifi_addon->browse_scan != nullptr)
+            network::wifi_addon->browse_scan();
+  - platform: template
+    id: ethernet_apply
+    name: "Ethernet apply manual address"
+    entity_group: "Network"
+    icon: mdi:ethernet
+    entity_category: config
+    on_press:
+      - script.execute: net_eth_apply_texts
+
+globals:
+  - id: header_layout_defaults_set
+    type: bool
+    restore_value: true
+    initial_value: 'false'
+
+esphome:
+  on_boot:
+    - priority: -100
+      then:
+        - if:
+            condition:
+              lambda: 'return !id(header_layout_defaults_set);'
+            then:
+              - select.set:
+                  id: header_input_devices
+                  option: !lambda 'return esphome::lvgl_layout::value("header_icons") ? "Icons" : "Group";'
+              - select.set:
+                  id: header_network
+                  option: !lambda 'return esphome::lvgl_layout::value("header_icons") ? "Icons" : "Group";'
+              - select.set:
+                  id: header_usb
+                  option: !lambda 'return esphome::lvgl_layout::value("header_icons") ? "Icons" : "Group";'
+              - select.set:
+                  id: header_bluetooth
+                  option: !lambda 'return esphome::lvgl_layout::value("header_icons") ? "Icons" : "Group";'
+              - if:
+                  condition:
+                    lambda: 'return esphome::lvgl_layout::value("header_date") == 0;'
+                  then:
+                    - switch.turn_off: header_date
+              - globals.set:
+                  id: header_layout_defaults_set
+                  value: 'true'
+
+select:
+  - platform: template
+    id: header_input_devices
+    name: "Header input devices"
+    entity_group: "Header"
+    icon: mdi:keyboard
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    options: ["Icons", "Group", "Off"]
+    initial_option: "Group"
+    on_value:
+      - script.execute: header_settings_changed
+  - platform: template
+    id: header_network
+    name: "Header network"
+    entity_group: "Header"
+    icon: mdi:lan
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    options: ["Icons", "Group", "Off"]
+    initial_option: "Group"
+    on_value:
+      - script.execute: header_settings_changed
+  - platform: template
+    id: header_usb
+    name: "Header USB"
+    entity_group: "Header"
+    icon: mdi:usb
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    options: ["Icons", "Group", "Off"]
+    initial_option: "Group"
+    on_value:
+      - script.execute: header_settings_changed
+  - platform: template
+    id: header_bluetooth
+    name: "Header Bluetooth"
+    entity_group: "Header"
+    icon: mdi:bluetooth
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    options: ["Icons", "Group", "Off"]
+    initial_option: "Group"
+    on_value:
+      - script.execute: header_settings_changed
+  # Mice (Settings > Mice): the pointer's look and what the other buttons do (mouse_button)
+  - platform: template
+    id: mouse_cursor_style
+    name: "Mouse pointer style"
+    entity_group: "Mice"
+    icon: mdi:cursor-default
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    options: ["Dot", "Ring", "Arrow"]
+    initial_option: "Dot"
+    on_value:
+      - lambda: |-
+          if (id(ui_ready))  // at boot ui_init makes it, once LVGL is set up
+            id(mouse_pointer)->set_cursor_look(id(mouse_cursor_style).active_index().value_or(0),
+                                               id(mouse_cursor_size).active_index().value_or(1));
+      - script.execute: input_settings_changed
+  - platform: template
+    id: mouse_cursor_size
+    name: "Mouse pointer size"
+    entity_group: "Mice"
+    icon: mdi:cursor-default
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    options: ["Small", "Medium", "Large"]
+    initial_option: "Medium"
+    on_value:
+      - lambda: |-
+          if (id(ui_ready))  // at boot ui_init makes it, once LVGL is set up
+            id(mouse_pointer)->set_cursor_look(id(mouse_cursor_style).active_index().value_or(0),
+                                               id(mouse_cursor_size).active_index().value_or(1));
+      - script.execute: input_settings_changed
+  - platform: template
+    id: mouse_right_button
+    name: "Mouse right button"
+    entity_group: "Mice"
+    icon: mdi:mouse
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    options: ["Long press", "Back", "Nothing"]
+    initial_option: "Back"
+    on_value:
+      - script.execute: input_settings_changed
+  - platform: template
+    id: mouse_side_buttons
+    name: "Mouse side buttons"
+    entity_group: "Mice"
+    icon: mdi:mouse
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    options: ["Back / Forward", "Nothing"]
+    initial_option: "Back / Forward"
+    on_value:
+      - script.execute: input_settings_changed
+  # Network (Settings > Network): the adapter that comes first; Ethernet's address (Manual: set the
+  # address texts, then "Ethernet apply manual address").
+  - platform: template
+    id: network_priority
+    name: "Network priority"
+    entity_group: "Network"
+    icon: mdi:lan
+    entity_category: config
+    options:
+      - "WiFi first"
+      - "Ethernet first"
+    set_action:
+      - script.execute:
+          id: net_priority_set
+          first: !lambda 'return x.str();'
+  - platform: template
+    id: ethernet_address
+    name: "Ethernet address"
+    entity_group: "Network"
+    icon: mdi:ethernet
+    entity_category: config
+    options:
+      - "Automatic (DHCP)"
+      - "Manual"
+    set_action:
+      - if:
+          condition:
+            lambda: 'return x == "Manual";'
+          then:
+            - script.execute: net_eth_apply_texts
+          else:
+            - lambda: |-
+                const auto *eth = network::addon_ethernet;
+                if (eth != nullptr && eth->apply_manual_ip != nullptr)
+                  eth->apply_manual_ip(nullptr);
+            - script.execute: net_changed
+  # Screen capture (Settings > Screen capture): where a screencast goes.
+  # Gamepads (Settings > Gamepads, a controller's page): a gamepad's touchpad as a mouse pointer.
+  - platform: template
+    id: pad_touchpad
+    name: "Gamepad touchpad"
+    entity_group: "Gamepads"
+    icon: mdi:gamepad-variant
+    entity_category: config
+    options:
+      - "Off"
+      - "Mouse pointer"
+    initial_option: "Off"
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: id(mouse_pointer)->set_pad_touch(i == 1);
+      - script.execute: input_settings_changed
+  - platform: template
+    id: theme_preset
+    name: "Theme preset"
+    entity_group: "Theme"
+    icon: mdi:palette-outline
+    entity_category: config
+    options:
+      - "DarkBlue Techno"
+      - "Material"
+      - "Nord"
+      - "Catppuccin"
+      - "Solarized"
+      - "Custom"
+    initial_option: "${ui_theme_preset}"
+    restore_value: true
+    optimistic: true
+    on_value:
+      - script.execute: theme_apply
+
+# Dark or light: the header's button, Settings > Theme, Home Assistant
+switch:
+  - platform: template
+    id: header_date
+    name: "Header date"
+    entity_group: "Header"
+    icon: mdi:calendar
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    on_state:
+      - script.execute: header_settings_changed
+  - platform: template
+    id: header_theme_button
+    name: "Header light and dark button"
+    entity_group: "Header"
+    icon: mdi:theme-light-dark
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    on_state:
+      - script.execute: header_settings_changed
+  # Network (Settings > Network): each adapter on or off (kept by the adapter itself).
+  - platform: template
+    id: wifi_on
+    name: "WiFi"
+    entity_group: "Network"
+    icon: mdi:wifi
+    entity_category: config
+    restore_mode: DISABLED
+    turn_on_action:
+      - lambda: |-
+          if (network::addon_wifi != nullptr && network::addon_wifi->set_enabled != nullptr)
+            network::addon_wifi->set_enabled(true);
+      - script.execute: net_changed
+    turn_off_action:
+      - lambda: |-
+          if (network::addon_wifi != nullptr && network::addon_wifi->set_enabled != nullptr)
+            network::addon_wifi->set_enabled(false);
+      - script.execute: net_changed
+  - platform: template
+    id: ethernet_on
+    name: "Ethernet"
+    entity_group: "Network"
+    icon: mdi:ethernet
+    entity_category: config
+    restore_mode: DISABLED
+    turn_on_action:
+      - lambda: |-
+          const auto *eth = network::addon_ethernet;
+          if (eth != nullptr && eth->set_enabled != nullptr)
+            eth->set_enabled(true);
+      - script.execute: net_changed
+    turn_off_action:
+      - lambda: |-
+          const auto *eth = network::addon_ethernet;
+          if (eth != nullptr && eth->set_enabled != nullptr)
+            eth->set_enabled(false);
+      - script.execute: net_changed
+  # Screen capture (Settings > Screen capture; Shift+PrintScreen): the screencast, and its sound.
+  # Mice (Settings > Mice): the pointer of the Bluetooth mice and touchpads (mouse_pointer).
+  - platform: template
+    id: mouse_acceleration
+    name: "Mouse pointer acceleration"
+    entity_group: "Mice"
+    icon: mdi:mouse
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_state:
+      - lambda: id(mouse_pointer)->set_acceleration(x);
+      - script.execute: input_settings_changed
+  - platform: template
+    id: mouse_reverse_wheel
+    name: "Mouse reverse wheel"
+    entity_group: "Mice"
+    icon: mdi:mouse
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_state:
+      - lambda: id(mouse_pointer)->set_reverse_wheel(x);
+      - script.execute: input_settings_changed
+  - platform: template
+    id: mouse_left_handed
+    name: "Mouse left-handed"
+    entity_group: "Mice"
+    icon: mdi:mouse
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_state:
+      - lambda: id(mouse_pointer)->set_left_handed(x);
+      - script.execute: input_settings_changed
+  - platform: template
+    id: theme_dark
+    name: "Dark mode"
+    entity_group: "Theme"
+    icon: mdi:theme-light-dark
+    entity_category: config
+    optimistic: true
+    restore_mode: ${ui_theme_dark}
+    on_state:
+      - script.execute: theme_apply
+
+# Where the Media browser's tabs open, per type ("" lists the storages); Settings > Media folders
+# sets them to the folder open in the browser. The theme's colours as #RRGGBB: setting one makes the
+# Custom preset (from the preset shown).
+# The slideshow's picture duration (Pictures controls, the controls over a picture in full screen,
+# Settings > Media folders).
+number:
+  - platform: template
+    id: dashboard_idle_minutes
+    name: "Dashboard idle time"
+    entity_group: "Dashboard"
+    optimistic: true
+    restore_value: true
+    initial_value: 5
+    min_value: 1
+    max_value: 60
+    step: 1
+    unit_of_measurement: min
+  # Screen capture (Settings > Screen capture): the JPEG quality (screenshots and screencasts) and a
+  # screencast's pictures per second.
+  # Mice (Settings > Mice).
+  - platform: template
+    id: mouse_speed
+    name: "Mouse pointer speed"
+    entity_group: "Mice"
+    icon: mdi:mouse
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    initial_value: 100
+    min_value: 25
+    max_value: 300
+    step: 5
+    unit_of_measurement: "%"
+    on_value:
+      - lambda: id(mouse_pointer)->set_speed(x / 100.0f);
+      - script.execute: input_settings_changed
+  - platform: template
+    id: mouse_wheel_lines
+    name: "Mouse wheel scroll lines"
+    entity_group: "Mice"
+    icon: mdi:mouse
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    initial_value: 1
+    min_value: 1
+    max_value: 10
+    step: 1
+    on_value:
+      - lambda: id(mouse_pointer)->set_wheel_lines(static_cast<uint8_t>(x));
+      - script.execute: input_settings_changed
+  - platform: template
+    id: mouse_hide_after
+    name: "Mouse pointer hides after"
+    entity_group: "Mice"
+    icon: mdi:cursor-default-outline
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    initial_value: 5
+    min_value: 0
+    max_value: 30
+    step: 1
+    unit_of_measurement: "s"
+    on_value:
+      - lambda: id(mouse_pointer)->set_hide_after(static_cast<uint32_t>(x) * 1000);  # 0: never
+      - script.execute: input_settings_changed
+  - platform: template
+    id: mouse_long_press
+    name: "Mouse long press after"
+    entity_group: "Mice"
+    icon: mdi:gesture-tap-hold
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    initial_value: 400
+    min_value: 200
+    max_value: 1000
+    step: 50
+    unit_of_measurement: "ms"
+    on_value:
+      - lambda: id(mouse_pointer)->set_long_press_time(static_cast<uint16_t>(x));
+      - script.execute: input_settings_changed
+  # Remote controls' pointer mode (Settings > Remote controls; the key: action pointer_mode).
+  - platform: template
+    id: remote_pointer_step
+    name: "Remote pointer speed"
+    entity_group: "Remote controls"
+    icon: mdi:remote
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    initial_value: 6
+    min_value: 1
+    max_value: 30
+    step: 1
+    unit_of_measurement: px
+    on_value:
+      - lambda: id(mouse_pointer)->set_key_step(static_cast<uint8_t>(x));
+      - script.execute: input_settings_changed
+  - platform: template
+    id: remote_hold_after
+    name: "Remote pointer faster after"
+    entity_group: "Remote controls"
+    icon: mdi:remote
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    initial_value: 400
+    min_value: 100
+    max_value: 2000
+    step: 50
+    unit_of_measurement: ms
+    on_value:
+      - lambda: |-
+          const float most = id(remote_hold_most).state;  // NAN until it is restored
+          id(mouse_pointer)->set_key_hold(static_cast<uint32_t>(x), std::isnan(most) ? 8 : static_cast<uint8_t>(most));
+      - script.execute: input_settings_changed
+  - platform: template
+    id: remote_hold_most
+    name: "Remote pointer fastest"
+    entity_group: "Remote controls"
+    icon: mdi:remote
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    initial_value: 8
+    min_value: 1
+    max_value: 16
+    step: 1
+    on_value:
+      - lambda: |-
+          const float after = id(remote_hold_after).state;  // NAN until it is restored
+          id(mouse_pointer)->set_key_hold(std::isnan(after) ? 400 : static_cast<uint32_t>(after), static_cast<uint8_t>(x));
+      - script.execute: input_settings_changed
+  - platform: template
+    id: slideshow_seconds
+    name: "Slideshow picture duration"
+    entity_group: "Media folders"
+    icon: mdi:timer-outline
+    optimistic: true
+    restore_value: true
+    initial_value: ${ui_slideshow_seconds}
+    min_value: 2
+    max_value: 60
+    step: 1
+    unit_of_measurement: s
+    on_value:
+      - package_manager.call:
+          name: slideshow_time
+          number: !lambda 'return static_cast<int>(x * 1000.0f + 0.5f);'
+
+# What each keyboard device types with (Settings > Keyboards; Home Assistant: the relay_keyboard_layout
+# action), a line per device and keyboard standard (add_on_keyboard_callback).
+text_sensor:
+  # Network (Settings > Network): the saved WiFi networks in their order; the ones around (last scan).
+  - platform: template
+    id: wifi_networks
+    name: "WiFi networks"
+    entity_group: "Network"
+    icon: mdi:wifi
+    entity_category: diagnostic
+  - platform: template
+    id: wifi_found
+    name: "WiFi networks around"
+    entity_group: "Network"
+    icon: mdi:wifi-refresh
+    entity_category: diagnostic
+
+text:
+  - platform: template
+    id: lang_dir
+    name: "Language folder"
+    entity_group: "Language"
+    icon: mdi:folder-outline
+    entity_category: config
+    mode: text
+    optimistic: true
+    restore_value: true
+    initial_value: ""
+    max_length: 120
+    on_value:
+      - lambda: |-
+          id(ui_language).set_directory(x);
+          id(ui_language).list_fetch();
+          if (id(ui_ready) && !id(lvgl_ui).is_paused() && id(settings_page)->is_showing() &&
+              (id(settings_section) == 5 || id(settings_section) == 23))
+            id(settings_fill)->execute(true);
+  - platform: template
+    id: language_file
+    name: "Language file"
+    icon: mdi:translate
+    mode: text
+    max_length: 127
+    set_action:
+      - runtime_language.load:
+          path: !lambda return x;
+  - platform: template
+    id: header_sensors
+    name: "Header sensors"
+    entity_group: "Header"
+    icon: mdi:thermometer
+    entity_category: config
+    mode: text
+    optimistic: true
+    restore_value: true
+    initial_value: ""
+    max_length: 120
+    on_value:
+      - script.execute: header_sensors_resolve
+  # Network (Settings > Network): Ethernet's manual address, taken by "Ethernet apply manual address".
+  - platform: template
+    id: ethernet_ip
+    name: "Ethernet manual IP address"
+    entity_group: "Network"
+    icon: mdi:ethernet
+    entity_category: config
+    mode: text
+    max_length: 15
+    optimistic: true
+  - platform: template
+    id: ethernet_subnet
+    name: "Ethernet manual subnet mask"
+    entity_group: "Network"
+    icon: mdi:ethernet
+    entity_category: config
+    mode: text
+    max_length: 15
+    optimistic: true
+  - platform: template
+    id: ethernet_gateway
+    name: "Ethernet manual gateway"
+    entity_group: "Network"
+    icon: mdi:ethernet
+    entity_category: config
+    mode: text
+    max_length: 15
+    optimistic: true
+  - platform: template
+    id: ethernet_dns1
+    name: "Ethernet manual DNS 1"
+    entity_group: "Network"
+    icon: mdi:ethernet
+    entity_category: config
+    mode: text
+    max_length: 15
+    optimistic: true
+  - platform: template
+    id: ethernet_dns2
+    name: "Ethernet manual DNS 2"
+    entity_group: "Network"
+    icon: mdi:ethernet
+    entity_category: config
+    mode: text
+    max_length: 15
+    optimistic: true
+  # Where screenshots and screencasts go (Settings > Media folders): "" screen_capture's directories.
+  - platform: template
+    id: home_background_file
+    name: "Home background picture"
+    entity_group: "Theme"
+    icon: mdi:image
+    entity_category: config
+    mode: text
+    max_length: 250
+    optimistic: true
+    restore_value: true
+    on_value:
+      - lambda: |-
+          if (id(ui_ready) && id(home_page)->is_showing() && !x.empty()) {
+            id(home_bg_image).set_url(x);
+            id(home_bg_image).update();
+          }
+          if (id(ui_ready) && !id(lvgl_ui).is_paused() && id(settings_page)->is_showing() && id(settings_section) == 28)
+            id(settings_fill)->execute(true);
+  - platform: template
+    id: home_group_icon_tools
+    name: "Home group icon: Tools"
+    entity_group: "Theme"
+    icon: mdi:image
+    entity_category: config
+    mode: text
+    max_length: 250
+    optimistic: true
+    restore_value: true
+    on_value:
+      - script.execute:
+          id: home_group_icon_changed
+          group: 0
+  - platform: template
+    id: home_group_icon_media
+    name: "Home group icon: Media"
+    entity_group: "Theme"
+    icon: mdi:image
+    entity_category: config
+    mode: text
+    max_length: 250
+    optimistic: true
+    restore_value: true
+    on_value:
+      - script.execute:
+          id: home_group_icon_changed
+          group: 1
+  - platform: template
+    id: home_group_icon_communication
+    name: "Home group icon: Communication"
+    entity_group: "Theme"
+    icon: mdi:image
+    entity_category: config
+    mode: text
+    max_length: 250
+    optimistic: true
+    restore_value: true
+    on_value:
+      - script.execute:
+          id: home_group_icon_changed
+          group: 2
+  - platform: template
+    id: home_group_icon_games
+    name: "Home group icon: Games"
+    entity_group: "Theme"
+    icon: mdi:image
+    entity_category: config
+    mode: text
+    max_length: 250
+    optimistic: true
+    restore_value: true
+    on_value:
+      - script.execute:
+          id: home_group_icon_changed
+          group: 3
+  - platform: template
+    id: home_group_icon_office
+    name: "Home group icon: Office"
+    entity_group: "Theme"
+    icon: mdi:image
+    entity_category: config
+    mode: text
+    max_length: 250
+    optimistic: true
+    restore_value: true
+    on_value:
+      - script.execute:
+          id: home_group_icon_changed
+          group: 4
+  - platform: template
+    id: home_group_icon_smart_home
+    name: "Home group icon: Smart home"
+    entity_group: "Theme"
+    icon: mdi:image
+    entity_category: config
+    mode: text
+    max_length: 250
+    optimistic: true
+    restore_value: true
+    on_value:
+      - script.execute:
+          id: home_group_icon_changed
+          group: 5
+  - platform: template
+    id: home_group_icon_developer
+    name: "Home group icon: Developer"
+    entity_group: "Theme"
+    icon: mdi:image
+    entity_category: config
+    mode: text
+    max_length: 250
+    optimistic: true
+    restore_value: true
+    on_value:
+      - script.execute:
+          id: home_group_icon_changed
+          group: 6
+  - platform: template
+    id: home_group_icon_system
+    name: "Home group icon: System"
+    entity_group: "Theme"
+    icon: mdi:image
+    entity_category: config
+    mode: text
+    max_length: 250
+    optimistic: true
+    restore_value: true
+    on_value:
+      - script.execute:
+          id: home_group_icon_changed
+          group: 7
+  - platform: template
+    id: home_group_icon_other
+    name: "Home group icon: Other"
+    entity_group: "Theme"
+    icon: mdi:image
+    entity_category: config
+    mode: text
+    max_length: 250
+    optimistic: true
+    restore_value: true
+    on_value:
+      - script.execute:
+          id: home_group_icon_changed
+          group: 8
+  - platform: template
+    id: home_group_icon_more
+    name: "Home group icon: More"
+    entity_group: "Theme"
+    icon: mdi:image
+    entity_category: config
+    mode: text
+    max_length: 250
+    optimistic: true
+    restore_value: true
+    on_value:
+      - script.execute:
+          id: home_group_icon_changed
+          group: 9
+  - platform: template
+    id: media_dir_audio
+    name: "Media folder audio"
+    entity_group: "Media folders"
+    icon: mdi:folder-music
+    mode: text
+    max_length: 255
+    optimistic: true
+    restore_value: true
+  - platform: template
+    id: media_dir_video
+    name: "Media folder video"
+    entity_group: "Media folders"
+    icon: mdi:folder-play
+    mode: text
+    max_length: 255
+    optimistic: true
+    restore_value: true
+  - platform: template
+    id: media_dir_pictures
+    name: "Media folder pictures"
+    entity_group: "Media folders"
+    icon: mdi:folder-image
+    mode: text
+    max_length: 255
+    optimistic: true
+    restore_value: true
+  - platform: template
+    id: theme_colour_bg
+    name: "Theme colour Background"
+    icon: mdi:palette-outline
+    entity_category: config
+    mode: text
+    max_length: 9
+    set_action:
+      - script.execute:
+          id: theme_edit_text
+          role: 0
+          value: !lambda return x;
+  - platform: template
+    id: theme_colour_surface
+    name: "Theme colour Surface"
+    icon: mdi:palette-outline
+    entity_category: config
+    mode: text
+    max_length: 9
+    set_action:
+      - script.execute:
+          id: theme_edit_text
+          role: 1
+          value: !lambda return x;
+  - platform: template
+    id: theme_colour_surface_alt
+    name: "Theme colour Button"
+    icon: mdi:palette-outline
+    entity_category: config
+    mode: text
+    max_length: 9
+    set_action:
+      - script.execute:
+          id: theme_edit_text
+          role: 2
+          value: !lambda return x;
+  - platform: template
+    id: theme_colour_list_bg
+    name: "Theme colour List"
+    icon: mdi:palette-outline
+    entity_category: config
+    mode: text
+    max_length: 9
+    set_action:
+      - script.execute:
+          id: theme_edit_text
+          role: 3
+          value: !lambda return x;
+  - platform: template
+    id: theme_colour_border
+    name: "Theme colour Border"
+    icon: mdi:palette-outline
+    entity_category: config
+    mode: text
+    max_length: 9
+    set_action:
+      - script.execute:
+          id: theme_edit_text
+          role: 4
+          value: !lambda return x;
+  - platform: template
+    id: theme_colour_accent
+    name: "Theme colour Accent"
+    icon: mdi:palette-outline
+    entity_category: config
+    mode: text
+    max_length: 9
+    set_action:
+      - script.execute:
+          id: theme_edit_text
+          role: 5
+          value: !lambda return x;
+  - platform: template
+    id: theme_colour_on_accent
+    name: "Theme colour On accent"
+    icon: mdi:palette-outline
+    entity_category: config
+    mode: text
+    max_length: 9
+    set_action:
+      - script.execute:
+          id: theme_edit_text
+          role: 6
+          value: !lambda return x;
+  - platform: template
+    id: theme_colour_text
+    name: "Theme colour Text"
+    icon: mdi:palette-outline
+    entity_category: config
+    mode: text
+    max_length: 9
+    set_action:
+      - script.execute:
+          id: theme_edit_text
+          role: 7
+          value: !lambda return x;
+  - platform: template
+    id: theme_colour_text_dim
+    name: "Theme colour Text dim"
+    icon: mdi:palette-outline
+    entity_category: config
+    mode: text
+    max_length: 9
+    set_action:
+      - script.execute:
+          id: theme_edit_text
+          role: 8
+          value: !lambda return x;
+  - platform: template
+    id: theme_colour_focus
+    name: "Theme colour Focus"
+    icon: mdi:palette-outline
+    entity_category: config
+    mode: text
+    max_length: 9
+    set_action:
+      - script.execute:
+          id: theme_edit_text
+          role: 9
+          value: !lambda return x;
+  - platform: template
+    id: theme_colour_ok
+    name: "Theme colour OK"
+    icon: mdi:palette-outline
+    entity_category: config
+    mode: text
+    max_length: 9
+    set_action:
+      - script.execute:
+          id: theme_edit_text
+          role: 10
+          value: !lambda return x;
+  - platform: template
+    id: theme_colour_warn
+    name: "Theme colour Warning"
+    icon: mdi:palette-outline
+    entity_category: config
+    mode: text
+    max_length: 9
+    set_action:
+      - script.execute:
+          id: theme_edit_text
+          role: 11
+          value: !lambda return x;
+  - platform: template
+    id: theme_colour_danger
+    name: "Theme colour Danger"
+    icon: mdi:palette-outline
+    entity_category: config
+    mode: text
+    max_length: 9
+    set_action:
+      - script.execute:
+          id: theme_edit_text
+          role: 12
+          value: !lambda return x;
+  - platform: template
+    id: theme_colour_backdrop
+    name: "Theme colour Backdrop"
+    icon: mdi:palette-outline
+    entity_category: config
+    mode: text
+    max_length: 9
+    set_action:
+      - script.execute:
+          id: theme_edit_text
+          role: 13
+          value: !lambda return x;

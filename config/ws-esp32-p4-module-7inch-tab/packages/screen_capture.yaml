@@ -1,0 +1,812 @@
+button:
+  - platform: template
+    id: screenshot_button
+    name: "Screenshot"
+    icon: mdi:monitor-screenshot
+    on_press:
+      - screen_capture.screenshot:
+          id: screen_cap
+
+switch:
+  - platform: template
+    id: screencast_on
+    name: "Screencast"
+    icon: mdi:record-rec
+    turn_on_action:
+      - screen_capture.screencast_start:
+          id: screen_cap
+    turn_off_action:
+      - screen_capture.screencast_stop:
+          id: screen_cap
+
+lvgl:
+  top_layer:
+    widgets:
+              # Screen capture: screenshots, the screencast, their keys (cap_show fills it).
+              - obj:
+                  id: set_cap_page
+                  styles: plain_style
+                  width: 100%
+                  pad_all: 20
+                  scroll_dir: VER
+                  hidden: true
+                  layout:
+                    type: flex
+                    flex_flow: column
+                    pad_row: 12
+                  widgets:
+                    - label:
+                        styles: caption_style
+                        width: 100%
+                        long_mode: wrap
+                        text: "The screen as it shows. A key takes a screenshot, another starts or ends a screencast (below, and Key bindings). Not while a video, the dashboard or a remote desktop has the panel: one of them starting ends the screencast, with a notice."
+                    - obj:
+                        styles: plain_style
+                        width: 100%
+                        height: size_content
+                        scrollable: false
+                        clickable: false
+                        layout:
+                          type: flex
+                          flex_flow: !lambda 'return esphome::lvgl_layout::value("small") ? LV_FLEX_FLOW_COLUMN : LV_FLEX_FLOW_ROW;'
+                          flex_align_main: start
+                          flex_align_cross: start
+                          flex_align_track: start
+                          pad_column: 20
+                          pad_row: 20
+                        widgets:
+                          - obj:
+                              styles: plain_style
+                              width: !lambda 'return esphome::lvgl_layout::value("small") ? lv_pct(100) : 1;'
+                              height: size_content
+                              scrollable: false
+                              clickable: false
+                              flex_grow: !lambda 'return esphome::lvgl_layout::value("small") ? 0 : 1;'
+                              layout:
+                                type: flex
+                                flex_flow: column
+                                pad_row: 12
+                              widgets:
+                                - label:
+                                    styles: caption_style
+                                    width: 100%
+                                    long_mode: wrap
+                                    text: "Screenshots"
+                                - obj:
+                                    styles: list_style
+                                    width: 100%
+                                    height: size_content
+                                    scrollable: false
+                                    clickable: false
+                                    layout:
+                                      type: flex
+                                      flex_flow: column
+                                    widgets:
+                                      - obj:
+                                          styles: row_style
+                                          width: 100%
+                                          height: size_content
+                                          min_height: 72
+                                          pad_left: 16
+                                          pad_right: 12
+                                          pad_top: 8
+                                          pad_bottom: 8
+                                          scrollable: false
+                                          clickable: false
+                                          layout:
+                                            type: flex
+                                            flex_flow: row
+                                            flex_align_cross: center
+                                            flex_align_track: center
+                                            pad_column: 14
+                                          widgets:
+                                            - label:
+                                                styles: accent_icon_style
+                                                text_font: font_mdi_22
+                                                text: "\U000F024F"
+                                            - obj:
+                                                styles: plain_style
+                                                width: 1
+                                                height: size_content
+                                                scrollable: false
+                                                clickable: false
+                                                flex_grow: 1
+                                                layout:
+                                                  type: flex
+                                                  flex_flow: column
+                                                  pad_row: 4
+                                                widgets:
+                                                  - label:
+                                                      width: 100%
+                                                      long_mode: dot
+                                                      text: "Screenshot folder"
+                                                  - label:
+                                                      id: set_cap_shot_dir
+                                                      styles: caption_style
+                                                      width: 100%
+                                                      long_mode: dot
+                                                      text: ""
+                                            - button:
+                                                styles: button_style
+                                                checked:
+                                                  styles: checked_style
+                                                height: 48
+                                                pad_left: 16
+                                                pad_right: 16
+                                                on_click:
+                                                  - script.execute:
+                                                      id: cap_click
+                                                      code: 17000
+                                                widgets:
+                                                  - label:
+                                                      align: center
+                                                      checked:
+                                                        styles: checked_text_style
+                                                      text: "  Choose..."
+                                - obj:
+                                    styles: box_style
+                                    width: 100%
+                                    height: size_content
+                                    scrollable: false
+                                    clickable: false
+                                    layout:
+                                      type: flex
+                                      flex_flow: column
+                                    widgets:
+                                      - obj:
+                                          styles: plain_style
+                                          width: 100%
+                                          height: size_content
+                                          scrollable: false
+                                          clickable: false
+                                          layout:
+                                            type: flex
+                                            flex_flow: row
+                                            flex_align_cross: center
+                                            flex_align_track: center
+                                            pad_column: 10
+                                          widgets:
+                                            - label:
+                                                long_mode: dot
+                                                flex_grow: 1
+                                                text: "JPEG quality"
+                                            - label:
+                                                id: set_cap_quality_value
+                                                styles: caption_style
+                                                text: ""
+                                      - slider:
+                                          id: set_cap_quality
+                                          styles: slider_style
+                                          width: 100%
+                                          height: ${ui_slider_track}
+                                          ext_click_area: !lambda 'return (esphome::lvgl_layout::value("slider_touch") - ${ui_slider_track}) / 2;'
+                                          min_value: 1
+                                          max_value: 100
+                                          value: 1
+                                          indicator:
+                                            styles: slider_indicator_style
+                                          knob:
+                                            styles: slider_knob_style
+                                          on_value:
+                                            - lvgl.label.update:
+                                                id: set_cap_quality_value
+                                                text:
+                                                  format: "%d"
+                                                  args: ['(int) x']
+                                          on_release:
+                                            - lambda: 'package_manager::call("capture_quality", "", static_cast<int>(x));'
+                                      - label:
+                                          styles: caption_style
+                                          width: 100%
+                                          long_mode: wrap
+                                          text: "Screenshots and screencasts alike (1 smallest .. 100 best)."
+                                - button:
+                                    styles: accent_button_style
+                                    checked:
+                                      styles: checked_style
+                                    height: 56
+                                    pad_left: 16
+                                    pad_right: 16
+                                    on_click:
+                                      - script.execute:
+                                          id: cap_click
+                                          code: 17001
+                                    widgets:
+                                      - label:
+                                          align: center
+                                          checked:
+                                            styles: checked_text_style
+                                          text: "Take a screenshot"
+                                - label:
+                                    id: set_cap_last
+                                    styles: caption_style
+                                    width: 100%
+                                    long_mode: wrap
+                                    text: "Last: -"
+                                - label:
+                                    styles: caption_style
+                                    width: 100%
+                                    long_mode: wrap
+                                    text: "Keys"
+                                - obj:
+                                    styles: box_style
+                                    width: 100%
+                                    height: size_content
+                                    scrollable: false
+                                    clickable: false
+                                    layout:
+                                      type: flex
+                                      flex_flow: column
+                                    widgets:
+                                      - obj:
+                                          styles: plain_style
+                                          width: 100%
+                                          height: size_content
+                                          scrollable: false
+                                          clickable: false
+                                          layout:
+                                            type: flex
+                                            flex_flow: row
+                                            flex_align_cross: center
+                                            flex_align_track: center
+                                            pad_column: 12
+                                          widgets:
+                                            - label:
+                                                flex_grow: 1
+                                                text: "Screenshot"
+                                            - label:
+                                                id: set_cap_key_0
+                                                styles: chip_style
+                                                text: ""
+                                            - button:
+                                                id: set_cap_learn_0
+                                                styles: button_style
+                                                checked:
+                                                  styles: checked_style
+                                                width: size_content
+                                                height: 48
+                                                layout:
+                                                  type: flex
+                                                  flex_flow: row
+                                                  flex_align_main: center
+                                                  flex_align_cross: center
+                                                  flex_align_track: center
+                                                  pad_column: 8
+                                                on_click:
+                                                  - script.execute:
+                                                      id: cap_click
+                                                      code: 17010
+                                                widgets:
+                                                  - label:
+                                                      id: set_cap_learn_0_icon
+                                                      checked:
+                                                        styles: checked_icon_style
+                                                      text: ""
+                                                  - label:
+                                                      id: set_cap_learn_0_text
+                                                      checked:
+                                                        styles: checked_text_style
+                                                      text: "Change"
+                                      - obj:
+                                          styles: plain_style
+                                          width: 100%
+                                          height: size_content
+                                          scrollable: false
+                                          clickable: false
+                                          layout:
+                                            type: flex
+                                            flex_flow: row
+                                            flex_align_cross: center
+                                            flex_align_track: center
+                                            pad_column: 12
+                                          widgets:
+                                            - label:
+                                                flex_grow: 1
+                                                text: "Screencast (start or end)"
+                                            - label:
+                                                id: set_cap_key_1
+                                                styles: chip_style
+                                                text: ""
+                                            - button:
+                                                id: set_cap_learn_1
+                                                styles: button_style
+                                                checked:
+                                                  styles: checked_style
+                                                width: size_content
+                                                height: 48
+                                                layout:
+                                                  type: flex
+                                                  flex_flow: row
+                                                  flex_align_main: center
+                                                  flex_align_cross: center
+                                                  flex_align_track: center
+                                                  pad_column: 8
+                                                on_click:
+                                                  - script.execute:
+                                                      id: cap_click
+                                                      code: 17011
+                                                widgets:
+                                                  - label:
+                                                      id: set_cap_learn_1_icon
+                                                      checked:
+                                                        styles: checked_icon_style
+                                                      text: ""
+                                                  - label:
+                                                      id: set_cap_learn_1_text
+                                                      checked:
+                                                        styles: checked_text_style
+                                                      text: "Change"
+                                      - label:
+                                          styles: caption_style
+                                          width: 100%
+                                          long_mode: wrap
+                                          text: "Change: the next key pressed is the one; the others it had stay (Key bindings: all of them)."
+                          - obj:
+                              styles: plain_style
+                              width: !lambda 'return esphome::lvgl_layout::value("small") ? lv_pct(100) : 1;'
+                              height: size_content
+                              scrollable: false
+                              clickable: false
+                              flex_grow: !lambda 'return esphome::lvgl_layout::value("small") ? 0 : 1;'
+                              layout:
+                                type: flex
+                                flex_flow: column
+                                pad_row: 12
+                              widgets:
+                                - label:
+                                    styles: caption_style
+                                    width: 100%
+                                    long_mode: wrap
+                                    text: "Screencast"
+                                - obj:
+                                    styles: box_style
+                                    width: 100%
+                                    height: size_content
+                                    scrollable: false
+                                    clickable: false
+                                    layout:
+                                      type: flex
+                                      flex_flow: row
+                                      flex_align_cross: center
+                                      flex_align_track: center
+                                      pad_column: 14
+                                    widgets:
+                                      - label:
+                                          id: set_cap_cast_icon
+                                          styles: dim_icon_style
+                                          checked:
+                                            styles: danger_text_style
+                                          text_font: font_mdi_26
+                                          text: "\U000F044B"
+                                      - obj:
+                                          styles: plain_style
+                                          width: 1
+                                          height: size_content
+                                          scrollable: false
+                                          clickable: false
+                                          flex_grow: 1
+                                          layout:
+                                            type: flex
+                                            flex_flow: column
+                                            pad_row: 4
+                                          widgets:
+                                            - label:
+                                                id: set_cap_cast_name
+                                                width: 100%
+                                                long_mode: dot
+                                                text: ""
+                                            - label:
+                                                id: set_cap_cast_sub
+                                                styles: caption_style
+                                                width: 100%
+                                                long_mode: dot
+                                                text: ""
+                                      - button:
+                                          id: set_cap_cast_btn
+                                          styles: accent_button_style
+                                          checked:
+                                            styles: checked_style
+                                          height: 48
+                                          pad_left: 16
+                                          pad_right: 16
+                                          on_click:
+                                            - script.execute:
+                                                id: cap_click
+                                                code: 17002
+                                          widgets:
+                                            - label:
+                                                id: set_cap_cast_btn_text
+                                                align: center
+                                                checked:
+                                                  styles: checked_text_style
+                                                text: "Start"
+                                - obj:
+                                    styles: list_style
+                                    width: 100%
+                                    height: size_content
+                                    scrollable: false
+                                    clickable: false
+                                    layout:
+                                      type: flex
+                                      flex_flow: column
+                                    widgets:
+                                      - obj:
+                                          styles: row_style
+                                          width: 100%
+                                          height: size_content
+                                          min_height: 64
+                                          pad_left: 16
+                                          pad_right: 12
+                                          pad_top: 8
+                                          pad_bottom: 8
+                                          scrollable: false
+                                          clickable: false
+                                          layout:
+                                            type: flex
+                                            flex_flow: row
+                                            flex_align_cross: center
+                                            flex_align_track: center
+                                            pad_column: 14
+                                          widgets:
+                                            - label:
+                                                flex_grow: 1
+                                                text: "Where it goes"
+                                            - dropdown:
+                                                id: set_cap_target
+                                                styles: button_style
+                                                checked:
+                                                  styles: checked_style
+                                                width: 280
+                                                height: 44
+                                                pad_left: 14
+                                                pad_right: 14
+                                                options:
+                                                  - "Folder"
+                                                  - "Media Relay"
+                                                  - "Folder and Media Relay"
+                                                dropdown_list:
+                                                  styles: [dropdown_list_style, dropdown_rows_style, page_list_style]
+                                                  selected:
+                                                    styles: dropdown_rows_style
+                                                    checked:
+                                                      styles: dropdown_selected_style
+                                                    pressed:
+                                                      styles: dropdown_pressed_style
+                                                on_value:
+                                                  - lambda: 'package_manager::call("capture_target", "", x);'
+                                      - obj:
+                                          styles: row_style
+                                          width: 100%
+                                          height: size_content
+                                          min_height: 72
+                                          pad_left: 16
+                                          pad_right: 12
+                                          pad_top: 8
+                                          pad_bottom: 8
+                                          scrollable: false
+                                          clickable: false
+                                          layout:
+                                            type: flex
+                                            flex_flow: row
+                                            flex_align_cross: center
+                                            flex_align_track: center
+                                            pad_column: 14
+                                          widgets:
+                                            - label:
+                                                styles: accent_icon_style
+                                                text_font: font_mdi_22
+                                                text: "\U000F19FA"
+                                            - obj:
+                                                styles: plain_style
+                                                width: 1
+                                                height: size_content
+                                                scrollable: false
+                                                clickable: false
+                                                flex_grow: 1
+                                                layout:
+                                                  type: flex
+                                                  flex_flow: column
+                                                  pad_row: 4
+                                                widgets:
+                                                  - label:
+                                                      width: 100%
+                                                      long_mode: dot
+                                                      text: "Screencast folder"
+                                                  - label:
+                                                      id: set_cap_cast_dir
+                                                      styles: caption_style
+                                                      width: 100%
+                                                      long_mode: dot
+                                                      text: ""
+                                            - button:
+                                                styles: button_style
+                                                checked:
+                                                  styles: checked_style
+                                                height: 48
+                                                pad_left: 16
+                                                pad_right: 16
+                                                on_click:
+                                                  - script.execute:
+                                                      id: cap_click
+                                                      code: 17003
+                                                widgets:
+                                                  - label:
+                                                      align: center
+                                                      checked:
+                                                        styles: checked_text_style
+                                                      text: "  Choose..."
+                                      - button:
+                                          id: set_cap_sound
+                                          styles: row_style
+                                          checked:
+                                            styles: row_checked_style
+                                          width: 100%
+                                          height: size_content
+                                          min_height: 64
+                                          pad_left: 16
+                                          pad_top: 8
+                                          pad_bottom: 8
+                                          layout:
+                                            type: flex
+                                            flex_flow: row
+                                            flex_align_cross: center
+                                            flex_align_track: center
+                                            pad_column: 14
+                                          on_click:
+                                            - script.execute:
+                                                id: cap_click
+                                                code: 17004
+                                          widgets:
+                                            - label:
+                                                styles: accent_icon_style
+                                                text_font: font_mdi_22
+                                                text: "\U000F036C"
+                                            - obj:
+                                                styles: plain_style
+                                                width: 1
+                                                height: size_content
+                                                scrollable: false
+                                                clickable: false
+                                                flex_grow: 1
+                                                layout:
+                                                  type: flex
+                                                  flex_flow: column
+                                                  pad_row: 4
+                                                widgets:
+                                                  - label:
+                                                      width: 100%
+                                                      long_mode: dot
+                                                      text: "Sound from the microphone"
+                                                  - label:
+                                                      id: set_cap_sound_sub
+                                                      styles: caption_style
+                                                      width: 100%
+                                                      long_mode: dot
+                                                      text: ""
+                                            - label:
+                                                id: set_cap_sound_icon
+                                                styles: dim_icon_style
+                                                checked:
+                                                  styles: checked_icon_style
+                                                width: 24
+                                                text_align: center
+                                                text: " "
+                                - obj:
+                                    styles: box_style
+                                    width: 100%
+                                    height: size_content
+                                    scrollable: false
+                                    clickable: false
+                                    layout:
+                                      type: flex
+                                      flex_flow: column
+                                    widgets:
+                                      - obj:
+                                          styles: plain_style
+                                          width: 100%
+                                          height: size_content
+                                          scrollable: false
+                                          clickable: false
+                                          layout:
+                                            type: flex
+                                            flex_flow: row
+                                            flex_align_cross: center
+                                            flex_align_track: center
+                                            pad_column: 10
+                                          widgets:
+                                            - label:
+                                                long_mode: dot
+                                                flex_grow: 1
+                                                text: "Pictures per second"
+                                            - label:
+                                                id: set_cap_fps_value
+                                                styles: caption_style
+                                                text: ""
+                                      - slider:
+                                          id: set_cap_fps
+                                          styles: slider_style
+                                          width: 100%
+                                          height: ${ui_slider_track}
+                                          ext_click_area: !lambda 'return (esphome::lvgl_layout::value("slider_touch") - ${ui_slider_track}) / 2;'
+                                          min_value: 1
+                                          max_value: 30
+                                          value: 1
+                                          indicator:
+                                            styles: slider_indicator_style
+                                          knob:
+                                            styles: slider_knob_style
+                                          on_value:
+                                            - lvgl.label.update:
+                                                id: set_cap_fps_value
+                                                text:
+                                                  format: "%d"
+                                                  args: ['(int) x']
+                                          on_release:
+                                            - lambda: 'package_manager::call("capture_fps", "", static_cast<int>(x));'
+                                      - label:
+                                          styles: caption_style
+                                          width: 100%
+                                          long_mode: wrap
+                                          text: "Taken at its start. Media Relay saves its own copy as its options in Home Assistant say."
+
+script:
+  - id: cap_show_impl
+    mode: restart
+    then:
+      - lambda: |-
+          if (!package_feature_("ui") || !id(ui_ready) || id(lvgl_ui).is_paused() || id(settings_section) != 39)
+            return;
+          auto *player = &id(screen_cap).capture();
+          const std::string shot_dir = id(screenshot_dir).state.empty() ? player->get_screenshot_directory() : id(screenshot_dir).state;
+          const std::string cast_dir = id(screencast_dir).state.empty() ? player->get_screencast_directory() : id(screencast_dir).state;
+          lv_label_set_text(id(set_cap_shot_dir), shot_dir.c_str());
+          lv_label_set_text(id(set_cap_cast_dir), cast_dir.empty() ? "(none: the folder target is not there)" : cast_dir.c_str());
+          lv_label_set_text(id(set_cap_last), ("Last: " + (id(capture_last_shot).empty() ? std::string("-") : id(capture_last_shot))).c_str());
+          const bool running = player->screencast_running();
+          const uint8_t target = player->get_screencast_target();
+          lv_obj_set_state(id(set_cap_cast_icon), LV_STATE_CHECKED, running);
+          lv_label_set_text(id(set_cap_cast_name), running ? (id(capture_since).empty() ? "Recording" : ("Recording since " + id(capture_since)).c_str())
+                                                           : "Not recording");
+          #ifdef USE_SCREEN_CAPTURE_MIC
+          const bool sound = player->get_screencast_sound();
+          #else
+          const bool sound = false;
+          #endif
+          std::string info;
+          if (running) {
+            const std::string &file = player->get_screencast_path();
+            if ((target & screen_capture::ScreenCapture::CAST_LOCAL) && !file.empty())
+              info = file.substr(file.rfind('/') + 1);
+            if (target & screen_capture::ScreenCapture::CAST_RELAY)
+              info += info.empty() ? "to Media Relay" : " and Media Relay";
+            if (sound)
+              info += " - with sound";
+          } else {
+            const int action = id(key_bindings).find_action("screencast");
+            const std::string keys = action >= 0 ? id(key_bindings).keys_text(action) : std::string();
+            info = keys.empty() ? std::string("Start, or its key") : keys + ", or Start";
+          }
+          lv_label_set_text(id(set_cap_cast_sub), info.c_str());
+          lv_label_set_text(id(set_cap_cast_btn_text), running ? runtime_language::tr("\uF04D  Stop") : runtime_language::tr("\uF04B  Start"));
+          lv_dropdown_set_selected(id(set_cap_target)->obj, target == 3 ? 2 : target == 2 ? 1 : 0);
+      - delay: 0ms
+      - lambda: |-
+          if (!package_feature_("ui") || !id(ui_ready) || id(lvgl_ui).is_paused() || id(settings_section) != 39)
+            return;
+          #ifdef USE_SCREEN_CAPTURE_MIC
+          const bool sound = id(screen_cap).capture().get_screencast_sound();
+          lv_obj_set_hidden(id(set_cap_sound), false);
+          id(kit_checked)(id(set_cap_sound), sound);
+          lv_label_set_text(id(set_cap_sound_icon), sound ? LV_SYMBOL_OK : " ");
+          lv_label_set_text(id(set_cap_sound_sub), runtime_language::tr("As it comes (PCM), no encoding"));
+          #else
+          lv_obj_set_hidden(id(set_cap_sound), true);
+          #endif
+          lv_slider_set_value(id(set_cap_quality), static_cast<int32_t>(id(screen_cap).capture().get_capture_quality()), LV_ANIM_OFF);
+          lv_label_set_text(id(set_cap_quality_value), std::to_string(id(screen_cap).capture().get_capture_quality()).c_str());
+          lv_slider_set_value(id(set_cap_fps), static_cast<int32_t>(id(screen_cap).capture().get_screencast_fps()), LV_ANIM_OFF);
+          lv_label_set_text(id(set_cap_fps_value), std::to_string(id(screen_cap).capture().get_screencast_fps()).c_str());
+          static const char *const ACTIONS[] = {"screenshot", "screencast"};
+          lv_obj_t *const keys[] = {id(set_cap_key_0), id(set_cap_key_1)};
+          lv_obj_t *const learns[] = {id(set_cap_learn_0), id(set_cap_learn_1)};
+          lv_obj_t *const icons[] = {id(set_cap_learn_0_icon), id(set_cap_learn_1_icon)};
+          lv_obj_t *const texts[] = {id(set_cap_learn_0_text), id(set_cap_learn_1_text)};
+          for (int n = 0; n < 2; n++) {
+            const int action = id(key_bindings).find_action(ACTIONS[n]);
+            const bool learning = action >= 0 && id(key_bindings).learning_action() == action;
+            const std::string text = action >= 0 ? id(key_bindings).keys_text(action) : std::string();
+            lv_label_set_text(keys[n], learning ? "Press a key..." : text.empty() ? "None" : text.c_str());
+            if (learning)
+              lv_obj_add_style(keys[n], id(learn_chip_style), LV_PART_MAIN);
+            else
+              lv_obj_remove_style(keys[n], id(learn_chip_style), LV_PART_MAIN);
+            id(kit_checked)(learns[n], learning);
+            lv_label_set_text(icons[n], learning ? LV_SYMBOL_CLOSE : LV_SYMBOL_EDIT);
+            lv_label_set_text(texts[n], learning ? runtime_language::tr("Cancel") : runtime_language::tr("Change"));
+          }
+
+package_handler:
+  - name: screen_capture
+    lambda: |-
+      return true;
+  - name: capture_show
+    lambda: |-
+      id(cap_show_impl)->execute();
+      return true;
+  - name: capture_screenshot
+    lambda: |-
+      id(screen_cap).capture().screenshot();
+      return true;
+  - name: capture_screencast_toggle
+    lambda: |-
+      id(screen_cap).capture().screencast_toggle();
+      return true;
+  - name: screencast_running
+    lambda: |-
+      return id(screen_cap).capture().screencast_running();
+  - name: screencast_sound
+    lambda: |-
+      return id(screen_cap).capture().get_screencast_sound();
+  - name: capture_folder_pick
+    lambda: |-
+      if (!package_feature_("ui"))
+        return false;
+      auto &cap = id(screen_cap).capture();
+      id(folder_pick_ext_target) = number == 0 ? id(screenshot_dir) : id(screencast_dir);
+      id(folder_pick_ext_default) = number == 0 ? std::string(cap.get_screenshot_directory()) : std::string(cap.get_screencast_directory());
+      id(folder_pick_ext_title) = number == 0 ? "Where screenshots go" : "Where screencasts go";
+      id(folder_pick_ext_section) = 39;
+      id(folder_pick_open)->execute(10);
+      return true;
+
+globals:
+  - id: capture_since
+    type: std::string
+
+esphome:
+  on_shutdown:
+    - then:
+        - lambda: |-
+            if (package_feature_("ui")) {
+            id(settings_ext_fn)[15] = nullptr;
+            id(settings_ext_nav)[15] = nullptr;
+            id(settings_ext_title)[15] = nullptr;
+            id(settings_ext_page)[15] = nullptr;
+            if (id(folder_pick_ext_target) == id(screenshot_dir) || id(folder_pick_ext_target) == id(screencast_dir)) {
+              id(folder_pick_ext_target) = nullptr;
+              id(folder_pick_ext_title) = nullptr;
+            }
+            if (!id(lvgl_ui).is_paused())
+              lv_obj_set_parent(id(set_cap_page), lv_layer_top());
+            }
+  on_boot:
+    - priority: -100
+      then:
+        - lambda: |-
+            if (package_feature_("ui")) {
+            lv_obj_set_parent(id(set_cap_page), lv_obj_get_parent(id(settings_body)));
+            lv_obj_set_flex_grow(id(set_cap_page), 1);
+            id(settings_ext_nav)[15] = id(set_nav_capture);
+            id(settings_ext_title)[15] = "Screen capture";
+            id(settings_ext_group)[15] = 2;
+            id(settings_ext_page)[15] = id(set_cap_page);
+            id(settings_ext_fn)[15] = [](int mode, int code, lv_obj_t *body, uint32_t *signature) -> bool { return false; };
+            id(screenshot_dir).add_on_state_callback([](const std::string &) { id(cap_show)->execute(); });
+            id(screencast_dir).add_on_state_callback([](const std::string &) { id(cap_show)->execute(); });
+            }
+            id(screen_cap).capture().add_on_capture_callback([]() {
+              const bool casting = id(screen_cap).capture().screencast_running() && !id(screen_cap).capture().camera_recording();
+              id(screencast_on).publish_state(casting);
+              if (!package_feature_("ui"))
+                return;
+              // The clock at its start (shown on Settings > Screen capture), no clock: none
+              if (!casting) {
+                id(capture_since).clear();
+              } else if (id(capture_since).empty()) {
+                ESPTime now = id(sntp_time).now();  // strftime() is not const
+                if (now.is_valid())
+                  id(capture_since) = now.strftime("%H:%M:%S");
+              }
+              if (id(ui_ready) && !id(lvgl_ui).is_paused() && id(settings_page)->is_showing() && id(settings_section) == 39)
+                id(cap_show)->execute();
+            });

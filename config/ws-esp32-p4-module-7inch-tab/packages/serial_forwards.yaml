@@ -1,0 +1,14 @@
+uart_tcp:
+  # Every other UART forwarded at runtime (none by default); ports from 4001
+  - id: serial_forwards
+    role: forwards
+    runners: 4
+    settings_file: /usb/serial_ports.txt
+
+esphome:
+  on_boot:
+    - priority: -100
+      then:
+        - lambda: |-
+            if (package_feature_("ui"))
+              id(serial_forwards)->set_on_change([](void *) { id(sp_show)->execute(false); }, nullptr);

@@ -1,0 +1,25 @@
+# P4 max builds
+
+The three ESP32-P4 chip-revision builds of the max config, each with its own packages, built by the workflow
+"Max builds" (`.github/workflows/max-builds.yml`) on a self-hosted runner: `scripts/build.py` compiles
+`config/esp32-p4-max-rev0.yaml`, `-rev1.yaml`, `-rev3.yaml` one after the other with that machine's ESPHome,
+copies the results here, commits and pushes. Start it in the Actions tab ("Run workflow") or with
+`gh workflow run max-builds.yml`.
+
+| Folder | Chip revision | Differs from rev3 |
+|---|---|---|
+| esp32-p4-max-rev0 | below v1.0 | engineering sample, flash 40 MHz, min revision 0.0, PSRAM 200 MHz, no HW ECDSA verify |
+| esp32-p4-max-rev1 | v1.0 up to below v3.0 | engineering sample, min revision 1.0, PSRAM 200 MHz, no HW ECDSA verify |
+| esp32-p4-max-rev3 | v3.0 and newer | - |
+
+`config/.esp32-p4-max.yaml` is the one config; the three `config/esp32-p4-max-revN.yaml` hold only the values that
+differ and include it.
+
+Per folder (the build folder layout the flasher reads):
+- `build/firmware.factory.bin` (serial flash at 0x0), `build/firmware.ota.bin` (OTA / app partition)
+- `build/partition_table/partition-table.bin`
+- `build/packages/*.ipk` (the packages of this build), `install_order.json`, `packages.tree`
+- `component_libs/manifest.json`
+- `build-info.json`: ESPHome fork commit, chip revision range of the image, size and SHA-256 of every file
+
+`BUILDS.json`: the fork commit and time of the last run.

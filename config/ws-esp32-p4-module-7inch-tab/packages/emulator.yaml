@@ -1,0 +1,1862 @@
+lvgl:
+  pages:
+    - id: games_page
+      styles: screen_style
+      pad_top: !lambda 'return esphome::lvgl_layout::value("header_height") + esphome::lvgl_layout::value("gap");'
+      pad_bottom: !lambda 'return esphome::lvgl_layout::value("gap");'
+      pad_left: !lambda 'return esphome::lvgl_layout::value("gap");'
+      pad_right: !lambda 'return esphome::lvgl_layout::value("gap");'
+      scrollable: false
+      layout:
+        type: flex
+        flex_flow: row
+        pad_column: !lambda 'return esphome::lvgl_layout::value("gap");'
+      on_load:
+        - script.execute:
+            id: nav_select
+            page: 7
+        - script.execute: gm_open
+      widgets:
+        - obj:
+            id: gm_systems
+            styles: card_style
+            width: !lambda 'return esphome::lvgl_layout::value("settings_nav_width");'
+            height: 100%
+            pad_top: 8
+            layout:
+              type: flex
+              flex_flow: column
+              pad_row: 2
+            widgets: []
+        - obj:
+            id: gm_body
+            styles: card_style
+            flex_grow: 1
+            height: 100%
+            scrollable: false
+            layout:
+              type: flex
+              flex_flow: column
+              pad_row: 8
+            widgets:
+              - obj:
+                  styles: plain_style
+                  width: 100%
+                  height: size_content
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: row
+                    flex_align_cross: center
+                    pad_column: 8
+                  widgets:
+                    - label:
+                        id: gm_path_label
+                        styles: title_style
+                        flex_grow: 1
+                        long_mode: dot
+                        text: ""
+                    - button:
+                        id: gm_controls_button
+                        styles: [button_style, flat_button_style]
+                        height: 40
+                        layout:
+                          type: flex
+                          flex_flow: row
+                          flex_align_cross: center
+                          pad_column: 8
+                        on_click:
+                          - script.execute: gm_controls_open
+                        widgets:
+                          - label:
+                              text_font: font_mdi_22
+                              text: "\U000F0297"
+                          - label:
+                              text: "Controls"
+                    - button:
+                        styles: [button_style, flat_button_style]
+                        width: 48
+                        height: 48
+                        pad_all: 0
+                        on_click:
+                          - script.execute: home_show
+                        widgets:
+                          - label:
+                              align: center
+                              text_font: font_mdi_26
+                              text: "\U000F0156"
+              - obj:
+                  id: gm_list
+                  styles: list_style
+                  width: 100%
+                  flex_grow: 1
+                  layout:
+                    type: flex
+                    flex_flow: column
+                  widgets: []
+              - obj:
+                  id: gm_pager
+                  styles: plain_style
+                  hidden: true
+                  width: 100%
+                  height: size_content
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: row
+                    flex_align_cross: center
+                    pad_column: 8
+                  widgets:
+                    - button:
+                        id: gm_prev_button
+                        styles: button_style
+                        width: 64
+                        height: 48
+                        on_click:
+                          - script.execute:
+                              id: gm_click
+                              code: 3
+                        widgets:
+                          - label:
+                              align: center
+                              text: "\uF053"
+                    - label:
+                        id: gm_page_label
+                        styles: caption_style
+                        flex_grow: 1
+                        text_align: center
+                        long_mode: dot
+                        text: ""
+                    - button:
+                        id: gm_next_button
+                        styles: button_style
+                        width: 64
+                        height: 48
+                        on_click:
+                          - script.execute:
+                              id: gm_click
+                              code: 4
+                        widgets:
+                          - label:
+                              align: center
+                              text: "\uF054"
+              - obj:
+                  styles: plain_style
+                  width: 100%
+                  height: size_content
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: row
+                    flex_align_cross: center
+                    pad_column: 10
+                  widgets:
+                    - label:
+                        id: gm_hint
+                        styles: caption_style
+                        flex_grow: 1
+                        long_mode: dot
+                        text: "Menu in game: Home / Guide / PS"
+                    - button:
+                        id: gm_link_button
+                        styles: button_style
+                        checked:
+                          styles: checked_style
+                        height: 48
+                        layout:
+                          type: flex
+                          flex_flow: row
+                          flex_align_cross: center
+                          pad_column: 8
+                        on_click:
+                          - script.execute:
+                              id: gm_click
+                              code: 1
+                        widgets:
+                          - label:
+                              text_font: font_mdi_22
+                              text: "\U000F0318"
+                          - label:
+                              text: "Link"
+                    - button:
+                        id: gm_start_button
+                        styles: accent_button_style
+                        height: 48
+                        pad_left: 22
+                        pad_right: 22
+                        on_click:
+                          - script.execute:
+                              id: gm_click
+                              code: 2
+                        widgets:
+                          - label:
+                              align: center
+                              text: "\uF04B  Start"
+    - id: gm_controls_page
+      styles: screen_style
+      pad_top: !lambda 'return esphome::lvgl_layout::value("header_height") + esphome::lvgl_layout::value("gap");'
+      pad_bottom: !lambda 'return esphome::lvgl_layout::value("gap");'
+      pad_left: !lambda 'return esphome::lvgl_layout::value("gap");'
+      pad_right: !lambda 'return esphome::lvgl_layout::value("gap");'
+      scrollable: false
+      layout:
+        type: flex
+        flex_flow: row
+        pad_column: !lambda 'return esphome::lvgl_layout::value("gap");'
+      widgets:
+        - obj:
+            styles: card_style
+            flex_grow: 1
+            height: 100%
+            scrollable: false
+            layout:
+              type: flex
+              flex_flow: column
+              flex_align_cross: center
+              pad_row: 8
+            widgets:
+              - obj:
+                  styles: plain_style
+                  width: 100%
+                  height: size_content
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: row
+                    flex_align_cross: center
+                    pad_column: 8
+                  widgets:
+                    - label:
+                        id: gm_ctl_title
+                        styles: title_style
+                        flex_grow: 1
+                        long_mode: dot
+                        text: ""
+                    - button:
+                        styles: [button_style, flat_button_style]
+                        width: 48
+                        height: 48
+                        pad_all: 0
+                        on_click:
+                          - script.execute: gm_ctl_leave
+                        widgets:
+                          - label:
+                              align: center
+                              text_font: font_mdi_26
+                              text: "\U000F0156"
+              - obj:
+                  styles: plain_style
+                  width: 506
+                  height: 329
+                  scrollable: false
+                  widgets:
+                    - image:
+                        id: gm_ctl_picture
+                        src: gm_ctl_image
+                        x: 0
+                        y: 0
+                        image_recolor: 0xF5F5F5
+                        clickable: false
+                    - button:
+                        id: gm_ctl_h0
+                        styles: [button_style, flat_button_style]
+                        checked:
+                          styles: checked_style
+                        hidden: true
+                        pad_all: 0
+                        on_click:
+                          - script.execute:
+                              id: gm_ctl_tap
+                              button: 0
+                    - button:
+                        id: gm_ctl_h1
+                        styles: [button_style, flat_button_style]
+                        checked:
+                          styles: checked_style
+                        hidden: true
+                        pad_all: 0
+                        on_click:
+                          - script.execute:
+                              id: gm_ctl_tap
+                              button: 1
+                    - button:
+                        id: gm_ctl_h2
+                        styles: [button_style, flat_button_style]
+                        checked:
+                          styles: checked_style
+                        hidden: true
+                        pad_all: 0
+                        on_click:
+                          - script.execute:
+                              id: gm_ctl_tap
+                              button: 2
+                    - button:
+                        id: gm_ctl_h3
+                        styles: [button_style, flat_button_style]
+                        checked:
+                          styles: checked_style
+                        hidden: true
+                        pad_all: 0
+                        on_click:
+                          - script.execute:
+                              id: gm_ctl_tap
+                              button: 3
+                    - button:
+                        id: gm_ctl_h4
+                        styles: [button_style, flat_button_style]
+                        checked:
+                          styles: checked_style
+                        hidden: true
+                        pad_all: 0
+                        on_click:
+                          - script.execute:
+                              id: gm_ctl_tap
+                              button: 4
+                    - button:
+                        id: gm_ctl_h5
+                        styles: [button_style, flat_button_style]
+                        checked:
+                          styles: checked_style
+                        hidden: true
+                        pad_all: 0
+                        on_click:
+                          - script.execute:
+                              id: gm_ctl_tap
+                              button: 5
+                    - button:
+                        id: gm_ctl_h6
+                        styles: [button_style, flat_button_style]
+                        checked:
+                          styles: checked_style
+                        hidden: true
+                        pad_all: 0
+                        on_click:
+                          - script.execute:
+                              id: gm_ctl_tap
+                              button: 6
+                    - button:
+                        id: gm_ctl_h7
+                        styles: [button_style, flat_button_style]
+                        checked:
+                          styles: checked_style
+                        hidden: true
+                        pad_all: 0
+                        on_click:
+                          - script.execute:
+                              id: gm_ctl_tap
+                              button: 7
+                    - button:
+                        id: gm_ctl_h8
+                        styles: [button_style, flat_button_style]
+                        checked:
+                          styles: checked_style
+                        hidden: true
+                        pad_all: 0
+                        on_click:
+                          - script.execute:
+                              id: gm_ctl_tap
+                              button: 8
+                    - button:
+                        id: gm_ctl_h9
+                        styles: [button_style, flat_button_style]
+                        checked:
+                          styles: checked_style
+                        hidden: true
+                        pad_all: 0
+                        on_click:
+                          - script.execute:
+                              id: gm_ctl_tap
+                              button: 9
+                    - button:
+                        id: gm_ctl_h10
+                        styles: [button_style, flat_button_style]
+                        checked:
+                          styles: checked_style
+                        hidden: true
+                        pad_all: 0
+                        on_click:
+                          - script.execute:
+                              id: gm_ctl_tap
+                              button: 10
+                    - button:
+                        id: gm_ctl_h11
+                        styles: [button_style, flat_button_style]
+                        checked:
+                          styles: checked_style
+                        hidden: true
+                        pad_all: 0
+                        on_click:
+                          - script.execute:
+                              id: gm_ctl_tap
+                              button: 11
+              - label:
+                  id: gm_ctl_hint
+                  styles: caption_style
+                  width: 100%
+                  long_mode: wrap
+                  text: ""
+        - obj:
+            styles: card_style
+            width: 280
+            height: 100%
+            scrollable: false
+            layout:
+              type: flex
+              flex_flow: column
+              pad_row: 2
+            widgets:
+              - button:
+                  id: gm_ctl_b0
+                  styles: [button_style, flat_button_style]
+                  checked:
+                    styles: checked_style
+                  width: 100%
+                  height: 30
+                  on_click:
+                    - script.execute:
+                        id: gm_ctl_tap
+                        button: 0
+                  widgets:
+                    - label:
+                        id: gm_ctl_l0
+                        width: 100%
+                        long_mode: dot
+                        text: ""
+              - button:
+                  id: gm_ctl_b1
+                  styles: [button_style, flat_button_style]
+                  checked:
+                    styles: checked_style
+                  width: 100%
+                  height: 30
+                  on_click:
+                    - script.execute:
+                        id: gm_ctl_tap
+                        button: 1
+                  widgets:
+                    - label:
+                        id: gm_ctl_l1
+                        width: 100%
+                        long_mode: dot
+                        text: ""
+              - button:
+                  id: gm_ctl_b2
+                  styles: [button_style, flat_button_style]
+                  checked:
+                    styles: checked_style
+                  width: 100%
+                  height: 30
+                  on_click:
+                    - script.execute:
+                        id: gm_ctl_tap
+                        button: 2
+                  widgets:
+                    - label:
+                        id: gm_ctl_l2
+                        width: 100%
+                        long_mode: dot
+                        text: ""
+              - button:
+                  id: gm_ctl_b3
+                  styles: [button_style, flat_button_style]
+                  checked:
+                    styles: checked_style
+                  width: 100%
+                  height: 30
+                  on_click:
+                    - script.execute:
+                        id: gm_ctl_tap
+                        button: 3
+                  widgets:
+                    - label:
+                        id: gm_ctl_l3
+                        width: 100%
+                        long_mode: dot
+                        text: ""
+              - button:
+                  id: gm_ctl_b4
+                  styles: [button_style, flat_button_style]
+                  checked:
+                    styles: checked_style
+                  width: 100%
+                  height: 30
+                  on_click:
+                    - script.execute:
+                        id: gm_ctl_tap
+                        button: 4
+                  widgets:
+                    - label:
+                        id: gm_ctl_l4
+                        width: 100%
+                        long_mode: dot
+                        text: ""
+              - button:
+                  id: gm_ctl_b5
+                  styles: [button_style, flat_button_style]
+                  checked:
+                    styles: checked_style
+                  width: 100%
+                  height: 30
+                  on_click:
+                    - script.execute:
+                        id: gm_ctl_tap
+                        button: 5
+                  widgets:
+                    - label:
+                        id: gm_ctl_l5
+                        width: 100%
+                        long_mode: dot
+                        text: ""
+              - button:
+                  id: gm_ctl_b6
+                  styles: [button_style, flat_button_style]
+                  checked:
+                    styles: checked_style
+                  width: 100%
+                  height: 30
+                  on_click:
+                    - script.execute:
+                        id: gm_ctl_tap
+                        button: 6
+                  widgets:
+                    - label:
+                        id: gm_ctl_l6
+                        width: 100%
+                        long_mode: dot
+                        text: ""
+              - button:
+                  id: gm_ctl_b7
+                  styles: [button_style, flat_button_style]
+                  checked:
+                    styles: checked_style
+                  width: 100%
+                  height: 30
+                  on_click:
+                    - script.execute:
+                        id: gm_ctl_tap
+                        button: 7
+                  widgets:
+                    - label:
+                        id: gm_ctl_l7
+                        width: 100%
+                        long_mode: dot
+                        text: ""
+              - button:
+                  id: gm_ctl_b8
+                  styles: [button_style, flat_button_style]
+                  checked:
+                    styles: checked_style
+                  width: 100%
+                  height: 30
+                  on_click:
+                    - script.execute:
+                        id: gm_ctl_tap
+                        button: 8
+                  widgets:
+                    - label:
+                        id: gm_ctl_l8
+                        width: 100%
+                        long_mode: dot
+                        text: ""
+              - button:
+                  id: gm_ctl_b9
+                  styles: [button_style, flat_button_style]
+                  checked:
+                    styles: checked_style
+                  width: 100%
+                  height: 30
+                  on_click:
+                    - script.execute:
+                        id: gm_ctl_tap
+                        button: 9
+                  widgets:
+                    - label:
+                        id: gm_ctl_l9
+                        width: 100%
+                        long_mode: dot
+                        text: ""
+              - button:
+                  id: gm_ctl_b10
+                  styles: [button_style, flat_button_style]
+                  checked:
+                    styles: checked_style
+                  width: 100%
+                  height: 30
+                  on_click:
+                    - script.execute:
+                        id: gm_ctl_tap
+                        button: 10
+                  widgets:
+                    - label:
+                        id: gm_ctl_l10
+                        width: 100%
+                        long_mode: dot
+                        text: ""
+              - button:
+                  id: gm_ctl_b11
+                  styles: [button_style, flat_button_style]
+                  checked:
+                    styles: checked_style
+                  width: 100%
+                  height: 30
+                  on_click:
+                    - script.execute:
+                        id: gm_ctl_tap
+                        button: 11
+                  widgets:
+                    - label:
+                        id: gm_ctl_l11
+                        width: 100%
+                        long_mode: dot
+                        text: ""
+              - button:
+                  styles: button_style
+                  width: 100%
+                  height: 40
+                  on_click:
+                    - script.execute: gm_ctl_done
+                  widgets:
+                    - label:
+                        align: center
+                        text: "Done"
+  top_layer:
+    widgets:
+      - obj:
+          id: gm_link_backdrop
+          on_cancel:
+            - lvgl.widget.hide: gm_link_backdrop
+          hidden: true
+          styles: backdrop_style
+          width: 100%
+          height: 100%
+          scrollable: false
+          widgets:
+            - obj:
+                styles: dialog_style
+                align: center
+                width: 760
+                height: size_content
+                scrollable: false
+                layout:
+                  type: flex
+                  flex_flow: column
+                  pad_row: 14
+                widgets:
+                  - label:
+                      styles: title_style
+                      width: 100%
+                      long_mode: dot
+                      text: "Link"
+                  - label:
+                      styles: caption_style
+                      width: 100%
+                      long_mode: wrap
+                      text: "Two panels play one game: the cable for Game Boy, Game Gear and Lynx, netplay (the inputs of every frame) for every other system. Both panels need the same ROM. The choice applies to the next game started."
+                  - obj:
+                      styles: box_style
+                      width: 100%
+                      height: size_content
+                      scrollable: false
+                      layout:
+                        type: flex
+                        flex_flow: row
+                        flex_align_cross: center
+                        pad_column: 14
+                      widgets:
+                        - label:
+                            flex_grow: 1
+                            long_mode: dot
+                            text: "Host this game: it waits for a panel to join"
+                        - button:
+                            id: gm_host_button
+                            styles: button_style
+                            checked:
+                              styles: checked_style
+                            height: 48
+                            on_click:
+                              - script.execute:
+                                  id: gm_click
+                                  code: 10
+                            widgets:
+                              - label:
+                                  align: center
+                                  text: "Host"
+                  - obj:
+                      styles: box_style
+                      width: 100%
+                      height: size_content
+                      scrollable: false
+                      layout:
+                        type: flex
+                        flex_flow: row
+                        flex_align_cross: center
+                        pad_column: 14
+                      widgets:
+                        - label:
+                            text: "Join"
+                        - dropdown:
+                            id: gm_peer_dd
+                            styles: button_style
+                            checked:
+                              styles: checked_style
+                            flex_grow: 1
+                            height: 48
+                            pad_left: 14
+                            pad_right: 14
+                            options:
+                              - "No peers configured"
+                            dropdown_list:
+                              styles: [dropdown_list_style, dropdown_rows_style, dropdown_gap_style]
+                              selected:
+                                styles: dropdown_rows_style
+                                checked:
+                                  styles: dropdown_selected_style
+                                pressed:
+                                  styles: dropdown_pressed_style
+                        - button:
+                            id: gm_join_button
+                            styles: button_style
+                            checked:
+                              styles: checked_style
+                            height: 48
+                            on_click:
+                              - script.execute:
+                                  id: gm_click
+                                  code: 11
+                            widgets:
+                              - label:
+                                  align: center
+                                  text: "Join"
+                  - obj:
+                      styles: plain_style
+                      width: 100%
+                      height: size_content
+                      pad_top: 8
+                      scrollable: false
+                      layout:
+                        type: flex
+                        flex_flow: row
+                        flex_align_main: end
+                        pad_column: 12
+                      widgets:
+                        - button:
+                            styles: button_style
+                            height: 48
+                            on_click:
+                              - script.execute:
+                                  id: gm_click
+                                  code: 12
+                            widgets:
+                              - label:
+                                  align: center
+                                  text: "Off"
+                        - button:
+                            styles: accent_button_style
+                            height: 48
+                            pad_left: 22
+                            pad_right: 22
+                            on_click:
+                              - script.execute:
+                                  id: gm_click
+                                  code: 13
+                            widgets:
+                              - label:
+                                  align: center
+                                  text: "Close"
+      - obj:
+          id: gm_pause_backdrop
+          on_cancel:
+            - script.execute:
+                id: gm_click
+                code: 24
+          hidden: true
+          styles: backdrop_style
+          width: 100%
+          height: 100%
+          scrollable: false
+          widgets:
+            - obj:
+                styles: dialog_style
+                align: center
+                width: 760
+                height: size_content
+                scrollable: false
+                layout:
+                  type: flex
+                  flex_flow: column
+                  pad_row: 14
+                widgets:
+                  - label:
+                      id: gm_pause_title
+                      styles: title_style
+                      width: 100%
+                      long_mode: dot
+                      text: "Paused"
+                  - label:
+                      id: gm_pause_link
+                      styles: caption_style
+                      width: 100%
+                      long_mode: dot
+                      text: ""
+                  - obj:
+                      styles: plain_style
+                      width: 100%
+                      height: size_content
+                      scrollable: false
+                      layout:
+                        type: flex
+                        flex_flow: row
+                        pad_column: 8
+                      widgets:
+                        - button:
+                            id: gm_slot_1
+                            styles: button_style
+                            checked:
+                              styles: checked_style
+                            flex_grow: 1
+                            height: 72
+                            layout:
+                              type: flex
+                              flex_flow: column
+                              flex_align_main: center
+                              flex_align_cross: center
+                              flex_align_track: center
+                              pad_row: 2
+                            on_click:
+                              - script.execute:
+                                  id: gm_click
+                                  code: 31
+                            widgets:
+                              - label:
+                                  text: "Slot 1"
+                              - label:
+                                  id: gm_slot_time_1
+                                  styles: caption_style
+                                  checked:
+                                    styles: checked_text_style
+                                  text: ""
+                        - button:
+                            id: gm_slot_2
+                            styles: button_style
+                            checked:
+                              styles: checked_style
+                            flex_grow: 1
+                            height: 72
+                            layout:
+                              type: flex
+                              flex_flow: column
+                              flex_align_main: center
+                              flex_align_cross: center
+                              flex_align_track: center
+                              pad_row: 2
+                            on_click:
+                              - script.execute:
+                                  id: gm_click
+                                  code: 32
+                            widgets:
+                              - label:
+                                  text: "Slot 2"
+                              - label:
+                                  id: gm_slot_time_2
+                                  styles: caption_style
+                                  checked:
+                                    styles: checked_text_style
+                                  text: ""
+                        - button:
+                            id: gm_slot_3
+                            styles: button_style
+                            checked:
+                              styles: checked_style
+                            flex_grow: 1
+                            height: 72
+                            layout:
+                              type: flex
+                              flex_flow: column
+                              flex_align_main: center
+                              flex_align_cross: center
+                              flex_align_track: center
+                              pad_row: 2
+                            on_click:
+                              - script.execute:
+                                  id: gm_click
+                                  code: 33
+                            widgets:
+                              - label:
+                                  text: "Slot 3"
+                              - label:
+                                  id: gm_slot_time_3
+                                  styles: caption_style
+                                  checked:
+                                    styles: checked_text_style
+                                  text: ""
+                        - button:
+                            id: gm_slot_4
+                            styles: button_style
+                            checked:
+                              styles: checked_style
+                            flex_grow: 1
+                            height: 72
+                            layout:
+                              type: flex
+                              flex_flow: column
+                              flex_align_main: center
+                              flex_align_cross: center
+                              flex_align_track: center
+                              pad_row: 2
+                            on_click:
+                              - script.execute:
+                                  id: gm_click
+                                  code: 34
+                            widgets:
+                              - label:
+                                  text: "Slot 4"
+                              - label:
+                                  id: gm_slot_time_4
+                                  styles: caption_style
+                                  checked:
+                                    styles: checked_text_style
+                                  text: ""
+                  - obj:
+                      styles: plain_style
+                      width: 100%
+                      height: size_content
+                      pad_top: 8
+                      scrollable: false
+                      layout:
+                        type: flex
+                        flex_flow: row
+                        flex_align_main: end
+                        pad_column: 10
+                      widgets:
+                        - button:
+                            id: gm_save_button
+                            styles: button_style
+                            height: 48
+                            on_click:
+                              - script.execute:
+                                  id: gm_click
+                                  code: 20
+                            widgets:
+                              - label:
+                                  align: center
+                                  text: "Save state"
+                        - button:
+                            id: gm_load_button
+                            styles: button_style
+                            height: 48
+                            on_click:
+                              - script.execute:
+                                  id: gm_click
+                                  code: 21
+                            widgets:
+                              - label:
+                                  align: center
+                                  text: "Load state"
+                        - button:
+                            styles: button_style
+                            height: 48
+                            on_click:
+                              - script.execute:
+                                  id: gm_click
+                                  code: 22
+                            widgets:
+                              - label:
+                                  align: center
+                                  text: "Players"
+                        - button:
+                            styles: button_style
+                            height: 48
+                            on_click:
+                              - script.execute:
+                                  id: gm_click
+                                  code: 23
+                            widgets:
+                              - label:
+                                  align: center
+                                  text: "Quit"
+                        - button:
+                            id: gm_resume_button
+                            styles: accent_button_style
+                            height: 48
+                            pad_left: 22
+                            pad_right: 22
+                            on_click:
+                              - script.execute:
+                                  id: gm_click
+                                  code: 24
+                            widgets:
+                              - label:
+                                  align: center
+                                  text: "\uF04B  Resume"
+      - obj:
+          id: gm_players_backdrop
+          hidden: true
+          styles: backdrop_style
+          width: 100%
+          height: 100%
+          scrollable: false
+          widgets:
+            - obj:
+                styles: dialog_style
+                align: center
+                width: 760
+                height: size_content
+                max_height: !lambda 'return lv_display_get_vertical_resolution(nullptr) - 4 * esphome::lvgl_layout::value("gap");'
+                scroll_dir: VER
+                layout:
+                  type: flex
+                  flex_flow: column
+                  pad_row: 14
+                widgets:
+                  - label:
+                      styles: title_style
+                      width: 100%
+                      long_mode: dot
+                      text: "Players"
+                  - label:
+                      styles: caption_style
+                      width: 100%
+                      long_mode: wrap
+                      text: "Each device: left = player 1, right = player 2, back to the middle = not playing. A / Start starts, B cancels. Touch: tap a place."
+                  - obj:
+                      id: gm_players_list
+                      styles: plain_style
+                      width: 100%
+                      height: size_content
+                      scrollable: false
+                      layout:
+                        type: flex
+                        flex_flow: column
+                        pad_row: 8
+                      widgets: []
+                  - obj:
+                      styles: plain_style
+                      width: 100%
+                      height: size_content
+                      pad_top: 8
+                      scrollable: false
+                      layout:
+                        type: flex
+                        flex_flow: row
+                        flex_align_main: end
+                        pad_column: 12
+                      widgets:
+                        - button:
+                            styles: button_style
+                            height: 48
+                            on_click:
+                              - script.execute:
+                                  id: gm_click
+                                  code: 40
+                            widgets:
+                              - label:
+                                  align: center
+                                  text: "Cancel"
+                        - button:
+                            styles: accent_button_style
+                            height: 48
+                            pad_left: 22
+                            pad_right: 22
+                            on_click:
+                              - script.execute:
+                                  id: gm_click
+                                  code: 41
+                            widgets:
+                              - label:
+                                  align: center
+                                  text: "\uF04B  Start"
+
+image:
+  - platform: online_image
+    id: gm_ctl_image
+    path: /usb/emu_cores/emu_nes/nes_pad.png
+    format: PNG
+    type: GRAYSCALE
+    transparency: alpha_channel
+    resize: 506x329
+    on_download_finished:
+      - lvgl.image.update:
+          id: gm_ctl_picture
+          src: gm_ctl_image
+
+globals:
+  - id: gm_ctl_button
+    type: int
+    initial_value: '-1'
+  - id: gm_home
+    type: bool
+    initial_value: 'false'
+  - id: gm_system
+    type: int
+    initial_value: '0'
+  - id: gm_page
+    type: int
+    initial_value: '0'
+  - id: gm_rom
+    type: std::string
+  - id: gm_playing
+    type: std::string
+  - id: gm_peer
+    type: std::string
+  - id: gm_slot
+    type: int
+    initial_value: '1'
+  - id: gm_counts
+    type: std::array<int, 9>
+
+script:
+  - id: gm_open
+    mode: restart
+    then:
+      - delay: 0ms
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused() || !id(games_page)->is_showing())
+            return;
+          lv_obj_clean(id(gm_list));
+          #ifdef USE_EMULATOR
+          auto *emu = id(games);
+          if (emu == nullptr || emu->system_count() == 0) {
+            id(gm_note)->execute(runtime_language::tr("No emulator in this panel's configuration"));
+            return;
+          }
+          if (!storage::browse::ensure_memory()) {
+            id(gm_note)->execute(runtime_language::tr("No PSRAM for the ROM lists"));
+            return;
+          }
+          if (id(gm_system) < 0 || id(gm_system) >= static_cast<int>(emu->system_count()) ||
+              !emu->system_installed(static_cast<size_t>(id(gm_system)))) {
+            id(gm_system) = -1;
+            for (size_t i = 0; i < emu->system_count() && id(gm_system) < 0; i++) {
+              if (emu->system_installed(i))
+                id(gm_system) = static_cast<int>(i);
+            }
+          }
+          if (id(gm_system) < 0) {
+            id(gm_systems_fill)->execute();
+            id(gm_note)->execute(runtime_language::tr("No emulator installed: install one in Packages"));
+            return;
+          }
+          id(gm_systems_fill)->execute();
+          id(gm_show)->execute();
+          #else
+          id(gm_note)->execute(runtime_language::tr("No emulator in this panel's configuration"));
+          #endif
+  - id: gm_note
+    parameters:
+      text: string
+    then:
+      - lambda: |-
+          lv_obj_t *label = id(kit_label)(id(gm_list), text, id(text_row_style));
+          lv_obj_set_width(label, lv_pct(100));
+          lv_label_set_long_mode(label, LV_LABEL_LONG_MODE_WRAP);
+  - id: gm_systems_fill
+    then:
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused() || !id(games_page)->is_showing())
+            return;
+          #ifdef USE_EMULATOR
+          auto *emu = id(games);
+          if (emu == nullptr)
+            return;
+          lv_obj_t *list = id(gm_systems);
+          lv_obj_clean(list);
+          lv_obj_t *caption = id(kit_label)(list, runtime_language::tr("Systems"), id(caption_style));
+          lv_obj_set_style_pad_left(caption, 14, LV_PART_MAIN);
+          lv_obj_set_style_pad_top(caption, 8, LV_PART_MAIN);
+          for (size_t i = 0; i < emu->system_count(); i++) {
+            if (!emu->system_installed(i))
+              continue;
+            const std::string dir = emu->system_dir(i);
+            std::string sub = dir;
+            storage::PathStorage *ps = storage::browse::resolve(dir, nullptr);
+            storage::StorageInfo info{};
+            if (ps == nullptr || ps->get_info(&info) != storage::StorageError::STORAGE_ERROR_OK || !info.is_mounted) {
+              sub += "  -  not mounted";
+            } else if (i < id(gm_counts).size() && id(gm_counts)[i] > 0) {
+              char count[16];
+              snprintf(count, sizeof(count), "  -  %d", id(gm_counts)[i] - 1);
+              sub += count;
+            }
+            const bool checked = static_cast<int>(i) == id(gm_system);
+            lv_obj_t *row = lv_button_create(list);
+            lv_obj_remove_style_all(row);
+            lv_obj_add_style(row, id(row_style), LV_PART_MAIN);
+            lv_obj_add_style(row, id(row_checked_style), LV_STATE_CHECKED);
+            lv_obj_add_style(row, id(pressed_style), LV_STATE_PRESSED);
+            lv_obj_add_style(row, id(row_focus_style), LV_STATE_FOCUS_KEY);
+            lv_obj_set_size(row, lv_pct(100), LV_SIZE_CONTENT);
+            lv_obj_set_style_pad_ver(row, 8, LV_PART_MAIN);
+            lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
+            lv_obj_set_flex_align(row, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+            lv_obj_t *icon = lv_label_create(row);
+            lv_obj_set_style_text_font(icon, id(font_mdi_22)->get_lv_font(), LV_PART_MAIN);
+            lv_obj_add_style(icon, id(dim_icon_style), LV_PART_MAIN);
+            lv_obj_add_style(icon, id(checked_icon_style), LV_STATE_CHECKED);
+            lv_obj_set_width(icon, 26);
+            lv_label_set_text(icon, "\U000F0297");
+            lv_obj_t *col = id(kit_box)(row, nullptr, false);
+            lv_obj_set_width(col, 0);
+            lv_obj_set_flex_grow(col, 1);
+            lv_obj_set_style_pad_row(col, 2, LV_PART_MAIN);
+            lv_obj_t *title = id(kit_label)(col, emu->system_name(i), nullptr);
+            lv_obj_set_width(title, lv_pct(100));
+            lv_label_set_long_mode(title, LV_LABEL_LONG_MODE_DOTS);
+            lv_obj_t *small = id(kit_label)(col, sub, id(caption_style));
+            lv_obj_add_style(small, id(checked_text_style), LV_STATE_CHECKED);
+            lv_obj_set_width(small, lv_pct(100));
+            lv_label_set_long_mode(small, LV_LABEL_LONG_MODE_DOTS);
+            lv_obj_set_user_data(row, reinterpret_cast<void *>(static_cast<intptr_t>(i)));
+            lv_obj_add_event_cb(
+                row,
+                [](lv_event_t *event) {
+                  const auto index = reinterpret_cast<intptr_t>(lv_obj_get_user_data(lv_event_get_current_target_obj(event)));
+                  id(gm_system_tap)->execute(static_cast<int>(index));
+                },
+                LV_EVENT_CLICKED, nullptr);
+            id(kit_checked)(row, checked);
+            lv_obj_set_state(small, LV_STATE_CHECKED, checked);
+          }
+          #endif
+  - id: gm_system_tap
+    mode: restart
+    parameters:
+      index: int
+    then:
+      - delay: 0ms
+      - lambda: |-
+          id(gm_system) = index;
+          id(gm_page) = 0;
+          id(gm_rom) = "";
+          id(gm_systems_fill)->execute();
+          id(gm_show)->execute();
+  - id: gm_show
+    then:
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused() || !id(games_page)->is_showing() || !storage::browse::state().ready())
+            return;
+          #ifdef USE_EMULATOR
+          auto *emu = id(games);
+          if (emu == nullptr)
+            return;
+          lv_obj_clean(id(gm_list));
+          const std::string dir = emu->system_dir(static_cast<size_t>(id(gm_system)));
+          lv_label_set_text(id(gm_path_label), dir.c_str());
+          storage::PathStorage *ps = storage::browse::resolve(dir, nullptr);
+          storage::StorageInfo info{};
+          if (ps == nullptr || ps->get_info(&info) != storage::StorageError::STORAGE_ERROR_OK || !info.is_mounted) {
+            id(gm_note)->execute("No ROMs in " + dir + "\n(storage not mounted)");
+          } else if (storage::browse::list(dir, static_cast<size_t>(id(gm_page)), [](bool) { id(gm_fill)->execute(); })) {
+            id(gm_note)->execute(runtime_language::tr("Loading..."));
+          } else {
+            id(gm_note)->execute("Cannot read " + dir + " now");
+          }
+          id(gm_bars)->execute();
+          #endif
+  - id: gm_fill
+    then:
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused() || !id(games_page)->is_showing())
+            return;
+          #ifdef USE_EMULATOR
+          auto *emu = id(games);
+          storage::browse::State &s = storage::browse::state();
+          if (emu == nullptr || !s.ready())
+            return;
+          lv_obj_t *list = id(gm_list);
+          lv_obj_clean(list);
+          const storage::browse::Page *page = s.shown;
+          const std::string dir = emu->system_dir(static_cast<size_t>(id(gm_system)));
+          auto save_file = [](const char *name) {
+            const char *dot = strrchr(name, '.');
+            if (dot == nullptr)
+              return false;
+            return strcasecmp(dot, ".sav") == 0 ||
+                   (strlen(dot) == 4 && strncasecmp(dot, ".st", 3) == 0 && dot[3] >= '1' && dot[3] <= '4');
+          };
+          size_t shown = 0;
+          for (size_t row = 0; page->ok && row < page->count; row++) {
+            const storage::browse::Entry *e = storage::browse::entry_at(row);
+            if (e->is_dir || save_file(e->name))
+              continue;
+            const char *dot = strrchr(e->name, '.');
+            const size_t base = dot != nullptr ? static_cast<size_t>(dot - e->name) : strlen(e->name);
+            bool sav = false;
+            int states = 0;
+            for (size_t other = 0; other < page->count; other++) {
+              const storage::browse::Entry *o = storage::browse::entry_at(other);
+              if (o == e || o->is_dir || strncmp(o->name, e->name, base) != 0 || o->name[base] != '.' || !save_file(o->name))
+                continue;
+              if (strcasecmp(o->name + base, ".sav") == 0) {
+                sav = true;
+              } else {
+                states++;
+              }
+            }
+            std::string text = storage::browse::size_text(e->size);
+            if (sav)
+              text += "  -  save";
+            if (states == 1) {
+              text += "  -  1 state";
+            } else if (states > 1) {
+              char count[24];
+              snprintf(count, sizeof(count), "  -  %d states", states);
+              text += count;
+            }
+            const std::string path = storage::browse::join(dir, e->name);
+            lv_obj_t *r = id(kit_row)(list, "\uF04B", e->name, static_cast<intptr_t>(row), path == id(gm_rom), [](lv_event_t *event) {
+              const auto row = reinterpret_cast<intptr_t>(lv_obj_get_user_data(lv_event_get_current_target_obj(event)));
+              id(gm_row_tap)->execute(static_cast<int>(row));
+            });
+            lv_obj_set_style_pad_column(r, 12, LV_PART_MAIN);
+            lv_obj_t *size = id(kit_label)(r, text, id(caption_style));
+            lv_obj_add_style(size, id(checked_text_style), LV_STATE_CHECKED);
+            lv_obj_set_width(size, 220);
+            lv_obj_set_style_text_align(size, LV_TEXT_ALIGN_RIGHT, LV_PART_MAIN);
+            id(kit_checked)(r, path == id(gm_rom));
+            shown++;
+          }
+          const size_t pages = storage::browse::page_count();
+          if (!page->ok) {
+            id(gm_note)->execute("Cannot read " + dir);
+          } else if (shown == 0 && pages == 1) {
+            id(gm_note)->execute("No ROMs in " + dir);
+          }
+          const size_t sys = static_cast<size_t>(id(gm_system));
+          if (page->ok && sys < id(gm_counts).size()) {
+            const int count = pages == 1 ? static_cast<int>(shown) : static_cast<int>(page->total);
+            if (id(gm_counts)[sys] != count + 1) {
+              id(gm_counts)[sys] = count + 1;
+              id(gm_systems_fill)->execute();
+            }
+          }
+          id(gm_bars)->execute();
+          #endif
+  - id: gm_row_tap
+    mode: restart
+    parameters:
+      row: int
+    then:
+      - delay: 0ms
+      - lambda: |-
+          #ifdef USE_EMULATOR
+          auto *emu = id(games);
+          const storage::browse::Entry *e = row < 0 ? nullptr : storage::browse::entry_at(static_cast<size_t>(row));
+          if (emu == nullptr || e == nullptr)
+            return;
+          const std::string path = storage::browse::join(emu->system_dir(static_cast<size_t>(id(gm_system))), e->name);
+          if (path == id(gm_rom)) {
+            id(gm_click)->execute(2);
+            return;
+          }
+          id(gm_rom) = path;
+          lv_obj_t *list = id(gm_list);
+          for (uint32_t i = 0; i < lv_obj_get_child_count(list); i++) {
+            lv_obj_t *r = lv_obj_get_child(list, static_cast<int32_t>(i));
+            if (lv_obj_check_type(r, &lv_button_class))
+              id(kit_checked)(r, reinterpret_cast<intptr_t>(lv_obj_get_user_data(r)) == row);
+          }
+          id(gm_bars)->execute();
+          #endif
+  - id: gm_bars
+    then:
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused() || !id(games_page)->is_showing())
+            return;
+          #ifdef USE_EMULATOR
+          auto *emu = id(games);
+          if (emu == nullptr)
+            return;
+          using LinkMode = esphome::emulator::Emulator::LinkMode;
+          const size_t pages = storage::browse::state().ready() ? storage::browse::page_count() : 1;
+          lv_obj_set_hidden(id(gm_pager), pages <= 1);
+          char text[48];
+          snprintf(text, sizeof(text), "Page %u / %u", static_cast<unsigned>(id(gm_page) + 1), static_cast<unsigned>(pages));
+          lv_label_set_text(id(gm_page_label), text);
+          lv_obj_set_state(id(gm_prev_button), LV_STATE_DISABLED, id(gm_page) == 0);
+          lv_obj_set_state(id(gm_next_button), LV_STATE_DISABLED, static_cast<size_t>(id(gm_page)) + 1 >= pages);
+          lv_obj_set_state(id(gm_start_button), LV_STATE_DISABLED, id(gm_rom).empty() || emu->active());
+          std::string hint = "Menu in game: Home / Guide / PS";
+          if (emu->link_wanted() == LinkMode::HOST) {
+            hint = "Link: host - the next game waits for the other panel";
+          } else if (emu->link_wanted() == LinkMode::JOIN) {
+            hint = "Link: join " + id(gm_peer);
+          }
+          lv_label_set_text(id(gm_hint), hint.c_str());
+          id(kit_checked)(id(gm_link_button), emu->link_wanted() != LinkMode::OFF);
+          #endif
+  - id: gm_click
+    mode: queued
+    parameters:
+      code: int
+    then:
+      - delay: 0ms
+      - lambda: |-
+          if (id(lvgl_ui).is_paused())
+            return;
+          #ifdef USE_EMULATOR
+          auto *emu = id(games);
+          if (emu == nullptr)
+            return;
+          switch (code) {
+            case 1:
+              id(gm_link_show)->execute();
+              break;
+            case 2:
+              if (id(gm_rom).empty() || emu->active())
+                break;
+              id(gm_playing) = id(gm_rom);
+              if (emu->players_wanted()) {
+                emu->players_open(id(gm_rom));
+              } else {
+                emu->start(id(gm_rom));
+              }
+              break;
+            case 3:
+              if (id(gm_page) > 0) {
+                id(gm_page)--;
+                id(gm_show)->execute();
+              }
+              break;
+            case 4:
+              if (static_cast<size_t>(id(gm_page)) + 1 < storage::browse::page_count()) {
+                id(gm_page)++;
+                id(gm_show)->execute();
+              }
+              break;
+            case 10:
+              emu->link_host();
+              id(gm_link_show)->execute();
+              break;
+            case 11: {
+              const size_t peer = lv_dropdown_get_selected(id(gm_peer_dd)->obj);
+              if (peer < emu->peer_count()) {
+                id(gm_peer) = emu->peer(peer);
+                emu->link_join(id(gm_peer));
+              }
+              id(gm_link_show)->execute();
+              break;
+            }
+            case 12:
+              emu->link_off();
+              id(gm_link_show)->execute();
+              break;
+            case 13:
+              lv_obj_set_hidden(id(gm_link_backdrop), true);
+              break;
+            case 20:
+              emu->save_state(static_cast<uint8_t>(id(gm_slot)));
+              id(gm_pause_fill)->execute();
+              break;
+            case 21:
+              emu->load_state(static_cast<uint8_t>(id(gm_slot)));
+              id(gm_pause_fill)->execute();
+              break;
+            case 22:
+              emu->players_open(id(gm_playing));
+              break;
+            case 23:
+              lv_obj_set_hidden(id(gm_pause_backdrop), true);
+              emu->stop();
+              break;
+            case 24:
+              lv_obj_set_hidden(id(gm_pause_backdrop), true);
+              emu->resume();
+              break;
+            case 31:
+            case 32:
+            case 33:
+            case 34:
+              id(gm_slot) = code - 30;
+              id(gm_pause_fill)->execute();
+              break;
+            case 40:
+              emu->players_cancel();
+              break;
+            case 41:
+              emu->players_start();
+              break;
+            default:
+              break;
+          }
+          id(gm_bars)->execute();
+          #endif
+  - id: gm_link_show
+    then:
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused())
+            return;
+          #ifdef USE_EMULATOR
+          auto *emu = id(games);
+          if (emu == nullptr)
+            return;
+          using LinkMode = esphome::emulator::Emulator::LinkMode;
+          std::string options;
+          for (size_t i = 0; i < emu->peer_count(); i++) {
+            if (!options.empty())
+              options += "\n";
+            options += emu->peer(i);
+          }
+          lv_obj_t *dd = id(gm_peer_dd)->obj;
+          lv_dropdown_set_options(dd, options.empty() ? "No peers configured" : options.c_str());
+          for (size_t i = 0; i < emu->peer_count(); i++) {
+            if (id(gm_peer) == emu->peer(i))
+              lv_dropdown_set_selected(dd, static_cast<uint32_t>(i));
+          }
+          lv_obj_set_state(dd, LV_STATE_DISABLED, emu->peer_count() == 0);
+          lv_obj_set_state(id(gm_join_button), LV_STATE_DISABLED, emu->peer_count() == 0);
+          id(kit_checked)(id(gm_host_button), emu->link_wanted() == LinkMode::HOST);
+          id(kit_checked)(id(gm_join_button), emu->link_wanted() == LinkMode::JOIN);
+          lv_obj_set_hidden(id(gm_link_backdrop), false);
+          #endif
+  - id: gm_players_fill
+    mode: restart
+    then:
+      - delay: 0ms
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused())
+            return;
+          #ifdef USE_EMULATOR
+          auto *emu = id(games);
+          if (emu == nullptr || !emu->players_shown())
+            return;
+          lv_obj_t *list = id(gm_players_list);
+          lv_obj_clean(list);
+          if (emu->players_count() == 0) {
+            lv_obj_t *label = id(kit_label)(list, runtime_language::tr("Press a key on each controller and keyboard that plays"), id(text_row_style));
+            lv_obj_set_width(label, lv_pct(100));
+            lv_label_set_long_mode(label, LV_LABEL_LONG_MODE_WRAP);
+          }
+          static const char *const PLACES[] = {"Player 1", "not playing", "Player 2"};
+          static const uint8_t SEATS[] = {1, 0, 2};
+          for (uint8_t i = 0; i < emu->players_count(); i++) {
+            lv_obj_t *row = id(kit_box)(list, id(box_style), true);
+            lv_obj_set_style_pad_column(row, 14, LV_PART_MAIN);
+            lv_obj_t *name = id(kit_label)(row, emu->players_label(i), nullptr);
+            lv_obj_set_width(name, 230);
+            lv_label_set_long_mode(name, LV_LABEL_LONG_MODE_DOTS);
+            for (size_t place = 0; place < 3; place++) {
+              lv_obj_t *button = lv_button_create(row);
+              lv_obj_remove_style_all(button);
+              lv_obj_add_style(button, id(button_style), LV_PART_MAIN);
+              lv_obj_add_style(button, id(checked_style), LV_STATE_CHECKED);
+              lv_obj_add_style(button, id(pressed_style), LV_STATE_PRESSED);
+              lv_obj_add_style(button, id(focus_style), LV_STATE_FOCUS_KEY);
+              lv_obj_set_size(button, 0, 48);
+              lv_obj_set_flex_grow(button, 1);
+              lv_obj_t *text = lv_label_create(button);
+              lv_label_set_text(text, PLACES[place]);
+              lv_obj_center(text);
+              lv_obj_set_user_data(button, reinterpret_cast<void *>(static_cast<intptr_t>(i * 4 + SEATS[place])));
+              lv_obj_add_event_cb(
+                  button,
+                  [](lv_event_t *event) {
+                    const auto code = reinterpret_cast<intptr_t>(lv_obj_get_user_data(lv_event_get_current_target_obj(event)));
+                    id(gm_players_set)->execute(static_cast<int>(code));
+                  },
+                  LV_EVENT_CLICKED, nullptr);
+              id(kit_checked)(button, emu->players_player(i) == SEATS[place]);
+            }
+          }
+          lv_obj_set_hidden(id(gm_players_backdrop), false);
+          #endif
+  - id: gm_players_set
+    mode: restart
+    parameters:
+      code: int
+    then:
+      - delay: 0ms
+      - lambda: |-
+          #ifdef USE_EMULATOR
+          auto *emu = id(games);
+          if (emu != nullptr)
+            emu->players_set(static_cast<uint8_t>(code / 4), static_cast<uint8_t>(code % 4));
+          #endif
+  - id: gm_players_hide
+    mode: restart
+    then:
+      - delay: 0ms
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused())
+            return;
+          lv_obj_set_hidden(id(gm_players_backdrop), true);
+          lv_obj_clean(id(gm_players_list));
+  - id: gm_pause_show
+    mode: restart
+    then:
+      - delay: 0ms
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused())
+            return;
+          id(gm_pause_fill)->execute();
+          lv_obj_set_hidden(id(gm_pause_backdrop), false);
+          if (lv_group_get_default() != nullptr)
+            lv_group_focus_obj(id(gm_resume_button));
+  - id: gm_pause_fill
+    then:
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused())
+            return;
+          #ifdef USE_EMULATOR
+          auto *emu = id(games);
+          if (emu == nullptr)
+            return;
+          const std::string name = id(gm_playing).substr(id(gm_playing).rfind('/') + 1);
+          const std::string title = name.empty() ? std::string("Paused") : "Paused  -  " + name;
+          lv_label_set_text(id(gm_pause_title), title.c_str());
+          const std::string link = std::string("Link: ") + emu->link_state_name();
+          lv_label_set_text(id(gm_pause_link), link.c_str());
+          lv_obj_t *const slots[] = {id(gm_slot_1), id(gm_slot_2), id(gm_slot_3), id(gm_slot_4)};
+          lv_obj_t *const times[] = {id(gm_slot_time_1), id(gm_slot_time_2), id(gm_slot_time_3), id(gm_slot_time_4)};
+          for (uint8_t i = 0; i < 4; i++) {
+            const uint32_t when = emu->slot_time(i + 1);
+            const std::string text = when == 0 ? std::string("empty") : when == 1 ? std::string("saved") : storage::browse::date_text(when);
+            lv_label_set_text(times[i], text.c_str());
+            id(kit_checked)(slots[i], id(gm_slot) == i + 1);
+          }
+          lv_obj_set_state(id(gm_save_button), LV_STATE_DISABLED, emu->busy());
+          lv_obj_set_state(id(gm_load_button), LV_STATE_DISABLED, emu->busy());
+          #endif
+  - id: gm_ended
+    mode: restart
+    then:
+      - delay: 0ms
+      - lambda: |-
+          id(gm_playing) = "";
+          #ifdef USE_EMULATOR
+          if (id(games).closed_home())
+            id(gm_home) = true;
+          #endif
+          if (!id(ui_ready) || id(lvgl_ui).is_paused())
+            return;
+          if (id(gm_home)) {
+            id(gm_home) = false;
+            lv_obj_set_hidden(id(gm_pause_backdrop), true);
+            lv_obj_set_hidden(id(gm_players_backdrop), true);
+            id(home_show)->execute();
+            return;
+          }
+          lv_obj_set_hidden(id(gm_pause_backdrop), true);
+          lv_obj_set_hidden(id(gm_players_backdrop), true);
+          if (id(games_page)->is_showing())
+            id(gm_show)->execute();
+  - id: gm_status
+    mode: restart
+    then:
+      - delay: 0ms
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused())
+            return;
+          if (!lv_obj_is_hidden(id(gm_pause_backdrop)))
+            id(gm_pause_fill)->execute();
+          if (id(games_page)->is_showing())
+            id(gm_bars)->execute();
+  - id: gm_controls_open
+    mode: restart
+    then:
+      - delay: 0ms
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused())
+            return;
+          #ifdef USE_EMULATOR
+          auto *emu = id(games);
+          if (emu == nullptr || id(gm_system) < 0 || id(gm_system) >= static_cast<int>(emu->system_count()))
+            return;
+          const size_t sys = static_cast<size_t>(id(gm_system));
+          if (!emu->controls_open(emu->system_key(sys)))
+            return;
+          id(gm_ctl_button) = -1;
+          const std::string title = std::string(runtime_language::tr("Controls")) + "  -  " + emu->system_name(sys);
+          lv_label_set_text(id(gm_ctl_title), title.c_str());
+          const std::string package = std::string("emu_") + emu->system_key(sys);
+          const std::string file = std::string(emu->system_key(sys)) + "_pad.png";
+          char path[storage::STORAGE_VFS_PATH_MAX];
+          const bool drawn = id(package_manager_id)->installed_file(package.c_str(), file.c_str(), path, sizeof(path));
+          if (drawn) {
+            id(gm_ctl_image)->set_url(path);
+            id(gm_ctl_image)->update();
+          }
+          static const char *const KEYS[] = {"nes", "gb", "sms", "pce", "lynx", "msx", "gw", "snes", "md"};
+          static const int16_t SPOTS[9][12][4] = {
+              {{106, 126, 28, 28}, {106, 182, 28, 28}, {78, 154, 28, 28}, {134, 154, 28, 28}, {381, 152, 48, 48}, {326, 152, 48, 48},
+               {0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}, {256, 168, 48, 28}, {201, 168, 48, 28}},
+              {{199, 180, 22, 14}, {199, 216, 22, 14}, {185, 194, 14, 22}, {221, 194, 14, 22}, {287, 175, 36, 36}, {254, 192, 36, 36},
+               {0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}, {253, 254, 32, 25}, {219, 254, 32, 25}},
+              {{139, 136, 22, 18}, {139, 176, 22, 18}, {121, 154, 18, 22}, {161, 154, 18, 22}, {361, 141, 48, 48}, {306, 141, 48, 48},
+               {0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}},
+              {{127, 130, 26, 27}, {127, 183, 26, 27}, {100, 157, 27, 26}, {153, 157, 27, 26}, {371, 154, 48, 48}, {321, 154, 48, 48},
+               {0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}, {256, 177, 40, 28}, {209, 177, 40, 28}},
+              {{76, 128, 24, 25}, {76, 177, 24, 25}, {51, 153, 25, 24}, {100, 153, 25, 24}, {420, 130, 40, 40}, {385, 165, 40, 40},
+               {0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}, {376, 208, 38, 26}, {381, 96, 38, 26}},
+              {{238, 8, 30, 30}, {238, 108, 30, 32}, {189, 57, 30, 30}, {287, 57, 30, 30}, {124, 201, 42, 42}, {169, 201, 42, 42},
+               {0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}},
+              {{82, 150, 22, 19}, {82, 191, 22, 19}, {63, 169, 19, 22}, {104, 169, 19, 22}, {413, 168, 44, 44}, {373, 193, 44, 44},
+               {0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}, {391, 90, 35, 25}, {428, 90, 35, 25}},
+              {{136, 135, 28, 26}, {136, 189, 28, 26}, {110, 161, 26, 28}, {164, 161, 26, 28}, {370, 154, 42, 42}, {335, 189, 42, 42},
+               {335, 119, 42, 42}, {300, 154, 42, 42}, {85, 70, 115, 30}, {306, 70, 115, 30}, {257, 188, 42, 28}, {207, 188, 42, 28}},
+              {{138, 142, 24, 24}, {138, 190, 24, 24}, {114, 166, 24, 24}, {162, 166, 24, 24}, {293, 178, 44, 44}, {383, 148, 44, 44},
+               {0, 0, 0, 0}, {338, 163, 44, 44}, {0, 0, 0, 0}, {0, 0, 0, 0}, {230, 138, 46, 28}, {0, 0, 0, 0}}};
+          lv_obj_t *const spots[] = {id(gm_ctl_h0), id(gm_ctl_h1), id(gm_ctl_h2), id(gm_ctl_h3), id(gm_ctl_h4), id(gm_ctl_h5),
+                                     id(gm_ctl_h6), id(gm_ctl_h7), id(gm_ctl_h8), id(gm_ctl_h9), id(gm_ctl_h10), id(gm_ctl_h11)};
+          int row = -1;
+          for (int k = 0; k < 9 && row < 0; k++) {
+            if (strcmp(KEYS[k], emu->system_key(sys)) == 0)
+              row = k;
+          }
+          for (uint8_t i = 0; i < 12; i++) {
+            const int16_t *spot = row >= 0 ? SPOTS[row][i] : nullptr;
+            const bool shown = drawn && spot != nullptr && spot[2] > 0;
+            if (shown) {
+              lv_obj_set_pos(spots[i], spot[0], spot[1]);
+              lv_obj_set_size(spots[i], spot[2], spot[3]);
+            }
+            lv_obj_set_hidden(spots[i], !shown);
+          }
+          id(lvgl_ui).show_page(id(gm_controls_page)->index, LV_SCREEN_LOAD_ANIM_NONE, 0);
+          id(gm_ctl_fill)->execute();
+          #endif
+  - id: gm_ctl_fill
+    mode: restart
+    then:
+      - delay: 0ms
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused() || !id(gm_controls_page)->is_showing())
+            return;
+          #ifdef USE_EMULATOR
+          auto *emu = id(games);
+          if (emu == nullptr)
+            return;
+          const char *const names[] = {runtime_language::tr("Up"), runtime_language::tr("Down"), runtime_language::tr("Left"),
+                                       runtime_language::tr("Right"), "A", "B", "X", "Y", "L", "R",
+                                       runtime_language::tr("Start"), runtime_language::tr("Select")};
+          lv_obj_t *const buttons[] = {id(gm_ctl_b0), id(gm_ctl_b1), id(gm_ctl_b2), id(gm_ctl_b3), id(gm_ctl_b4), id(gm_ctl_b5),
+                                       id(gm_ctl_b6), id(gm_ctl_b7), id(gm_ctl_b8), id(gm_ctl_b9), id(gm_ctl_b10), id(gm_ctl_b11)};
+          lv_obj_t *const labels[] = {id(gm_ctl_l0), id(gm_ctl_l1), id(gm_ctl_l2), id(gm_ctl_l3), id(gm_ctl_l4), id(gm_ctl_l5),
+                                      id(gm_ctl_l6), id(gm_ctl_l7), id(gm_ctl_l8), id(gm_ctl_l9), id(gm_ctl_l10), id(gm_ctl_l11)};
+          lv_obj_t *const spots[] = {id(gm_ctl_h0), id(gm_ctl_h1), id(gm_ctl_h2), id(gm_ctl_h3), id(gm_ctl_h4), id(gm_ctl_h5),
+                                     id(gm_ctl_h6), id(gm_ctl_h7), id(gm_ctl_h8), id(gm_ctl_h9), id(gm_ctl_h10), id(gm_ctl_h11)};
+          const bool waiting = emu->controls_waiting();
+          const int selected = id(gm_ctl_button);
+          for (uint8_t i = 0; i < 12; i++) {
+            std::string keys = emu->controls_label(i);
+            if (waiting && selected == i)
+              keys = runtime_language::tr("press a button ...");
+            else if (keys.empty())
+              keys = "-";
+            const std::string text = std::string(names[i]) + ":  " + keys;
+            lv_label_set_text(labels[i], text.c_str());
+            id(kit_checked)(buttons[i], selected == i);
+            id(kit_checked)(spots[i], selected == i);
+          }
+          std::string hint;
+          if (selected >= 0 && selected < 12) {
+            if (waiting)
+              hint = std::string(runtime_language::tr("Press the button for")) + " " + names[selected] + " " +
+                     runtime_language::tr("on your pad or keyboard");
+            else
+              hint = std::string(names[selected]) + ": " + emu->controls_label(static_cast<uint8_t>(selected)) + " " +
+                     runtime_language::tr("assigned");
+          }
+          lv_label_set_text(id(gm_ctl_hint), hint.c_str());
+          #endif
+  - id: gm_ctl_tap
+    mode: restart
+    parameters:
+      button: int
+    then:
+      - delay: 0ms
+      - lambda: |-
+          #ifdef USE_EMULATOR
+          id(gm_ctl_button) = button;
+          if (!id(games)->controls_assign(static_cast<uint8_t>(button)))
+            id(gm_ctl_button) = -1;
+          id(gm_ctl_fill)->execute();
+          #endif
+  - id: gm_ctl_done
+    mode: restart
+    then:
+      - delay: 0ms
+      - lambda: |-
+          #ifdef USE_EMULATOR
+          id(games)->controls_save();
+          #endif
+      - script.execute: gm_ctl_leave
+  - id: gm_ctl_leave
+    mode: restart
+    then:
+      - delay: 0ms
+      - lambda: |-
+          #ifdef USE_EMULATOR
+          id(games)->controls_close();
+          #endif
+          id(gm_ctl_button) = -1;
+          if (id(ui_ready) && !id(lvgl_ui).is_paused())
+            id(lvgl_ui).show_page(id(games_page)->index, LV_SCREEN_LOAD_ANIM_NONE, 0);
+          id(gm_ctl_image)->release();
+
+emulator:
+  id: games
+  lvgl_id: lvgl_ui
+  speaker: game_out
+  key_bindings_id: key_bindings
+  systems:
+    nes: /usb/roms/nes
+    gb: /usb/roms/gb
+    sms: /usb/roms/sms
+    pce: /usb/roms/pce
+    lynx: /usb/roms/lynx
+    snes: /usb/roms/snes
+    md: /usb/roms/md
+    gw: /usb/roms/gw
+    msx: /usb/roms/msx
+  bios_dir: /usb/roms/msx/bios
+  link:
+    peers: []
+  on_paused:
+    - script.execute: gm_pause_show
+  on_controls_changed:
+    - script.execute: gm_ctl_fill
+  on_ended:
+    - script.execute: gm_ended
+  on_players_changed:
+    - script.execute: gm_players_fill
+  on_players_closed:
+    - script.execute: gm_players_hide
+
+package_handler:
+  - name: app_open_emulator
+    lambda: |-
+      id(lvgl_ui).show_page(id(games_page)->index, LV_SCREEN_LOAD_ANIM_NONE, 0);
+      return true;
+  - name: emulator_active
+    lambda: |-
+      return id(games).active();
+  - name: emulator_resume
+    lambda: |-
+      if (id(gm_home)) {
+        id(gm_home) = false;
+        lv_obj_set_hidden(id(gm_pause_backdrop), true);
+        lv_obj_set_hidden(id(gm_players_backdrop), true);
+        id(home_show)->execute();
+      }
+      return true;
+
+esphome:
+  on_boot:
+    - priority: -100
+      then:
+        - lambda: |-
+            lv_obj_set_user_flag(id(gm_link_backdrop), 0, true);
+            lv_obj_set_user_flag(id(gm_pause_backdrop), 0, true);
+            id(games).add_on_state_callback([]() {
+              id(gm_status)->execute();
+              id(video_full_apply)->execute();
+            });
+
+speaker:
+  - platform: resampler
+    id: game_out
+    audio_devices_id: audio_register
+    sample_rate: 48000
+    num_channels: 2
+    buffer_duration: 500ms
+    task_stack_in_psram: true

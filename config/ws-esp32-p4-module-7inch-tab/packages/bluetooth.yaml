@@ -1,0 +1,415 @@
+bt_offload:
+  id: bt
+  max_hid_devices: 7
+  layout: de
+  on_status:
+    - script.execute:
+        id: bt_pair_show
+        message: !lambda return message;
+  on_code_request:
+    - script.execute:
+        id: bt_code_show
+        device: !lambda return device;
+        pin: !lambda return pin;
+        preset: !lambda return preset;
+  on_connected:
+    - package_manager.call:
+        name: bt_pair_hide
+  on_key:
+    - logger.log:
+        format: "%s: key %s %s"
+        args: [id(bt).key_source_label(), key.c_str(), 'pressed ? "pressed" : "released"']
+  on_text:
+    - logger.log:
+        format: "%s: text '%s'"
+        args: [id(bt).key_source_label(), text.c_str()]
+
+button:
+  - platform: template
+    name: "Bluetooth scan"
+    icon: mdi:bluetooth-connect
+    on_press:
+      - script.execute: bt_scan
+  - platform: template
+    name: "Cancel pairing"
+    icon: mdi:bluetooth-off
+    on_press:
+      - script.execute: bt_pair_cancel
+  - platform: template
+    name: "C6 status"
+    on_press:
+      - lambda: id(bt).request_status();
+
+text:
+  - platform: bt_offload
+    name: Bluetooth preset PIN
+    type: preset_pin
+  - platform: bt_offload
+    name: Bluetooth pairing code
+    type: pair_code
+
+text_sensor:
+  - platform: template
+    id: bt_pair_status
+    name: "Bluetooth pairing"
+    icon: mdi:bluetooth-settings
+
+sensor:
+  - platform: bt_offload
+    bt_offload_id: bt
+    internal_free:
+      name: "C6 Heap Free"
+    internal_min_free:
+      name: "C6 Heap Min Free"
+    internal_largest_block:
+      name: "C6 Heap Max Block"
+    uptime:
+      name: "C6 Uptime"
+    tasks:
+      name: "C6 Tasks"
+    worker_stack_free:
+      name: "C6 Worker Stack Free"
+    audio_ring_free:
+      name: "C6 Audio Ring Free"
+    a2dp_calls:
+      name: "C6 A2DP Calls"
+    a2dp_max:
+      name: "C6 A2DP Max"
+    a2dp_underruns:
+      name: "C6 A2DP Underruns"
+    command_max:
+      name: "C6 Command Max"
+    frames_in:
+      name: "C6 Frames In"
+    frames_out:
+      name: "C6 Frames Out"
+    send_max:
+      name: "C6 Send Max"
+    waiting_messages:
+      name: "C6 Waiting Messages"
+    waiting_h4:
+      name: "C6 Waiting H4"
+    crashed_starts:
+      name: "C6 Crashed Starts"
+    reset_reason:
+      name: "C6 Reset Reason"
+
+binary_sensor:
+  - platform: template
+    name: "Bluetooth scanning"
+    lambda: 'return id(bt).is_scanning();'
+
+select:
+  - platform: bt_host
+    bt_host_id: bt
+    name: "Bluetooth devices"
+
+commands:
+  - command: bt_pair
+    variables:
+      address: string
+    then:
+      - lambda: 'id(bt).pair_with(address);'
+  - command: bt_connect
+    variables:
+      address: string
+    then:
+      - lambda: 'id(bt).connect(address);'
+  - command: bt_disconnect
+    variables:
+      address: string
+    then:
+      - lambda: 'id(bt).disconnect(address);'
+  - command: bt_unpair
+    variables:
+      address: string
+    then:
+      - lambda: 'id(bt).forget(address);'
+
+globals:
+  - id: bt_status_text
+    type: std::string
+  - id: bt_audio_rows_fn
+    type: bool (*)(int, int, lv_obj_t *, uint32_t *)
+    initial_value: 'nullptr'
+
+package_handler:
+  - name: bt_hid_kind
+    lambda: |-
+      return (id(bt).get_device_kinds() & number) != 0;
+  - name: bt_active
+    lambda: |-
+      return id(bt).is_active();
+  - name: bt_connected
+    lambda: |-
+      if (!package_feature_("ui"))
+        return false;
+      int found = 0;
+      for (const auto &record : id(bt).records()) {
+        char mac[MAC_ADDRESS_PRETTY_BUFFER_SIZE];
+        format_mac_addr_upper(record.address, mac);
+        if (!id(bt).is_connected(std::string(mac)) || found++ != number)
+          continue;
+        id(hdr_bt_name) = record.name[0] != '\0' ? std::string(record.name) : std::string(mac);
+        int info = id(bt).record_kinds(record);
+        if ((record.kind & id(bt).KIND_AUDIO) != 0)
+          info |= 0x100;
+        if (record.transport == static_cast<uint8_t>(esphome::bt_host::Transport::LE))
+          info |= 0x200;
+        id(hdr_bt_info) = info;
+        return true;
+      }
+      return false;
+  - name: bt_forget
+    lambda: |-
+      id(bt).forget(text);
+      return true;
+  - name: bt_scan_cancel
+    lambda: |-
+      if (id(bt).is_scanning())
+        id(bt).cancel_scan();
+      return true;
+
+script:
+  - id: bt_pair_show
+    parameters:
+      message: string
+    then:
+      - lambda: |-
+          id(bt_status_text) = message;
+          if (package_feature_("ui") && id(ui_ready) && !id(lvgl_ui).is_paused() && id(settings_page)->is_showing() &&
+              id(settings_section) == 26)
+            id(settings_fill)->execute(false);
+          package_manager::call("bt_status", message);
+      - text_sensor.template.publish:
+          id: bt_pair_status
+          state: !lambda return message;
+      - logger.log:
+          tag: bt_pairing_ui
+          format: "%s"
+          args: ['message.c_str()']
+
+  - id: bt_code_show
+    parameters:
+      device: string
+      pin: bool
+      preset: string
+    then:
+      - lambda: |-
+          if (package_manager::call("bt_code_show", preset + "\n" + device, pin ? 1 : 0))
+            return;
+          if (pin && !preset.empty())
+            id(bt).pair_reply(preset);
+          else
+            id(bt).pair_cancel();
+
+  - id: bt_pair_cancel
+    then:
+      - logger.log:
+          tag: bt_pairing_ui
+          format: "Pairing cancelled"
+      - lambda: |-
+          id(bt).cancel_scan();
+          id(bt).pair_cancel();
+      - package_manager.call:
+          name: bt_pair_close
+
+  - id: bt_scan
+    mode: restart
+    then:
+      - lambda: 'id(bt).scan(20);'
+
+esphome:
+  on_shutdown:
+    - then:
+        - lambda: |-
+            if (package_feature_("ui")) {
+            id(settings_ext_fn)[2] = nullptr;
+            id(settings_ext_nav)[2] = nullptr;
+            id(settings_ext_title)[2] = nullptr;
+            }
+  on_boot:
+    - priority: -100
+      then:
+        - lambda: |-
+            if (package_feature_("keyboard_layouts"))
+              id(kbd_layouts)->add_keyboard(id(bt), "Bluetooth", "de");
+            id(bt).add_on_scanned_callback([]() { package_manager::call("settings_refresh", "", 26); });
+            id(bt).add_on_records_callback([]() { package_manager::call("settings_refresh", "", 26); });
+            if (!package_feature_("ui"))
+              return;
+            id(settings_ext_nav)[2] = id(set_nav_bluetooth);
+            id(settings_ext_title)[2] = "Bluetooth";
+            id(settings_ext_group)[2] = 0;
+            id(settings_ext_fn)[2] = [](int mode, int code, lv_obj_t *body, uint32_t *signature) -> bool {
+              using namespace esphome::bt_host;
+              auto mac_of = [](const uint8_t *address) {
+                char mac[MAC_ADDRESS_PRETTY_BUFFER_SIZE];
+                format_mac_addr_upper(address, mac);
+                return std::string(mac);
+              };
+              if (mode == 9)
+                return true;
+              if (mode == 0) {
+                uint32_t s = *signature;
+                s = s * 31 + (id(bt).is_scanning() ? 1 : 0);
+                s = s * 31 + id(bt).scanned_devices().size();
+                for (const auto &device : id(bt).scanned_devices())
+                  s = s * 31 + fnv1_hash(device.name);
+                for (const auto &record : id(bt).records()) {
+                  const std::string mac = mac_of(record.address);
+                  s = s * 31 + fnv1_hash(mac) + (id(bt).is_connected(mac) ? 1 : 0);
+                }
+                s = s * 31 + fnv1_hash(id(bt_status_text));
+                *signature = s;
+                if (id(bt_audio_rows_fn) != nullptr)
+                  id(bt_audio_rows_fn)(0, 0, nullptr, signature);
+                return true;
+              }
+              if (mode == 3)
+                return id(bt_audio_rows_fn) != nullptr && id(bt_audio_rows_fn)(3, code, nullptr, signature);
+              if (mode == 2) {
+                if (id(bt_audio_rows_fn) != nullptr && id(bt_audio_rows_fn)(2, code, nullptr, nullptr))
+                  return false;
+                if (code == 100) {
+                  id(bt_scan)->execute();
+                } else if (code == 101) {
+                  id(bt).cancel_scan();
+                } else if (code >= 0 && code < 100) {
+                  id(bt).pair_with(static_cast<size_t>(code));
+                } else if (code >= 1000) {
+                  const auto records = id(bt).records();
+                  const size_t index = static_cast<size_t>((code - 1000) / 2);
+                  if (index >= records.size())
+                    return true;
+                  const std::string address = mac_of(records[index].address);
+                  if (code % 2 == 1) {
+                    const std::string name = records[index].name[0] != '\0' ? records[index].name : address;
+                    id(confirm_open)->execute(1, address, runtime_language::tr("Forget device"),
+                                              "Forget " + name + "? It has to be paired again to be used.", runtime_language::tr("Forget"));
+                    return true;
+                  }
+                  if (id(bt).is_connected(address)) {
+                    id(bt).disconnect(address);
+                  } else {
+                    id(bt).connect(address);
+                  }
+                }
+                return false;
+              }
+              if (mode != 1)
+                return false;
+              lv_obj_t *const actions = id(settings_actions);
+              auto caption = [](lv_obj_t *parent, const std::string &text) {
+                lv_obj_t *label = id(kit_label)(parent, text, id(caption_style));
+                lv_obj_set_width(label, lv_pct(100));
+                lv_label_set_long_mode(label, LV_LABEL_LONG_MODE_WRAP);
+                return label;
+              };
+              auto list = [](lv_obj_t *parent) { return id(kit_box)(parent, id(list_style), false); };
+              auto list_text = [](lv_obj_t *parent, const std::string &text) {
+                lv_obj_t *label = id(kit_label)(parent, text, id(text_row_style));
+                lv_obj_set_width(label, lv_pct(100));
+                lv_label_set_long_mode(label, LV_LABEL_LONG_MODE_WRAP);
+              };
+              auto line = [](lv_obj_t *parent, int32_t height) {
+                lv_obj_t *row = id(kit_box)(parent, id(row_style), true);
+                lv_obj_set_style_min_height(row, height, LV_PART_MAIN);
+                lv_obj_set_style_pad_right(row, 12, LV_PART_MAIN);
+                lv_obj_set_style_pad_ver(row, 8, LV_PART_MAIN);
+                return row;
+              };
+              auto two_lines = [](lv_obj_t *row, const std::string &name, const std::string &sub, lv_style_t *sub_style) {
+                lv_obj_t *column = id(kit_box)(row, nullptr, false);
+                lv_obj_set_width(column, 1);
+                lv_obj_set_flex_grow(column, 1);
+                lv_obj_set_style_pad_row(column, 4, LV_PART_MAIN);
+                lv_obj_t *first = id(kit_label)(column, name, nullptr);
+                lv_obj_set_width(first, lv_pct(100));
+                lv_label_set_long_mode(first, LV_LABEL_LONG_MODE_DOTS);
+                lv_obj_t *second = id(kit_label)(column, sub, id(caption_style));
+                if (sub_style != nullptr)
+                  lv_obj_add_style(second, sub_style, LV_PART_MAIN);
+                lv_obj_set_width(second, lv_pct(100));
+                lv_label_set_long_mode(second, LV_LABEL_LONG_MODE_DOTS);
+                return column;
+              };
+              auto mdi = [](lv_obj_t *parent, const char *symbol, lv_style_t *style, bool large) {
+                lv_obj_t *icon = id(kit_label)(parent, symbol, style);
+                lv_obj_set_style_text_font(icon, large ? id(font_mdi_26)->get_lv_font() : id(font_mdi_22)->get_lv_font(),
+                                           LV_PART_MAIN);
+                return icon;
+              };
+              const auto &devices = id(bt).scanned_devices();
+              const auto records = id(bt).records();
+              const bool scanning = id(bt).is_scanning();
+              id(kit_button)(actions, LV_SYMBOL_REFRESH, scanning ? runtime_language::tr("Scanning...") : runtime_language::tr("Scan for devices"), 100, scanning ? 4 : 0);
+              if (scanning)
+                id(kit_button)(actions, LV_SYMBOL_STOP, runtime_language::tr("Stop scan"), 101, 0);
+              caption(body, runtime_language::tr("Put the device into pairing mode, then tap it under Found devices."));
+              if (!id(bt_status_text).empty()) {
+                lv_obj_t *status = id(kit_label)(body, id(bt_status_text), nullptr);
+                lv_obj_set_width(status, lv_pct(100));
+                lv_label_set_long_mode(status, LV_LABEL_LONG_MODE_WRAP);
+              }
+              if (scanning || !devices.empty()) {
+                lv_obj_set_style_margin_top(caption(body, runtime_language::tr("Found devices")), 4, LV_PART_MAIN);
+                lv_obj_t *found = list(body);
+                if (devices.empty())
+                  list_text(found, scanning ? "Searching..." : "Nothing found");
+                for (size_t i = 0; i < devices.size() && i < 100; i++) {
+                  const ScannedDevice &device = devices[i];
+                  bool paired = false;
+                  for (const auto &record : records) {
+                    if (memcmp(record.address, device.address, sizeof(device.address)) == 0)
+                      paired = true;
+                  }
+                  if (paired)
+                    continue;
+                  const char *kind = device.kind == DeviceKind::AUDIO ? LV_SYMBOL_AUDIO
+                                     : device.kind == DeviceKind::HID ? LV_SYMBOL_KEYBOARD
+                                                                      : LV_SYMBOL_BELL;
+                  const std::string mac = mac_of(device.address);
+                  lv_obj_t *row = id(kit_row)(found, kind, device.name.empty() ? mac : device.name,
+                                              static_cast<intptr_t>(i), false, id(kit_settings_cb));
+                  if (!device.name.empty())
+                    id(kit_label)(row, mac, id(caption_style));
+                  id(kit_label)(row, device.transport == Transport::LE ? "LE" : "Classic", id(chip_style));
+                }
+              }
+              lv_obj_set_style_margin_top(caption(body, runtime_language::tr("Paired devices")), 8, LV_PART_MAIN);
+              lv_obj_t *paired = list(body);
+              if (records.empty())
+                list_text(paired, runtime_language::tr("No device is paired yet."));
+              for (size_t i = 0; i < records.size(); i++) {
+                const auto &record = records[i];
+                const std::string mac = mac_of(record.address);
+                const bool connected = id(bt).is_connected(mac);
+                const uint8_t kinds = id(bt).record_kinds(record);
+                const char *symbol = "\U000F030C";
+                if (record.slot == id(bt).pairing_slot())
+                  symbol = "\U000F02CB";
+                else if (kinds & hid::HID_DEVICE_KEYBOARD)
+                  symbol = "\U000F030C";
+                else if (kinds & hid::HID_DEVICE_GAMEPAD)
+                  symbol = "\U000F0297";
+                else if (kinds & hid::HID_DEVICE_MOUSE)
+                  symbol = "\U000F037D";
+                else if (kinds & hid::HID_DEVICE_REMOTE)
+                  symbol = "\U000F0454";
+                lv_obj_t *row = line(paired, 72);
+                lv_obj_set_style_pad_left(row, 16, LV_PART_MAIN);
+                lv_obj_t *icon = mdi(row, symbol, id(dim_icon_style), false);
+                lv_obj_set_width(icon, 24);
+                const std::string state = mac + (record.transport == static_cast<uint8_t>(Transport::LE) ? ", LE" : ", Classic") +
+                                          (connected ? ", connected" : "");
+                two_lines(row, record.name[0] != '\0' ? record.name : "(no name)", state,
+                          connected ? id(ok_text_style) : nullptr);
+                const intptr_t row_code = 1000 + static_cast<intptr_t>(i * 2);
+                id(kit_button)(row, connected ? LV_SYMBOL_CLOSE : LV_SYMBOL_LOOP, connected ? runtime_language::tr("Disconnect") : runtime_language::tr("Connect"), row_code, 0);
+                id(kit_button)(row, LV_SYMBOL_TRASH, runtime_language::tr("Forget"), row_code + 1, 2);
+              }
+              if (id(bt_audio_rows_fn) != nullptr)
+                id(bt_audio_rows_fn)(1, 0, body, nullptr);
+              return true;
+            };

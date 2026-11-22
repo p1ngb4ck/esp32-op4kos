@@ -1,0 +1,12 @@
+usb_storage:
+  id: usb_storage_id
+  devices:
+    - id: usb_storage_drive
+      mount_path: "/usb"
+      vid: 0
+      pid: 0
+
+package_handler:
+  - name: usb_drive_mounted
+    lambda: |-
+      return id(usb_storage_id).is_mounted();

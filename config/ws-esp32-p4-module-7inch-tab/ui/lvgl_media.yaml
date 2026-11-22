@@ -1,0 +1,25 @@
+# Panel UI: a Home page (the pages as icons), a Media page (one browser for audio, video, pictures and TV channels, beside it what plays or
+# shows) and a Settings page (sections listed on the left), with a header bar (page, what plays, status
+# icons, light/dark, volume, clock, X back to Home). Popups only for actions: a colour, a question,
+# the volume, Bluetooth pairing.
+#
+# Included from the device config with
+#   packages:
+#     panel_ui: !include lvgl_media.yaml
+# Pictures are shown by the media player (picture_canvas_id below). Every size is a substitution
+# below; set any of them in the device config's own substitutions to override it.
+#
+# Colours: a theme of 14 colours from a preset (DarkBlue Techno -- Tokyo Night --, Material, Nord,
+# Catppuccin, Solarized, each dark and light) or the Custom one, which starts with the ui_* and
+# ui_light_* colours below. Settings > Theme, the header's light/dark button and Home Assistant
+# (Theme preset, Dark mode, Theme colour ...) change it; kept over restarts. Every colour on screen
+# comes from the named styles under lvgl: (theme_apply sets them), none is set on a widget itself.
+
+packages:
+  ui_base: !include base.yaml
+  ui_camera: !include camera.yaml
+  ui_media: !include media.yaml
+  ui_settings: !include settings.yaml
+  ui_apps: !include apps.yaml
+  ui_entities: !include entities.yaml
+  ui_safe: !include ../safe/ui.yaml

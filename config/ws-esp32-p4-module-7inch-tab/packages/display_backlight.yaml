@@ -1,0 +1,22 @@
+light:
+  - platform: display
+    id: display_backlight
+    display_id: main_display
+    name: "Display Backlight"
+    entity_group: "Display"
+    default_transition_length: 0ms
+    flash_transition_length: 0ms
+    gamma_correct: 1.0
+    restore_mode: RESTORE_DEFAULT_ON
+    on_turn_on:
+      then:
+        - globals.set:
+            id: display_init_done
+            value: "true"
+        - delay: 1s
+    on_turn_off:
+      then:
+        - logger.log:
+            format: "Display power off"
+            tag: "Display I2C"
+            level: INFO

@@ -1,0 +1,1683 @@
+lvgl:
+  pages:
+    # ===================================================================== FileManager ======
+    # Left every storage (SD, USB, network shares; mounted or not) and every raw device; right the
+    # folder shown, one page of it at a time, or the panel of a storage or raw device. What it holds
+    # and its storage calls: the storage component's browse model (storage/browse.h); the rows are made by fm_fill / fm_roots_fill.
+    - id: files_page
+      styles: screen_style
+      pad_top: !lambda 'return esphome::lvgl_layout::value("header_height") + esphome::lvgl_layout::value("gap");'
+      pad_bottom: !lambda 'return esphome::lvgl_layout::value("gap");'
+      pad_left: !lambda 'return esphome::lvgl_layout::value("gap");'
+      pad_right: !lambda 'return esphome::lvgl_layout::value("gap");'
+      scrollable: false
+      layout:
+        type: flex
+        flex_flow: row
+        pad_column: !lambda 'return esphome::lvgl_layout::value("gap");'
+      on_load:
+        - script.execute:
+            id: nav_select
+            page: 4
+        - lambda: 'lv_dropdown_set_text(id(fm_sort)->obj, "");'
+        - script.execute: fm_open
+      on_unload:
+        - lambda: |-
+            lv_obj_set_hidden(id(fm_job_overlay), true);
+            storage::browse::release_memory();
+            id(fm_pick_background) = false;
+      widgets:
+        - obj:
+            id: fm_roots
+            styles: [card_style, dialog_style]
+            hidden: true
+            floating: true
+            align: top_left
+            x: !lambda 'return esphome::lvgl_layout::value("gap");'
+            y: !lambda 'return esphome::lvgl_layout::value("header_height") + esphome::lvgl_layout::value("gap") + 52;'
+            width: !lambda 'return esphome::lvgl_layout::value("settings_nav_width");'
+            height: !lambda 'return lv_display_get_vertical_resolution(nullptr) - esphome::lvgl_layout::value("header_height") - 2 * esphome::lvgl_layout::value("gap") - 52;'
+            pad_top: 8
+            layout:
+              type: flex
+              flex_flow: column
+              pad_row: 2
+            widgets: []  # rows are added by fm_roots_fill
+        - obj:
+            id: fm_more_menu
+            styles: [card_style, dialog_style]
+            hidden: true
+            floating: true
+            align: top_right
+            x: !lambda 'return -(esphome::lvgl_layout::value("gap") + 56);'
+            y: !lambda 'return esphome::lvgl_layout::value("header_height") + esphome::lvgl_layout::value("gap") + 52;'
+            width: 220
+            height: size_content
+            scrollable: false
+            layout:
+              type: flex
+              flex_flow: column
+            widgets:
+              - button:
+                  styles: [button_style, flat_button_style]
+                  width: 100%
+                  height: 44
+                  on_click:
+                    - lambda: 'lv_obj_set_hidden(id(fm_more_menu), true);'
+                    - script.execute:
+                        id: fm_click
+                        code: 2
+                  widgets:
+                    - label:
+                        align: left_mid
+                        text: "\uF067  New folder"
+        - obj:
+            id: fm_body
+            styles: card_style
+            flex_grow: 1
+            height: 100%
+            scrollable: false
+            layout:
+              type: flex
+              flex_flow: column
+              pad_row: 8
+            widgets:
+              - obj:
+                  id: fm_tools
+                  styles: plain_style
+                  width: 100%
+                  height: size_content
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: row
+                    flex_align_cross: center
+                    pad_column: 4
+                  widgets:
+                    - button:
+                        id: fm_roots_button
+                        styles: [button_style, flat_button_style]
+                        checked:
+                          styles: checked_style
+                        width: 40
+                        height: 40
+                        pad_all: 0
+                        on_click:
+                          - lambda: |-
+                              const bool show = lv_obj_is_hidden(id(fm_roots));
+                              lv_obj_set_hidden(id(fm_roots), !show);
+                              lv_obj_set_state(id(fm_roots_button), LV_STATE_CHECKED, show);
+                              if (show)
+                                lv_obj_move_foreground(id(fm_roots));
+                        widgets:
+                          - label:
+                              align: center
+                              text: "\uF0C9"
+                    - button:
+                        id: fm_up_button
+                        styles: [button_style, flat_button_style]
+                        width: 40
+                        height: 40
+                        pad_all: 0
+                        on_click:
+                          - script.execute:
+                              id: fm_click
+                              code: 1
+                        widgets:
+                          - label:
+                              align: center
+                              text: "\uF077"
+                    - label:
+                        id: fm_path_label
+                        styles: title_style
+                        width: 1
+                        flex_grow: 1
+                        long_mode: dot
+                        text: ""
+                    - dropdown:
+                        id: fm_sort
+                        styles: [button_style, flat_button_style]
+                        width: 40
+                        height: 40
+                        pad_all: 0
+                        symbol: "\uF0DC"
+                        options:
+                          - "Name A-Z"
+                          - "Name Z-A"
+                          - "Size, small first"
+                          - "Size, large first"
+                          - "Date, old first"
+                          - "Date, new first"
+                        dropdown_list:
+                          styles: [dropdown_list_style, dropdown_rows_style, page_list_style]
+                          selected:
+                            styles: dropdown_rows_style
+                            checked:
+                              styles: dropdown_selected_style
+                            pressed:
+                              styles: dropdown_pressed_style
+                        on_value:
+                          - script.execute:
+                              id: fm_click
+                              code: 4
+                    - button:
+                        id: fm_select_button
+                        styles: [button_style, flat_button_style]
+                        checked:
+                          styles: checked_style
+                        width: 40
+                        height: 40
+                        pad_all: 0
+                        on_click:
+                          - script.execute:
+                              id: fm_click
+                              code: 3
+                        widgets:
+                          - label:
+                              align: center
+                              text: "\uF00C"
+                    - button:
+                        id: fm_new_button
+                        styles: [button_style, flat_button_style]
+                        width: 40
+                        height: 40
+                        pad_all: 0
+                        on_click:
+                          - lambda: |-
+                              const bool show = lv_obj_is_hidden(id(fm_more_menu));
+                              lv_obj_set_hidden(id(fm_more_menu), !show);
+                              if (show)
+                                lv_obj_move_foreground(id(fm_more_menu));
+                        widgets:
+                          - label:
+                              align: center
+                              text_font: font_mdi_26
+                              text: "\U000F01D9"
+                    - button:   # back to the Home page
+                        styles: [button_style, flat_button_style]
+                        width: 40
+                        height: 40
+                        pad_all: 0
+                        on_click:
+                          - script.execute: home_show
+                        widgets:
+                          - label:
+                              align: center
+                              text_font: font_mdi_26
+                              text: "\U000F0156"
+              # The page's entries (or a storage's / raw device's panel, made by fm_panel_fill)
+              - obj:
+                  id: fm_list
+                  styles: list_style
+                  width: 100%
+                  flex_grow: 1
+                  layout:
+                    type: flex
+                    flex_flow: column
+                  widgets: []  # rows are added by fm_fill
+              # The clipboard: what Copy / Cut took, pasted into the folder shown
+              - obj:
+                  id: fm_clip_row
+                  styles: box_style
+                  hidden: true
+                  width: 100%
+                  height: size_content
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: row
+                    flex_align_cross: center
+                    pad_column: 8
+                  widgets:
+                    - label:
+                        id: fm_clip_label
+                        flex_grow: 1
+                        long_mode: dot
+                        text: ""
+                    - button:
+                        id: fm_paste_button
+                        styles: accent_button_style
+                        height: 44
+                        on_click:
+                          - script.execute:
+                              id: fm_click
+                              code: 20
+                        widgets:
+                          - label:
+                              align: center
+                              text: "\uF0EA  Paste here"
+                    - button:
+                        styles: button_style
+                        height: 44
+                        on_click:
+                          - script.execute:
+                              id: fm_click
+                              code: 21
+                        widgets:
+                          - label:
+                              align: center
+                              text: "Clear"
+              # The job running (copy, move, mount, format, raw): shown while it runs, gone when it is done
+              - obj:
+                  id: fm_xfer_box
+                  styles: box_style
+                  hidden: true
+                  width: 100%
+                  height: size_content
+                  scrollable: false
+                  clickable: true
+                  on_click:
+                    - lambda: 'storage::browse::state().job_overlay_hidden = false;'
+                    - script.execute: fm_progress
+                  widgets:
+                    - label:
+                        id: fm_xfer_label
+                        width: 100%
+                        long_mode: dot
+                        text: ""
+              # Selection: what to do with the entries chosen
+              - obj:
+                  id: fm_sel_bar
+                  styles: plain_style
+                  hidden: true
+                  width: 100%
+                  height: size_content
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: row
+                    flex_align_cross: center
+                    pad_column: 8
+                  widgets:
+                    - label:
+                        id: fm_sel_label
+                        styles: caption_style
+                        flex_grow: 1
+                        text: ""
+                    - button:
+                        styles: [button_style, flat_button_style]
+                        width: 48
+                        height: 40
+                        on_click:
+                          - script.execute:
+                              id: fm_click
+                              code: 12
+                        widgets:
+                          - label:
+                              align: center
+                              text: "\uF0C5"
+                    - button:
+                        styles: [button_style, flat_button_style]
+                        width: 48
+                        height: 40
+                        on_click:
+                          - script.execute:
+                              id: fm_click
+                              code: 13
+                        widgets:
+                          - label:
+                              align: center
+                              text: "\uF0C4"
+                    - button:
+                        id: fm_rename_button
+                        styles: [button_style, flat_button_style]
+                        width: 48
+                        height: 40
+                        on_click:
+                          - script.execute:
+                              id: fm_click
+                              code: 14
+                        widgets:
+                          - label:
+                              align: center
+                              text: "\uF304"
+                    - button:
+                        styles: [button_style, flat_button_style, danger_text_style]
+                        width: 48
+                        height: 40
+                        on_click:
+                          - script.execute:
+                              id: fm_click
+                              code: 15
+                        widgets:
+                          - label:
+                              align: center
+                              text: "\uF2ED"
+                    - button:
+                        styles: [button_style, flat_button_style]
+                        width: 48
+                        height: 40
+                        on_click:
+                          - script.execute:
+                              id: fm_click
+                              code: 16
+                        widgets:
+                          - label:
+                              align: center
+                              text: "\uF06E"
+                    - button:
+                        styles: [button_style, flat_button_style]
+                        width: 48
+                        height: 40
+                        on_click:
+                          - script.execute:
+                              id: fm_click
+                              code: 17
+                        widgets:
+                          - label:
+                              align: center
+                              text: "All"
+              - obj:
+                  id: fm_info_row
+                  styles: plain_style
+                  width: 100%
+                  height: size_content
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: row
+                    flex_align_cross: center
+                    pad_column: 6
+                  widgets:
+                    - label:
+                        id: fm_info_icon
+                        styles: dim_icon_style
+                        text_font: font_mdi_22
+                        text: "\U000F02CA"
+                    - label:
+                        id: fm_info_label
+                        styles: caption_style
+                        width: 1
+                        flex_grow: 1
+                        long_mode: dot
+                        text: ""
+                    - obj:
+                        id: fm_pager
+                        styles: plain_style
+                        width: size_content
+                        height: size_content
+                        scrollable: false
+                        layout:
+                          type: flex
+                          flex_flow: row
+                          flex_align_cross: center
+                          pad_column: 4
+                        widgets:
+                        - button:
+                            id: fm_prev_button
+                            styles: [button_style, flat_button_style]
+                            width: 36
+                            height: 32
+                            pad_all: 0
+                            on_click:
+                              - script.execute:
+                                  id: fm_click
+                                  code: 10
+                            widgets:
+                              - label:
+                                  align: center
+                                  text: "\uF053"
+                        - label:
+                            id: fm_page_label
+                            styles: caption_style
+                            long_mode: dot
+                            text: ""
+                        - button:
+                            id: fm_next_button
+                            styles: [button_style, flat_button_style]
+                            width: 36
+                            height: 32
+                            pad_all: 0
+                            on_click:
+                              - script.execute:
+                                  id: fm_click
+                                  code: 11
+                            widgets:
+                              - label:
+                                  align: center
+                                  text: "\uF054"
+                    - button:
+                        id: fm_mount_button
+                        styles: [button_style, flat_button_style]
+                        width: 36
+                        height: 32
+                        pad_all: 0
+                        on_click:
+                          - script.execute:
+                              id: fm_click
+                              code: 31
+                        widgets:
+                          - label:
+                              align: center
+                              text: "\uF093"
+                    - button:
+                        id: fm_unmount_button
+                        styles: [button_style, flat_button_style]
+                        width: 36
+                        height: 32
+                        pad_all: 0
+                        on_click:
+                          - script.execute:
+                              id: fm_click
+                              code: 32
+                        widgets:
+                          - label:
+                              align: center
+                              text: "\uF052"
+                    - button:
+                        id: fm_format_button
+                        styles: [button_style, flat_button_style]
+                        width: 36
+                        height: 32
+                        pad_all: 0
+                        on_click:
+                          - script.execute:
+                              id: fm_click
+                              code: 33
+                        widgets:
+                          - label:
+                              align: center
+                              styles: danger_text_style
+                              text: "\uF071"
+  top_layer:
+    widgets:
+      # ---- FileManager: the job running (copy, move, mount, format, raw), over its page --------
+      # Updated by the storage worker's progress event (fm_progress), never by a timer.
+      - obj:
+          id: fm_job_overlay
+          hidden: true
+          styles: dialog_style
+          align: bottom_right
+          x: !lambda 'return -(esphome::lvgl_layout::value("gap") * 3);'
+          y: !lambda 'return -(esphome::lvgl_layout::value("gap") * 3 + 60);'
+          width: 600
+          height: size_content
+          scrollable: false
+          layout:
+            type: flex
+            flex_flow: column
+            pad_row: 8
+          widgets:
+            - obj:
+                styles: plain_style
+                width: 100%
+                height: size_content
+                scrollable: false
+                layout:
+                  type: flex
+                  flex_flow: row
+                  flex_align_cross: center
+                  pad_column: 12
+                widgets:
+                  - obj:
+                      styles: tint_box_style
+                      width: 44
+                      height: 44
+                      clickable: false
+                      scrollable: false
+                      widgets:
+                        - label:
+                            id: fm_job_icon
+                            align: center
+                            text: "\uF0C5"
+                  - obj:
+                      styles: plain_style
+                      flex_grow: 1
+                      height: size_content
+                      scrollable: false
+                      layout:
+                        type: flex
+                        flex_flow: column
+                        pad_row: 2
+                      widgets:
+                        - label:
+                            id: fm_job_title
+                            styles: title_style
+                            width: 100%
+                            long_mode: dot
+                            text: ""
+                        - label:
+                            id: fm_job_where
+                            styles: caption_style
+                            width: 100%
+                            long_mode: dot
+                            text: ""
+                  - button:
+                      styles: button_style
+                      height: 44
+                      on_click:
+                        - lambda: |-
+                            storage::browse::state().job_overlay_hidden = true;
+                            lv_obj_set_hidden(id(fm_job_overlay), true);
+                      widgets:
+                        - label:
+                            align: center
+                            text: "Hide"
+            - label:
+                id: fm_job_bytes
+                width: 100%
+                long_mode: dot
+                text: ""
+            - obj:
+                styles: usage_bar_style
+                width: 100%
+                height: 10
+                pad_all: 0
+                border_width: 0
+                scrollable: false
+                clickable: false
+                widgets:
+                  - obj:
+                      id: fm_job_fill
+                      styles: usage_indicator_style
+                      width: 0%
+                      height: 100%
+                      clickable: false
+            - label:
+                id: fm_job_file
+                styles: caption_style
+                width: 100%
+                long_mode: dot
+                text: ""
+            - obj:
+                styles: usage_bar_style
+                width: 100%
+                height: 10
+                pad_all: 0
+                border_width: 0
+                scrollable: false
+                clickable: false
+                widgets:
+                  - obj:
+                      id: fm_job_file_fill
+                      styles: usage_indicator_style
+                      width: 0%
+                      height: 100%
+                      clickable: false
+
+      # ---- FileManager: a name (New folder, Rename) -----------------------------------------
+      - obj:
+          id: fm_name_backdrop
+          on_cancel:
+            - script.execute: fm_name_hide
+          hidden: true
+          styles: backdrop_style
+          width: 100%
+          height: 100%
+          scrollable: false
+          widgets:
+            - obj:
+                styles: dialog_style
+                align: top_mid
+                y: !lambda 'return esphome::lvgl_layout::value("header_height") + esphome::lvgl_layout::value("gap") * 2;'
+                width: 640
+                height: size_content
+                max_height: !lambda 'return lv_display_get_vertical_resolution(nullptr) - esphome::lvgl_layout::value("header_height") - 4 * esphome::lvgl_layout::value("gap");'
+                scroll_dir: VER
+                layout:
+                  type: flex
+                  flex_flow: column
+                  pad_row: 14
+                widgets:
+                  - label:
+                      id: fm_name_title
+                      styles: title_style
+                      width: 100%
+                      long_mode: dot
+                      text: ""
+                  - textarea:
+                      id: fm_name_text
+                      styles: button_style
+                      width: 100%
+                      height: 48
+                      one_line: true
+                      max_length: 255
+                      text: ""
+                      on_click:
+                        - lambda: |-
+                            lv_indev_t *indev = lv_indev_active();
+                            if (indev == nullptr || lv_indev_get_type(indev) != LV_INDEV_TYPE_POINTER)
+                              return;
+                            lv_obj_t *kb = id(spice_kb)->obj;
+                            lv_keyboard_set_textarea(kb, id(fm_name_text));
+                            lv_keyboard_set_mode(kb, LV_KEYBOARD_MODE_TEXT_LOWER);
+                            id(osk_set)(true);
+                      on_ready:
+                        - script.execute: fm_name_done
+                  - label:
+                      id: fm_name_error
+                      styles: [caption_style, danger_text_style]
+                      width: 100%
+                      hidden: true
+                      long_mode: wrap
+                      text: ""
+                  - obj:
+                      styles: plain_style
+                      width: 100%
+                      height: size_content
+                      scrollable: false
+                      layout:
+                        type: flex
+                        flex_flow: row
+                        flex_align_main: end
+                        pad_column: 10
+                      widgets:
+                        - button:
+                            styles: button_style
+                            height: 48
+                            on_click:
+                              - script.execute: fm_name_hide
+                            widgets:
+                              - label:
+                                  align: center
+                                  text: "Cancel"
+                        - button:
+                            id: fm_name_ok
+                            styles: accent_button_style
+                            height: 48
+                            on_click:
+                              - script.execute: fm_name_done
+                            widgets:
+                              - label:
+                                  align: center
+                                  text: "OK"
+
+script:
+  # ================================================================== FileManager ======
+  # files_page: every storage and raw device on the left, a folder's page or a panel on the right.
+  # What it holds and its storage calls are the storage component's browse model (storage/browse.h); these make the rows and route the
+  # buttons. Storage work never runs inside LVGL's event handling: every entry from a click starts
+  # with a delay of 0 (the next loop pass). Rows and buttons come from the page kit, so their colours
+  # follow the theme.
+
+  # The page opened: its memory (PSRAM, once), the storages and raw devices, what was shown before.
+  - id: fm_open
+    mode: restart
+    then:
+      - delay: 0ms
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused() || !id(files_page)->is_showing())
+            return;
+          if (!storage::browse::ensure_memory()) {
+            lv_obj_clean(id(fm_list));
+            id(fm_note)->execute(runtime_language::tr("No PSRAM for the FileManager's lists"));
+            return;
+          }
+          storage::browse::State &s = storage::browse::state();
+          // The worker's progress event drives the job overlay (one listener; set again is harmless)
+          if (storage::global_storage_worker != nullptr)
+            storage::global_storage_worker->set_progress_listener([](void *) { id(fm_progress)->execute(); }, nullptr);
+          if (s.mode == storage::browse::MODE_FOLDER && (s.dir.empty() || storage::browse::resolve(s.dir, nullptr) == nullptr)) {
+            s.dir = storage::browse::first_root();
+            s.page = 0;
+          }
+          lv_dropdown_set_selected(id(fm_sort)->obj, s.sort);
+          id(fm_roots_fill)->execute();
+          id(fm_show)->execute();
+          if (s.job != storage::browse::JOB_NONE)
+            id(fm_watch)->execute();
+
+  # A line of text in the list (empty folder, loading, an error)
+  - id: fm_note
+    parameters:
+      text: string
+    then:
+      - lambda: |-
+          lv_obj_t *label = id(kit_label)(id(fm_list), text, id(text_row_style));
+          lv_obj_set_width(label, lv_pct(100));
+          lv_label_set_long_mode(label, LV_LABEL_LONG_MODE_WRAP);
+
+  # The left card: the storages (1000 + n, for_each_path_based's order), then the raw devices (2000 + n)
+  - id: fm_roots_fill
+    then:
+      - lambda: |-
+          using namespace esphome::storage;
+          if (!id(ui_ready) || id(lvgl_ui).is_paused() || !storage::browse::state().ready())
+            return;
+          lv_obj_t *list = id(fm_roots);
+          lv_obj_clean(list);
+          // A root: its icon, its name, where it is and how full (fill < 0: no bar), checked while shown
+          static auto root_row = [](lv_obj_t *list, const char *icon_text, const std::string &name,
+                                    const std::string &sub, int fill, intptr_t code, bool checked) {
+            lv_obj_t *row = lv_button_create(list);
+            lv_obj_remove_style_all(row);
+            lv_obj_add_style(row, id(row_style), LV_PART_MAIN);
+            lv_obj_add_style(row, id(row_checked_style), LV_STATE_CHECKED);
+            lv_obj_add_style(row, id(pressed_style), LV_STATE_PRESSED);
+            lv_obj_add_style(row, id(row_focus_style), LV_STATE_FOCUS_KEY);
+            lv_obj_set_size(row, lv_pct(100), LV_SIZE_CONTENT);
+            lv_obj_set_style_pad_ver(row, 8, LV_PART_MAIN);
+            lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
+            lv_obj_set_flex_align(row, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+            lv_obj_t *icon = lv_label_create(row);
+            lv_obj_set_style_text_font(icon, id(font_mdi_22)->get_lv_font(), LV_PART_MAIN);
+            lv_obj_add_style(icon, id(dim_icon_style), LV_PART_MAIN);
+            lv_obj_add_style(icon, id(checked_icon_style), LV_STATE_CHECKED);
+            lv_obj_set_width(icon, 26);
+            lv_label_set_text(icon, icon_text);
+            lv_obj_t *col = id(kit_box)(row, nullptr, false);
+            lv_obj_set_width(col, 0);
+            lv_obj_set_flex_grow(col, 1);
+            lv_obj_set_style_pad_row(col, 2, LV_PART_MAIN);
+            lv_obj_t *title = id(kit_label)(col, name, nullptr);
+            lv_obj_set_width(title, lv_pct(100));
+            lv_label_set_long_mode(title, LV_LABEL_LONG_MODE_DOTS);
+            lv_obj_t *caption = id(kit_label)(col, sub, id(caption_style));
+            lv_obj_add_style(caption, id(checked_text_style), LV_STATE_CHECKED);
+            lv_obj_set_width(caption, lv_pct(100));
+            lv_label_set_long_mode(caption, LV_LABEL_LONG_MODE_DOTS);
+            if (fill >= 0) {
+              lv_obj_t *bar = lv_obj_create(col);
+              lv_obj_remove_style_all(bar);
+              lv_obj_add_style(bar, id(usage_bar_style), LV_PART_MAIN);
+              lv_obj_set_size(bar, lv_pct(100), 6);
+              lv_obj_set_scrollable(bar, false);
+              lv_obj_set_clickable(bar, false);
+              lv_obj_t *part = lv_obj_create(bar);
+              lv_obj_remove_style_all(part);
+              lv_obj_add_style(part, id(usage_indicator_style), LV_PART_MAIN);
+              if (fill >= 90)
+                lv_obj_add_style(part, id(usage_full_style), LV_PART_MAIN);
+              lv_obj_set_size(part, lv_pct(std::max(fill, 2)), lv_pct(100));
+              lv_obj_set_clickable(part, false);
+            }
+            lv_obj_set_user_data(row, reinterpret_cast<void *>(code));
+            lv_obj_add_event_cb(
+                row,
+                [](lv_event_t *event) {
+                  const auto code = reinterpret_cast<intptr_t>(lv_obj_get_user_data(lv_event_get_current_target_obj(event)));
+                  lv_obj_set_hidden(id(fm_roots), true);
+                  lv_obj_set_state(id(fm_roots_button), LV_STATE_CHECKED, false);
+                  id(fm_root_tap)->execute(static_cast<int>(code));
+                },
+                LV_EVENT_CLICKED, nullptr);
+            id(kit_checked)(row, checked);
+            lv_obj_set_state(caption, LV_STATE_CHECKED, checked);
+          };
+          auto caption = [list](const char *text) {
+            lv_obj_t *label = id(kit_label)(list, text, id(caption_style));
+            lv_obj_set_style_pad_left(label, 14, LV_PART_MAIN);
+            lv_obj_set_style_pad_top(label, 8, LV_PART_MAIN);
+          };
+          caption("Storages");
+          struct Ctx {
+            lv_obj_t *list;
+            int index;
+            size_t shown;
+          } ctx{list, 0, 0};
+          id(storage_registry)->for_each_path_based(
+              [](PathStorage *ps, StorageType type, void *context) {
+                auto *ctx = static_cast<Ctx *>(context);
+                const storage::browse::State &s = storage::browse::state();
+                StorageInfo info{};
+                const bool ok = ps->get_info(&info) == StorageError::STORAGE_ERROR_OK;
+                const char *icon = ps->as_optical() != nullptr                           ? "\U000F05EE"
+                                   : type == StorageType::STORAGE_TYPE_NETWORK            ? "\U000F0870"
+                                   : info.kind != nullptr && strcmp(info.kind, "usb") == 0 ? "\U000F129E"
+                                   : info.kind != nullptr && strcmp(info.kind, "sd") == 0  ? "\U000F0479"
+                                                                                          : "\U000F02CA";
+                const std::string name = info.name != nullptr && info.name[0] != '\0' ? info.name : ps->get_mount_path() + 1;
+                std::string sub = ps->get_mount_path();
+                int fill = -1;
+                if (!info.is_mounted) {
+                  sub += "  -  not mounted";
+                } else if (ok && ps->as_optical() != nullptr && info.total_bytes != 0) {
+                  sub += "  -  " + storage::browse::size_text(info.total_bytes);
+                } else if (ok && info.total_bytes != 0) {
+                  sub += "  -  " + storage::browse::size_text(info.free_bytes) + " free";
+                  fill = static_cast<int>(100 - info.free_bytes * 100 / info.total_bytes);
+                }
+                if (storage::browse::busy_with(ps))
+                  sub += "  -  busy";
+                const bool shown = s.mode != storage::browse::MODE_RAW && storage::browse::resolve(s.dir, nullptr) == ps;
+                root_row(ctx->list, icon, name, sub, fill, 1000 + ctx->index, shown);
+                ctx->index++;
+                ctx->shown++;
+              },
+              &ctx);
+          if (ctx.shown == 0)
+            id(kit_label)(list, runtime_language::tr("No storage"), id(text_row_style));
+
+  # A root tapped: a storage's top folder; the one shown already (or one not mounted): its panel; a raw
+  # device: its panel.
+  - id: fm_root_tap
+    parameters:
+      code: int
+    then:
+      - delay: 0ms
+      - lambda: |-
+          using namespace esphome::storage;
+          storage::browse::State &s = storage::browse::state();
+          PathStorage *ps = storage::browse::path_storage(code - 1000);
+          if (ps == nullptr)
+            return;
+          s.mode = storage::browse::MODE_FOLDER;
+          s.dir = ps->get_mount_path();
+          s.page = 0;
+          s.selecting = false;
+          s.selected = 0;
+          id(fm_roots_fill)->execute();
+          id(fm_show)->execute();
+
+  # What the right card shows: the folder's page (asked for from the worker), or a panel
+  - id: fm_show
+    then:
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused() || !storage::browse::state().ready())
+            return;
+          storage::browse::State &s = storage::browse::state();
+          const bool folder = s.mode == storage::browse::MODE_FOLDER;
+          lv_obj_set_hidden(id(fm_new_button), !folder);
+          lv_obj_set_hidden(id(fm_select_button), !folder);
+          lv_obj_set_hidden(id(fm_sort)->obj, !folder);
+          lv_obj_set_hidden(id(fm_pager), !folder);
+          if (!folder) {
+            lv_obj_set_hidden(id(fm_sel_bar), true);
+            lv_obj_set_hidden(id(fm_clip_row), true);
+            id(fm_panel_fill)->execute();
+            return;
+          }
+          lv_obj_clean(id(fm_list));
+          if (s.dir.empty()) {
+            id(fm_note)->execute(runtime_language::tr("No storage mounted"));
+            id(fm_bars)->execute();
+            return;
+          }
+          {
+            storage::PathStorage *ps = storage::browse::resolve(s.dir, nullptr);
+            storage::StorageInfo info{};
+            if (ps != nullptr && ps->get_info(&info) == storage::StorageError::STORAGE_ERROR_OK && !info.is_mounted) {
+              id(fm_note)->execute(runtime_language::tr("Not mounted"));
+              id(fm_bars)->execute();
+              return;
+            }
+          }
+          if (storage::browse::list(s.dir, s.page, [](bool) { id(fm_fill)->execute(); })) {
+            id(fm_note)->execute(runtime_language::tr("Loading..."));
+          } else {
+            id(fm_note)->execute(runtime_language::tr("Cannot read this folder now"));
+          }
+          id(fm_bars)->execute();
+
+  # The page's rows (user data: the row in the page)
+  - id: fm_fill
+    then:
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused() || !id(files_page)->is_showing())
+            return;
+          storage::browse::State &s = storage::browse::state();
+          if (s.mode != storage::browse::MODE_FOLDER || !s.ready())
+            return;
+          lv_obj_t *list = id(fm_list);
+          lv_obj_clean(list);
+          const storage::browse::Page *page = s.shown;
+          if (!page->ok) {
+            id(fm_note)->execute(runtime_language::tr("Cannot read this folder"));
+          } else if (page->total == 0) {
+            id(fm_note)->execute(runtime_language::tr("Nothing in this folder"));
+          }
+          static const char *const TEXT_TYPES[] = {".txt", ".log", ".json", ".yaml", ".yml", ".csv", ".md", ".ini", ".xml", ".html", ".conf"};
+          for (size_t row = 0; row < page->count; row++) {
+            const storage::browse::Entry *e = storage::browse::entry_at(row);
+            const char *icon = "\U000F0224";
+            if (e->is_dir) {
+              icon = "\U000F024B";
+            } else {
+              const int type = id(media_type_of)(e->name);
+              if (type == 0) {
+                icon = "\U000F0E2A";
+              } else if (type == 1) {
+                icon = "\U000F0E2C";
+              } else if (type == 2) {
+                icon = "\U000F0EB0";
+              } else {
+                const std::string ext = storage::browse::extension_of(e->name);
+                for (const char *t : TEXT_TYPES)
+                  icon = ext == t ? "\U000F09EE" : icon;
+              }
+            }
+            lv_obj_t *r = id(kit_row)(list, icon, e->name, static_cast<intptr_t>(row), (s.selected >> row) & 1, [](lv_event_t *event) {
+              const auto row = reinterpret_cast<intptr_t>(lv_obj_get_user_data(lv_event_get_current_target_obj(event)));
+              id(fm_row_tap)->execute(static_cast<int>(row));
+            });
+            lv_obj_set_style_pad_column(r, 12, LV_PART_MAIN);
+            lv_obj_t *size = id(kit_label)(r, e->is_dir ? std::string() : storage::browse::size_text(e->size), id(caption_style));
+            lv_obj_add_style(size, id(checked_text_style), LV_STATE_CHECKED);
+            lv_obj_set_width(size, 100);
+            lv_obj_set_style_text_align(size, LV_TEXT_ALIGN_RIGHT, LV_PART_MAIN);
+            lv_obj_t *date = id(kit_label)(r, storage::browse::date_text(e->mtime), id(caption_style));
+            lv_obj_add_style(date, id(checked_text_style), LV_STATE_CHECKED);
+            lv_obj_set_width(date, 150);
+            lv_obj_set_style_text_align(date, LV_TEXT_ALIGN_RIGHT, LV_PART_MAIN);
+            id(kit_checked)(r, (s.selected >> row) & 1);
+          }
+          id(fm_bars)->execute();
+
+  # The path, the pager, the selection bar and the clipboard line, as things are now
+  - id: fm_bars
+    then:
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused() || !storage::browse::state().ready())
+            return;
+          storage::browse::State &s = storage::browse::state();
+          const storage::browse::Page *page = s.shown;
+          lv_label_set_text(id(fm_path_label), s.dir.c_str());
+          lv_obj_set_state(id(fm_up_button), LV_STATE_DISABLED, !storage::browse::can_go_back());
+          id(fm_info_show)->execute();
+          if (s.mode != storage::browse::MODE_FOLDER)
+            return;
+          // Pages
+          const size_t pages = storage::browse::page_count();
+          char text[96];
+          if (page->total == 0) {
+            snprintf(text, sizeof(text), "Page 1 / 1");
+          } else {
+            snprintf(text, sizeof(text), "Page %u / %u  -  %u - %u of %u  -  sorted within the page",
+                     static_cast<unsigned>(s.page + 1), static_cast<unsigned>(pages), static_cast<unsigned>(page->first + 1),
+                     static_cast<unsigned>(page->first + page->count), static_cast<unsigned>(page->total));
+          }
+          lv_label_set_text(id(fm_page_label), text);
+          lv_obj_set_state(id(fm_prev_button), LV_STATE_DISABLED, s.page == 0);
+          lv_obj_set_state(id(fm_next_button), LV_STATE_DISABLED, s.page + 1 >= pages);
+          // Selection
+          id(kit_checked)(id(fm_select_button), s.selecting);
+          lv_obj_set_hidden(id(fm_sel_bar), !s.selecting);
+          lv_obj_set_hidden(id(fm_pager), s.selecting);
+          const size_t n = storage::browse::selected_count();
+          snprintf(text, sizeof(text), "%u selected", static_cast<unsigned>(n));
+          lv_label_set_text(id(fm_sel_label), text);
+          lv_obj_set_state(id(fm_rename_button), LV_STATE_DISABLED, n != 1);
+          // Clipboard
+          const storage::browse::Clip *clip = s.clip;
+          lv_obj_set_hidden(id(fm_clip_row), clip->count == 0);
+          if (clip->count != 0) {
+            const std::string from = storage::browse::parent_of(clip->paths[0]);
+            snprintf(text, sizeof(text), "%u %s from ", static_cast<unsigned>(clip->count), clip->cut ? "cut" : "copied");
+            lv_label_set_text(id(fm_clip_label), (std::string(text) + from).c_str());
+            lv_obj_set_state(id(fm_paste_button), LV_STATE_DISABLED, s.job != storage::browse::JOB_NONE);
+          }
+
+  - id: fm_info_show
+    then:
+      - lambda: |-
+          using namespace esphome::storage;
+          if (!id(ui_ready) || id(lvgl_ui).is_paused() || !storage::browse::state().ready())
+            return;
+          const storage::browse::State &s = storage::browse::state();
+          PathStorage *ps = s.mode == storage::browse::MODE_RAW ? nullptr : storage::browse::resolve(s.dir, nullptr);
+          lv_obj_set_hidden(id(fm_info_row), ps == nullptr);
+          if (ps == nullptr)
+            return;
+          StorageInfo info{};
+          const bool ok = ps->get_info(&info) == StorageError::STORAGE_ERROR_OK;
+          const bool network = ps->get_storage_type() == StorageType::STORAGE_TYPE_NETWORK;
+          const bool optical = ps->as_optical() != nullptr;
+          lv_label_set_text(id(fm_info_icon), optical                                                  ? "\U000F05EE"
+                                              : network                                                ? "\U000F0870"
+                                              : info.kind != nullptr && strcmp(info.kind, "usb") == 0 ? "\U000F129E"
+                                              : info.kind != nullptr && strcmp(info.kind, "sd") == 0  ? "\U000F0479"
+                                                                                                      : "\U000F02CA");
+          std::string text = info.name != nullptr && info.name[0] != '\0' ? info.name : ps->get_mount_path() + 1;
+          if (!info.is_mounted) {
+            text += "  -  not mounted";
+          } else if (ok && optical && info.total_bytes != 0) {
+            text += "  -  " + storage::browse::size_text(info.total_bytes);
+          } else if (ok && info.total_bytes != 0) {
+            text += "  -  " + storage::browse::size_text(info.free_bytes) + " free of " +
+                    storage::browse::size_text(info.total_bytes);
+          }
+          if (info.is_read_only)
+            text += "  -  read only";
+          if (storage::browse::busy_with(ps))
+            text += "  -  busy";
+          const storage::browse::Page *page = s.shown;
+          if (info.is_mounted && s.mode == storage::browse::MODE_FOLDER && page != nullptr) {
+            char count[32];
+            snprintf(count, sizeof(count), "  -  %u entries", static_cast<unsigned>(page->total));
+            text += count;
+          }
+          lv_label_set_text(id(fm_info_label), text.c_str());
+          MountableStorage *m = ps->as_mountable();
+          const uint8_t caps = m != nullptr ? m->get_mount_caps() : 0;
+          lv_obj_set_hidden(id(fm_mount_button), info.is_mounted || !(caps & MountableStorage::MOUNT_CAP_MOUNT));
+          lv_obj_set_hidden(id(fm_unmount_button), !info.is_mounted || !(caps & MountableStorage::MOUNT_CAP_UNMOUNT));
+          lv_obj_set_hidden(id(fm_format_button), ps->as_filesystem() == nullptr || info.is_read_only);
+
+  # A row tapped: while selecting it is chosen or not; else a folder opens, a file opens in its app
+  - id: fm_row_tap
+    parameters:
+      row: int
+    then:
+      - delay: 0ms
+      - lambda: |-
+          storage::browse::State &s = storage::browse::state();
+          const storage::browse::Entry *e = storage::browse::entry_at(static_cast<size_t>(row));
+          if (e == nullptr || row < 0 || row >= 64)
+            return;
+          if (s.selecting) {
+            s.selected ^= 1ULL << row;
+            lv_obj_t *list = id(fm_list);
+            for (uint32_t i = 0; i < lv_obj_get_child_count(list); i++) {
+              lv_obj_t *r = lv_obj_get_child(list, static_cast<int32_t>(i));
+              if (lv_obj_check_type(r, &lv_button_class) && reinterpret_cast<intptr_t>(lv_obj_get_user_data(r)) == row)
+                id(kit_checked)(r, (s.selected >> row) & 1);
+            }
+            id(fm_bars)->execute();
+            return;
+          }
+          const std::string path = storage::browse::join(s.dir, e->name);
+          if (e->is_dir) {
+            s.dir = path;
+            s.page = 0;
+            id(fm_show)->execute();
+            return;
+          }
+          id(fm_open_file)->execute(path);
+
+  # The buttons (code): 1 up / back, 2 new folder, 3 select, 4 order, 10 / 11 page back / on, 12 copy,
+  # 13 cut, 14 rename, 15 delete, 16 info, 17 all on the page, 20 paste, 21 clear the clipboard;
+  # a storage's panel: 30 open, 31 mount, 32 unmount, 33 format; a raw device's: 40 read to file,
+  # 41 write from file, 42 verify with file, 43 erase range, 44 erase all, 45 the clipboard's file,
+  # 46 erase before writing, 47 verify passes.
+  - id: fm_click
+    mode: queued
+    parameters:
+      code: int
+    then:
+      - delay: 0ms
+      - lambda: |-
+          using namespace esphome::storage;
+          if (!id(ui_ready) || id(lvgl_ui).is_paused() || !storage::browse::state().ready())
+            return;
+          storage::browse::State &s = storage::browse::state();
+          auto reset_selection = [&s]() {
+            s.selecting = false;
+            s.selected = 0;
+          };
+          switch (code) {
+            case 1:
+              if (s.mode != storage::browse::MODE_FOLDER) {
+                s.mode = storage::browse::MODE_FOLDER;
+                StorageInfo info{};
+                PathStorage *ps = storage::browse::resolve(s.dir, nullptr);
+                if (ps == nullptr || ps->get_info(&info) != StorageError::STORAGE_ERROR_OK || !info.is_mounted)
+                  s.dir = storage::browse::first_root();
+              } else if (!storage::browse::at_root(s.dir)) {
+                s.dir = storage::browse::parent_of(s.dir);
+              } else {
+                return;
+              }
+              s.page = 0;
+              reset_selection();
+              id(fm_roots_fill)->execute();
+              id(fm_show)->execute();
+              return;
+            case 2:
+              s.name_mode = 1;
+              id(fm_name_show)->execute("New folder in " + s.dir, "");
+              return;
+            case 3:
+              s.selecting = !s.selecting;
+              s.selected = 0;
+              id(fm_fill)->execute();
+              return;
+            case 4:
+              s.sort = static_cast<uint8_t>(std::min<uint32_t>(lv_dropdown_get_selected(id(fm_sort)->obj), 5));
+              storage::browse::sort_page(s.shown, s.sort);
+              s.selected = 0;
+              id(fm_fill)->execute();
+              return;
+            case 10:
+            case 11:
+              if (code == 10 && s.page == 0)
+                return;
+              if (code == 11 && s.page + 1 >= storage::browse::page_count())
+                return;
+              s.page = code == 10 ? s.page - 1 : s.page + 1;
+              reset_selection();
+              id(fm_show)->execute();
+              return;
+            case 12:
+            case 13:
+              storage::browse::take_selected(s.clip, code == 13);
+              reset_selection();
+              id(fm_fill)->execute();
+              return;
+            case 14:
+              for (size_t row = 0; row < s.shown->count; row++) {
+                if ((s.selected >> row) & 1) {
+                  s.name_mode = 2;
+                  s.name_from = storage::browse::entry_at(row)->name;
+                  id(fm_name_show)->execute("Rename " + s.name_from, s.name_from);
+                  return;
+                }
+              }
+              return;
+            case 15: {
+              const size_t n = storage::browse::take_selected(s.work, false);
+              if (n == 0)
+                return;
+              std::string names;
+              for (size_t i = 0; i < n && i < 6; i++)
+                names += std::string(i == 0 ? "" : ", ") + storage::browse::base_of(s.work->paths[i]);
+              if (n > 6)
+                names += ", ...";
+              char title[48];
+              snprintf(title, sizeof(title), "Delete %u %s?", static_cast<unsigned>(n), n == 1 ? "entry" : "entries");
+              id(confirm_open)->execute(5, "", title, names + "\n\nFolders go with everything in them. Nothing can be brought back.", runtime_language::tr("Delete"));
+              return;
+            }
+            case 16: {
+              std::string text;
+              size_t shown = 0;
+              for (size_t row = 0; row < s.shown->count && shown < 4; row++) {
+                if (!((s.selected >> row) & 1))
+                  continue;
+                const storage::browse::Entry *e = storage::browse::entry_at(row);
+                text += std::string(shown++ == 0 ? "" : "\n\n") + e->name + "\n" + (e->is_dir ? "Folder" : storage::browse::size_text(e->size)) +
+                        (e->mtime != 0 ? "  -  changed " + storage::browse::date_text(e->mtime) : std::string()) + "\n" + storage::browse::join(s.dir, e->name);
+              }
+              if (!text.empty())
+                id(confirm_open)->execute(0, "", runtime_language::tr("Info"), text, runtime_language::tr("OK"));
+              return;
+            }
+            case 17:
+              s.selected = s.shown->count >= 64 ? ~0ULL : (1ULL << s.shown->count) - 1;
+              id(fm_fill)->execute();
+              return;
+            case 20:
+              if (s.job != storage::browse::JOB_NONE || s.clip->count == 0 || s.dir.empty())
+                return;
+              s.job = storage::browse::JOB_PASTE;
+              s.paste_dir = s.dir;
+              s.paste_next = 0;
+              s.paste_overwrite = false;
+              s.paste_skipped = 0;
+              s.paste_failed = 0;
+              s.job_error.clear();
+              for (size_t i = 0; i < s.clip->count; i++)
+                s.clip->skipped[i] = false;
+              id(fm_paste_next)->execute();
+              id(fm_watch)->execute();
+              id(fm_bars)->execute();
+              return;
+            case 21:
+              s.clip->count = 0;
+              id(fm_bars)->execute();
+              return;
+            default:
+              break;
+          }
+          if (code >= 30 && code <= 33) {
+            PathStorage *ps = storage::browse::resolve(s.dir, nullptr);
+            if (ps == nullptr)
+              return;
+            const std::string name = ps->get_mount_path();
+            if (code == 30) {
+              s.mode = storage::browse::MODE_FOLDER;
+              s.page = 0;
+              id(fm_roots_fill)->execute();
+              id(fm_show)->execute();
+            } else if (code == 31) {
+              if (s.job != storage::browse::JOB_NONE || global_storage_worker == nullptr)
+                return;
+              s.job = storage::browse::JOB_MOUNT;
+              s.job_text = "Mounting " + name;
+              const StorageError err = global_storage_worker->async_mount(ps, [](StorageError e) { id(fm_job_done)->execute(static_cast<int>(e)); }, &s.job_id);
+              if (err != StorageError::STORAGE_ERROR_OK)
+                id(fm_job_done)->execute(static_cast<int>(err));
+              else
+                id(fm_watch)->execute();
+            } else if (code == 32) {
+              id(confirm_open)->execute(7, "", "Unmount " + name + "?", runtime_language::tr("It can be taken out (or the share mounted again) afterwards."), runtime_language::tr("Unmount"));
+            } else if (code == 33) {
+              id(confirm_open)->execute(6, "", "Format " + name + "?", runtime_language::tr("Everything on it is lost. This cannot be undone."), runtime_language::tr("Format"));
+            }
+            return;
+          }
+
+  # The name popup: 1 new folder, 2 rename (storage::browse::State::name_mode)
+  - id: fm_name_show
+    parameters:
+      title: string
+      text: string
+    then:
+      - lambda: |-
+          lv_label_set_text(id(fm_name_title), title.c_str());
+          lv_textarea_set_text(id(fm_name_text), text.c_str());
+          lv_obj_set_hidden(id(fm_name_error), true);
+          lv_obj_set_hidden(id(fm_name_backdrop), false);
+          lv_obj_move_foreground(id(fm_name_backdrop));
+          lv_group_t *group = lv_group_get_default();
+          if (group != nullptr)
+            lv_group_focus_obj(id(fm_name_text));
+
+  - id: fm_name_hide
+    then:
+      - lambda: |-
+          lv_obj_set_hidden(id(fm_name_backdrop), true);
+          lv_obj_t *kb = id(spice_kb)->obj;
+          if (lv_keyboard_get_textarea(kb) == id(fm_name_text)) {
+            lv_keyboard_set_textarea(kb, nullptr);
+            id(osk_set)(false);
+          }
+
+  - id: fm_name_done
+    then:
+      - delay: 0ms
+      - lambda: |-
+          using namespace esphome::storage;
+          storage::browse::State &s = storage::browse::state();
+          std::string name = lv_textarea_get_text(id(fm_name_text));
+          while (!name.empty() && name.back() == ' ')
+            name.pop_back();
+          auto fail = [](const std::string &why) {
+            lv_label_set_text(id(fm_name_error), why.c_str());
+            lv_obj_set_hidden(id(fm_name_error), false);
+          };
+          if (name.empty() || name == "." || name == ".." || name.find('/') != std::string::npos) {
+            fail("Not a name for a file or folder");
+            return;
+          }
+          if (s.name_mode == 2 && name == s.name_from) {
+            id(fm_name_hide)->execute();
+            return;
+          }
+          auto done = [fail](StorageError err) {
+            if (err != StorageError::STORAGE_ERROR_OK) {
+              fail(std::string("Did not work: ") + error_to_string(err));
+              return;
+            }
+            storage::browse::State &s = storage::browse::state();
+            id(fm_name_hide)->execute();
+            s.selecting = false;
+            s.selected = 0;
+            id(fm_show)->execute();
+          };
+          const StorageError err = s.name_mode == 1 ? storage::browse::make_dir(s.dir, name, done) : storage::browse::rename_entry(s.dir, s.name_from.c_str(), name, done);
+          if (err != StorageError::STORAGE_ERROR_OK)
+            fail(std::string("Did not work: ") + error_to_string(err));
+
+  # A question answered yes (confirm_open kinds 5 delete, 6 format, 7 unmount, 8 raw erase, 9 raw write,
+  # 10 replace what was already there on paste)
+  - id: fm_confirmed
+    parameters:
+      kind: int
+    then:
+      - delay: 0ms
+      - lambda: |-
+          using namespace esphome::storage;
+          storage::browse::State &s = storage::browse::state();
+          if (kind == 5) {
+            s.work_next = 0;
+            s.work_failed = 0;
+            s.job_error.clear();
+            id(fm_delete_run)->execute();
+          } else if (kind == 6 || kind == 7) {
+            PathStorage *ps = storage::browse::resolve(s.dir, nullptr);
+            if (ps == nullptr)
+              return;
+            if (kind == 7) {
+              MountableStorage *m = ps->as_mountable();
+              StorageError err = StorageError::STORAGE_ERROR_NOT_SUPPORTED;
+              if (storage::browse::busy_with(ps)) {
+                err = StorageError::STORAGE_ERROR_NOT_READY;
+              } else if (m != nullptr) {
+                err = m->unmount();
+              }
+              if (err != StorageError::STORAGE_ERROR_OK)
+                id(confirm_open)->execute(0, "", runtime_language::tr("Not unmounted"), std::string(error_to_string(err)), runtime_language::tr("OK"));
+              id(fm_roots_fill)->execute();
+              id(fm_show)->execute();
+              return;
+            }
+            if (s.job != storage::browse::JOB_NONE || global_storage_worker == nullptr)
+              return;
+            s.job = storage::browse::JOB_FORMAT;
+            s.job_text = std::string("Formatting ") + ps->get_mount_path();
+            const StorageError err = global_storage_worker->async_format(ps, [](StorageError e) { id(fm_job_done)->execute(static_cast<int>(e)); }, &s.job_id);
+            if (err != StorageError::STORAGE_ERROR_OK)
+              id(fm_job_done)->execute(static_cast<int>(err));
+            else
+              id(fm_watch)->execute();
+          } else if (kind == 12) {
+          #ifdef USE_STORAGE_ISO_MOUNT
+            if (s.job != storage::browse::JOB_NONE || iso9660::global_iso_mounter == nullptr)
+              return;
+            const std::string image = id(confirm_target);
+            s.job = storage::browse::JOB_MOUNT;
+            s.job_text = std::string("Mounting ") + storage::browse::base_of(image.c_str());
+            s.job_id = INVALID_TRANSFER_JOB;
+            const StorageError err = iso9660::global_iso_mounter->mount(image.c_str(), [](StorageError e) { id(fm_job_done)->execute(static_cast<int>(e)); });
+            if (err != StorageError::STORAGE_ERROR_OK)
+              id(fm_job_done)->execute(static_cast<int>(err));
+            else
+              id(fm_watch)->execute();
+          #endif
+          } else if (kind == 10) {
+            if (s.job != storage::browse::JOB_NONE)
+              return;
+            s.job = storage::browse::JOB_PASTE;
+            s.paste_next = 0;
+            s.paste_overwrite = true;
+            s.paste_skipped = 0;
+            s.paste_failed = 0;
+            s.job_error.clear();
+            id(fm_paste_next)->execute();
+            id(fm_watch)->execute();
+          }
+
+  # Delete: one entry (a whole folder) per loop pass, the rest of the panel goes on meanwhile
+  - id: fm_delete_run
+    mode: queued
+    then:
+      - delay: 0ms
+      - lambda: |-
+          using namespace esphome::storage;
+          storage::browse::State &s = storage::browse::state();
+          while (s.work != nullptr && s.work_next < s.work->count) {
+            const char *path = s.work->paths[s.work_next++];
+            auto failed = [](const char *path, StorageError err) {
+              storage::browse::State &s = storage::browse::state();
+              s.work_failed++;
+              s.job_error = std::string(storage::browse::base_of(path)) + ": " + error_to_string(err);
+            };
+            const StorageError err = storage::browse::delete_entry(path, [path, failed](StorageError e) {
+              if (e != StorageError::STORAGE_ERROR_OK)
+                failed(path, e);
+              id(fm_delete_run)->execute();
+            });
+            if (err == StorageError::STORAGE_ERROR_OK)
+              return;
+            failed(path, err);
+          }
+          id(fm_delete_done)->execute();
+
+  - id: fm_delete_done
+    then:
+      - lambda: |-
+          storage::browse::State &s = storage::browse::state();
+          s.work->count = 0;
+          s.selecting = false;
+          s.selected = 0;
+          if (s.work_failed != 0)
+            id(confirm_open)->execute(0, "", runtime_language::tr("Not everything was deleted"), s.job_error, runtime_language::tr("OK"));
+          id(fm_roots_fill)->execute();
+          id(fm_show)->execute();
+
+  # Paste: the clipboard's entries one after another on the worker (copy, or move for Cut). On the
+  # first round an entry already there is skipped and asked about at the end (kind 10: the replace
+  # round, those entries only, overwriting).
+  - id: fm_paste_next
+    mode: queued
+    then:
+      - delay: 0ms
+      - lambda: |-
+          using namespace esphome::storage;
+          storage::browse::State &s = storage::browse::state();
+          if (s.job != storage::browse::JOB_PASTE)
+            return;
+          while (s.paste_next < s.clip->count && s.paste_overwrite && !s.clip->skipped[s.paste_next])
+            s.paste_next++;
+          if (s.paste_next >= s.clip->count) {
+            const bool replace_round = s.paste_overwrite;
+            s.job = storage::browse::JOB_NONE;
+            id(fm_watch)->execute();
+            if (s.clip->cut && s.paste_skipped == 0 && s.paste_failed == 0)
+              s.clip->count = 0;  // moved: nothing left to paste
+            id(fm_roots_fill)->execute();
+            id(fm_show)->execute();
+            if (s.paste_failed != 0) {
+              id(confirm_open)->execute(0, "", runtime_language::tr("Not everything was pasted"), s.job_error, runtime_language::tr("OK"));
+            } else if (!replace_round && s.paste_skipped != 0) {
+              char text[96];
+              snprintf(text, sizeof(text), "%u %s already in %s. Replace %s?", static_cast<unsigned>(s.paste_skipped),
+                       s.paste_skipped == 1 ? "entry is" : "entries are", storage::browse::base_of(s.paste_dir.c_str()),
+                       s.paste_skipped == 1 ? "it" : "them");
+              id(confirm_open)->execute(10, "", runtime_language::tr("Already there"), text, runtime_language::tr("Replace"));
+            }
+            return;
+          }
+          char head[48];
+          snprintf(head, sizeof(head), "%s %u of %u: ", s.clip->cut ? "Moving" : "Copying",
+                   static_cast<unsigned>(s.paste_next + 1), static_cast<unsigned>(s.clip->count));
+          s.job_text = std::string(head) + storage::browse::base_of(s.clip->paths[s.paste_next]) + " to " + s.paste_dir;
+          id(fm_watch)->execute();
+          const StorageError err = global_storage_worker == nullptr ? StorageError::STORAGE_ERROR_NOT_READY
+                                   : storage::browse::paste_one(s.paste_dir, [](StorageError e) {
+                                       storage::browse::State &s = storage::browse::state();
+                                       if (e == StorageError::STORAGE_ERROR_ALREADY_EXISTS && !s.paste_overwrite) {
+                                         s.clip->skipped[s.paste_next] = true;
+                                         s.paste_skipped++;
+                                       } else {
+                                         s.clip->skipped[s.paste_next] = false;
+                                         if (e != StorageError::STORAGE_ERROR_OK) {
+                                           s.paste_failed++;
+                                           s.job_error = std::string(storage::browse::base_of(s.clip->paths[s.paste_next])) + ": " + error_to_string(e);
+                                         }
+                                       }
+                                       s.paste_next++;
+                                       id(fm_paste_next)->execute();
+                                     });
+          if (err != StorageError::STORAGE_ERROR_OK) {
+            s.paste_failed++;
+            s.job_error = std::string(storage::browse::base_of(s.clip->paths[s.paste_next])) + ": " + error_to_string(err);
+            s.paste_next++;
+            id(fm_paste_next)->execute();
+          }
+
+  # A mount, format or raw job done (its result as a StorageError)
+  - id: fm_job_done
+    parameters:
+      result: int
+    then:
+      - lambda: |-
+          using namespace esphome::storage;
+          storage::browse::State &s = storage::browse::state();
+          const auto err = static_cast<StorageError>(result);
+          const std::string what = s.job_text;
+          s.job = storage::browse::JOB_NONE;
+          s.job_error = err == StorageError::STORAGE_ERROR_OK ? "" : error_to_string(err);
+          if (!id(files_page)->is_showing())
+            storage::browse::release_memory();  // the job ended after the page was left
+          id(fm_watch)->execute();
+          id(confirm_open)->execute(0, "", err == StorageError::STORAGE_ERROR_OK ? "Done" : "Did not work",
+                                    what + (err == StorageError::STORAGE_ERROR_OK ? "" : std::string(": ") + s.job_error), runtime_language::tr("OK"));
+          id(fm_roots_fill)->execute();
+          id(fm_show)->execute();
+
+  # The job line and the overlay: on a job's start and end (fm_watch) and on the storage worker's
+  # progress event (set in fm_open; at most every 250 ms while bytes move), never on a timer.
+  - id: fm_watch
+    then:
+      - script.execute: fm_progress
+
+  - id: fm_progress
+    then:
+      - lambda: |-
+          using namespace esphome::storage;
+          if (!id(ui_ready) || id(lvgl_ui).is_paused())
+            return;
+          browse::State &s = browse::state();
+          if (s.job == browse::JOB_NONE)
+            s.job_overlay_hidden = false;  // the next job shows it again
+          const bool show = s.job != browse::JOB_NONE && id(files_page)->is_showing();
+          lv_obj_set_hidden(id(fm_xfer_box), !show);
+          lv_label_set_text(id(fm_xfer_label), s.job_text.c_str());
+          if (!show || s.job_overlay_hidden) {
+            lv_obj_set_hidden(id(fm_job_overlay), true);
+            return;
+          }
+          TransferStatus st{};
+          const bool have = global_storage_worker != nullptr && global_storage_worker->get_transfer_status(s.job_id, &st);
+          // What runs: the job's text up to its ':' (paste: "Copying 2 of 5"), the rest below it
+          const size_t colon = s.job_text.find(':');
+          std::string title = colon == std::string::npos ? s.job_text : s.job_text.substr(0, colon);
+          std::string where = colon == std::string::npos ? std::string() : s.job_text.substr(colon + 2);
+          const char *icon = LV_SYMBOL_COPY;
+          if (s.job == browse::JOB_PASTE && s.clip != nullptr && s.clip->cut) {
+            icon = LV_SYMBOL_CUT;
+          } else if (s.job == browse::JOB_MOUNT) {
+            icon = LV_SYMBOL_UPLOAD;
+          } else if (s.job == browse::JOB_FORMAT) {
+            icon = LV_SYMBOL_WARNING;
+          } else if (s.job == browse::JOB_RAW) {
+            icon = LV_SYMBOL_DOWNLOAD;
+          }
+          if (have && st.phase != TransferPhase::NONE) {
+            static const char *const PHASES[] = {"", "erasing", "writing", "verifying"};
+            title += std::string("  -  ") + PHASES[static_cast<int>(st.phase)];
+            if (st.phase == TransferPhase::VERIFY && st.verify_passes > 1)
+              title += " " + std::to_string(st.verify_pass) + "/" + std::to_string(st.verify_passes);
+          }
+          lv_label_set_text(id(fm_job_icon), icon);
+          lv_label_set_text(id(fm_job_title), title.c_str());
+          lv_label_set_text(id(fm_job_where), where.c_str());
+          // The job: bytes, share, rate, time left
+          std::string bytes = "Working ...";
+          int whole = 0;
+          if (have && (st.bytes_done != 0 || st.bytes_total != 0)) {
+            const uint32_t bps = browse::rate(st.bytes_done, millis());
+            bytes = browse::size_text(st.bytes_done);
+            if (st.bytes_total != 0) {
+              whole = static_cast<int>(std::min<uint64_t>(100, st.bytes_done * 100 / st.bytes_total));
+              bytes += " of " + browse::size_text(st.bytes_total) + "  -  " + std::to_string(whole) + " %";
+            }
+            if (bps != 0) {
+              bytes += "  -  " + browse::size_text(bps) + "/s";
+              if (st.bytes_total > st.bytes_done) {
+                const uint64_t left = (st.bytes_total - st.bytes_done) / bps;
+                char text[24];
+                snprintf(text, sizeof(text), "  -  %u:%02u left", static_cast<unsigned>(left / 60), static_cast<unsigned>(left % 60));
+                bytes += text;
+              }
+            }
+          }
+          lv_label_set_text(id(fm_job_bytes), bytes.c_str());
+          lv_obj_set_width(id(fm_job_fill), lv_pct(whole));
+          // The file in flight (a tree: one of many)
+          int file = 0;
+          std::string file_text = have ? std::string(st.file) : std::string();
+          if (have && st.file_total != 0) {
+            file = static_cast<int>(std::min<uint64_t>(100, st.file_done * 100 / st.file_total));
+            file_text += "  -  " + browse::size_text(st.file_done) + " of " + browse::size_text(st.file_total);
+          }
+          lv_label_set_text(id(fm_job_file), file_text.c_str());
+          lv_obj_set_width(id(fm_job_file_fill), lv_pct(file));
+          lv_obj_set_hidden(id(fm_job_overlay), false);
+
+  # A storage's or raw device's panel in the right card
+  - id: fm_panel_fill
+    then:
+      - lambda: |-
+          using namespace esphome::storage;
+          if (!id(ui_ready) || id(lvgl_ui).is_paused() || !storage::browse::state().ready())
+            return;
+          storage::browse::State &s = storage::browse::state();
+          lv_obj_t *list = id(fm_list);
+          lv_obj_clean(list);
+          s.fields[0] = s.fields[1] = s.fields[2] = nullptr;
+          id(fm_bars)->execute();
+          // A line "caption  value"
+          auto line = [list](const char *caption, const std::string &value) {
+            lv_obj_t *row = id(kit_box)(list, id(text_row_style), true);
+            lv_obj_t *c = id(kit_label)(row, caption, id(caption_style));
+            lv_obj_set_width(c, 180);
+            lv_obj_t *v = id(kit_label)(row, value, nullptr);
+            lv_obj_set_flex_grow(v, 1);
+            lv_label_set_long_mode(v, LV_LABEL_LONG_MODE_WRAP);
+          };
+          // A row of buttons; each sends its code to fm_click
+          static auto button = [](lv_obj_t *box, const char *symbol, const char *text, int code, int kind) {
+            lv_obj_t *b = id(kit_button)(box, symbol, text, code, kind);
+            lv_obj_set_style_pad_hor(b, 18, LV_PART_MAIN);  // the primary style has no room of its own
+            lv_obj_set_style_pad_column(b, 8, LV_PART_MAIN);
+            lv_obj_remove_event_cb(b, id(kit_settings_cb));
+            lv_obj_add_event_cb(
+                b,
+                [](lv_event_t *event) {
+                  id(fm_click)->execute(static_cast<int>(reinterpret_cast<intptr_t>(lv_obj_get_user_data(lv_event_get_current_target_obj(event)))));
+                },
+                LV_EVENT_CLICKED, nullptr);
+            return b;
+          };
+          auto buttons = [list]() {
+            lv_obj_t *box = id(kit_box)(list, nullptr, true);
+            lv_obj_set_flex_flow(box, LV_FLEX_FLOW_ROW_WRAP);  // more buttons than fit: a second line
+            lv_obj_set_style_pad_column(box, 10, LV_PART_MAIN);
+            lv_obj_set_style_pad_row(box, 10, LV_PART_MAIN);
+            lv_obj_set_style_pad_ver(box, 8, LV_PART_MAIN);
+            return box;
+          };
+          if (s.mode == storage::browse::MODE_STORAGE) {
+            PathStorage *ps = storage::browse::resolve(s.dir, nullptr);
+            if (ps == nullptr) {
+              id(fm_note)->execute(runtime_language::tr("This storage is gone"));
+              return;
+            }
+            StorageInfo info{};
+            ps->get_info(&info);
+            const bool network = ps->get_storage_type() == StorageType::STORAGE_TYPE_NETWORK;
+            OpticalStorage *optical = ps->as_optical();
+            const char *kind = optical != nullptr ? (optical->is_emulated() ? "ISO image drive" : "CD/DVD drive")
+                               : network          ? "network share"
+                                                  : "local";
+            line("Name", info.name != nullptr && info.name[0] != '\0' ? info.name : ps->get_mount_path() + 1);
+            line("Kind", std::string(kind) + (info.kind != nullptr ? std::string(" (") + info.kind + ")" : ""));
+            line("Mounted at", ps->get_mount_path());
+            line("State", std::string(info.is_mounted ? "mounted" : "not mounted") + (info.is_removable ? ", removable" : "") +
+                              (info.is_read_only ? ", read only" : "") + (storage::browse::busy_with(ps) ? ", busy" : ""));
+            if (info.is_mounted && info.total_bytes != 0)
+              line("Size", storage::browse::size_text(info.total_bytes) + "  -  " + storage::browse::size_text(info.free_bytes) + " free" +
+                               (info.block_size != 0 ? "  -  block " + storage::browse::size_text(info.block_size) : std::string()));
+            lv_obj_t *box = buttons();
+            MountableStorage *m = ps->as_mountable();
+            const uint8_t caps = m != nullptr ? m->get_mount_caps() : 0;
+            if (info.is_mounted)
+              button(box, LV_SYMBOL_DIRECTORY, "Open", 30, 3);
+            if (!info.is_mounted && (caps & MountableStorage::MOUNT_CAP_MOUNT))
+              button(box, LV_SYMBOL_UPLOAD, "Mount", 31, 3);
+            if (info.is_mounted && (caps & MountableStorage::MOUNT_CAP_UNMOUNT))
+              button(box, LV_SYMBOL_EJECT, optical != nullptr ? "Eject" : "Unmount", 32, 0);
+            if (ps->as_filesystem() != nullptr && !info.is_read_only)
+              button(box, LV_SYMBOL_WARNING, "Format", 33, 2);
+            return;
+          }
+package_handler:
+  - name: app_open_file_manager
+    lambda: |-
+      id(lvgl_ui).show_page(id(files_page)->index, LV_SCREEN_LOAD_ANIM_NONE, 0);
+      return true;
+  - name: files_show
+    lambda: |-
+      storage::browse::State &s = storage::browse::state();
+      if (!text.empty() && storage::browse::resolve(text, nullptr) != nullptr) {
+        s.mode = storage::browse::MODE_FOLDER;
+        s.dir = text;
+        s.page = 0;
+      }
+      id(lvgl_ui).show_page(id(files_page)->index, LV_SCREEN_LOAD_ANIM_NONE, 0);
+      return true;
+  - name: back
+    lambda: |-
+      if (id(lvgl_ui).is_paused() || !id(files_page)->is_showing() || !storage::browse::can_go_back())
+        return false;
+      id(fm_click)->execute(1);
+      return true;
+  - name: confirm
+    lambda: |-
+      if (!((number >= 5 && number <= 7) || number == 10 || number == 12))
+        return false;
+      id(fm_confirmed)->execute(number);
+      return true;
+esphome:
+  on_boot:
+    - priority: -100
+      then:
+        - lambda: |-
+            lv_obj_set_user_flag(id(fm_name_backdrop), 0, true);
+  on_shutdown:
+    - then:
+        - lambda: |-
+            if (storage::global_storage_worker != nullptr)
+              storage::global_storage_worker->set_progress_listener(nullptr, nullptr);

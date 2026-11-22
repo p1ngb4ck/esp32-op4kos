@@ -1,0 +1,16 @@
+rtsp_server:
+  id: cam_rtsp
+  port: 554
+
+select:
+  - platform: template
+    id: cam_stream_format
+    name: "Camera stream format"
+    icon: mdi:video-wireless
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    options: ["MJPEG", "H.264"]
+    initial_option: "MJPEG"
+    on_value:
+      - lambda: 'if (id(cam_rtsp) != nullptr) id(cam_rtsp).set_format(i == 1 ? camera::IMAGE_FORMAT_H264 : camera::IMAGE_FORMAT_JPEG);'

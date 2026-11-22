@@ -1,0 +1,1226 @@
+lvgl:
+  pages:
+    - id: camera_page
+      styles: screen_style
+      pad_top: !lambda 'return esphome::lvgl_layout::value("header_height") + esphome::lvgl_layout::value("gap");'
+      pad_bottom: !lambda 'return esphome::lvgl_layout::value("gap");'
+      pad_left: !lambda 'return esphome::lvgl_layout::value("gap");'
+      pad_right: !lambda 'return esphome::lvgl_layout::value("gap");'
+      scrollable: false
+      layout:
+        type: flex
+        flex_flow: row
+        pad_column: !lambda 'return esphome::lvgl_layout::value("gap");'
+      on_load:
+        - script.execute:
+            id: nav_select
+            page: 6
+        - lambda: |-
+            lv_obj_set_hidden(id(cam_shot_button), id(screen_cap) == nullptr);
+            lv_obj_set_hidden(id(cam_rec_button), id(screen_cap) == nullptr);
+        - script.execute: cam_page_show
+      widgets:
+        # The picture: nothing lies on top of it. Tapped in full screen, the controls come back.
+        - obj:
+            id: cam_view_box
+            styles: card_style
+            flex_grow: 1
+            height: 100%
+            bg_color: 0x000000
+            pad_all: 0
+            scrollable: false
+            clickable: true
+            on_click:
+              - lambda: |-
+                  if (!id(cam_full))
+                    return;
+                  id(cam_full_ctl) = !id(cam_full_ctl);
+                  id(cam_full_show)->execute();
+            widgets:
+              # The picture's place: the lvgl camera layer draws each frame straight into the display here (fit,
+              # rotated by the PPA); LVGL draws it black only. It fills the box (full screen: the box grows).
+              - obj:
+                  id: cam_view
+                  align: center
+                  width: 100%
+                  height: 100%
+                  bg_color: 0x000000
+                  bg_opa: cover
+                  border_width: 0
+                  radius: 0
+                  pad_all: 0
+                  clickable: false
+                  scrollable: false
+              - obj:
+                  id: cam_rail_a
+                  styles: plain_style
+                  hidden: true
+                  align: left_mid
+                  width: 100
+                  height: 100%
+                  clickable: false
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: column
+                    flex_align_main: center
+                    flex_align_cross: center
+                    flex_align_track: center
+                    pad_row: 10
+                    pad_column: 10
+                  widgets:
+                    - button:
+                        id: cam_fs_close
+                        styles: button_style
+                        width: 72
+                        height: 64
+                        pad_all: 0
+                        on_click:
+                          - delay: 0ms
+                          - script.execute:
+                              id: cam_full_set
+                              enable: false
+                        widgets:
+                          - label:
+                              align: center
+                              text_font: font_mdi_22
+                              text: "\U000F0156"
+              - obj:
+                  id: cam_rail_b
+                  styles: plain_style
+                  hidden: true
+                  align: right_mid
+                  width: 100
+                  height: 100%
+                  clickable: false
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: column
+                    flex_align_main: center
+                    flex_align_cross: center
+                    flex_align_track: center
+                    pad_row: 10
+                    pad_column: 10
+                  widgets:
+                    - button:
+                        id: cam_fs_shot
+                        styles: button_style
+                        width: 72
+                        height: 64
+                        pad_all: 0
+                        on_click:
+                          - delay: 0ms
+                          - script.execute: cam_shot
+                        widgets:
+                          - label:
+                              align: center
+                              text_font: font_mdi_22
+                              text: "\U000F0E51"
+                    - button:
+                        id: cam_fs_rec
+                        styles: button_style
+                        checked:
+                          styles: checked_style
+                        width: 72
+                        height: 64
+                        pad_all: 0
+                        layout:
+                          type: flex
+                          flex_flow: column
+                          flex_align_main: center
+                          flex_align_cross: center
+                          flex_align_track: center
+                          pad_row: 2
+                        on_click:
+                          - delay: 0ms
+                          - script.execute: cam_rec_toggle
+                        widgets:
+                          - label:
+                              id: cam_fs_rec_icon
+                              styles: danger_text_style
+                              text_font: font_mdi_22
+                              text: "\U000F044B"
+                          - label:
+                              id: cam_fs_rec_text
+                              styles: caption_style
+                              text: "Record"
+        - obj:
+            id: cam_side
+            styles: plain_style
+            width: !lambda 'return esphome::lvgl_layout::value("small") ? 300 : (strcmp(esphome::lvgl_layout::name(), "medium") == 0 ? 340 : 380);'
+            height: 100%
+            scrollable: false
+            layout:
+              type: flex
+              flex_flow: column
+              pad_row: !lambda 'return esphome::lvgl_layout::value("gap");'
+            widgets:
+              - obj:
+                  styles: card_style
+                  width: 100%
+                  height: size_content
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: column
+                    pad_row: 10
+                  widgets:
+                    - obj:
+                        styles: plain_style
+                        width: 100%
+                        height: size_content
+                        scrollable: false
+                        layout:
+                          type: flex
+                          flex_flow: row
+                          flex_align_cross: center
+                        widgets:
+                          - label:
+                              id: cam_title
+                              styles: caption_style
+                              flex_grow: 1
+                              text: "Camera"
+                          - button:
+                              id: cam_set_button
+                              styles: [button_style, flat_button_style]
+                              width: 48
+                              height: 48
+                              pad_all: 0
+                              radius: 8
+                              on_click:
+                                - lambda: |-
+                                    id(cam_more) = !id(cam_more);
+                                    id(cam_page_show)->execute();
+                              widgets:
+                                - label:
+                                    id: cam_set_icon
+                                    align: center
+                                    text_font: font_mdi_22
+                                    text: "\U000F0493"
+                          - button:   # back to the Home page (leaving the page stops the camera)
+                              id: cam_close
+                              styles: [button_style, flat_button_style]
+                              width: 48
+                              height: 48
+                              pad_all: 0
+                              radius: 8
+                              on_click:
+                                - script.execute: home_show
+                              widgets:
+                                - label:
+                                    align: center
+                                    text_font: font_mdi_26
+                                    text: "\U000F0156"
+                    # The cameras: one picked (highlighted), the other off
+                    - button:
+                        id: cam_pick_csi
+                        styles: button_style
+                        checked:
+                          styles: checked_style
+                        width: 100%
+                        height: 56
+                        pad_left: 14
+                        layout:
+                          type: flex
+                          flex_flow: row
+                          flex_align_cross: center
+                          pad_column: 12
+                        on_click:
+                          - delay: 0ms
+                          - script.execute:
+                              id: cam_pick
+                              source: 0
+                        widgets:
+                          - label:
+                              styles: dim_icon_style
+                              text_font: font_mdi_22
+                              text: "\U000F05A0"
+                          - label:
+                              id: cam_pick_csi_text
+                              flex_grow: 1
+                              text: "OV5647 (CSI)"
+                    - button:
+                        id: cam_pick_usb
+                        styles: button_style
+                        checked:
+                          styles: checked_style
+                        width: 100%
+                        height: 56
+                        pad_left: 14
+                        layout:
+                          type: flex
+                          flex_flow: row
+                          flex_align_cross: center
+                          pad_column: 12
+                        on_click:
+                          - delay: 0ms
+                          - script.execute:
+                              id: cam_pick
+                              source: 1
+                        widgets:
+                          - label:
+                              styles: dim_icon_style
+                              text_font: font_mdi_22
+                              text: "\U000F05A0"
+                          - label:
+                              id: cam_pick_usb_text
+                              flex_grow: 1
+                              text: "USB camera: none"
+              # Start, Stop, Full screen, the state
+              - obj:
+                  id: cam_ctl_box
+                  styles: card_style
+                  width: 100%
+                  height: size_content
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: row_wrap
+                    flex_align_cross: center
+                    pad_row: 10
+                    pad_column: 10
+                  widgets:
+                    - button:
+                        id: cam_start
+                        styles: button_style
+                        height: 52
+                        pad_left: 18
+                        pad_right: 18
+                        on_click:
+                          - delay: 0ms   # out of LVGL's event: the camera's start and its listeners
+                          - script.execute: cam_preview_on
+                        widgets:
+                          - label:
+                              align: center
+                              text: "Start"
+                    - button:
+                        id: cam_stop
+                        styles: button_style
+                        height: 52
+                        pad_left: 18
+                        pad_right: 18
+                        on_click:
+                          - delay: 0ms   # out of LVGL's event
+                          - script.execute: cam_preview_off
+                        widgets:
+                          - label:
+                              align: center
+                              text: "Stop"
+                    - button:
+                        id: cam_full_button
+                        styles: button_style
+                        height: 52
+                        pad_left: 14
+                        pad_right: 14
+                        on_click:
+                          - delay: 0ms   # out of LVGL's event: the player takes the panel
+                          - script.execute: cam_full_on
+                        widgets:
+                          - label:
+                              align: center
+                              text: "Full screen"
+                    - button:
+                        id: cam_shot_button
+                        styles: button_style
+                        height: 52
+                        pad_left: 14
+                        pad_right: 14
+                        layout:
+                          type: flex
+                          flex_flow: row
+                          flex_align_cross: center
+                          pad_column: 8
+                        on_click:
+                          - delay: 0ms
+                          - script.execute: cam_shot
+                        widgets:
+                          - label:
+                              styles: dim_icon_style
+                              text_font: font_mdi_22
+                              text: "\U000F0E51"
+                          - label:
+                              text: "Screenshot"
+                    - button:
+                        id: cam_rec_button
+                        styles: button_style
+                        checked:
+                          styles: checked_style
+                        height: 52
+                        pad_left: 14
+                        pad_right: 14
+                        layout:
+                          type: flex
+                          flex_flow: row
+                          flex_align_cross: center
+                          pad_column: 8
+                        on_click:
+                          - delay: 0ms
+                          - script.execute: cam_rec_toggle
+                        widgets:
+                          - label:
+                              id: cam_rec_icon
+                              styles: danger_text_style
+                              text_font: font_mdi_22
+                              text: "\U000F044B"
+                          - label:
+                              id: cam_rec_text
+                              text: "Record"
+                    - label:
+                        id: cam_status
+                        styles: caption_style
+                        width: 100%
+                        text: "Camera off"
+              # A few more, under the switch (never over the picture)
+              - obj:
+                  id: cam_more_box
+                  styles: card_style
+                  width: 100%
+                  height: size_content
+                  hidden: true
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: column
+                    pad_row: 10
+                  widgets:
+                    # The picture: the camera's sizes (and a USB camera's formats / rates)
+                    - dropdown:
+                        id: cam_picture
+                        styles: button_style
+                        checked:
+                          styles: checked_style
+                        width: 100%
+                        height: 48
+                        pad_left: 14
+                        pad_right: 14
+                        options:
+                          - "800 x 640"
+                        dropdown_list:
+                          styles: [dropdown_list_style, dropdown_rows_style, dropdown_gap_style]
+                          selected:
+                            styles: dropdown_rows_style
+                            checked:
+                              styles: dropdown_selected_style
+                            pressed:
+                              styles: dropdown_pressed_style
+                        on_value:
+                          - delay: 0ms
+                          - script.execute: cam_picture_pick
+                    - obj:
+                        id: cam_fps_box
+                        styles: plain_style
+                        width: 100%
+                        height: size_content
+                        scrollable: false
+                        layout:
+                          type: flex
+                          flex_flow: column
+                          pad_row: 6
+                        widgets:
+                          - label:
+                              id: cam_fps_text
+                              styles: caption_style
+                              text: "Frame rate"
+                          - slider:
+                              id: cam_fps
+                              styles: slider_style
+                              width: 100%
+                              height: ${ui_slider_track}
+                              ext_click_area: !lambda 'return (esphome::lvgl_layout::value("slider_touch") - ${ui_slider_track}) / 2;'
+                              min_value: 1
+                              max_value: 30
+                              value: 10
+                              indicator:
+                                styles: slider_indicator_style
+                              knob:
+                                styles: slider_knob_style
+                              on_value:
+                                - lvgl.label.update:
+                                    id: cam_fps_text
+                                    text:
+                                      format: "Frame rate: %d fps"
+                                      args: ['(int) x']
+                              on_release:
+                                - delay: 0ms
+                                - script.execute:
+                                    id: cam_csi_set
+                                    what: 0
+                                    value: !lambda 'return (int) lv_slider_get_value(id(cam_fps));'
+                    - button:
+                        id: cam_mirror
+                        styles: [button_style, flat_button_style]
+                        checked:
+                          styles: checked_style
+                        width: 100%
+                        height: 48
+                        pad_left: 14
+                        on_click:
+                          - delay: 0ms
+                          - script.execute:
+                              id: cam_csi_set
+                              what: 1
+                              value: !lambda 'return id(csi_mirror) ? 0 : 1;'
+                        widgets:
+                          - label:
+                              align: left_mid
+                              text: "Mirror"
+                    - button:
+                        id: cam_flip
+                        styles: [button_style, flat_button_style]
+                        checked:
+                          styles: checked_style
+                        width: 100%
+                        height: 48
+                        pad_left: 14
+                        on_click:
+                          - delay: 0ms
+                          - script.execute:
+                              id: cam_csi_set
+                              what: 2
+                              value: !lambda 'return id(csi_flip) ? 0 : 1;'
+                        widgets:
+                          - label:
+                              align: left_mid
+                              text: "Upside down"
+                    - label:
+                        id: cam_more_hint
+                        styles: caption_style
+                        width: 100%
+                        long_mode: wrap
+                        text: ""
+
+button:
+  - platform: template
+    id: cam_screenshot_button
+    name: "Camera screenshot"
+    icon: mdi:camera
+    on_press:
+      - script.execute: cam_shot
+
+select:
+  - platform: template
+    id: cam_record_format
+    name: "Camera recording format"
+    icon: mdi:record-rec
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    options: ["MJPEG", "H.264"]
+    initial_option: "MJPEG"
+    on_value:
+      - lambda: |-
+          if (id(screen_cap) != nullptr)
+            id(screen_cap).capture().set_camera_record_h264(i == 1);
+
+switch:
+  - platform: template
+    id: cam_recording
+    name: "Camera recording"
+    icon: mdi:record-rec
+    turn_on_action:
+      - lambda: |-
+          if (!id(cam_rec))
+            id(cam_rec_toggle)->execute();
+          id(cam_recording).publish_state(id(cam_rec));
+    turn_off_action:
+      - lambda: |-
+          if (id(cam_rec))
+            id(cam_rec_toggle)->execute();
+
+number:
+  - platform: template
+    id: cam_h264_kbps
+    name: "Camera H.264 bitrate"
+    icon: mdi:speedometer
+    entity_category: config
+    unit_of_measurement: kbit/s
+    optimistic: true
+    restore_value: true
+    initial_value: 2000
+    min_value: 250
+    max_value: 8000
+    step: 250
+    on_value:
+      - lambda: 'if (id(cam_h264) != nullptr) id(cam_h264).set_bitrate(static_cast<uint32_t>(x) * 1000);'
+
+script:
+  - id: camera_init
+    then:
+      - lambda: |-
+          // The camera page's CSI picture: each frame's buffer straight into the camera layer (no copy), held
+          // by the camera until the layer has drawn it; nullptr: the stream ended, the waiting frame goes
+          if (id(csi_cam) != nullptr)
+          id(cam_frame_fn) = [](const uint8_t *data, uint16_t width, uint16_t height) {
+            if (data == nullptr) {
+              id(lvgl_ui).scanout_layer_drop();
+              return;
+            }
+            using Fmt = screen_capture::FrameFormat;
+            const auto pf = id(csi_cam).get_pixel_format();
+            const bool known = pf == mipi_csi::PixelFormat::PIXEL_FORMAT_RGB565 ||
+                               pf == mipi_csi::PixelFormat::PIXEL_FORMAT_YUV422;
+            const Fmt fmt = pf == mipi_csi::PixelFormat::PIXEL_FORMAT_RGB565 ? Fmt::RGB565 : Fmt::UYVY;
+            id(cam_csi_users) = 1;
+            if (id(screen_cap) != nullptr && known && id(cam_on) && id(cam_source) == 0 &&
+                id(screen_cap).capture().camera_capture_frame(data, static_cast<size_t>(width) * height * 2,
+                                               static_cast<screen_capture::FrameFormat>(fmt), width, height,
+                                               []() { id(cam_csi_release)->execute(); })) {
+              id(cam_csi_users) = 2;
+              id(cam_csi_busy) = true;
+            }
+            if (id(cam_direct)) {
+              id(cam_csi_release)->execute();
+              return;
+            }
+            ppa_srm_color_mode_t cm;
+            switch (id(csi_cam).get_pixel_format()) {
+              case mipi_csi::PixelFormat::PIXEL_FORMAT_RGB565:
+                cm = PPA_SRM_COLOR_MODE_RGB565;
+                break;
+              case mipi_csi::PixelFormat::PIXEL_FORMAT_RGB888:
+                cm = PPA_SRM_COLOR_MODE_RGB888;
+                break;
+              case mipi_csi::PixelFormat::PIXEL_FORMAT_YUV422:
+                cm = PPA_SRM_COLOR_MODE_YUV422_UYVY;
+                break;
+              default:
+                id(cam_csi_release)->execute();
+                return;
+            }
+            if (!id(cam_on) || id(cam_source) != 0 ||
+                !id(lvgl_ui).scanout_layer_frame(data, width, height, width, height, cm,
+                                                []() { id(cam_csi_release)->execute(); }))
+              id(cam_csi_release)->execute();
+          };
+          // The camera page's USB picture: YUY2 / UYVY straight into the camera layer, MJPEG decoded by the
+          // player's picture task into one of its two scratch pieces first; the frame stays held until read
+          if (id(usb_cam) != nullptr) {
+          id(usb_cam).add_frame_callback([](uint8_t camera, const uint8_t *data, size_t length,
+                                            const usb_uvc::UvcFrameInfo &info) {
+            if (!id(cam_on) || camera != id(cam_uvc_addr) || id(cam_uvc_busy))
+              return;
+            ppa_srm_color_mode_t cm = PPA_SRM_COLOR_MODE_RGB565;
+            const bool mjpeg = info.format == usb_uvc::UvcFormat::MJPEG;
+            if (!mjpeg) {
+              if (info.fourcc == 0x32595559) {  // "YUY2"
+                cm = PPA_SRM_COLOR_MODE_YUV422_YUYV;
+              } else if (info.fourcc == 0x59565955) {  // "UYVY"
+                cm = PPA_SRM_COLOR_MODE_YUV422_UYVY;
+              } else {
+                return;
+              }
+            }
+            const uint32_t token = id(usb_cam).hold_frame(camera);
+            if (token == 0)
+              return;
+            if (id(screen_cap) != nullptr && (mjpeg || cm == PPA_SRM_COLOR_MODE_YUV422_UYVY)) {
+              const uint32_t held = id(usb_cam).hold_frame(camera);
+              if (held != 0 &&
+                  !id(screen_cap).capture().camera_capture_frame(
+                      data, length,
+                      mjpeg ? screen_capture::FrameFormat::MJPEG : screen_capture::FrameFormat::UYVY,
+                      info.width, info.height, [held]() { id(usb_cam).release_frame(held); }))
+                id(usb_cam).release_frame(held);
+            }
+            if (id(cam_direct) || mjpeg) {
+              id(usb_cam).release_frame(token);
+              return;
+            }
+            if (!mjpeg) {
+              if (!id(lvgl_ui).scanout_layer_frame(data, info.width, info.height, info.width, info.height, cm,
+                                                  [token]() {
+                                                    id(usb_cam).release_frame(token);
+                                                    id(cam_uvc_busy) = false;
+                                                  })) {
+                id(usb_cam).release_frame(token);
+                return;
+              }
+              id(cam_uvc_busy) = true;
+              return;
+            }
+          });
+          // A USB camera plugged or gone: the camera page follows (the one shown gone: its picture ends)
+          id(usb_cam).add_camera_callback([](uint8_t camera, bool connected) {
+            App.scheduler.set_timeout(id(lvgl_ui), "cam_usb", 0, [camera, connected]() {
+              if (!connected && id(cam_on) && camera == id(cam_uvc_addr))
+                id(cam_preview_off)->execute();
+              id(cam_page_show)->execute();
+            });
+          });
+          }
+          if (id(screen_cap) != nullptr)
+            id(screen_cap).capture().add_on_capture_callback([]() {
+              if (id(cam_rec) && !id(screen_cap).capture().screencast_running()) {
+                id(cam_rec) = false;
+                App.scheduler.cancel_interval(id(lvgl_ui), "cam_rec_tick");
+              }
+              id(cam_call)->execute(3);
+            });
+  - id: cam_preview_on
+    then:
+      - lambda: |-
+          if (id(cam_on) || id(lvgl_ui).is_paused() || !id(camera_page)->is_showing())
+            return;
+          const bool usb = id(cam_source) == 1;
+          if (!usb && id(csi_cam) == nullptr) {
+            bool installed = false;
+            id(package_manager_id)->for_each([&](const package_manager::Package &p) {
+              installed = installed || (p.used && std::strcmp(p.name, "csi_camera") == 0);
+            });
+            lv_label_set_text(id(cam_status), installed ? runtime_language::tr("The CSI camera is installed but not running")
+                                                        : runtime_language::tr("No CSI camera installed"));
+            return;
+          }
+          uint8_t addr = 0;
+          if (usb) {
+            addr = (id(usb_cam) != nullptr ? id(usb_cam).camera_at(0) : 0);
+            if (addr == 0) {
+              lv_label_set_text(id(cam_status), runtime_language::tr("No USB camera connected"));
+              return;
+            }
+          }
+          package_manager::call("video_release");
+          if (!id(lvgl_ui).scanout_layer_start(id(cam_view))) {
+            ESP_LOGW("camera", "No camera layer (the display's frame buffers and the PPA)");
+            return;
+          }
+          id(cam_on) = true;
+          if (usb) {
+            id(cam_uvc_addr) = addr;
+            const int pick = id(uvc_frame_index);
+            if (pick >= 0 && static_cast<size_t>(pick) < id(usb_cam).frame_count(addr))
+              id(usb_cam).select(addr, static_cast<size_t>(pick));
+            id(usb_cam).start(addr);
+            id(usb_cam).show_on_canvas(addr, true);
+          } else {
+            id(cam_csi_apply)->execute();
+            id(csi_cam).set_direct(true);
+          }
+          id(cam_page_show)->execute();
+          id(video_full_apply)->execute();
+  - id: cam_preview_off
+    then:
+      - lambda: |-
+          if (!id(cam_on))
+            return;
+          id(cam_on) = false;
+          if (id(screen_cap) != nullptr) {
+            id(screen_cap).capture().camera_record_stop();
+            id(screen_cap).capture().camera_capture_end();
+          }
+          if (id(cam_full))
+            id(cam_full_set)->execute(false);
+          if (id(cam_direct)) {
+            id(cam_direct) = false;
+            if (id(csi_cam) != nullptr)
+              id(csi_cam).show_on_canvas(false);
+          }
+          id(lvgl_ui).scanout_layer_stop();
+          if (id(cam_uvc_addr) != 0) {
+            id(usb_cam).show_on_canvas(id(cam_uvc_addr), false);
+            id(usb_cam).stop(id(cam_uvc_addr));
+            id(cam_uvc_addr) = 0;
+          } else if (id(cam_csi_busy)) {
+            id(cam_csi_stop_pending) = true;  // a frame still drawn by the player: the camera goes when it is done
+          } else {
+            id(csi_cam).set_direct(false);
+          }
+          id(cam_page_show)->execute();
+          id(video_full_apply)->execute();
+  - id: cam_direct_on
+    then:
+      - lambda: |-
+          if (!id(cam_on) || id(cam_direct))
+            return;
+          id(lvgl_ui).scanout_layer_stop();
+          if (id(cam_source) == 0)
+            id(csi_cam).show_on_canvas(true);
+          id(cam_direct) = true;
+          id(video_full_apply)->execute();
+  - id: cam_full_on
+    then:
+      - lambda: |-
+          if (!id(cam_on) || id(cam_direct) || id(cam_full))
+            return;
+          if (id(lvgl_ui).get_rotation() != display::DISPLAY_ROTATION_0_DEGREES) {
+            id(cam_direct_on)->execute();
+            return;
+          }
+          id(cam_full_set)->execute(true);
+  - id: cam_full_set
+    parameters:
+      enable: bool
+    then:
+      - lambda: |-
+          const bool on = enable;
+          if (id(lvgl_ui).is_paused() || id(cam_full) == on)
+            return;
+          id(cam_full) = on;
+          id(cam_full_ctl) = on;
+          lv_obj_set_hidden(id(header_bar), on);
+          lv_obj_set_hidden(id(cam_side), on);
+          lv_obj_t *page = id(camera_page)->obj;
+          lv_obj_set_style_pad_top(page, on ? 0 : esphome::lvgl_layout::value("header_height") + esphome::lvgl_layout::value("gap"), LV_PART_MAIN);
+          lv_obj_set_style_pad_bottom(page, on ? 0 : esphome::lvgl_layout::value("gap"), LV_PART_MAIN);
+          lv_obj_set_style_pad_left(page, on ? 0 : esphome::lvgl_layout::value("gap"), LV_PART_MAIN);
+          lv_obj_set_style_pad_right(page, on ? 0 : esphome::lvgl_layout::value("gap"), LV_PART_MAIN);
+          if (on) {
+            lv_obj_set_style_radius(id(cam_view_box), 0, LV_PART_MAIN);
+            lv_obj_set_style_border_width(id(cam_view_box), 0, LV_PART_MAIN);
+          } else {
+            lv_obj_remove_local_style_prop(id(cam_view_box), LV_STYLE_RADIUS, LV_PART_MAIN);
+            lv_obj_remove_local_style_prop(id(cam_view_box), LV_STYLE_BORDER_WIDTH, LV_PART_MAIN);
+          }
+          id(cam_full_show)->execute();
+  - id: cam_frame_size
+    then:
+      - lambda: |-
+          id(cam_frame_w) = 0;
+          id(cam_frame_h) = 0;
+          if (id(cam_source) == 1) {
+            const uint8_t addr = id(cam_uvc_addr);
+            const int index = addr != 0 ? id(usb_cam).selected(addr) : -1;
+            const usb_uvc::UvcFrameInfo *f = index >= 0 ? id(usb_cam).frame_info(addr, static_cast<size_t>(index)) : nullptr;
+            if (f != nullptr) {
+              id(cam_frame_w) = f->width;
+              id(cam_frame_h) = f->height;
+            }
+          } else {
+            if (id(csi_cam) == nullptr)
+              return;
+            id(cam_frame_w) = id(csi_cam).get_width();
+            id(cam_frame_h) = id(csi_cam).get_height();
+          }
+  - id: cam_full_show
+    then:
+      - lambda: |-
+          if (id(lvgl_ui).is_paused() || !id(camera_page)->is_showing())
+            return;
+          lv_obj_t *view = id(cam_view);
+          lv_obj_t *rails[] = {id(cam_rail_a), id(cam_rail_b)};
+          if (!id(cam_full)) {
+            lv_obj_set_size(view, lv_pct(100), lv_pct(100));
+            lv_obj_set_hidden(view, false);
+            for (lv_obj_t *rail : rails)
+              lv_obj_set_hidden(rail, true);
+            return;
+          }
+          id(cam_frame_size)->execute();
+          const int32_t w = id(cam_frame_w), h = id(cam_frame_h);
+          const int32_t sw = lv_display_get_horizontal_resolution(id(lvgl_ui).get_disp());
+          const int32_t sh = lv_display_get_vertical_resolution(id(lvgl_ui).get_disp());
+          int32_t pw = sw, ph = sh;
+          if (w > 0 && h > 0) {
+            const int32_t step = std::max<int32_t>(1, std::min<int32_t>(16, std::min<int32_t>(sw * 16 / w, sh * 16 / h)));
+            pw = (w * step + 15) / 16;
+            ph = (h * step + 15) / 16;
+          }
+          const int32_t side = std::max<int32_t>(0, (sw - pw) / 2);
+          const int32_t band = std::max<int32_t>(0, (sh - ph) / 2);
+          const bool beside = side >= 72;
+          const bool below = !beside && band >= 64;
+          if (beside) {
+            lv_obj_set_size(view, sw - 2 * side, sh);
+          } else if (below) {
+            lv_obj_set_size(view, sw, sh - 2 * band);
+          } else {
+            lv_obj_set_size(view, lv_pct(100), lv_pct(100));
+          }
+          for (lv_obj_t *rail : rails) {
+            if (below) {
+              lv_obj_set_size(rail, lv_pct(100), band);
+              lv_obj_set_flex_flow(rail, LV_FLEX_FLOW_ROW);
+            } else {
+              lv_obj_set_size(rail, beside ? side : 100, lv_pct(100));
+              lv_obj_set_flex_flow(rail, LV_FLEX_FLOW_COLUMN);
+            }
+            lv_obj_set_hidden(rail, !id(cam_full_ctl));
+          }
+          lv_obj_align(rails[0], below ? LV_ALIGN_TOP_MID : LV_ALIGN_LEFT_MID, 0, 0);
+          lv_obj_align(rails[1], below ? LV_ALIGN_BOTTOM_MID : LV_ALIGN_RIGHT_MID, 0, 0);
+          lv_obj_set_hidden(view, !beside && !below && id(cam_full_ctl));
+          id(cam_rec_show)->execute();
+  - id: cam_csi_release
+    then:
+      - lambda: |-
+          if (id(cam_csi_users) > 1) {
+            id(cam_csi_users)--;
+            return;
+          }
+          id(cam_csi_users) = 0;
+          id(csi_cam).release_direct_frame();
+          id(cam_csi_busy) = false;
+          if (id(cam_csi_stop_pending)) {  // stopped meanwhile: the camera goes now
+            id(cam_csi_stop_pending) = false;
+            id(csi_cam).set_direct(false);
+          }
+  - id: cam_shot
+    then:
+      - lambda: |-
+          if (id(cam_on) && id(screen_cap) != nullptr)
+            id(screen_cap).capture().camera_screenshot();
+  - id: cam_rec_toggle
+    then:
+      - lambda: |-
+          if (id(screen_cap) == nullptr)
+            return;
+          if (id(cam_rec)) {
+            id(screen_cap).capture().camera_record_stop();
+            return;
+          }
+          if (!id(cam_on))
+            return;
+          id(cam_frame_size)->execute();
+          id(cam_rec) = true;
+          if (!id(screen_cap).capture().camera_record_start(id(cam_frame_w), id(cam_frame_h))) {
+            id(cam_rec) = false;
+            id(cam_recording).publish_state(false);
+            return;
+          }
+          id(cam_rec_since) = millis();
+          App.scheduler.set_interval(id(lvgl_ui), "cam_rec_tick", 1000, []() { id(cam_rec_show)->execute(); });
+          id(cam_rec_show)->execute();
+  - id: cam_rec_show
+    then:
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused() || !id(camera_page)->is_showing())
+            return;
+          const bool rec = id(cam_rec);
+          char clock[16] = "";
+          if (rec) {
+            const uint32_t elapsed = (millis() - id(cam_rec_since)) / 1000u;
+            snprintf(clock, sizeof(clock), "%02u:%02u", static_cast<unsigned>(elapsed / 60u),
+                     static_cast<unsigned>(elapsed % 60u));
+          }
+          char text[24];
+          snprintf(text, sizeof(text), "Stop %s", clock);
+          lv_label_set_text(id(cam_rec_text), rec ? text : "Record");
+          lv_label_set_text(id(cam_fs_rec_text), rec ? clock : "Record");
+          lv_label_set_text(id(cam_rec_icon), rec ? "\U000F0763" : "\U000F044B");
+          lv_label_set_text(id(cam_fs_rec_icon), rec ? "\U000F0763" : "\U000F044B");
+          id(kit_checked)(id(cam_rec_button), rec);
+          id(kit_checked)(id(cam_fs_rec), rec);
+  - id: cam_direct_off
+    then:
+      - lambda: |-
+          if (!id(cam_direct))
+            return;
+          id(cam_direct) = false;
+          if (id(csi_cam) != nullptr)
+            id(csi_cam).show_on_canvas(false);
+          id(video_full_apply)->execute();
+          // The page's picture again once LVGL has the panel back (frames are refused until then)
+          if (id(cam_on))
+            id(lvgl_ui).scanout_layer_start(id(cam_view));
+  - id: cam_csi_set
+    parameters:
+      what: int
+      value: int
+    then:
+      - lambda: |-
+          bool restart = false;
+          if (what == 0) {
+            restart = id(csi_fps) != value;
+            id(csi_fps) = value;
+          } else if (what == 1) {
+            id(csi_mirror) = value != 0;
+          } else if (what == 2) {
+            id(csi_flip) = value != 0;
+          } else if (what == 3) {
+            id(csi_quality) = value;
+          }
+          if (id(csi_cam) != nullptr)
+            id(cam_csi_apply)->execute();
+          if (restart && id(cam_on) && id(cam_source) == 0) {
+            id(cam_preview_off)->execute();
+            App.scheduler.set_timeout(id(lvgl_ui), "cam_restart", 0, []() { id(cam_preview_on)->execute(); });
+          }
+          id(cam_page_show)->execute();
+          if (id(settings_section) == 36)
+            id(settings_fill)->execute(true);
+  - id: cam_pick
+    parameters:
+      source: int
+    then:
+      - lambda: |-
+          if (source == id(cam_source))
+            return;
+          const bool was_on = id(cam_on);
+          if (was_on)
+            id(cam_preview_off)->execute();
+          id(cam_source) = source;
+          id(cam_page_show)->execute();
+          if (was_on)
+            App.scheduler.set_timeout(id(lvgl_ui), "cam_restart", 0, []() { id(cam_preview_on)->execute(); });
+  - id: cam_picture_pick
+    then:
+      - lambda: |-
+          if (id(cam_source) != 1)
+            return;
+          const uint32_t row = lv_dropdown_get_selected(id(cam_picture)->obj);
+          if (row >= id(cam_pick_map).size())
+            return;
+          id(uvc_frame_index) = id(cam_pick_map)[row];
+          const uint8_t addr = id(cam_on) ? id(cam_uvc_addr) : (id(usb_cam) != nullptr ? id(usb_cam).camera_at(0) : 0);
+          if (addr != 0)
+            id(usb_cam).select(addr, static_cast<size_t>(id(uvc_frame_index)));
+          if (id(settings_section) == 36)
+            id(settings_fill)->execute(true);
+  - id: cam_page_show
+    then:
+      - lambda: |-
+          if (id(lvgl_ui).is_paused() || !id(camera_page)->is_showing())
+            return;
+          const bool usb = id(cam_source) == 1;
+          id(kit_checked)(id(cam_pick_csi), !usb);
+          id(kit_checked)(id(cam_pick_usb), usb);
+          const uint8_t addr = (id(usb_cam) != nullptr ? id(usb_cam).camera_at(0) : 0);
+          lv_label_set_text(id(cam_pick_usb_text), addr != 0 ? "USB camera" : "USB camera: none");
+          // The picture list: CSI its one size; USB every frame size the panel can show (MJPEG, YUY2 / UYVY)
+          std::string options;
+          auto &map = id(cam_pick_map);
+          map.clear();
+          int selected = 0;
+          if (!usb && id(csi_cam) != nullptr) {
+            char line[40];
+            snprintf(line, sizeof(line), "%u x %u, %d fps", id(csi_cam).get_width(), id(csi_cam).get_height(),
+                     id(csi_fps));
+            options = line;
+          } else if (addr != 0) {
+            const int current = id(usb_cam).selected(addr);
+            for (size_t i = 0; i < id(usb_cam).frame_count(addr); i++) {
+              const usb_uvc::UvcFrameInfo *f = id(usb_cam).frame_info(addr, i);
+              if (f == nullptr || f->format == usb_uvc::UvcFormat::FRAME_BASED)
+                continue;
+              if (f->format == usb_uvc::UvcFormat::UNCOMPRESSED && f->fourcc != 0x32595559 && f->fourcc != 0x59565955)
+                continue;  // YUY2 / UYVY only
+              char line[48];
+              snprintf(line, sizeof(line), "%s %u x %u, %u fps", f->format == usb_uvc::UvcFormat::MJPEG ? "MJPEG" : "YUV",
+                       f->width, f->height, f->default_interval != 0 ? static_cast<unsigned>(10000000u / f->default_interval) : 0u);
+              if (!options.empty())
+                options += "\n";
+              options += line;
+              if (static_cast<int>(i) == current)
+                selected = static_cast<int>(map.size());
+              map.push_back(static_cast<int16_t>(i));
+            }
+          }
+          if (options.empty())
+            options = "-";
+          lv_dropdown_set_options(id(cam_picture)->obj, options.c_str());
+          lv_dropdown_set_selected(id(cam_picture)->obj, static_cast<uint32_t>(selected));
+          lv_label_set_text(id(cam_status), id(cam_on) ? (usb ? "USB camera on" : "OV5647 on") : "Camera off");
+          id(cam_rec_show)->execute();
+          // More: the CSI camera's frame rate and flips (a USB camera's rate is in its picture list)
+          if (lv_obj_is_hidden(id(cam_more_box)) == id(cam_more))
+            lv_obj_set_hidden(id(cam_more_box), !id(cam_more));
+          lv_obj_set_hidden(id(cam_ctl_box), id(cam_more));
+          lv_label_set_text(id(cam_title), id(cam_more) ? runtime_language::tr("Camera settings") : runtime_language::tr("Camera"));
+          lv_label_set_text(id(cam_set_icon), id(cam_more) ? "\U000F004D" : "\U000F0493");
+          lv_obj_set_hidden(id(cam_fps_box), usb);
+          lv_obj_set_hidden(id(cam_mirror), usb);
+          lv_obj_set_hidden(id(cam_flip), usb);
+          lv_label_set_text(id(cam_more_hint), usb ? runtime_language::tr("A USB camera's size and rate are in the picture list above.")
+                                                   : runtime_language::tr("Mirror and upside down are done by the sensor."));
+          lv_slider_set_value(id(cam_fps), id(csi_fps), LV_ANIM_OFF);
+          char fps[32];
+          snprintf(fps, sizeof(fps), "Frame rate: %d fps", id(csi_fps));
+          lv_label_set_text(id(cam_fps_text), fps);
+          id(kit_checked)(id(cam_mirror), id(csi_mirror));
+          id(kit_checked)(id(cam_flip), id(csi_flip));
+  - id: cam_status_show
+    then:
+      - script.execute: cam_page_show
+
+package_handler:
+  - name: app_open_camera
+    lambda: |-
+      id(lvgl_ui).show_page(id(camera_page)->index, LV_SCREEN_LOAD_ANIM_NONE, 0);
+      return true;
+  - name: camera
+    lambda: |-
+      switch (static_cast<int>(number)) {
+        case 0:
+          id(cam_direct_off)->execute();
+          break;
+        case 1:
+          id(cam_full_set)->execute(false);
+          break;
+        case 2:
+          id(cam_preview_off)->execute();
+          break;
+        default:
+          id(cam_recording).publish_state(id(cam_rec));
+          id(cam_rec_show)->execute();
+          break;
+      }
+      return true;
+
+esphome:
+  on_shutdown:
+    - then:
+        - lambda: |-
+            if (id(csi_cam) != nullptr)
+              id(cam_frame_fn) = nullptr;
+            id(settings_ext_fn)[12] = nullptr;
+            id(settings_ext_nav)[12] = nullptr;
+            id(settings_ext_title)[12] = nullptr;
+  on_boot:
+    - priority: -100
+      then:
+        - script.execute: camera_init
+        - lambda: |-
+            id(settings_ext_nav)[12] = id(set_nav_cameras);
+            id(settings_ext_title)[12] = "Cameras";
+            id(settings_ext_group)[12] = 0;
+            id(settings_ext_fn)[12] = [](int phase, int code, lv_obj_t *body, uint32_t *signature) -> bool {
+              if (phase == 1) {
+                auto caption = [](lv_obj_t *parent, const std::string &text) {
+                  lv_obj_t *label = id(kit_label)(parent, text, id(caption_style));
+                  lv_obj_set_width(label, lv_pct(100));
+                  lv_label_set_long_mode(label, LV_LABEL_LONG_MODE_WRAP);
+                  return label;
+                };
+                auto list = [](lv_obj_t *parent) { return id(kit_box)(parent, id(list_style), false); };
+                auto list_text = [](lv_obj_t *parent, const std::string &text) {
+                  lv_obj_t *label = id(kit_label)(parent, text, id(text_row_style));
+                  lv_obj_set_width(label, lv_pct(100));
+                  lv_label_set_long_mode(label, LV_LABEL_LONG_MODE_WRAP);
+                };
+                // A row of a list that is not tapped itself: its parts and buttons are.
+                auto line = [](lv_obj_t *parent, int32_t height) {
+                  lv_obj_t *row = id(kit_box)(parent, id(row_style), true);
+                  lv_obj_set_style_min_height(row, height, LV_PART_MAIN);
+                  lv_obj_set_style_pad_right(row, 12, LV_PART_MAIN);
+                  lv_obj_set_style_pad_ver(row, 8, LV_PART_MAIN);
+                  return row;
+                };
+                // Two lines of text that take the room left in a row: a name, a dim line under it.
+                auto two_lines = [](lv_obj_t *row, const std::string &name, const std::string &sub, lv_style_t *sub_style) {
+                  lv_obj_t *column = id(kit_box)(row, nullptr, false);
+                  lv_obj_set_width(column, 1);
+                  lv_obj_set_flex_grow(column, 1);
+                  lv_obj_set_style_pad_row(column, 4, LV_PART_MAIN);
+                  lv_obj_t *first = id(kit_label)(column, name, nullptr);
+                  lv_obj_set_width(first, lv_pct(100));
+                  lv_label_set_long_mode(first, LV_LABEL_LONG_MODE_DOTS);
+                  lv_obj_t *second = id(kit_label)(column, sub, id(caption_style));
+                  if (sub_style != nullptr)
+                    lv_obj_add_style(second, sub_style, LV_PART_MAIN);
+                  lv_obj_set_width(second, lv_pct(100));
+                  lv_label_set_long_mode(second, LV_LABEL_LONG_MODE_DOTS);
+                  return column;
+                };
+                auto mdi = [](lv_obj_t *parent, const char *symbol, lv_style_t *style, bool large) {
+                  lv_obj_t *icon = id(kit_label)(parent, symbol, style);
+                  lv_obj_set_style_text_font(icon, large ? id(font_mdi_26)->get_lv_font() : id(font_mdi_22)->get_lv_font(),
+                                             LV_PART_MAIN);
+                  return icon;
+                };
+                lv_obj_t *rows = list(body);
+                const uint8_t addr = (id(usb_cam) != nullptr ? id(usb_cam).camera_at(0) : 0);
+                id(kit_row)(rows, id(cam_set_sel) == 0 ? LV_SYMBOL_OK : " ", runtime_language::tr("OV5647 (MIPI-CSI)"), 20000,
+                            id(cam_set_sel) == 0, id(kit_settings_cb));
+                id(kit_row)(rows, id(cam_set_sel) == 1 ? LV_SYMBOL_OK : " ",
+                            addr != 0 ? "USB camera" : "USB camera: none connected", 20001, id(cam_set_sel) == 1,
+                            id(kit_settings_cb));
+                if (id(cam_set_sel) == 0 && id(csi_cam) != nullptr) {
+                  char facts[96];
+                  snprintf(facts, sizeof(facts), "OV5647 on MIPI-CSI (J3), %u x %u RGB565 through the ISP",
+                           id(csi_cam).get_width(), id(csi_cam).get_height());
+                  caption(body, facts);
+                  caption(body, "Picture");
+                  id(kit_slider)(body, "Frame rate", 1, 30, id(csi_fps), " fps", 20010, nullptr);
+                  lv_obj_t *flips = list(body);
+                  id(kit_row)(flips, id(csi_mirror) ? LV_SYMBOL_OK : " ", runtime_language::tr("Mirror (the sensor's horizontal flip)"), 20020,
+                              id(csi_mirror), id(kit_settings_cb));
+                  id(kit_row)(flips, id(csi_flip) ? LV_SYMBOL_OK : " ", runtime_language::tr("Upside down (the sensor's vertical flip)"), 20021,
+                              id(csi_flip), id(kit_settings_cb));
+                  caption(body, "Home Assistant");
+                  id(kit_slider)(body, "JPEG quality", 10, 100, id(csi_quality), "", 20011, nullptr);
+                  caption(body, "H.264");
+                  lv_obj_t *h264 = list(body);
+                  const bool stream_h264 = id(cam_stream_format).active_index().value_or(0) == 1;
+                  const bool record_h264 = id(cam_record_format).active_index().value_or(0) == 1;
+                  if (id(cam_rtsp) != nullptr)
+                    id(kit_row)(h264, stream_h264 ? LV_SYMBOL_OK : " ", runtime_language::tr("Live stream (RTSP) as H.264"), 20030,
+                              stream_h264, id(kit_settings_cb));
+                  id(kit_row)(h264, record_h264 ? LV_SYMBOL_OK : " ", runtime_language::tr("Camera recordings as H.264"), 20031,
+                              record_h264, id(kit_settings_cb));
+                  id(kit_slider)(body, runtime_language::tr("H.264 bitrate"), 250, 8000, static_cast<int>(id(cam_h264_kbps).state),
+                                 " kbit/s", 20012, nullptr);
+                  caption(body, "The camera runs only while something shows it: the camera page or Home Assistant. Its "
+                                "frames come from the player's pool and go back after.");
+                } else if (addr == 0) {
+                  caption(body, "Plug a USB (UVC) camera into the high-speed hub.");
+                } else {
+                  const size_t count = id(usb_cam).frame_count(addr);
+                  char facts[96];
+                  snprintf(facts, sizeof(facts), "USB camera at address %u: %u frame sizes", addr,
+                           static_cast<unsigned>(count));
+                  caption(body, facts);
+                  caption(body, "Picture (the camera page and apps start with it)");
+                  lv_obj_t *frames = list(body);
+                  const int current = id(usb_cam).selected(addr);
+                  for (size_t i = 0; i < count; i++) {
+                    const usb_uvc::UvcFrameInfo *f = id(usb_cam).frame_info(addr, i);
+                    if (f == nullptr)
+                      continue;
+                    char name[5] = "MJPG";
+                    if (f->format != usb_uvc::UvcFormat::MJPEG) {
+                      for (int c = 0; c < 4; c++) {
+                        const char ch = static_cast<char>((f->fourcc >> (8 * c)) & 0xFF);
+                        name[c] = ch >= 0x20 && ch < 0x7F ? ch : '?';
+                      }
+                    }
+                    const bool shown = f->format == usb_uvc::UvcFormat::MJPEG || f->fourcc == 0x32595559 ||
+                                       f->fourcc == 0x59565955;
+                    char line[64];
+                    snprintf(line, sizeof(line), "%s %u x %u, %u fps%s", name, f->width, f->height,
+                             f->default_interval != 0 ? static_cast<unsigned>(10000000u / f->default_interval) : 0u,
+                             shown ? "" : " (not shown on the panel)");
+                    const bool on = static_cast<int>(i) == current;
+                    id(kit_row)(frames, on ? LV_SYMBOL_OK : " ", line, 20100 + static_cast<intptr_t>(i), on,
+                                id(kit_settings_cb));
+                  }
+                  caption(body, "Home Assistant gets the camera's MJPEG frames as they are.");
+                }
+                return false;
+              }
+              if (phase == 2) {
+              if (code == 20000 || code == 20001) {
+                id(cam_set_sel) = code - 20000;
+              } else if (code == 20020) {
+                id(cam_csi_set)->execute(1, id(csi_mirror) ? 0 : 1);
+              } else if (code == 20021) {
+                id(cam_csi_set)->execute(2, id(csi_flip) ? 0 : 1);
+              } else if (code == 20030) {
+                id(cam_stream_format).make_call().set_index(id(cam_stream_format).active_index().value_or(0) == 1 ? 0 : 1).perform();
+              } else if (code == 20031) {
+                id(cam_record_format).make_call().set_index(id(cam_record_format).active_index().value_or(0) == 1 ? 0 : 1).perform();
+              } else if (code >= 20100) {
+                const uint8_t addr = (id(usb_cam) != nullptr ? id(usb_cam).camera_at(0) : 0);
+                const size_t index = static_cast<size_t>(code - 20100);
+                if (addr != 0 && index < id(usb_cam).frame_count(addr)) {
+                  id(uvc_frame_index) = static_cast<int>(index);
+                  id(usb_cam).select(addr, index);
+                }
+              }
+              id(settings_fill)->execute(true);
+              id(cam_page_show)->execute();
+                return false;
+              }
+              if (phase == 3) {
+                const int value = static_cast<int>(*signature);
+                if (code == 20010) {
+                  id(cam_csi_set)->execute(0, value);
+                } else if (code == 20011) {
+                  id(cam_csi_set)->execute(3, value);
+                } else if (code == 20012) {
+                  id(cam_h264_kbps).make_call().set_value((value + 125) / 250 * 250).perform();
+                }
+                return false;
+              }
+              return false;
+            };

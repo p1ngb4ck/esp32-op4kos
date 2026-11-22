@@ -1,0 +1,439 @@
+# Only when a receiver waits (devctl / p4build arm it with the boot_watch action before a restart or a flash):
+# after that boot, the boot's facts to this project's PC until it acknowledges them.
+udp:
+  id: boot_udp
+  port: 18512
+
+boot_announce:
+  id: boot_ann
+  udp_id: boot_udp
+
+package_handler:
+  - name: boot_watch
+    lambda: |-
+      id(boot_ann)->watch();
+      return true;
+
+globals:
+  - id: ui_api_error            # ui_input: why the last call was refused, nullptr when it was taken
+    type: const char *
+    initial_value: 'nullptr'
+commands:
+  # A receiver waits for the next boot (devctl boot-watch, p4build before a flash): see boot_announce
+  - command: boot_watch
+    then:
+      - boot_announce.watch:
+      # the caller (devctl boot-watch, p4build) learns the device is armed
+      - command.respond:
+          success: true
+  # LVGL from outside, for testing and debugging (lvgl remote_input). ui_input command: tap / press / move (x, y),
+  # release, swipe (x, y to x2, y2 in ms), key (arg: a key_bindings action: up, down, left, right, next, prev,
+  # enter, back, home, end, page_up, page_down, backspace, delete, or the yaml's own), text (arg, into the
+  # focused text area). Coordinates as LVGL's screen (1280 x 800).
+  - command: ui_input
+    variables:
+      command: string
+      x: int
+      y: int
+      x2: int
+      y2: int
+      ms: int
+      arg: string
+    then:
+      - lambda: |-
+          id(ui_api_error) = !package_feature_("lvgl") || id(lv_remote) == nullptr ? "no remote input"
+                             : id(lv_remote)->run(command, x, y, x2, y2, ms, arg);
+      - command.respond:
+          success: !lambda 'return id(ui_api_error) == nullptr;'
+          error_message: !lambda 'return id(ui_api_error) == nullptr ? "" : id(ui_api_error);'
+  # ui_state: the page shown (index), whether LVGL is paused, what is on the screen (lvgl, or the player's
+  # direct output: dashboard, video, desktop, browser; paused for anything else), whether a screencast runs, the
+  # focused widget (type, text, area). Leaving the dashboard: ui_input key close_dashboard.
+  - command: ui_state
+    then:
+      - command.respond:
+          data: !lambda |-
+            if (!package_feature_("lvgl")) {
+              root["screen"] = "none";
+              return;
+            }
+            const bool paused = id(lvgl_ui).is_paused();
+            const bool playing = package_manager::call("video_active");
+            root["page"] = id(lvgl_ui).get_current_page();
+            root["paused"] = paused;
+            root["screen"] = !paused ? "lvgl"
+                             : package_manager::call("desktop_connected") ? (package_manager::call("desktop_browser") ? "browser" : "desktop")
+                             : playing ? "video"
+                             : package_manager::call("dashboard_shown") ? "dashboard"
+                             : "paused";
+            root["screencast"] = package_manager::call("screencast_running");
+            if (id(lv_remote) == nullptr || id(lvgl_ui).is_paused())
+              return;
+            lv_obj_t *focused = id(lv_remote)->focused();
+            if (focused == nullptr)
+              return;
+            lv_area_t area;
+            lv_obj_get_coords(focused, &area);
+            JsonObject f = root["focused"].to<JsonObject>();
+            f["type"] = lvgl::LVRemoteInput::type_name(focused);
+            f["text"] = lvgl::LVRemoteInput::text_of(focused);
+            f["x"] = area.x1;
+            f["y"] = area.y1;
+            f["w"] = area.x2 - area.x1 + 1;
+            f["h"] = area.y2 - area.y1 + 1;
+  - command: ui_widgets
+    variables:
+      offset: int
+    then:
+      - command.respond:
+          data: !lambda |-
+            JsonArray list = root["w"].to<JsonArray>();
+            int total = 0;
+            if (package_feature_("lvgl") && !id(lvgl_ui).is_paused()) {
+              lv_obj_t *stack[24];
+              uint32_t next[24];
+              lv_obj_t *layers[2] = {lv_screen_active(), lv_layer_top()};
+              for (int layer = 0; layer < 2; layer++) {
+                int depth = 0;
+                stack[0] = layers[layer];
+                next[0] = 0;
+                while (depth >= 0) {
+                  lv_obj_t *parent = stack[depth];
+                  if (next[depth] >= lv_obj_get_child_count(parent)) {
+                    depth--;
+                    continue;
+                  }
+                  lv_obj_t *obj = lv_obj_get_child(parent, static_cast<int32_t>(next[depth]++));
+                  if (obj == nullptr || lv_obj_has_flag(obj, LV_OBJ_FLAG_HIDDEN))
+                    continue;
+                  const char *type = lvgl::LVRemoteInput::type_name(obj);
+                  const bool plain = strcmp(type, "obj") == 0 || strcmp(type, "label") == 0;
+                  const bool wanted = lv_obj_has_flag(obj, LV_OBJ_FLAG_CLICKABLE) &&
+                                      (!plain || lv_obj_get_event_count(obj) > 0);
+                  if (wanted) {
+                    if (total >= offset && list.size() < 40) {
+                      lv_area_t area;
+                      lv_obj_get_coords(obj, &area);
+                      JsonArray row = list.add<JsonArray>();
+                      row.add(type);
+                      row.add(area.x1);
+                      row.add(area.y1);
+                      row.add(area.x2 - area.x1 + 1);
+                      row.add(area.y2 - area.y1 + 1);
+                      row.add((lv_obj_is_visible(obj) ? 1 : 0) | (layer << 1) |
+                              (lv_obj_has_state(obj, LV_STATE_DISABLED) ? 4 : 0) |
+                              (lv_obj_has_state(obj, LV_STATE_CHECKED) ? 8 : 0));
+                      row.add(lvgl::LVRemoteInput::text_of(obj));
+                    }
+                    total++;
+                  }
+                  if (depth < 23) {
+                    depth++;
+                    stack[depth] = obj;
+                    next[depth] = 0;
+                  }
+                }
+              }
+            }
+            root["n"] = total;
+  # debug_state: what the log does not tell, for agents (devctl debug): RAM (internal, DMA, PSRAM: free,
+  # largest block, lowest since boot), the tasks (stack left, priority, state), the player's pool and
+  # sessions, LVGL, the storages, the network. The task snapshot is taken into PSRAM per call.
+  - command: debug_state
+    then:
+      - command.respond:
+          data: !lambda |-
+            root["uptime_s"] = millis() / 1000;
+            root["reset_reason"] = static_cast<int>(esp_reset_reason());
+            auto mem = [&root](const char *key, uint32_t caps) {
+              JsonObject m = root[key].to<JsonObject>();
+              m["free"] = heap_caps_get_free_size(caps);
+              m["largest"] = heap_caps_get_largest_free_block(caps);
+              m["min_free"] = heap_caps_get_minimum_free_size(caps);
+              m["total"] = heap_caps_get_total_size(caps);
+            };
+            mem("internal", MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+            mem("dma", MALLOC_CAP_INTERNAL | MALLOC_CAP_DMA);
+            mem("psram", MALLOC_CAP_SPIRAM);
+            // The internal DMA RAM by region (heap_caps_walk): [start, end, used, free, largest free], and its 8 largest
+            // used blocks [address, size] - what fills it
+            {
+              struct DmaWalk {
+                intptr_t start[8]{};
+                intptr_t end[8]{};
+                size_t used[8]{};
+                size_t free[8]{};
+                size_t largest[8]{};
+                uint8_t regions{0};
+                uintptr_t top_ptr[8]{};
+                size_t top_size[8]{};
+              };
+              DmaWalk walk;  // on the stack for this call only
+              heap_caps_walk(MALLOC_CAP_INTERNAL | MALLOC_CAP_DMA, [](walker_heap_into_t heap, walker_block_info_t block, void *user) -> bool {
+                auto *w = static_cast<DmaWalk *>(user);
+                uint8_t r = 0;
+                while (r < w->regions && w->start[r] != heap.start)
+                  r++;
+                if (r == w->regions) {
+                  if (w->regions == 8)
+                    return false;
+                  w->start[r] = heap.start;
+                  w->end[r] = heap.end;
+                  w->regions++;
+                }
+                if (block.used) {
+                  w->used[r] += block.size;
+                  for (int i = 0; i < 8; i++) {
+                    if (block.size > w->top_size[i]) {
+                      for (int j = 7; j > i; j--) {
+                        w->top_size[j] = w->top_size[j - 1];
+                        w->top_ptr[j] = w->top_ptr[j - 1];
+                      }
+                      w->top_size[i] = block.size;
+                      w->top_ptr[i] = reinterpret_cast<uintptr_t>(block.ptr);
+                      break;
+                    }
+                  }
+                } else {
+                  w->free[r] += block.size;
+                  if (block.size > w->largest[r])
+                    w->largest[r] = block.size;
+                }
+                return true;
+              }, &walk);
+              JsonArray regions = root["dma_regions"].to<JsonArray>();
+              for (uint8_t r = 0; r < walk.regions; r++) {
+                JsonArray e = regions.add<JsonArray>();
+                e.add(static_cast<uint32_t>(walk.start[r]));
+                e.add(static_cast<uint32_t>(walk.end[r]));
+                e.add(walk.used[r]);
+                e.add(walk.free[r]);
+                e.add(walk.largest[r]);
+              }
+              JsonArray top = root["dma_top_used"].to<JsonArray>();
+              for (int i = 0; i < 8 && walk.top_size[i] != 0; i++) {
+                JsonArray e = top.add<JsonArray>();
+                e.add(static_cast<uint32_t>(walk.top_ptr[i]));
+                e.add(walk.top_size[i]);
+              }
+            }
+            // Tasks: a snapshot into PSRAM, freed at the end
+            const UBaseType_t count = uxTaskGetNumberOfTasks() + 4;
+            RAMAllocator<TaskStatus_t> alloc(RAMAllocator<TaskStatus_t>::ALLOC_EXTERNAL);
+            TaskStatus_t *tasks = alloc.allocate(count);
+            if (tasks != nullptr) {
+              const UBaseType_t n = uxTaskGetSystemState(tasks, count, nullptr);
+              static const char *const STATES[] = {"run", "ready", "block", "susp", "del", "inv"};
+              // Compact (the answer has a size limit): [name, priority, state, stack left, "i" internal / "p" PSRAM]
+              JsonArray list = root["tasks"].to<JsonArray>();
+              for (UBaseType_t i = 0; i < n; i++) {
+                JsonArray task = list.add<JsonArray>();
+                task.add(tasks[i].pcTaskName);
+                task.add(tasks[i].uxCurrentPriority);
+                task.add(STATES[std::min<int>(static_cast<int>(tasks[i].eCurrentState), 5)]);
+                task.add(tasks[i].usStackHighWaterMark);
+                // P4 external RAM: 0x48000000 - 0x4c000000 (soc/esp32p4 soc.h SOC_EXTRAM_LOW / HIGH)
+                const auto base = reinterpret_cast<uintptr_t>(tasks[i].pxStackBase);
+                task.add(base >= 0x48000000 && base < 0x4c000000 ? "p" : "i");
+              }
+              alloc.deallocate(tasks, count);
+            }
+            // The player
+            {
+              JsonObject v = root["player"].to<JsonObject>();
+              const bool audio_session = package_manager::call("media_audio_session");
+              v["stopped"] = !package_manager::call("video_active") && !audio_session;
+              v["playing"] = package_manager::call("video_playing") || (audio_session && package_manager::call("audio_playing"));
+              v["audio_session"] = audio_session;
+              v["network_session"] = package_manager::call("stream_playing");
+              v["desktop"] = package_manager::call("desktop_connected");
+              v["screencast"] = package_manager::call("screencast_running");
+              v["dashboard"] = package_manager::call("dashboard_shown");
+            }
+            if (package_feature_("lvgl")) {
+              JsonObject l = root["lvgl"].to<JsonObject>();
+              l["page"] = id(lvgl_ui).get_current_page();
+              l["paused"] = id(lvgl_ui).is_paused();
+            }
+            // Audio: the microphone's level (last 250 ms, dBFS), its gain, the wake word; the outputs
+            {
+              auto dbfs = [](uint16_t v) { return v == 0 ? -120.0f : 20.0f * std::log10(v / 32768.0f); };
+              JsonObject a = root["audio"].to<JsonObject>();
+              a["wake_word"] = package_manager::call("voice", "", 1);
+              a["wake_word_running"] = package_manager::call("voice", "", 3);
+              if (id(audio_register) != nullptr) {
+                a["mic_peak_dbfs"] = dbfs(id(mic_peak));
+                a["mic_rms_dbfs"] = dbfs(id(mic_rms));
+                a["mic_gain"] = id(board_mic_gain_fn) != nullptr ? id(board_mic_gain_fn)() : std::string();
+                a["dac_volume"] = id(audio_register)->volume(fnv1_hash("I2S"));
+              }
+            }
+            // The storages: mount, mounted, free, busy with the worker
+            {
+              JsonArray list = root["storages"].to<JsonArray>();
+              id(storage_registry)->for_each_path_based(
+                  [](storage::PathStorage *ps, void *ctx) {
+                    JsonObject s = static_cast<JsonArray *>(ctx)->add<JsonObject>();
+                    storage::StorageInfo info{};
+                    ps->get_info(&info);
+                    s["mount"] = ps->get_mount_path();
+                    s["kind"] = info.kind != nullptr ? info.kind : "";
+                    s["mounted"] = info.is_mounted;
+                    s["free"] = info.free_bytes;
+                    s["total"] = info.total_bytes;
+                    s["busy"] = storage::global_storage_worker != nullptr && storage::global_storage_worker->is_busy_with(ps);
+                  },
+                  &list);
+            }
+            {
+              JsonObject n = root["network"].to<JsonObject>();
+              if (network::addon_wifi != nullptr)
+                n["wifi_connected"] = network::addon_wifi->connected();
+              if (network::wifi_addon != nullptr)
+                n["wifi_rssi"] = network::wifi_addon->rssi();
+              if (network::addon_ethernet != nullptr)
+                n["ethernet_connected"] = network::addon_ethernet->connected();
+              #ifdef USE_API
+              n["api_connected"] = api_is_connected();
+              #endif
+            }
+  - command: heap_blocks
+    variables:
+      page: int
+    then:
+      - command.respond:
+          data: !lambda |-
+            struct HeapWalk {
+              intptr_t start[12]{};
+              intptr_t end[12]{};
+              uint32_t used[12]{};
+              uint32_t free[12]{};
+              uint32_t largest[12]{};
+              uint8_t regions{0};
+              uint32_t index{0};
+              uint32_t first{0};
+              uint32_t per_page{200};
+              uint32_t *out{nullptr};
+              uint32_t count{0};
+            };
+            HeapWalk walk;
+            const bool psram = page >= 1000;
+            const int block_page = psram ? page - 1000 : page;
+            RAMAllocator<uint32_t> alloc(RAMAllocator<uint32_t>::ALLOC_EXTERNAL);
+            if (block_page > 0) {
+              walk.out = alloc.allocate(walk.per_page * 2);
+              walk.first = static_cast<uint32_t>(block_page - 1) * walk.per_page;
+            }
+            heap_caps_walk(psram ? MALLOC_CAP_SPIRAM : MALLOC_CAP_INTERNAL, [](walker_heap_into_t heap, walker_block_info_t block, void *user) -> bool {
+              auto *w = static_cast<HeapWalk *>(user);
+              uint8_t r = 0;
+              while (r < w->regions && w->start[r] != heap.start)
+                r++;
+              if (r == w->regions && w->regions < 12) {
+                w->start[r] = heap.start;
+                w->end[r] = heap.end;
+                w->regions++;
+              }
+              if (r < w->regions) {
+                if (block.used) {
+                  w->used[r] += block.size;
+                } else {
+                  w->free[r] += block.size;
+                  if (block.size > w->largest[r])
+                    w->largest[r] = block.size;
+                }
+              }
+              if (w->out != nullptr && w->index >= w->first && w->count < w->per_page) {
+                w->out[w->count * 2] = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(block.ptr));
+                w->out[w->count * 2 + 1] = static_cast<uint32_t>(block.size << 1) | (block.used ? 1u : 0u);
+                w->count++;
+              }
+              w->index++;
+              return true;
+            }, &walk);
+            root["page"] = page;
+            root["blocks"] = walk.index;
+            root["per_page"] = walk.per_page;
+            if (block_page <= 0) {
+              JsonArray regions = root["regions"].to<JsonArray>();
+              for (uint8_t r = 0; r < walk.regions; r++) {
+                JsonArray e = regions.add<JsonArray>();
+                e.add(static_cast<uint32_t>(walk.start[r]));
+                e.add(static_cast<uint32_t>(walk.end[r]));
+                e.add(walk.used[r]);
+                e.add(walk.free[r]);
+                e.add(walk.largest[r]);
+              }
+              const UBaseType_t count = uxTaskGetNumberOfTasks() + 4;
+              RAMAllocator<TaskStatus_t> talloc(RAMAllocator<TaskStatus_t>::ALLOC_EXTERNAL);
+              TaskStatus_t *tasks = talloc.allocate(count);
+              if (tasks != nullptr) {
+                const UBaseType_t n = uxTaskGetSystemState(tasks, count, nullptr);
+                JsonArray stacks = root["stacks"].to<JsonArray>();
+                for (UBaseType_t i = 0; i < n; i++) {
+                  const auto base = reinterpret_cast<uintptr_t>(tasks[i].pxStackBase);
+                  if (base >= 0x48000000 && base < 0x4c000000)
+                    continue;
+                  JsonArray s = stacks.add<JsonArray>();
+                  s.add(static_cast<uint32_t>(base));
+                  s.add(tasks[i].pcTaskName);
+                }
+                talloc.deallocate(tasks, count);
+              }
+            } else if (walk.out != nullptr) {
+              JsonArray b = root["b"].to<JsonArray>();
+              for (uint32_t i = 0; i < walk.count; i++) {
+                b.add(walk.out[i * 2]);
+                b.add(walk.out[i * 2 + 1]);
+              }
+              alloc.deallocate(walk.out, walk.per_page * 2);
+            }
+  - command: heap_peek
+    variables:
+      size: int
+      page: int
+    then:
+      - command.respond:
+          data: !lambda |-
+            struct PeekWalk {
+              uint32_t size{0};
+              uint32_t words{0};
+              uint32_t index{0};
+              uint32_t first{0};
+              uint32_t per_page{80};
+              uint32_t *out{nullptr};
+              uint32_t count{0};
+            };
+            PeekWalk walk;
+            walk.size = static_cast<uint32_t>(std::max<int32_t>(0, size));
+            walk.words = std::min<uint32_t>(walk.size / 4, 4);
+            walk.first = static_cast<uint32_t>(std::max<int32_t>(0, page)) * walk.per_page;
+            RAMAllocator<uint32_t> alloc(RAMAllocator<uint32_t>::ALLOC_EXTERNAL);
+            walk.out = alloc.allocate(walk.per_page * 5);
+            if (walk.out != nullptr) {
+              heap_caps_walk(MALLOC_CAP_INTERNAL, [](walker_heap_into_t heap, walker_block_info_t block, void *user) -> bool {
+                auto *w = static_cast<PeekWalk *>(user);
+                if (!block.used || block.size != w->size)
+                  return true;
+                if (w->index >= w->first && w->count < w->per_page) {
+                  uint32_t *e = &w->out[w->count * 5];
+                  e[0] = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(block.ptr));
+                  memcpy(&e[1], block.ptr, w->words * 4);
+                  w->count++;
+                }
+                w->index++;
+                return true;
+              }, &walk);
+            }
+            root["size"] = walk.size;
+            root["page"] = page;
+            root["blocks"] = walk.index;
+            root["per_page"] = walk.per_page;
+            root["words"] = walk.words;
+            JsonArray b = root["b"].to<JsonArray>();
+            for (uint32_t i = 0; walk.out != nullptr && i < walk.count; i++) {
+              for (uint32_t j = 0; j <= walk.words; j++)
+                b.add(walk.out[i * 5 + j]);
+            }
+            if (walk.out != nullptr)
+              alloc.deallocate(walk.out, walk.per_page * 5);

@@ -1,0 +1,67 @@
+packages:
+  lvgl_fonts: !include ../ui/fonts.yaml
+
+font:
+  - file:
+      type: web
+      url: https://raw.githubusercontent.com/lvgl/lvgl/v9.6.0/scripts/generators/built_in_font/Montserrat-Medium.ttf
+    id: font_text_14
+    size: 14
+    bpp: 4
+    glyphsets: [GF_Latin_Core]
+    extras:
+      - file:
+          type: web
+          url: https://raw.githubusercontent.com/lvgl/lvgl/v9.6.0/scripts/generators/built_in_font/FontAwesome5-Solid%2BBrands%2BRegular.woff
+        glyphs: [
+            "", "", "", "", "", "", "", "", "", "",
+            "", "", "", "", "", "", "", "", "", "",
+            "", "", "", "", "", "", "", "", "", "",
+            "", "", "", "", "", "", "", "", "", "",
+            "", "", "", "", "", "", "", "", "", "",
+            "", "", "", "", "", "", "", "", "", "",
+            ""
+          ]
+
+lvgl:
+  id: lvgl_ui
+  config_cache: true
+  default_font: font_text_14
+  displays: main_display
+  touchscreens: []
+  byte_order: little_endian
+  rotation: 0
+  color_depth: 16
+  update_interval: 20ms
+  buffer_size: 50%
+  full_refresh: false
+  resume_on_input: false
+  hid_pointers:
+    - id: mouse_pointer
+      hide_after: ${ui_cursor_hide_after}
+  registered_hid_inputs:
+    pointer: mouse_pointer
+  remote_input:
+    id: lv_remote
+  video_output:
+    canvases: [video_full]
+  pages:
+    - id: video_page
+      bg_color: ${ui_picture_bg}
+      bg_opa: cover
+      pad_all: 0
+      scrollable: false
+      widgets:
+        - canvas:
+            id: video_full
+            hidden: true
+            on_click:
+              - package_manager.call:
+                  name: video_full_click
+            align: center
+            width: lv_pct(100)
+            height: lv_pct(100)
+            external_buffer: true
+  key_bindings:
+    id: key_bindings
+    file: /usb/key_bindings.txt

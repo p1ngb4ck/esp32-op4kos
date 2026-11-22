@@ -1,0 +1,3212 @@
+lvgl:
+  pages:
+    # ======================================================================== Media ======
+    # One browser for audio, video and pictures: the tabs open a type's default folder with its
+    # filter, TV lists the channels. Beside it what the type plays or shows.
+    - id: media_page
+      styles: screen_style
+      pad_top: !lambda 'return esphome::lvgl_layout::value("header_height") + esphome::lvgl_layout::value("gap");'
+      pad_bottom: !lambda 'return esphome::lvgl_layout::value("gap");'
+      pad_left: !lambda 'return esphome::lvgl_layout::value("gap");'
+      pad_right: !lambda 'return esphome::lvgl_layout::value("gap");'
+      scrollable: false
+      layout:
+        type: flex
+        flex_flow: row
+        pad_column: !lambda 'return esphome::lvgl_layout::value("gap");'
+      on_load:
+        - script.execute:
+            id: nav_select
+            page: 0
+        - script.execute:
+            id: media_view
+            browsing: !lambda 'return !id(media_keep_view) || id(media_browsing);'
+        - globals.set:
+            id: media_keep_view
+            value: 'false'
+        - script.execute: media_init
+        - script.execute: video_state_show
+        - script.execute: audio_state_show
+        - script.execute: picture_sync
+        - script.execute: media_focus_styles
+      on_unload:
+        - lambda: |-
+            if (id(picture_fullscreen_on))
+              id(picture_fullscreen)->execute(false);
+            if (id(audio_fullscreen_on))
+              id(audio_fullscreen)->execute(false);
+            id(video_controls).hide();
+            id(audio_controls).hide();
+      widgets:
+        - obj:
+            id: media_rail
+            styles: card_style
+            width: 96
+            height: 100%
+            scrollable: false
+            layout:
+              type: flex
+              flex_flow: column
+              flex_align_main: space_between
+              flex_align_cross: center
+              flex_align_track: center
+            widgets:
+              - obj:
+                  styles: well_style
+                  width: 100%
+                  height: size_content
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: column
+                    flex_align_cross: center
+                    flex_align_track: center
+                    pad_row: 4
+                  widgets:
+                    - button:
+                        id: media_link_audio
+                        styles: [button_style, flat_button_style, dim_icon_style]
+                        checked:
+                          styles: [checked_style, checked_icon_style]
+                        width: 100%
+                        height: 60
+                        pad_all: 0
+                        radius: 8
+                        on_click:
+                          - select.set:
+                              id: media_mode_select
+                              option: "Audio"
+                        widgets:
+                          - label:
+                              align: center
+                              text_font: font_mdi_26
+                              text: "\U000F075A"
+                    - button:
+                        id: media_link_video
+                        styles: [button_style, flat_button_style, dim_icon_style]
+                        checked:
+                          styles: [checked_style, checked_icon_style]
+                        width: 100%
+                        height: 60
+                        pad_all: 0
+                        radius: 8
+                        on_click:
+                          - select.set:
+                              id: media_mode_select
+                              option: "Video"
+                        widgets:
+                          - label:
+                              align: center
+                              text_font: font_mdi_26
+                              text: "\U000F0230"
+                    - button:
+                        id: media_link_pictures
+                        styles: [button_style, flat_button_style, dim_icon_style]
+                        checked:
+                          styles: [checked_style, checked_icon_style]
+                        width: 100%
+                        height: 60
+                        pad_all: 0
+                        radius: 8
+                        on_click:
+                          - select.set:
+                              id: media_mode_select
+                              option: "Pictures"
+                        widgets:
+                          - label:
+                              align: center
+                              text_font: font_mdi_26
+                              text: "\U000F02E9"
+                    - button:
+                        id: media_link_tv
+                        styles: [button_style, flat_button_style, dim_icon_style]
+                        checked:
+                          styles: [checked_style, checked_icon_style]
+                        width: 100%
+                        height: 60
+                        pad_all: 0
+                        radius: 8
+                        on_click:
+                          - select.set:
+                              id: media_mode_select
+                              option: "TV"
+                        widgets:
+                          - label:
+                              align: center
+                              text_font: font_mdi_26
+                              text: "\U000F07F4"
+              - button:
+                  id: media_view_switch
+                  styles: button_style
+                  checked:
+                    styles: [checked_style, checked_icon_style]
+                  hidden: !lambda 'return esphome::lvgl_layout::value("wide") != 0;'
+                  width: 100%
+                  height: 72
+                  pad_all: 0
+                  layout:
+                    type: flex
+                    flex_flow: column
+                    flex_align_main: center
+                    flex_align_cross: center
+                    flex_align_track: center
+                    pad_row: 2
+                  on_click:
+                    - script.execute:
+                        id: media_view
+                        browsing: !lambda 'return !id(media_browsing);'
+                  widgets:
+                    - label:
+                        id: media_view_icon
+                        text_font: font_mdi_26
+                        text: "\U000F024B"
+                    - label:
+                        id: media_view_caption
+                        text_font: !lambda 'return esphome::lvgl_layout::font("small");'
+                        text: "Files"
+              - button:
+                  styles: button_style
+                  width: 100%
+                  height: 48
+                  pad_all: 0
+                  on_click:
+                    - lambda: |-
+                        const bool tv = id(tv_stream) != nullptr && (id(tv_stream).state == media_player::MEDIA_PLAYER_STATE_PLAYING ||
+                                                                     id(tv_stream).state == media_player::MEDIA_PLAYER_STATE_PAUSED);
+                        if (tv && relay_link::global_relay_link != nullptr)
+                          relay_link::global_relay_link->channel_stop();
+                        if (id(avi_video) != nullptr && id(avi_video).state != media_player::MEDIA_PLAYER_STATE_IDLE &&
+                            !(id(tv_stream) != nullptr && id(avi_video).holds_stream_hook(id(tv_stream))))
+                          id(video_queue).stop();
+                        if (id(ss_state) == 0 && id(picture_viewer).slideshow_running())
+                          id(picture_viewer).slideshow_stop();
+                    - script.execute: home_show
+                  widgets:
+                    - label:
+                        align: center
+                        text_font: font_mdi_26
+                        text: "\U000F0156"
+        - obj:
+            id: media_browser_card
+            styles: card_style
+            hidden: !lambda 'return esphome::lvgl_layout::value("small") != 0;'
+            width: !lambda 'return esphome::lvgl_layout::value("small") ? 1 : esphome::lvgl_layout::value("browser_width");'
+            flex_grow: !lambda 'return esphome::lvgl_layout::value("small") ? 1 : 0;'
+            height: 100%
+            scrollable: false
+            layout:
+              type: flex
+              flex_flow: column
+              pad_row: !lambda 'return esphome::lvgl_layout::value("gap");'
+            widgets:
+              - obj:
+                  styles: plain_style
+                  width: 100%
+                  height: size_content
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: row
+                    flex_align_cross: center
+                    flex_align_track: center
+                    pad_column: 8
+                  widgets:
+                    # Which files show: the type's formats, one of them, or every file.
+                    - dropdown:
+                        id: media_filter
+                        styles: button_style
+                        checked:
+                          styles: checked_style
+                        width: 200
+                        height: 48
+                        pad_left: 14
+                        pad_right: 14
+                        options:
+                          - "All files"
+                        dropdown_list:
+                          styles: [dropdown_list_style, dropdown_rows_style, page_list_style]
+                          selected:
+                            styles: dropdown_rows_style
+                            checked:
+                              styles: dropdown_selected_style
+                            pressed:
+                              styles: dropdown_pressed_style
+                        on_value:
+                          - script.execute: media_filter_changed
+                    # The storage the browser shows: its root is the browser's top folder.
+                    - dropdown:
+                        id: media_storage
+                        styles: button_style
+                        checked:
+                          styles: checked_style
+                        width: 1
+                        flex_grow: 1
+                        height: 48
+                        pad_left: 14
+                        pad_right: 14
+                        options:
+                          - "No storage"
+                        dropdown_list:
+                          styles: [dropdown_list_style, dropdown_rows_style, page_list_style]
+                          selected:
+                            styles: dropdown_rows_style
+                            checked:
+                              styles: dropdown_selected_style
+                            pressed:
+                              styles: dropdown_pressed_style
+                        on_value:
+                          - script.execute: browser_storage_changed
+                    - button:
+                        id: media_reload_channels
+                        styles: button_style
+                        width: 48
+                        height: 48
+                        pad_all: 0
+                        on_click:
+                          - lambda: |-
+                              if (relay_link::global_relay_link != nullptr)
+                                relay_link::global_relay_link->channel_list_refresh();
+                        widgets:
+                          - label:
+                              align: center
+                              styles: dim_icon_style
+                              text_font: font_mdi_22
+                              text: "\U000F0709"
+                    - button:
+                        id: media_home_button
+                        styles: button_style
+                        checked:
+                          styles: checked_style
+                        width: 48
+                        height: 48
+                        pad_all: 0
+                        on_click:
+                          - script.execute: browser_set_home
+                        widgets:
+                          - label:
+                              align: center
+                              styles: dim_icon_style
+                              checked:
+                                styles: checked_icon_style
+                              text_font: font_mdi_22
+                              text: "\U000F10B5"
+              - label:
+                  id: media_path_label
+                  styles: caption_style
+                  text_font: !lambda 'return esphome::lvgl_layout::font("small");'
+                  width: 100%
+                  long_mode: scroll_circular
+                  text: "/"
+              # Files of the folder, or the channels (TV).
+              - obj:
+                  id: media_file_list
+                  styles: list_style
+                  width: 100%
+                  flex_grow: 1
+                  layout:
+                    type: flex
+                    flex_flow: column
+                  widgets: []  # rows are added by the scripts
+
+        # -- Audio: what plays, the queue, the transport ------------------------------------
+        - obj:
+            id: audio_panel
+            styles: plain_style
+            height: 100%
+            flex_grow: 1
+            scrollable: false
+            layout:
+              type: flex
+              flex_flow: column
+              pad_row: !lambda 'return esphome::lvgl_layout::value("gap");'
+            widgets:
+              - obj:
+                  id: audio_queue_card
+                  styles: card_style
+                  width: 100%
+                  flex_grow: 1
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: column
+                  widgets:
+                    - obj:
+                        id: audio_playlist_list
+                        styles: list_style
+                        width: 100%
+                        flex_grow: 1
+                        layout:
+                          type: flex
+                          flex_flow: column
+                        widgets: []  # rows are added by the scripts
+                    - obj:
+                        id: audio_cover_view
+                        hidden: true
+                        styles: plain_style
+                        width: 100%
+                        flex_grow: 1
+                        pad_all: 8
+                        scrollable: false
+                        layout:
+                          type: flex
+                          flex_flow: row
+                          flex_align_cross: start
+                          pad_column: 20
+                        widgets:
+                          - obj:
+                              styles: tint_box_style
+                              width: !lambda 'return esphome::lvgl_layout::value("audio_cover_size");'
+                              height: !lambda 'return esphome::lvgl_layout::value("audio_cover_size");'
+                              scrollable: false
+                              widgets:
+                                - label:
+                                    align: center
+                                    styles: dim_icon_style
+                                    text_font: font_mdi_26
+                                    text: "\U000F075A"
+                                - canvas:
+                                    id: audio_cover_tab
+                                    align: center
+                                    width: !lambda 'return esphome::lvgl_layout::value("audio_cover_size");'
+                                    height: !lambda 'return esphome::lvgl_layout::value("audio_cover_size");'
+                                    external_buffer: true
+                          - obj:
+                              styles: plain_style
+                              width: 1
+                              flex_grow: 1
+                              height: size_content
+                              scrollable: false
+                              layout:
+                                type: flex
+                                flex_flow: column
+                                pad_row: 12
+                              widgets:
+                                - label:
+                                    id: audio_now_playing
+                                    styles: title_style
+                                    width: 100%
+                                    long_mode: scroll_circular
+                                    text: "No track"
+                                - label:
+                                    id: audio_queue_label
+                                    styles: caption_style
+                                    text: "Queue"
+                                - obj:
+                                    styles: chip_style
+                                    width: size_content
+                                    height: 32
+                                    radius: 16
+                                    pad_left: 12
+                                    pad_right: 12
+                                    scrollable: false
+                                    layout:
+                                      type: flex
+                                      flex_flow: row
+                                      flex_align_cross: center
+                                      flex_align_track: center
+                                      pad_column: 8
+                                    widgets:
+                                      - obj:
+                                          id: audio_state_dot
+                                          styles: idle_dot_style
+                                          width: 8
+                                          height: 8
+                                      - label:
+                                          id: audio_state_label
+                                          text: "Stopped"
+              - obj:
+                  id: audio_transport
+                  styles: card_style
+                  width: 100%
+                  height: !lambda 'return esphome::lvgl_layout::value("control_bar_height");'
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: row
+                    flex_align_cross: center
+                    flex_align_track: center
+                    pad_column: !lambda 'return esphome::lvgl_layout::value("gap");'
+                  widgets:
+                    - obj:
+                        styles: well_style
+                        width: size_content
+                        height: !lambda 'return esphome::lvgl_layout::value("control_height");'
+                        pad_all: 0
+                        scrollable: false
+                        layout:
+                          type: flex
+                          flex_flow: row
+                          flex_align_cross: center
+                          flex_align_track: center
+                        widgets:
+                          - button:
+                              id: audio_tab_queue
+                              styles: [button_style, flat_button_style, dim_icon_style]
+                              checked:
+                                styles: [checked_style, checked_icon_style]
+                              state:
+                                checked: true
+                              width: 56
+                              height: !lambda 'return esphome::lvgl_layout::value("control_height");'
+                              pad_all: 0
+                              on_click:
+                                - script.execute:
+                                    id: audio_tab
+                                    cover: false
+                              widgets:
+                                - label:
+                                    align: center
+                                    text: "Queue"
+                          - button:
+                              id: audio_tab_cover
+                              styles: [button_style, flat_button_style, dim_icon_style]
+                              checked:
+                                styles: [checked_style, checked_icon_style]
+                              width: 56
+                              height: !lambda 'return esphome::lvgl_layout::value("control_height");'
+                              pad_all: 0
+                              on_click:
+                                - script.execute:
+                                    id: audio_tab
+                                    cover: true
+                              widgets:
+                                - label:
+                                    align: center
+                                    text: "Cover"
+                    - obj:
+                        styles: plain_style
+                        width: 0
+                        height: 1
+                    - button:
+                        id: audio_shuffle_button
+                        styles: button_style
+                        checked:
+                          styles: [checked_style, checked_icon_style]
+                        width: !lambda 'return esphome::lvgl_layout::value("control_height");'
+                        height: !lambda 'return esphome::lvgl_layout::value("control_height");'
+                        pad_all: 0
+                        on_click:
+                          - script.execute: audio_toggle_shuffle
+                        widgets:
+                          - label:
+                              align: center
+                              text: ""
+                    - button:
+                        id: audio_repeat_button
+                        styles: button_style
+                        checked:
+                          styles: [checked_style, checked_icon_style]
+                        width: !lambda 'return esphome::lvgl_layout::value("control_height");'
+                        height: !lambda 'return esphome::lvgl_layout::value("control_height");'
+                        pad_all: 0
+                        on_click:
+                          - script.execute: audio_toggle_repeat
+                        widgets:
+                          - label:
+                              align: center
+                              text: ""
+                    - obj:
+                        styles: plain_style
+                        width: 0
+                        height: 1
+                    - button:
+                        id: audio_previous_button
+                        styles: button_style
+                        width: !lambda 'return esphome::lvgl_layout::value("control_height");'
+                        height: !lambda 'return esphome::lvgl_layout::value("control_height");'
+                        pad_all: 0
+                        on_click:
+                          - script.execute: audio_prev
+                        widgets:
+                          - label:
+                              align: center
+                              text: ""
+                    - button:
+                        id: audio_play_button
+                        styles: accent_button_style
+                        width: 104
+                        height: !lambda 'return esphome::lvgl_layout::value("control_height");'
+                        pad_all: 0
+                        on_click:
+                          - script.execute: audio_play_pause
+                        widgets:
+                          - label:
+                              id: audio_play_icon
+                              align: center
+                              text: ""
+                    - button:
+                        id: audio_next_button
+                        styles: button_style
+                        width: !lambda 'return esphome::lvgl_layout::value("control_height");'
+                        height: !lambda 'return esphome::lvgl_layout::value("control_height");'
+                        pad_all: 0
+                        on_click:
+                          - script.execute: audio_next
+                        widgets:
+                          - label:
+                              align: center
+                              text: ""
+                    - button:
+                        id: audio_stop_button
+                        styles: button_style
+                        width: !lambda 'return esphome::lvgl_layout::value("control_height");'
+                        height: !lambda 'return esphome::lvgl_layout::value("control_height");'
+                        pad_all: 0
+                        on_click:
+                          - script.execute: audio_stop
+                        widgets:
+                          - label:
+                              align: center
+                              text: ""
+                    - obj:
+                        styles: plain_style
+                        width: 0
+                        height: 1
+                    - button:
+                        id: audio_fullscreen_button
+                        styles: button_style
+                        width: !lambda 'return esphome::lvgl_layout::value("control_height");'
+                        height: !lambda 'return esphome::lvgl_layout::value("control_height");'
+                        pad_all: 0
+                        on_click:
+                          - script.execute:
+                              id: audio_fullscreen
+                              enable: true
+                        widgets:
+                          - label:
+                              align: center
+                              text_font: font_mdi_26
+                              text: "\U000F0293"
+                    - obj:
+                        styles: plain_style
+                        flex_grow: 1
+                        height: 1
+                    - button:
+                        id: audio_clear_button
+                        styles: button_style
+                        width: !lambda 'return esphome::lvgl_layout::value("control_height");'
+                        height: !lambda 'return esphome::lvgl_layout::value("control_height");'
+                        pad_all: 0
+                        on_click:
+                          - script.execute: audio_playlist_clear
+                        widgets:
+                          - label:
+                              align: center
+                              text: ""
+
+        # -- Video and TV: the canvas, the controls ------------------------------------------
+        # A video of the canvas' size or smaller plays in it (centred), one of the panel's own size
+        # full screen over everything.
+        - obj:
+            id: video_panel
+            hidden: true
+            styles: plain_style
+            height: 100%
+            flex_grow: 1
+            scrollable: false
+            layout:
+              type: flex
+              flex_flow: column
+              pad_row: !lambda 'return esphome::lvgl_layout::value("gap");'
+            widgets:
+              - obj:
+                  id: video_frame
+                  styles: picture_frame_style
+                  width: 100%
+                  flex_grow: 1
+                  scrollable: false
+                  widgets:
+                    - canvas:
+                        id: video_canvas
+                        align: center
+                        width: !lambda |-
+                          const int32_t gap = esphome::lvgl_layout::value("gap");
+                          const bool small = esphome::lvgl_layout::value("small") != 0;
+                          const int32_t pw = small ? lv_display_get_horizontal_resolution(nullptr) - 2 * gap - 8
+                                                   : lv_display_get_horizontal_resolution(nullptr) - 3 * gap - esphome::lvgl_layout::value("browser_width") - 8;
+                          const int32_t ph = lv_display_get_vertical_resolution(nullptr) - esphome::lvgl_layout::value("header_height") - 3 * gap -
+                                             esphome::lvgl_layout::value("control_bar_height") -
+                                             (small ? 8 : (strcmp(esphome::lvgl_layout::name(), "medium") == 0 ? 40 : 92));
+                          return std::min<int32_t>((pw - 16) / 16 * 16, ph * 16 / 9 / 16 * 16);
+                        height: !lambda |-
+                          const int32_t gap = esphome::lvgl_layout::value("gap");
+                          const bool small = esphome::lvgl_layout::value("small") != 0;
+                          const int32_t pw = small ? lv_display_get_horizontal_resolution(nullptr) - 2 * gap - 8
+                                                   : lv_display_get_horizontal_resolution(nullptr) - 3 * gap - esphome::lvgl_layout::value("browser_width") - 8;
+                          const int32_t ph = lv_display_get_vertical_resolution(nullptr) - esphome::lvgl_layout::value("header_height") - 3 * gap -
+                                             esphome::lvgl_layout::value("control_bar_height") -
+                                             (small ? 8 : (strcmp(esphome::lvgl_layout::name(), "medium") == 0 ? 40 : 92));
+                          return std::min<int32_t>((pw - 16) / 16 * 16, ph * 16 / 9 / 16 * 16) * 9 / 16 / 2 * 2;
+                        external_buffer: true   # the player's memory (psram_pool_size)
+                    - label:
+                        id: video_now_label
+                        styles: overlay_label_style
+                        align: top_left
+                        x: !lambda 'return esphome::lvgl_layout::value("pad");'
+                        y: !lambda 'return esphome::lvgl_layout::value("pad");'
+                        text: "Pick a video or a channel"
+                    - label:
+                        id: video_state_label
+                        styles: overlay_label_style
+                        align: bottom_left
+                        x: !lambda 'return esphome::lvgl_layout::value("pad");'
+                        y: !lambda 'return -esphome::lvgl_layout::value("pad");'
+                        text: "Stopped"
+              - obj:
+                  styles: card_style
+                  width: 100%
+                  height: !lambda 'return esphome::lvgl_layout::value("control_bar_height");'
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: row
+                    flex_align_main: center
+                    flex_align_cross: center
+                    flex_align_track: center
+                    pad_column: !lambda 'return esphome::lvgl_layout::value("gap");'
+                  widgets:
+                    - button:
+                        id: video_previous_button
+                        styles: button_style
+                        width: !lambda 'return esphome::lvgl_layout::value("control_height");'
+                        height: !lambda 'return esphome::lvgl_layout::value("control_height");'
+                        pad_all: 0
+                        on_click:
+                          - script.execute:
+                              id: video_step
+                              step: -1
+                        widgets:
+                          - label:
+                              align: center
+                              text: ""
+                    - button:
+                        id: video_play_button
+                        styles: accent_button_style
+                        width: 104
+                        height: !lambda 'return esphome::lvgl_layout::value("control_height");'
+                        pad_all: 0
+                        on_click:
+                          - script.execute: video_play_or_resume
+                        widgets:
+                          - label:
+                              id: video_play_label
+                              align: center
+                              text: ""
+                    - button:
+                        id: video_next_button
+                        styles: button_style
+                        width: !lambda 'return esphome::lvgl_layout::value("control_height");'
+                        height: !lambda 'return esphome::lvgl_layout::value("control_height");'
+                        pad_all: 0
+                        on_click:
+                          - script.execute:
+                              id: video_step
+                              step: 1
+                        widgets:
+                          - label:
+                              align: center
+                              text: ""
+                    - button:
+                        id: video_stop_button
+                        styles: button_style
+                        width: !lambda 'return esphome::lvgl_layout::value("control_height");'
+                        height: !lambda 'return esphome::lvgl_layout::value("control_height");'
+                        pad_all: 0
+                        on_click:
+                          - script.execute: video_stop
+                        widgets:
+                          - label:
+                              align: center
+                              text: ""
+                    - obj:
+                        id: video_group_gap
+                        styles: plain_style
+                        width: 0
+                        height: 1
+                    - button:
+                        id: video_restart_button
+                        styles: button_style
+                        width: !lambda 'return esphome::lvgl_layout::value("control_height");'
+                        height: !lambda 'return esphome::lvgl_layout::value("control_height");'
+                        pad_all: 0
+                        on_click:
+                          - script.execute: video_restart
+                        widgets:
+                          - label:
+                              align: center
+                              text_font: font_mdi_26
+                              text: "\U000F0709"
+                    - button:
+                        id: video_loop_button
+                        styles: button_style
+                        checked:
+                          styles: [checked_style, checked_icon_style]
+                        width: !lambda 'return esphome::lvgl_layout::value("control_height");'
+                        height: !lambda 'return esphome::lvgl_layout::value("control_height");'
+                        pad_all: 0
+                        on_click:
+                          - script.execute: video_toggle_loop
+                        widgets:
+                          - label:
+                              align: center
+                              text: ""
+                    - obj:
+                        id: video_full_gap
+                        styles: plain_style
+                        width: 0
+                        height: 1
+                    - button:
+                        id: video_fullscreen_button
+                        styles: button_style
+                        checked:
+                          styles: [checked_style, checked_icon_style]
+                        width: !lambda 'return esphome::lvgl_layout::value("control_height");'
+                        height: !lambda 'return esphome::lvgl_layout::value("control_height");'
+                        pad_all: 0
+                        on_click:
+                          - select.set:
+                              id: video_stream_output
+                              option: !lambda 'return id(video_stream_output)->active_index().value_or(1) == 0 ? "Canvas" : "Full screen";'
+                        widgets:
+                          - label:
+                              id: video_fullscreen_icon
+                              align: center
+                              styles: dim_icon_style
+                              checked:
+                                styles: checked_icon_style
+                              text_font: font_mdi_26
+                              text: "\U000F0293"
+
+        # -- Pictures: the canvas, the controls ----------------------------------------------
+        # The player draws the picture into picture_canvas (swipe: next/previous, long press:
+        # slideshow).
+        - obj:
+            id: picture_panel
+            hidden: true
+            styles: plain_style
+            height: 100%
+            flex_grow: 1
+            scrollable: false
+            layout:
+              type: flex
+              flex_flow: column
+              pad_row: !lambda 'return esphome::lvgl_layout::value("gap");'
+            widgets:
+              - obj:
+                  id: picture_frame
+                  styles: picture_frame_style
+                  width: 100%
+                  flex_grow: 1
+                  scrollable: false
+                  on_click:
+                    - lambda: |-
+                        if (id(picture_fullscreen_on) && !id(video_controls).is_shown())
+                          id(video_controls).show();
+                  widgets:
+                    - image:
+                        id: picture_canvas
+                        src: picture_image
+                        align: center
+                        width: !lambda |-
+                          const int32_t gap = esphome::lvgl_layout::value("gap");
+                          const int32_t pw = esphome::lvgl_layout::value("small") ? lv_display_get_horizontal_resolution(nullptr) - 2 * gap - 8
+                                                                                   : lv_display_get_horizontal_resolution(nullptr) - 3 * gap - esphome::lvgl_layout::value("browser_width") - 8;
+                          return pw - 96 - gap;
+                        height: !lambda |-
+                          return lv_display_get_vertical_resolution(nullptr) - esphome::lvgl_layout::value("header_height") - 3 * esphome::lvgl_layout::value("gap") -
+                                 esphome::lvgl_layout::value("control_bar_height") -
+                                 (esphome::lvgl_layout::value("small") ? 8 : (strcmp(esphome::lvgl_layout::name(), "medium") == 0 ? 40 : 92));
+                    - label:
+                        id: picture_caption
+                        styles: overlay_label_style
+                        align: bottom_left
+                        x: !lambda 'return esphome::lvgl_layout::value("pad");'
+                        y: !lambda 'return -esphome::lvgl_layout::value("pad");'
+                        text: ""
+              - obj:
+                  id: picture_controls
+                  styles: card_style
+                  width: 100%
+                  height: !lambda 'return esphome::lvgl_layout::value("control_bar_height");'
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: row
+                    flex_align_main: center
+                    flex_align_cross: center
+                    flex_align_track: center
+                    pad_column: !lambda 'return esphome::lvgl_layout::value("gap");'
+                  widgets:
+                    - button:
+                        styles: button_style
+                        width: !lambda 'return esphome::lvgl_layout::value("control_height");'
+                        height: !lambda 'return esphome::lvgl_layout::value("control_height");'
+                        pad_all: 0
+                        on_click:
+                          - media_player.pictures.previous:
+                              id: picture_viewer
+                        widgets:
+                          - label:
+                              align: center
+                              text: ""
+                    - button:
+                        id: picture_slideshow_button
+                        styles: accent_button_style
+                        width: 104
+                        height: !lambda 'return esphome::lvgl_layout::value("control_height");'
+                        pad_all: 0
+                        on_click:
+                          - script.execute: picture_toggle_slideshow
+                        widgets:
+                          - label:
+                              id: picture_slideshow_label
+                              align: center
+                              text: ""
+                    - button:
+                        styles: button_style
+                        width: !lambda 'return esphome::lvgl_layout::value("control_height");'
+                        height: !lambda 'return esphome::lvgl_layout::value("control_height");'
+                        pad_all: 0
+                        on_click:
+                          - media_player.pictures.next:
+                              id: picture_viewer
+                        widgets:
+                          - label:
+                              align: center
+                              text: ""
+                    - obj:
+                        styles: plain_style
+                        width: 0
+                        height: 1
+                    # The slideshow's picture duration (number slideshow_seconds; options, icon and
+                    # text from ui_init / slideshow_time_show).
+                    - dropdown:
+                        id: picture_time_dd
+                        styles: button_style
+                        checked:
+                          styles: checked_style
+                        height: !lambda 'return esphome::lvgl_layout::value("control_height");'
+                        width: 112
+                        pad_left: 42
+                        pad_right: 12
+                        options:
+                          - "8 s"
+                        dropdown_list:
+                          styles: [dropdown_list_style, dropdown_rows_style, page_list_up_style]
+                          selected:
+                            styles: dropdown_rows_style
+                            checked:
+                              styles: dropdown_selected_style
+                            pressed:
+                              styles: dropdown_pressed_style
+                        on_value:
+                          - lambda: |-
+                              using esphome::media_player::MediaPictures;
+                              if (x >= 0 && static_cast<size_t>(x) < MediaPictures::SLIDESHOW_STEP_COUNT)
+                                id(slideshow_seconds).make_call().set_value(MediaPictures::SLIDESHOW_STEPS_S[x]).perform();
+                    - button:
+                        styles: button_style
+                        width: !lambda 'return esphome::lvgl_layout::value("control_height");'
+                        height: !lambda 'return esphome::lvgl_layout::value("control_height");'
+                        pad_all: 0
+                        on_click:
+                          - lambda: 'id(picture_viewer).close();'
+                        widgets:
+                          - label:
+                              align: center
+                              text: ""
+                    - button:
+                        styles: button_style
+                        width: !lambda 'return esphome::lvgl_layout::value("control_height");'
+                        height: !lambda 'return esphome::lvgl_layout::value("control_height");'
+                        pad_all: 0
+                        on_click:
+                          - script.execute:
+                              id: picture_fullscreen
+                              enable: true
+                        widgets:
+                          - label:
+                              align: center
+                              text_font: font_mdi_26
+                              text: "\U000F0293"
+  top_layer:
+    widgets:
+      # ---- The audio queue's cover art in full screen (audio_fullscreen); a tap shows the
+      # player's controls, whose exit button returns --------------------------------------------
+      - obj:
+          id: audio_full_box
+          hidden: true
+          styles: plain_style
+          width: 100%
+          height: 100%
+          bg_color: ${ui_picture_bg}
+          bg_opa: cover
+          scrollable: false
+          on_click:
+            - lambda: |-
+                id(audio_controls).toggle();
+          widgets:
+            - label:
+                align: center
+                styles: dim_icon_style
+                text_font: font_mdi_26
+                text: "\U000F075A"
+            - canvas:
+                id: audio_cover_full
+                align: center
+                width: !lambda 'return lv_display_get_vertical_resolution(nullptr);'
+                height: !lambda 'return lv_display_get_vertical_resolution(nullptr);'
+                external_buffer: true
+
+image:
+  - platform: online_image
+    id: picture_image
+    url: http://localhost/picture.jpg
+    format: AUTO
+    type: RGB565
+    display_id: main_display
+    request_headers:
+      Authorization: !lambda 'return relay_link::global_relay_link != nullptr ? std::string("Bearer ") + relay_link::global_relay_link->get_token() : std::string();'
+    on_download_finished:
+      - lvgl.image.update:
+          id: picture_canvas
+          src: picture_image
+
+select:
+  - platform: resampler
+    resampler_id: media_out
+    name: "Audio output"
+  - platform: template
+    id: media_mode_select
+    name: "Media browser"
+    icon: mdi:folder-play
+    options:
+      - "Audio"
+      - "Video"
+      - "Pictures"
+      - "TV"
+    initial_option: "Video"
+    restore_value: true
+    optimistic: true
+    on_value:
+      - script.execute:
+          id: media_mode_apply
+          mode: !lambda 'return static_cast<int>(i);'
+  - platform: template
+    id: video_stream_output
+    name: "Video stream output"
+    icon: mdi:fullscreen
+    options:
+      - "Full screen"
+      - "Canvas"
+    initial_option: "Canvas"
+    restore_value: false
+    optimistic: true
+    on_value:
+      - globals.set:
+          id: media_keep_view
+          value: !lambda 'return x != "Full screen";'
+      - media_player.stream.output:
+          id: tv_stream
+          fullscreen: !lambda 'return x == "Full screen";'
+      - media_player.avi.output:
+          id: avi_video
+          fullscreen: !lambda 'return x == "Full screen";'
+      - if:
+          condition:
+            media_player.stream.is_playing: tv_stream
+          then:
+            - package_manager.call:
+                name: stream_replay
+      - package_manager.call:
+          name: video_full_apply
+      - if:
+          condition:
+            not:
+              lvgl.is_paused:
+          then:
+            - lvgl.widget.update:
+                id: [video_fullscreen_button, video_fullscreen_icon]
+                state:
+                  checked: !lambda 'return x == "Full screen";'
+      - if:
+          condition:
+            select.is:
+              id: video_stream_output
+              options: ["Canvas"]
+          then:
+            - media_player.controls.hide: video_controls
+
+switch:
+  - platform: template
+    id: idle_pictures
+    name: "Pictures when idle"
+    entity_group: "Dashboard"
+    icon: mdi:image-multiple
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_turn_on:
+      - package_manager.call:
+          name: idle_pick
+          number: 14
+    on_state:
+      - package_manager.call:
+          name: settings_refresh
+          number: 8
+      - package_manager.call:
+          name: settings_refresh
+          number: 38
+
+number:
+  - platform: template
+    id: idle_picture_seconds
+    name: "Idle picture time"
+    entity_group: "Dashboard"
+    icon: mdi:timer-outline
+    optimistic: true
+    restore_value: true
+    initial_value: 10
+    min_value: 2
+    max_value: 60
+    step: 1
+    unit_of_measurement: s
+
+text:
+  - platform: template
+    id: idle_pictures_dir
+    name: "Idle pictures folder"
+    entity_group: "Dashboard"
+    icon: mdi:folder-image
+    entity_category: config
+    mode: text
+    max_length: 128
+    optimistic: true
+    restore_value: true
+
+globals:
+  - id: media_call_paused
+    type: bool
+    initial_value: 'false'
+  - id: video_selected          # last video picked in the browser
+    type: std::string
+  - id: video_loop
+    type: bool
+    initial_value: 'false'
+  - id: media_mode              # Media page: 0 audio, 1 video, 2 pictures, 3 TV (media_mode_select)
+    type: int
+    initial_value: '1'
+  - id: media_browsing
+    type: bool
+    initial_value: 'false'
+  - id: media_panel_shown
+    type: int
+    initial_value: '0'
+  - id: media_filter_index      # 0 the type's formats, 1.. one of them, after the last every file
+    type: int
+    initial_value: '0'
+  - id: media_channels_shown    # channel list version in the browser
+    type: uint32_t
+    initial_value: '0'
+  - id: ss_state                # the picture screensaver: 0 off, 1 its folder being listed, 2 showing
+    type: int
+    initial_value: '0'
+  - id: ss_page                 # the page before it (shown again at its end)
+    type: int
+    initial_value: '0'
+  - id: ss_mode                 # the Media page's tab before it
+    type: int
+    initial_value: '0'
+  - id: ss_interval             # the Media slideshow's picture time before it (ms)
+    type: uint32_t
+    initial_value: '0'
+  - id: picture_fullscreen_on
+    type: bool
+    initial_value: 'false'
+  - id: video_full_media
+    type: bool
+    initial_value: 'false'
+  - id: media_keep_view
+    type: bool
+    initial_value: 'false'
+  - id: media_canvas_w
+    type: uint16_t
+    initial_value: '0'
+  - id: media_canvas_h
+    type: uint16_t
+    initial_value: '0'
+  - id: seek_step
+    type: int
+    initial_value: '10'
+  - id: seek_dir
+    type: int
+    initial_value: '0'
+  - id: seek_last_ms
+    type: uint32_t
+    initial_value: '0'
+  - id: seek_target
+    type: float
+    initial_value: '0'
+  - id: audio_fullscreen_on     # the cover art in full screen, the player's controls over it
+    type: bool
+    initial_value: 'false'
+  - id: audio_cover_tab_on      # the audio card shows the Cover tab (else the Queue)
+    type: bool
+    initial_value: 'false'
+  - id: picture_layout_full     # the page laid out for a full screen picture (picture_layout)
+    type: bool
+    initial_value: 'false'
+  - id: browser_dirs            # folder open per type in the Media browser (a Home Assistant one: its media id)
+    type: std::array<std::string, 3>
+  - id: browser_selected        # file highlighted in each of them
+    type: std::array<std::string, 3>
+  - id: browser_fallback        # per type: the storage root shown while its default folder's storage is missing
+    type: std::array<std::string, 3>
+  - id: browser_home_back       # type -> its default folder again, true when it was on its fallback and it is there now
+    type: std::function<bool(int)>
+  - id: browser_focus           # the row the keys go to after the list is made again (its text)
+    type: std::string
+  - id: browser_drop            # the list's first rows that are old, hidden, still to delete (browser_drop_old)
+    type: uint32_t
+    initial_value: '0'
+  - id: browser_next            # the list's next row to add (browser_more); SIZE_MAX: none
+    type: size_t
+    initial_value: 'SIZE_MAX'
+  - id: browser_local_rows      # a local folder's entries still to add: its folders, then its files
+    type: std::vector<std::string>
+  - id: browser_local_dirs      # how many of them are folders
+    type: size_t
+    initial_value: '0'
+  - id: browser_local_skipped   # entries over the list's most, shown as a count at the end
+    type: size_t
+    initial_value: '0'
+  - id: browser_local_dir       # the folder they are of
+    type: std::string
+  - id: browser_list_gen        # the latest folder read asked of the storage worker
+    type: uint32_t
+    initial_value: '0'
+  - id: browser_list_key        # what the entries in browser_local_rows are of: folder, type, filter
+    type: std::string
+  - id: browser_list_ready      # they came and are not used yet
+    type: bool
+    initial_value: 'false'
+  - id: browser_list_ok         # the folder could be read
+    type: bool
+    initial_value: 'false'
+  - id: ha_sources              # per type: Home Assistant's media sources that have it -- title, media id
+    type: std::array<std::vector<std::array<std::string, 2>>, 3>
+
+script:
+  # The back key: the topmost popup closes, else a picture leaves full screen, else a full-screen
+  # video or channel stops, else a page goes back to Home.
+  # ============================================================== picture screensaver ======
+  # Idle: the pictures of "Idle pictures folder" full screen in the player's picture canvas (the picture
+  # viewer without its browser or controls), each "Idle picture time"; a touch or key ends it and the
+  # page, the Media tab and the slideshow's time are as before.
+  - id: screensaver_start
+    then:
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused() || id(ss_state) != 0 || id(picture_fullscreen_on))
+            return;
+          static bool hooked = false;
+          if (!hooked) {
+            hooked = true;
+            // The folder listed: the slideshow starts (or the screensaver ends when nothing is there)
+            id(picture_viewer).add_on_picture_callback([]() {
+              if (id(ss_state) != 1 || std::string(id(picture_viewer).directory()) != id(idle_pictures_dir).state)
+                return;
+              if (id(picture_viewer).listing_failed() || id(picture_viewer).image_count() == 0) {
+                id(screensaver_stop)->execute();
+                return;
+              }
+              id(ss_state) = 2;
+              id(picture_viewer).show(0);
+              id(media_view)->execute(false);
+              id(picture_fullscreen)->execute(true);
+              id(picture_viewer).slideshow_start();
+            });
+          }
+          id(ss_state) = 1;
+          id(ss_input_hook)->execute();
+          id(ss_page) = static_cast<int>(id(lvgl_ui).get_current_page());
+          id(ss_mode) = id(media_mode);
+          id(ss_interval) = id(picture_viewer).slideshow_interval();
+          if (!id(media_page)->is_showing())
+            id(lvgl_ui).show_page(id(media_page)->index, LV_SCREEN_LOAD_ANIM_NONE, 0);
+          id(media_mode_apply)->execute(2);
+          id(picture_viewer).change_interval(static_cast<uint32_t>(id(idle_picture_seconds).state) * 1000);
+          id(picture_viewer).open_directory(id(idle_pictures_dir).state);
+
+  - id: screensaver_stop
+    then:
+      - delay: 0ms
+      - lambda: |-
+          if (id(ss_state) == 0)
+            return;
+          id(ss_state) = 0;
+          id(picture_viewer).slideshow_stop();
+          id(picture_viewer).close();
+          id(picture_viewer).change_interval(id(ss_interval));
+          id(picture_fullscreen)->execute(false);
+          if (id(ss_mode) != 2)
+            id(media_mode_apply)->execute(id(ss_mode));
+          if (id(ss_page) != static_cast<int>(id(media_page)->index) && !id(lvgl_ui).is_paused())
+            id(lvgl_ui).show_page(id(ss_page), LV_SCREEN_LOAD_ANIM_NONE, 0);
+          lv_display_trigger_activity(id(lvgl_ui).get_disp());
+
+  # Media keys (0 play/pause, 1 next, 2 previous, 3 stop): the pictures while they show, a video
+  # or TV while one plays, else the audio queue.
+  - id: media_key
+    parameters:
+      command: int
+    then:
+      - lambda: |-
+          auto seek = [](media_player::MediaPlayer *player, int key) {
+            if (player == nullptr || !player->can_seek())
+              return;
+            const uint32_t now = millis();
+            const int dir = key == 4 ? 1 : -1;
+            const bool quick = id(seek_dir) == dir && now - id(seek_last_ms) < 1500;
+            id(seek_step) = quick ? std::min(id(seek_step) * 2, 60) : 10;
+            float target = (quick ? id(seek_target) : player->position()) + static_cast<float>(dir * id(seek_step));
+            const float length = player->duration();
+            if (length > 0.0f)
+              target = std::min(target, length - 1.0f);
+            target = std::max(target, 0.0f);
+            id(seek_target) = target;
+            id(seek_last_ms) = now;
+            id(seek_dir) = dir;
+            player->seek(target);
+          };
+          if (id(picture_fullscreen_on) || (id(media_page)->is_showing() && id(media_panel_shown) == 2)) {
+            if (command == 0) {
+              id(picture_toggle_slideshow)->execute();
+            } else if (command == 1) {
+              id(picture_viewer).next();
+            } else if (command == 2) {
+              id(picture_viewer).previous();
+            } else if (command == 3) {
+              id(picture_viewer).close();
+              if (id(picture_fullscreen_on))
+                id(picture_fullscreen)->execute(false);
+            }
+            return;
+          }
+          if ((id(avi_video) != nullptr && id(avi_video).state != media_player::MEDIA_PLAYER_STATE_IDLE) || (id(tv_stream) != nullptr && id(tv_stream).state == media_player::MEDIA_PLAYER_STATE_PLAYING)) {
+            const bool channel = id(tv_stream) != nullptr && id(tv_stream).state == media_player::MEDIA_PLAYER_STATE_PLAYING &&
+                                 relay_link::global_relay_link != nullptr && relay_link::global_relay_link->get_channel_index() >= 0;
+            if (command == 0) {
+              if (id(avi_video) != nullptr)
+                id(avi_video).make_call().set_command(media_player::MEDIA_PLAYER_COMMAND_TOGGLE).perform();
+            } else if ((command == 1 || command == 2) && channel) {
+              id(tv_channel_play)->execute(relay_link::global_relay_link->get_channel_index() + (command == 1 ? 1 : -1));
+            } else if (command == 1) {
+              if (id(video_queue) != nullptr)
+                id(video_queue).next();
+            } else if (command == 2) {
+              if (id(video_queue) != nullptr)
+                id(video_queue).previous();
+            } else if (command == 4 || command == 5) {
+              if (id(avi_video) != nullptr)
+                seek(id(avi_video), command);
+            } else {
+              id(video_stop)->execute();
+            }
+            return;
+          }
+          if (command == 0) {
+            id(audio_play_pause)->execute();
+          } else if (command == 1) {
+            id(audio_next)->execute();
+          } else if (command == 2) {
+            id(audio_prev)->execute();
+          } else if (command == 4 || command == 5) {
+            seek(id(speaker_media_player_id), command);
+          } else {
+            id(audio_stop)->execute();
+          }
+
+  # ===================================================================== browser ======
+  # The Media page's file list, per type (0 audio, 1 video, 2 pictures; TV lists channels instead).
+  # The storage select above it picks the storage, whose root is the top folder; a folder lists its
+  # subfolders and the files the filter lets through. Each row keeps what it is in its user data
+  # (0 reload, 1 storage, 2 up, 3 folder, 4 file, 100 + n channel n; Home Assistant's: 5 up, 7 reload,
+  # 1000 + n its item n); its name is its text.
+  - id: browser_add_row
+    parameters:
+      icon: string
+      text: string
+      kind: int
+    then:
+      - lambda: |-
+          id(kit_row)(id(media_file_list), icon, text, kind, false, [](lv_event_t *event) {
+            lv_obj_t *row = lv_event_get_current_target_obj(event);
+            const auto kind = reinterpret_cast<intptr_t>(lv_obj_get_user_data(row));
+            id(browser_tap)->execute(static_cast<int>(kind),
+                                     std::string(lv_label_get_text(lv_obj_get_child_by_type(row, -1, &lv_label_class))));
+          });
+
+  - id: browser_add_text
+    parameters:
+      text: string
+    then:
+      - lambda: |-
+          lv_obj_t *label = id(kit_label)(id(media_file_list), text, id(text_row_style));
+          lv_obj_set_width(label, lv_pct(100));
+          lv_label_set_long_mode(label, LV_LABEL_LONG_MODE_WRAP);
+
+  # The Source select above the browser: the mounted storages, then Home Assistant's media sources
+  # that have the tab's type; the one of the folder open chosen.
+  - id: browser_storage_fill
+    then:
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused())
+            return;
+          const int which = id(media_mode);
+          if (which < 0 || which > 2)
+            return;
+          const std::string &dir = id(browser_dirs)[which];
+          const auto &sources = id(ha_sources)[which];
+          std::string options;
+          uint32_t chosen = 0;
+          for (size_t i = 0; i < id(browser_roots).size(); i++) {
+            options += (options.empty() ? "" : "\n") + id(browser_roots)[i][1];
+            const std::string root = id(storage_root_of)(i);
+            if (dir == root || dir.rfind(root + "/", 0) == 0)
+              chosen = static_cast<uint32_t>(i);
+          }
+          for (size_t i = 0; i < sources.size(); i++) {
+            options += (options.empty() ? "" : "\n") + sources[i][0];
+            if (dir == sources[i][1] || dir.rfind(sources[i][1] + "/", 0) == 0)
+              chosen = static_cast<uint32_t>(id(browser_roots).size() + i);
+          }
+          // Not under a source's own id (a folder found by browsing): the source it was chosen from.
+          if (dir.rfind("media-source://", 0) == 0 && chosen < id(browser_roots).size()) {
+            const std::string domain = dir.substr(15, dir.find('/', 15) - 15);
+            for (size_t i = 0; i < sources.size(); i++) {
+              if (sources[i][1].substr(15, sources[i][1].find('/', 15) - 15) == domain)
+                chosen = static_cast<uint32_t>(id(browser_roots).size() + i);
+            }
+          }
+          if (options.empty())
+            options = "No storage";
+          lv_obj_t *dropdown = id(media_storage)->obj;
+          if (options != lv_dropdown_get_options(dropdown)) {
+            // An open list shows the options it was opened with (LVGL 9.6 keeps a pointer to them,
+            // which set_options frees): it opens again with the new ones.
+            const bool open = lv_dropdown_is_open(dropdown);
+            if (open)
+              lv_dropdown_close(dropdown);
+            lv_dropdown_set_options(dropdown, options.c_str());
+            lv_dropdown_set_selected(dropdown, chosen);
+            if (open)
+              lv_dropdown_open(dropdown);
+          }
+          lv_dropdown_set_selected(dropdown, chosen);
+          char shown[128];
+          lv_dropdown_get_selected_str(dropdown, shown, sizeof(shown));
+          id(source_text) = std::string("Source:  ") + shown;
+          lv_dropdown_set_text(dropdown, id(source_text).c_str());
+
+  - id: browser_storage_changed
+    then:
+      - lambda: |-
+          const int which = id(media_mode);
+          if (which < 0 || which > 2)
+            return;
+          const uint32_t index = lv_dropdown_get_selected(id(media_storage)->obj);
+          const size_t storages = id(browser_roots).size();
+          if (index < storages) {
+            id(browser_dirs)[which] = id(storage_root_of)(index);
+          } else if (index - storages < id(ha_sources)[which].size()) {
+            id(browser_dirs)[which] = id(ha_sources)[which][index - storages][1];
+          } else {
+            return;
+          }
+          id(browser_focus).clear();
+          id(browser_refresh_later)->execute();
+
+  # The folder open becomes where this tab opens (Settings > Media folders).
+  - id: browser_set_home
+    then:
+      - lambda: |-
+          const int which = id(media_mode);
+          if (which < 0 || which > 2)
+            return;
+          text::Text *const homes[] = {id(media_dir_audio), id(media_dir_video), id(media_dir_pictures)};
+          auto call = homes[which]->make_call();
+          call.set_value(id(browser_dirs)[which]);
+          call.perform();
+          id(kit_checked)(id(media_home_button), true);
+
+  # The list of the folder open (browser_build), made again; the keys stay in it (browser_focus).
+  - id: browser_refresh
+    parameters:
+      which: int
+    then:
+      - lambda: |-
+          if (!id(ui_ready))
+            return;
+          if (which < 0 || which > 2 || which != id(media_mode))
+            return;
+          lv_obj_t *list = id(media_file_list);
+          const uint32_t old = lv_obj_get_child_count(list);
+          id(browser_build)->execute(which);
+          // The old rows hidden now, deleted a slice per loop pass (browser_drop_old): no long block.
+          id(kit_swap)(list, old, id(browser_focus), true);
+          id(browser_drop) = old;
+          if (old != 0)
+            id(browser_drop_old)->execute();
+          id(browser_focus).clear();
+          id(browser_mark)->execute(which);
+          id(browser_storage_fill)->execute();
+          text::Text *const homes[] = {id(media_dir_audio), id(media_dir_video), id(media_dir_pictures)};
+          id(kit_checked)(id(media_home_button), homes[which]->state == id(browser_dirs)[which]);
+
+  # A type or source change: the list in the next loop pass, what the change shows drawn first.
+  - id: browser_refresh_later
+    mode: restart
+    then:
+      - delay: 0s
+      - lambda: 'id(browser_refresh)->execute(id(media_mode));'
+
+  # The list's old rows (browser_refresh hid them), a slice per loop pass while LVGL runs.
+  - id: browser_drop_old
+    mode: restart
+    then:
+      - while:
+          condition:
+            lambda: 'return id(browser_drop) != 0;'
+          then:
+            - delay: 0s
+            - lambda: |-
+                if (!id(ui_ready) || id(lvgl_ui).is_paused())
+                  return;
+                // The hidden rows at the list's start only (another fill of the list may have taken them).
+                static constexpr uint32_t SLICE = 40;
+                lv_obj_t *list = id(media_file_list);
+                for (uint32_t n = 0; n < SLICE && id(browser_drop) != 0; n++) {
+                  lv_obj_t *row = lv_obj_get_child(list, 0);
+                  if (row == nullptr || !lv_obj_is_hidden(row)) {
+                    id(browser_drop) = 0;
+                    break;
+                  }
+                  lv_obj_delete(row);
+                  id(browser_drop)--;
+                }
+
+  - id: browser_build
+    parameters:
+      which: int
+    then:
+      - lambda: |-
+          using namespace esphome::storage;
+          static constexpr size_t MAX_ENTRIES = 400;
+          std::string &dir = id(browser_dirs)[which];
+          id(browser_next) = SIZE_MAX;  // the rows of a list made before stop coming
+          if (dir != id(browser_fallback)[which])
+            id(browser_fallback)[which].clear();  // moved on from the fallback: stays where it is
+          if (dir.rfind("media-source://", 0) == 0) {
+            id(browser_build_ha)->execute(which);
+            return;
+          }
+
+          const char *rel = nullptr;
+          PathStorage *storage = nullptr;
+          if (!dir.empty() && dir != "/") {
+            storage = id(storage_registry)->resolve_path(dir.c_str(), &rel);
+            if (storage == nullptr)
+              dir = "/";  // the storage went away: the first one's root instead
+          }
+          if (storage == nullptr && !id(browser_roots).empty()) {
+            // The top folder: the root of a storage (the first one mounted), until the default folder's is there.
+            dir = id(storage_root_of)(0);
+            storage = id(storage_registry)->resolve_path(dir.c_str(), &rel);
+            id(browser_fallback)[which] = dir;
+          }
+          if (dir.empty())
+            dir = "/";
+          // The path within the storage chosen above.
+          const std::string shown = std::string("/") + (rel != nullptr && rel[0] == '/' ? rel + 1 : (rel != nullptr ? rel : ""));
+          lv_label_set_text(id(media_path_label), shown.c_str());
+
+          if (storage == nullptr) {
+            id(browser_add_row)->execute(LV_SYMBOL_REFRESH, "Reload storages", 0);
+            id(browser_add_text)->execute("No storage mounted");
+            return;
+          }
+
+          // Up only below the storage's root; at its root the storages are reloaded instead.
+          bool at_root = false;
+          for (size_t i = 0; i < id(browser_roots).size(); i++)
+            at_root = at_root || dir == id(storage_root_of)(i);
+          if (!at_root) {
+            id(browser_add_row)->execute(LV_SYMBOL_UP, "..", 2);
+          } else {
+            id(browser_add_row)->execute(LV_SYMBOL_REFRESH, "Reload storages", 0);
+          }
+          // The folder's entries, read by the storage worker off the main loop: asked for here, the list
+          // made when they are there (its completion makes the list again). The filter: all the type's
+          // formats (0), one of them (1..n) or every file (n + 1).
+          const auto &formats = id(media_types)[which];
+          const int filter = id(media_filter_index);
+          struct Listing {
+            std::vector<std::string> allowed;
+            bool all;
+            std::vector<std::string> dirs;
+            std::vector<std::string> files;
+            size_t skipped;
+          };
+          // On the worker task (or its loop step): only the listing is touched.
+          auto entry_cb = [](const FileStat *entry, void *context) -> bool {
+            auto *listing = static_cast<Listing *>(context);
+            if (entry->name[0] == '.')
+              return true;  // hidden files and macOS "._" resource forks
+            if (listing->dirs.size() + listing->files.size() >= MAX_ENTRIES) {
+              listing->skipped++;
+              return true;
+            }
+            if (entry->is_dir) {
+              listing->dirs.emplace_back(entry->name);
+              return true;
+            }
+            if (listing->all) {
+              listing->files.emplace_back(entry->name);
+              return true;
+            }
+            const char *dot = strrchr(entry->name, '.');
+            if (dot == nullptr)
+              return true;
+            std::string extension(dot);
+            for (char &c : extension)
+              c = static_cast<char>(tolower(static_cast<unsigned char>(c)));
+            if (std::find(listing->allowed.begin(), listing->allowed.end(), extension) != listing->allowed.end())
+              listing->files.emplace_back(entry->name);
+            return true;
+          };
+          // Main loop: sorted into the rows the list is made from.
+          auto take = [](Listing &listing, const std::string &key, bool ok) {
+            auto lower = [](std::string text) {
+              for (char &c : text)
+                c = static_cast<char>(tolower(static_cast<unsigned char>(c)));
+              return text;
+            };
+            auto by_name = [&lower](const std::string &a, const std::string &b) { return lower(a) < lower(b); };
+            std::sort(listing.dirs.begin(), listing.dirs.end(), by_name);
+            std::sort(listing.files.begin(), listing.files.end(), by_name);
+            auto &rows = id(browser_local_rows);
+            rows = std::move(listing.dirs);
+            id(browser_local_dirs) = rows.size();
+            rows.insert(rows.end(), std::make_move_iterator(listing.files.begin()),
+                        std::make_move_iterator(listing.files.end()));
+            id(browser_local_skipped) = listing.skipped;
+            id(browser_list_key) = key;
+            id(browser_list_ok) = ok;
+            id(browser_list_ready) = true;
+          };
+          const std::string key = dir + "\n" + std::to_string(which) + ":" + std::to_string(filter);
+          if (!id(browser_list_ready) || id(browser_list_key) != key) {
+            // A transfer on the storage: its read would wait for all of it.
+            if (storage::global_storage_worker != nullptr && storage::global_storage_worker->has_active_task_io(storage)) {
+              id(browser_add_text)->execute("Busy with a transfer -- reload in a moment");
+              return;
+            }
+            // resolve_path() hands back "" for the mount point itself; list_dir() wants a path.
+            const char *path = (rel == nullptr || rel[0] == '\0') ? "/" : rel;
+            auto *listing = new Listing{{}, filter > static_cast<int>(formats.size()), {}, {}, 0};
+            if (filter == 0) {
+              listing->allowed = formats;
+            } else if (!listing->all) {
+              listing->allowed.push_back(formats[filter - 1]);
+            }
+            id(browser_list_ready) = false;
+            const uint32_t gen = ++id(browser_list_gen);
+            StorageError err = StorageError::STORAGE_ERROR_NOT_READY;
+            if (storage::global_storage_worker != nullptr) {
+              err = storage::global_storage_worker->async_list_dir(
+                  storage, path, entry_cb, listing, [listing, gen, key, which, take](StorageError result) {
+                    std::unique_ptr<Listing> own(listing);
+                    if (gen != id(browser_list_gen))
+                      return;  // another folder asked for meanwhile
+                    take(*listing, key, result == StorageError::STORAGE_ERROR_OK);
+                    if (id(ui_ready) && !id(lvgl_ui).is_paused() && id(media_page)->is_showing() && id(media_mode) == which)
+                      id(browser_refresh)->execute(which);
+                  });
+            }
+            if (err == StorageError::STORAGE_ERROR_OK) {
+              id(browser_add_text)->execute("Loading...");
+              return;
+            }
+            // No worker, or its queue full: read here, as before.
+            std::unique_ptr<Listing> own(listing);
+            take(*listing, key, storage->list_dir(path, entry_cb, listing) == StorageError::STORAGE_ERROR_OK);
+          }
+          id(browser_list_ready) = false;  // used: the next time it is read anew
+          if (!id(browser_list_ok)) {
+            id(browser_add_text)->execute("Cannot read this folder");
+            return;
+          }
+          // The first rows now, the rest a slice per loop pass (browser_more): no long block.
+          id(browser_local_dir) = dir;
+          if (id(browser_local_rows).empty())
+            id(browser_add_text)->execute("Nothing to show here");
+          id(browser_next) = 0;
+          id(browser_local_slice)->execute();
+          if (id(browser_next) != SIZE_MAX)
+            id(browser_more)->execute();
+
+  # A Home Assistant folder (browser_build): its list once the relay sent it (ha_listing), till then
+  # asked for.
+  - id: browser_build_ha
+    parameters:
+      which: int
+    then:
+      - lambda: |-
+          static const char *const TYPES[] = {"audio", "video", "image"};
+          const std::string &dir = id(browser_dirs)[which];
+          auto *player = relay_link::global_relay_link;
+          if (player == nullptr) {
+            id(browser_add_text)->execute("Cannot read this folder");
+            return;
+          }
+          if (player->ha_id() != dir.c_str() || player->ha_type() != TYPES[which]) {
+            lv_label_set_text(id(media_path_label), "");
+            id(browser_add_text)->execute("Loading...");
+            player->ha_browse(TYPES[which], dir);
+            return;
+          }
+          lv_label_set_text(id(media_path_label), player->ha_path().c_str());
+          if (player->ha_parent().empty()) {
+            id(browser_add_row)->execute(LV_SYMBOL_REFRESH, "Reload", 7);
+          } else {
+            id(browser_add_row)->execute(LV_SYMBOL_UP, "..", 5);
+          }
+          if (!player->ha_listed()) {
+            id(browser_add_text)->execute("Cannot read this folder");
+            return;
+          }
+          // The first rows now, the rest a slice per loop pass (browser_more): no long block.
+          static constexpr size_t SLICE = 40;
+          static const char *const ICONS[] = {LV_SYMBOL_AUDIO, LV_SYMBOL_VIDEO, LV_SYMBOL_IMAGE};
+          const auto &items = player->ha_items();
+          const size_t first = std::min(items.size(), SLICE);
+          for (size_t i = 0; i < first; i++)
+            id(browser_add_row)->execute(items[i].dir ? LV_SYMBOL_DIRECTORY : ICONS[which], items[i].title.c_str(),
+                                         1000 + static_cast<int>(i));
+          if (items.empty())
+            id(browser_add_text)->execute("Nothing to show here");
+          if (first < items.size()) {
+            id(browser_next) = first;
+            id(browser_more)->execute();
+          }
+
+  # A local folder's rows from browser_next on, one slice (browser_build, browser_more); the count of
+  # those not shown at the end.
+  - id: browser_local_slice
+    then:
+      - lambda: |-
+          static constexpr size_t SLICE = 40;
+          static const char *const ICONS[] = {LV_SYMBOL_AUDIO, LV_SYMBOL_VIDEO, LV_SYMBOL_IMAGE};
+          auto &rows = id(browser_local_rows);
+          const size_t end = std::min(rows.size(), id(browser_next) + SLICE);
+          for (size_t i = id(browser_next); i < end; i++) {
+            if (i < id(browser_local_dirs)) {
+              id(browser_add_row)->execute(LV_SYMBOL_DIRECTORY, rows[i], 3);
+            } else {
+              const int type = id(media_type_of)(rows[i]);
+              id(browser_add_row)->execute(type < 0 ? LV_SYMBOL_FILE : ICONS[type], rows[i], 4);
+            }
+          }
+          if (end < rows.size()) {
+            id(browser_next) = end;
+            return;
+          }
+          id(browser_next) = SIZE_MAX;
+          rows.clear();
+          rows.shrink_to_fit();
+          if (id(browser_local_skipped) != 0) {
+            char text[48];
+            snprintf(text, sizeof(text), "%u more not shown", static_cast<unsigned>(id(browser_local_skipped)));
+            id(browser_add_text)->execute(text);
+          }
+
+  # The rest of the list's rows (browser_build_ha, browser_build), a slice per loop pass, while LVGL
+  # draws and the Media page shows that folder; a list made anew stops it (browser_build).
+  - id: browser_more
+    mode: restart
+    then:
+      - while:
+          condition:
+            lambda: 'return id(browser_next) != SIZE_MAX;'
+          then:
+            - delay: 0s
+            - lambda: |-
+                static constexpr size_t SLICE = 40;
+                static const char *const ICONS[] = {LV_SYMBOL_AUDIO, LV_SYMBOL_VIDEO, LV_SYMBOL_IMAGE};
+                const int which = id(media_mode);
+                if (!id(ui_ready) || id(lvgl_ui).is_paused() || !id(media_page)->is_showing() || which < 0 ||
+                    which > 2) {
+                  id(browser_next) = SIZE_MAX;  // the page is made again when it shows
+                  return;
+                }
+                const std::string &dir = id(browser_dirs)[which];
+                if (dir.rfind("media-source://", 0) != 0) {
+                  if (dir != id(browser_local_dir)) {
+                    id(browser_next) = SIZE_MAX;
+                    return;
+                  }
+                  id(browser_local_slice)->execute();
+                  id(browser_mark)->execute(which);
+                  return;
+                }
+                auto *player = relay_link::global_relay_link;
+                if (player == nullptr) {
+                  id(browser_next) = SIZE_MAX;
+                  return;
+                }
+                const auto &items = player->ha_items();
+                if (player->ha_id() != dir.c_str() || id(browser_next) >= items.size()) {
+                  id(browser_next) = SIZE_MAX;
+                  return;
+                }
+                const size_t end = std::min(items.size(), id(browser_next) + SLICE);
+                for (size_t i = id(browser_next); i < end; i++)
+                  id(browser_add_row)->execute(items[i].dir ? LV_SYMBOL_DIRECTORY : ICONS[which], items[i].title.c_str(),
+                                               1000 + static_cast<int>(i));
+                id(browser_next) = end < items.size() ? end : SIZE_MAX;
+                id(browser_mark)->execute(which);
+
+  - id: browser_tap
+    parameters:
+      kind: int
+      text: string
+    then:
+      - lambda: |-
+          if (kind == 5 || kind == 7 || kind >= 1000) {
+            id(browser_tap_ha)->execute(kind, text);
+            return;
+          }
+          if (kind >= 100) {
+            id(audio_stop_if_playing)->execute();
+            if (id(avi_video) != nullptr && id(avi_video).state != media_player::MEDIA_PLAYER_STATE_IDLE)
+              id(video_queue).stop();
+            id(tv_channel_play)->execute(kind - 100);
+            id(media_tv_mark)->execute();
+            id(media_view)->execute(false);
+            return;
+          }
+          const int which = id(media_mode);
+          if (which < 0 || which > 2)
+            return;
+          std::string &dir = id(browser_dirs)[which];
+          switch (kind) {
+            case 0:
+              id(browser_roots_scan)->execute();
+              break;
+            case 1:
+              dir = "/" + text.substr(0, text.find("   "));
+              id(browser_focus) = "..";
+              break;
+            case 2: {
+              // Up: the keys go to the folder just left (a storage: its row of the root list).
+              const size_t slash = dir.rfind('/');
+              id(browser_focus) = dir.substr(slash + 1);
+              dir = (slash == std::string::npos || slash == 0) ? "/" : dir.substr(0, slash);
+              break;
+            }
+            case 3:
+              dir += "/" + text;
+              id(browser_focus) = "..";
+              break;
+            case 4:
+              id(browser_file)->execute(dir + "/" + text);
+              return;
+            default:
+              return;
+          }
+          id(browser_refresh)->execute(which);
+
+  # A Home Assistant row: up, reload, a folder, or what to play or show.
+  - id: browser_tap_ha
+    parameters:
+      kind: int
+      text: string
+    then:
+      - lambda: |-
+          static const char *const TYPES[] = {"audio", "video", "image"};
+          const int which = id(media_mode);
+          if (which < 0 || which > 2)
+            return;
+          std::string &dir = id(browser_dirs)[which];
+          auto *relay = relay_link::global_relay_link;
+          if (relay == nullptr)
+            return;
+          const auto &items = relay->ha_items();
+          const size_t index = static_cast<size_t>(kind - 1000);
+          // A list made before the relay's last one: made again first.
+          if (relay->ha_id() != dir.c_str() || (kind >= 1000 && (index >= items.size() || items[index].title != text.c_str()))) {
+            id(browser_refresh)->execute(which);
+            return;
+          }
+          if (kind == 7) {
+            relay->ha_browse(TYPES[which], dir);
+            return;
+          }
+          if (kind == 5) {
+            id(browser_focus) = relay->ha_title().c_str();
+            dir = relay->ha_parent().c_str();
+            id(browser_refresh)->execute(which);
+            return;
+          }
+          const auto &item = items[index];
+          if (item.dir) {
+            dir = item.id.c_str();
+            id(browser_focus) = "..";
+            id(browser_refresh)->execute(which);
+            return;
+          }
+          id(media_show_panel)->execute(which);
+          id(browser_select)->execute(which, item.id.c_str());
+          if (which == 2) {
+            std::vector<std::string> sources, titles;
+            size_t show = 0;
+            const std::string base = std::string(relay->get_url()) + "/image?id=";
+            for (size_t i = 0; i < items.size(); i++) {
+              if (items[i].dir)
+                continue;
+              if (i == index)
+                show = sources.size();
+              sources.push_back(base + relay_link::RelayLink::url_encoded(items[i].id.c_str()));
+              titles.push_back(items[i].title.c_str());
+            }
+            id(picture_viewer).show_sources(std::move(sources), std::move(titles), show);
+            id(media_view)->execute(false);
+            return;
+          }
+          if (which == 0) {
+            // Tapping a track queues it; the first tap onto an empty queue starts it too.
+            const bool was_empty = id(audio_queue).size() == 0;
+            id(audio_queue).add(item.id.c_str(), item.title.c_str());
+            if (was_empty) {
+              id(audio_queue).play(0);
+              id(media_view)->execute(false);
+            }
+            return;
+          }
+          id(audio_stop_if_playing)->execute();
+          if (id(avi_video) != nullptr && id(avi_video).state != media_player::MEDIA_PLAYER_STATE_IDLE)
+            id(video_queue).stop();
+          relay->ha_play(item.id.c_str());
+          id(media_view)->execute(false);
+
+  - id: browser_file
+    parameters:
+      path: string
+    then:
+      - lambda: |-
+          const std::string name = path.substr(path.rfind('/') + 1);
+          const int type = id(media_type_of)(name);
+          if (type < 0) {
+            static const char *const MIME[][2] = {
+                {".mp3", "audio/mpeg"},       {".flac", "audio/flac"},      {".wav", "audio/wav"},
+                {".ogg", "audio/ogg"},        {".opus", "audio/opus"},      {".aac", "audio/aac"},
+                {".m4a", "audio/mp4"},        {".wma", "audio/x-ms-wma"},   {".avi", "video/x-msvideo"},
+                {".mjpeg", "video/x-motion-jpeg"}, {".mjpg", "video/x-motion-jpeg"}, {".mp4", "video/mp4"},
+                {".mkv", "video/x-matroska"}, {".mov", "video/quicktime"},  {".webm", "video/webm"},
+                {".ts", "video/mp2t"},        {".jpg", "image/jpeg"},       {".jpeg", "image/jpeg"},
+                {".png", "image/png"},        {".bmp", "image/bmp"},        {".gif", "image/gif"},
+                {".webp", "image/webp"},      {".heic", "image/heic"},      {".txt", "text/plain"},
+                {".pdf", "application/pdf"},  {".zip", "application/zip"},
+            };
+            std::string extension;
+            const size_t dot = name.rfind('.');
+            if (dot != std::string::npos) {
+              extension = name.substr(dot);
+              for (char &c : extension)
+                c = static_cast<char>(tolower(static_cast<unsigned char>(c)));
+            }
+            std::string kind = extension.empty() ? "a file without a type" : "type " + extension;
+            for (const auto &entry : MIME) {
+              if (extension == entry[0]) {
+                kind = std::string(entry[1]) + " (" + extension + ")";
+                break;
+              }
+            }
+            id(confirm_open)->execute(0, "", runtime_language::tr("Cannot be opened"), name + "\n\nThis panel cannot play or show " + kind + ".", runtime_language::tr("OK"));
+            return;
+          }
+          id(media_show_panel)->execute(type);
+          if (type == 0) {
+            // Tapping a file queues it; the first tap onto an empty queue starts it too.
+            const bool was_empty = id(audio_queue).size() == 0;
+            id(audio_queue).add(path, "");
+            if (was_empty) {
+              id(audio_queue).play(0);
+              id(media_view)->execute(false);
+            }
+          } else if (type == 1) {
+            if (id(video_queue) == nullptr)
+              return;
+            id(video_selected) = path;
+            id(browser_select)->execute(1, path);
+            id(audio_stop_if_playing)->execute();
+            id(video_queue).set_repeat(id(video_loop) ? media_player::MediaQueue::REPEAT_ONE : media_player::MediaQueue::REPEAT_OFF);
+            id(video_queue).play_folder(path, {".avi", ".mjpeg", ".mjpg"});  // the folder is the playlist (next/previous)
+            id(media_view)->execute(false);
+          } else {
+            id(picture_show)->execute(path);
+            id(media_view)->execute(false);
+          }
+
+  - id: browser_select
+    parameters:
+      which: int
+      path: string
+    then:
+      - lambda: |-
+          if (which < 0 || which > 2 || id(browser_selected)[which] == path)
+            return;
+          id(browser_selected)[which] = path;
+          id(browser_mark)->execute(which);
+
+  - id: browser_mark
+    parameters:
+      which: int
+    then:
+      - lambda: |-
+          if (!id(ui_ready))
+            return;
+          if (which < 0 || which > 2 || which != id(media_mode))
+            return;
+          lv_obj_t *list = id(media_file_list);
+          const std::string &selected = id(browser_selected)[which];
+          const std::string &dir = id(browser_dirs)[which];
+          const uint32_t count = lv_obj_get_child_count(list);
+          const auto *items = relay_link::global_relay_link != nullptr ? &relay_link::global_relay_link->ha_items() : nullptr;
+          const bool ha = dir.rfind("media-source://", 0) == 0 && items != nullptr;
+          for (uint32_t i = 0; i < count; i++) {
+            lv_obj_t *row = lv_obj_get_child(list, static_cast<int32_t>(i));
+            const auto kind = reinterpret_cast<intptr_t>(lv_obj_get_user_data(row));
+            if (ha) {
+              if (kind >= 1000 && static_cast<size_t>(kind - 1000) < items->size())
+                id(kit_checked)(row, !selected.empty() && selected == (*items)[kind - 1000].id.c_str());
+              continue;
+            }
+            if (kind != 4)
+              continue;
+            const bool active = !selected.empty() && dir + "/" + lv_label_get_text(lv_obj_get_child_by_type(row, -1, &lv_label_class)) == selected;
+            id(kit_checked)(row, active);
+          }
+
+  - id: media_mode_apply
+    parameters:
+      mode: int
+    then:
+      - lambda: |-
+          if (mode < 0 || mode > 3 || !id(ui_ready))
+            return;
+          id(video_controls).hide();
+          id(audio_controls).hide();
+          id(media_mode) = mode;
+          lv_obj_t *const links[] = {id(media_link_audio), id(media_link_video), id(media_link_pictures), id(media_link_tv)};
+          for (int i = 0; i < 4; i++)
+            lv_obj_set_state(links[i], LV_STATE_CHECKED, i == mode);
+          const bool tv = mode == 3;
+          lv_obj_set_hidden(id(media_filter)->obj, tv);
+          lv_obj_set_hidden(id(media_storage)->obj, tv);
+          lv_obj_set_hidden(id(media_home_button), tv);
+          lv_obj_set_hidden(id(media_reload_channels), !tv);
+          lv_obj_set_hidden(id(video_fullscreen_button), mode != 1 && !tv);
+          lv_obj_set_hidden(id(video_full_gap), mode != 1 && !tv);
+          lv_obj_set_hidden(id(video_restart_button), tv);
+          lv_obj_set_hidden(id(video_loop_button), tv);
+          lv_obj_set_hidden(id(video_group_gap), tv);
+          lv_label_set_text(id(media_view_icon), tv ? "\U000F027B" : "\U000F024B");
+          lv_label_set_text(id(media_view_caption), tv ? runtime_language::tr("Channels") : runtime_language::tr("Files"));
+          id(kit_checked)(id(video_fullscreen_button), id(video_stream_output)->active_index().value_or(1) == 0);
+          id(media_show_panel)->execute(tv ? 1 : mode);
+          if (id(media_page)->is_showing())
+            id(nav_select)->execute(0);
+          if (tv) {
+            lv_label_set_text(id(media_path_label), runtime_language::tr("TV channels"));
+            id(media_tv_fill)->execute(true);
+            return;
+          }
+          text::Text *const homes[] = {id(media_dir_audio), id(media_dir_video), id(media_dir_pictures)};
+          if (!homes[mode]->state.empty())
+            id(browser_dirs)[mode] = homes[mode]->state;
+          id(media_filter_index) = 0;
+          static const char *const GROUPS[] = {"All audio  (audio/*)", "All video  (video/*)",
+                                               "All pictures  (image/*)"};
+          std::string options = GROUPS[mode];
+          for (const auto &format : id(media_types)[mode])
+            options += "\n" + format;
+          options += "\nAll files";
+          lv_dropdown_set_options(id(media_filter)->obj, options.c_str());
+          lv_dropdown_set_selected(id(media_filter)->obj, 0);
+          id(browser_refresh_later)->execute();
+
+  - id: media_show_panel
+    parameters:
+      panel: int
+    then:
+      - lambda: |-
+          id(media_panel_shown) = panel;
+          const bool away = (esphome::lvgl_layout::value("small") != 0) && id(media_browsing);
+          lv_obj_set_hidden(id(audio_panel), panel != 0 || away);
+          lv_obj_set_hidden(id(video_panel), panel != 1 || away);
+          lv_obj_set_hidden(id(picture_panel), panel != 2 || away);
+          if (panel != 2 && id(picture_fullscreen_on))
+            id(picture_fullscreen)->execute(false);
+          if (panel != 0 && id(audio_fullscreen_on))
+            id(audio_fullscreen)->execute(false);
+
+  - id: media_view
+    parameters:
+      browsing: bool
+    then:
+      - lambda: |-
+          if (!(esphome::lvgl_layout::value("small") != 0) || !id(ui_ready) || id(lvgl_ui).is_paused())
+            return;
+          id(media_browsing) = browsing;
+          lv_obj_set_state(id(media_view_switch), LV_STATE_CHECKED, browsing);
+          lv_obj_set_hidden(id(media_browser_card), !browsing || id(picture_layout_full));
+          id(media_show_panel)->execute(id(media_panel_shown));
+          if (!browsing)
+            id(picture_sync)->execute();
+          lv_obj_t *const links[] = {id(media_link_audio), id(media_link_video), id(media_link_pictures), id(media_link_tv)};
+          lv_obj_t *const mains[] = {id(audio_play_button), id(video_play_button), id(picture_slideshow_button)};
+          lv_group_focus_obj(browsing ? links[std::max(0, std::min(3, id(media_mode)))]
+                                      : mains[std::max(0, std::min(2, id(media_panel_shown)))]);
+
+  - id: media_filter_changed
+    then:
+      - lambda: |-
+          id(media_filter_index) = static_cast<int>(lv_dropdown_get_selected(id(media_filter)->obj));
+          id(browser_refresh)->execute(id(media_mode));
+
+  # The page first, the list (and the queue) in the next loop pass.
+  - id: media_init
+    mode: restart
+    then:
+      - delay: 0s
+      - lambda: |-
+          if (!id(ui_ready))
+            return;
+          // Opened: the list of the tab's selected source, made here (and on a type change) only; the
+          // default folder once its storage has come (the first storage's root shown till then).
+          if (lv_obj_get_child_count(id(media_file_list)) == 0) {
+            id(media_mode_apply)->execute(id(media_mode));
+          } else if (id(media_mode) >= 0 && id(media_mode) <= 2) {
+            id(browser_home_back)(id(media_mode));
+            id(browser_refresh)->execute(id(media_mode));
+          }
+      - script.execute: audio_refresh_playlist
+
+  # TV: the channels of the media relay list, made again when a new list arrives.
+  - id: media_tv_fill
+    parameters:
+      force: bool
+    then:
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused() || !id(media_page)->is_showing())
+            return;
+          if (id(media_mode) != 3)
+            return;
+          if (relay_link::global_relay_link == nullptr)
+            return;
+          const uint32_t version = relay_link::global_relay_link->get_channel_list_version();
+          if (!force && version == id(media_channels_shown))
+            return;
+          id(media_channels_shown) = version;
+          lv_obj_t *list = id(media_file_list);
+          const uint32_t old = lv_obj_get_child_count(list);
+          const auto &names = relay_link::global_relay_link->get_channel_names();
+          if (names.empty())
+            id(browser_add_text)->execute(version == 0 ? "Loading channels..." : "No channels -- Reload");
+          for (size_t i = 0; i < names.size(); i++)
+            id(browser_add_row)->execute("\U000F07F4", names[i].c_str(), 100 + static_cast<int>(i));
+          id(kit_swap)(list, old, "", false);
+          id(media_tv_mark)->execute();
+
+  - id: media_tv_mark
+    then:
+      - lambda: |-
+          if (!id(ui_ready))
+            return;
+          if (id(media_mode) != 3)
+            return;
+          lv_obj_t *list = id(media_file_list);
+          const intptr_t playing = relay_link::global_relay_link != nullptr ? 100 + relay_link::global_relay_link->get_channel_index() : -1;
+          for (uint32_t i = 0; i < lv_obj_get_child_count(list); i++) {
+            lv_obj_t *row = lv_obj_get_child(list, static_cast<int32_t>(i));
+            const auto kind = reinterpret_cast<intptr_t>(lv_obj_get_user_data(row));
+            if (kind >= 100)
+              id(kit_checked)(row, kind == playing);
+          }
+
+  # ========================================================================= audio ======
+  # The queue (media player): its list, the track shown and the repeat/shuffle buttons, rebuilt only when
+  # the queue or its track changed (on the Media page while LVGL draws; caught up on load/resume).
+  - id: audio_refresh_playlist
+    then:
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused() || !id(media_page)->is_showing())
+            return;
+          lv_obj_set_state(id(audio_repeat_button), LV_STATE_CHECKED, id(audio_queue).repeat() == media_player::MediaQueue::REPEAT_ALL);
+          lv_obj_set_state(id(audio_shuffle_button), LV_STATE_CHECKED, id(audio_queue).shuffle());
+          static size_t shown_size = SIZE_MAX;
+          static int shown_index = -2;
+          static uint32_t shown_gen = UINT32_MAX;
+          const size_t count = id(audio_queue).size();
+          const int current = id(audio_queue).index();
+          const uint32_t gen = id(audio_queue).generation();
+          if (count == shown_size && current == shown_index && gen == shown_gen)
+            return;
+          shown_size = count;
+          shown_index = current;
+          shown_gen = gen;
+          lv_label_set_text(id(audio_now_playing),
+                            current >= 0 ? id(audio_queue).title(current).c_str() : "No track");
+          lv_obj_t *list = id(audio_playlist_list);
+          const uint32_t old = lv_obj_get_child_count(list);
+          if (count == 0) {
+            lv_obj_t *label = id(kit_label)(list, runtime_language::tr("Queue is empty"), id(text_row_style));
+            lv_obj_set_width(label, lv_pct(100));
+            lv_label_set_text(id(audio_queue_label), runtime_language::tr("Queue"));
+          } else {
+            char header[32];
+            snprintf(header, sizeof(header), "Queue (%u)", static_cast<unsigned>(count));
+            lv_label_set_text(id(audio_queue_label), header);
+          }
+          // The row's user data is its track.
+          for (size_t i = 0; i < count; i++) {
+            id(kit_row)(list, LV_SYMBOL_AUDIO, id(audio_queue).title(i), static_cast<intptr_t>(i),
+                        static_cast<int>(i) == current, [](lv_event_t *event) {
+                          const auto index = reinterpret_cast<intptr_t>(lv_obj_get_user_data(lv_event_get_current_target_obj(event)));
+                          id(audio_queue).play(static_cast<size_t>(index));
+                        });
+          }
+          id(kit_swap)(list, old, "", false);
+
+  - id: audio_playlist_clear
+    then:
+      - lambda: 'id(audio_queue).clear();'
+
+  - id: audio_play_index
+    parameters:
+      index: int
+    then:
+      - lambda: |-
+          if (index >= 0)
+            id(audio_queue).play(static_cast<size_t>(index));
+
+  - id: audio_next
+    then:
+      - lambda: 'id(audio_queue).next();'
+
+  - id: audio_prev
+    then:
+      - lambda: 'id(audio_queue).previous();'
+
+  - id: audio_stop
+    then:
+      - lambda: |-
+          if (id(audio_queue).active())
+            id(audio_queue).stop();
+
+  - id: audio_pause
+    then:
+      - lambda: |-
+          if (id(audio_queue).active())
+            id(speaker_media_player_id)->make_call().set_command(media_player::MEDIA_PLAYER_COMMAND_PAUSE).perform();
+
+  # Play: resumes a paused track; after the end of the queue it starts over (shuffled anew).
+  - id: audio_resume
+    then:
+      - lambda: 'id(audio_queue).play_or_resume();'
+
+  # The transport's play button: pause while a track plays, else play.
+  - id: audio_play_pause
+    then:
+      - lambda: |-
+          if ((id(audio_queue).active() && id(speaker_media_player_id)->state == media_player::MEDIA_PLAYER_STATE_PLAYING)) {
+            id(speaker_media_player_id)->make_call().set_command(media_player::MEDIA_PLAYER_COMMAND_PAUSE).perform();
+          } else {
+            id(audio_queue).play_or_resume();
+          }
+
+  - id: audio_stop_if_playing
+    then:
+      - lambda: |-
+          if (id(audio_queue).active())
+            id(audio_queue).stop();
+
+  - id: video_stop_if_playing
+    then:
+      - lambda: |-
+          if (id(avi_video) != nullptr && id(avi_video).state != media_player::MEDIA_PLAYER_STATE_IDLE)
+            id(video_stop)->execute();
+
+  - id: audio_toggle_repeat
+    then:
+      - lambda: |-
+          const bool on = id(audio_queue).repeat() != media_player::MediaQueue::REPEAT_ALL;
+          id(audio_queue).set_repeat(on ? media_player::MediaQueue::REPEAT_ALL : media_player::MediaQueue::REPEAT_OFF);
+          lv_obj_set_state(id(audio_repeat_button), LV_STATE_CHECKED, on);
+
+  - id: audio_toggle_shuffle
+    then:
+      - lambda: |-
+          const bool on = !id(audio_queue).shuffle();
+          id(audio_queue).set_shuffle(on);
+          lv_obj_set_state(id(audio_shuffle_button), LV_STATE_CHECKED, on);
+
+  # Queue | Cover over the audio card: the queue with the cover art small, or the cover art large.
+  - id: audio_tab
+    parameters:
+      cover: bool
+    then:
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused())
+            return;
+          id(audio_cover_tab_on) = cover;
+          lv_obj_set_state(id(audio_tab_queue), LV_STATE_CHECKED, !cover);
+          lv_obj_set_state(id(audio_tab_cover), LV_STATE_CHECKED, cover);
+          lv_obj_set_hidden(id(audio_playlist_list), cover);
+          lv_obj_set_hidden(id(audio_cover_view), !cover);
+
+  # Full screen: the cover art over everything, the player's controls over it (a tap shows them,
+  # their exit button returns).
+  - id: audio_fullscreen
+    parameters:
+      enable: bool
+    then:
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused())
+            return;
+          id(audio_fullscreen_on) = enable;
+          lv_obj_set_hidden(id(audio_full_box), !enable);
+          if (enable)
+            id(audio_controls).show();
+          else
+            id(audio_controls).hide();
+
+  # The queue's state in its chip (on the Media page while LVGL draws).
+  - id: audio_state_show
+    then:
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused() || !id(media_page)->is_showing())
+            return;
+          const bool audio = id(audio_queue).active();
+          const auto state = audio ? id(speaker_media_player_id)->state : media_player::MEDIA_PLAYER_STATE_IDLE;
+          const bool playing = state == media_player::MEDIA_PLAYER_STATE_PLAYING;
+          const char *text = playing ? "Playing" : state == media_player::MEDIA_PLAYER_STATE_PAUSED ? "Paused" : "Stopped";
+          if (strcmp(lv_label_get_text(id(audio_state_label)), text) == 0)
+            return;
+          lv_label_set_text(id(audio_state_label), text);
+          lv_label_set_text(id(audio_play_icon), playing ? LV_SYMBOL_PAUSE : LV_SYMBOL_PLAY);
+          lv_obj_remove_style(id(audio_state_dot), playing ? id(idle_dot_style) : id(ok_dot_style), LV_PART_MAIN);
+          lv_obj_add_style(id(audio_state_dot), playing ? id(ok_dot_style) : id(idle_dot_style), LV_PART_MAIN);
+
+  # ========================================================================= video ======
+  # Follows the player: labels and buttons, and the Media page when a file gets paused -- the
+  # player hands the screen to this UI then (on-device controls).
+  - id: video_state_show
+    then:
+      - lambda: |-
+          if (id(lvgl_ui).is_paused() || !id(media_page)->is_showing())
+            return;
+          if (id(avi_video) == nullptr)
+            return;
+          static bool first = true;
+          static media_player::MediaPlayerState last = media_player::MEDIA_PLAYER_STATE_IDLE;
+          static std::string last_file;
+          // A track of the queue is not the video's.
+          const media_player::MediaPlayerState state = id(avi_video).state;
+          static const std::string none;
+          const std::string &file = state == media_player::MEDIA_PLAYER_STATE_IDLE ? none : id(avi_video).current_file();
+          if (!first && state == last && file == last_file)
+            return;
+          first = false;
+          last = state;
+          last_file = file;
+
+          const bool network = (id(tv_stream) != nullptr && id(tv_stream).state == media_player::MEDIA_PLAYER_STATE_PLAYING);
+          const char *text = network ? "Playing (network)" : "Stopped";
+          switch (state) {
+            case media_player::MEDIA_PLAYER_STATE_PLAYING:
+              text = network ? "Playing (network)" : "Playing";
+              break;
+            case media_player::MEDIA_PLAYER_STATE_PAUSED:
+              text = "Paused";
+              break;
+            default:
+              switch (id(avi_video).last_error()) {
+                case avi::AviMediaPlayer::ERROR_NOT_FOUND:
+                  text = "Error: file not found";
+                  break;
+                case avi::AviMediaPlayer::ERROR_FORMAT:
+                  text = "Error: size fits neither the canvas nor the panel";
+                  break;
+                case avi::AviMediaPlayer::ERROR_MEMORY:
+                  text = "Error: out of memory";
+                  break;
+                case avi::AviMediaPlayer::ERROR_DECODE:
+                  text = "Error: cannot decode";
+                  break;
+                default:
+                  break;
+              }
+              break;
+          }
+          lv_label_set_text(id(video_state_label), text);
+          if (!file.empty())
+            lv_label_set_text(id(video_now_label), network ? "TV" : file.substr(file.rfind('/') + 1).c_str());
+          // Play, Pause or Resume: a file pauses, a channel plays again from its live point.
+          const bool pausable = state == media_player::MEDIA_PLAYER_STATE_PLAYING && !network;
+          lv_label_set_text(id(video_play_label), pausable ? LV_SYMBOL_PAUSE : LV_SYMBOL_PLAY);
+          if (!network && id(avi_video).last_error() == avi::AviMediaPlayer::ERROR_NONE)
+            id(browser_select)->execute(1, state == media_player::MEDIA_PLAYER_STATE_IDLE ? id(video_selected) : file);
+
+  - id: video_play_or_resume
+    then:
+      - lambda: |-
+          if (id(avi_video) == nullptr)
+            return;
+          const auto state = id(avi_video).state;
+          if (state == media_player::MEDIA_PLAYER_STATE_PAUSED) {
+            id(avi_video).make_call().set_command(media_player::MEDIA_PLAYER_COMMAND_PLAY).perform();
+          } else if (state == media_player::MEDIA_PLAYER_STATE_PLAYING && !(id(tv_stream) != nullptr && id(tv_stream).state == media_player::MEDIA_PLAYER_STATE_PLAYING)) {
+            id(avi_video).make_call().set_command(media_player::MEDIA_PLAYER_COMMAND_PAUSE).perform();
+          } else if (id(media_mode) == 3) {
+            id(audio_stop_if_playing)->execute();
+            if (relay_link::global_relay_link != nullptr && relay_link::global_relay_link->get_channel_index() >= 0)
+              id(tv_channel_play)->execute(relay_link::global_relay_link->get_channel_index());
+          } else if (!id(video_selected).empty()) {
+            id(audio_stop_if_playing)->execute();
+            id(video_queue).set_repeat(id(video_loop) ? media_player::MediaQueue::REPEAT_ONE : media_player::MediaQueue::REPEAT_OFF);
+            id(video_queue).clear();
+            id(video_queue).add(id(video_selected), "");
+            id(video_queue).play(0);
+          }
+
+  - id: tv_channel_play
+    parameters:
+      index: int
+    then:
+      - lambda: |-
+          auto *relay = relay_link::global_relay_link;
+          if (relay == nullptr)
+            return;
+          const auto &names = relay->get_channel_names();
+          const int count = static_cast<int>(names.size());
+          if (count == 0)
+            return;
+          const int at = ((index % count) + count) % count;
+          relay->channel_play(at);
+          id(video_controls).set_title(std::string(names[at].c_str()));
+
+  - id: video_stop
+    then:
+      - lambda: |-
+          if (id(avi_video) == nullptr)
+            return;
+          const int track = id(audio_queue).index();
+          const bool local = id(audio_queue).active() && track >= 0 && id(audio_queue).path(track).rfind("media-source://", 0) != 0;
+          const bool relay_sound = id(speaker_media_player_id)->state == media_player::MEDIA_PLAYER_STATE_PLAYING && !local;
+          if (id(tv_stream) != nullptr && (id(avi_video).holds_stream_hook(id(tv_stream)) ||
+              (relay_sound && (id(tv_stream) != nullptr && id(tv_stream).state == media_player::MEDIA_PLAYER_STATE_PLAYING) && !id(tv_stream).is_fullscreen()))) {
+            if (relay_link::global_relay_link != nullptr)
+              relay_link::global_relay_link->channel_stop();
+          } else {
+            id(video_queue).stop();
+          }
+
+  - id: video_restart
+    then:
+      - lambda: |-
+          if (id(avi_video) == nullptr)
+            return;
+          std::string file = !(id(avi_video) != nullptr && id(avi_video).state != media_player::MEDIA_PLAYER_STATE_IDLE) ? id(video_selected) : id(avi_video).current_file();
+          if (file.empty() || (id(tv_stream) != nullptr && id(tv_stream).state == media_player::MEDIA_PLAYER_STATE_PLAYING))
+            return;
+          id(audio_stop_if_playing)->execute();
+          id(video_queue).set_repeat(id(video_loop) ? media_player::MediaQueue::REPEAT_ONE : media_player::MediaQueue::REPEAT_OFF);
+          id(video_queue).clear();
+          id(video_queue).add(file, "");
+          id(video_queue).play(0);
+
+  - id: video_toggle_loop
+    then:
+      - lambda: |-
+          id(video_loop) = !id(video_loop);
+          if (id(video_queue) != nullptr)
+            id(video_queue).set_repeat(id(video_loop) ? media_player::MediaQueue::REPEAT_ONE : media_player::MediaQueue::REPEAT_OFF);
+          lv_obj_set_state(id(video_loop_button), LV_STATE_CHECKED, id(video_loop));
+
+  - id: video_step
+    parameters:
+      step: int
+    then:
+      - lambda: |-
+          if (id(media_mode) == 3) {
+            if (relay_link::global_relay_link == nullptr)
+              return;
+            const int count = static_cast<int>(relay_link::global_relay_link->get_channel_names().size());
+            if (count == 0)
+              return;
+            const int index = static_cast<int>(relay_link::global_relay_link->get_channel_index());
+            id(browser_tap)->execute(100 + (index < 0 ? 0 : (index + step + count) % count), "");
+            return;
+          }
+          if (id(video_queue) == nullptr)
+            return;
+          if (step > 0) {
+            id(video_queue).next();
+          } else {
+            id(video_queue).previous();
+          }
+
+  # ====================================================================== pictures ======
+  - id: picture_show
+    parameters:
+      path: string
+    then:
+      - lambda: |-
+          id(picture_viewer).show_path(path);
+          id(browser_select)->execute(2, path);
+
+  - id: picture_toggle_slideshow
+    then:
+      - media_player.pictures.slideshow_toggle:
+          id: picture_viewer
+      - script.execute: picture_sync
+
+  # The slideshow's picture duration (number slideshow_seconds) on the Pictures controls and in
+  # Settings > Media folders, once LVGL draws.
+  - id: slideshow_time_show
+    then:
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused())
+            return;
+          using esphome::media_player::MediaPictures;
+          const uint32_t ms = static_cast<uint32_t>(id(slideshow_seconds).state * 1000.0f + 0.5f);
+          char text[12];
+          snprintf(text, sizeof(text), "%u s", static_cast<unsigned>((ms + 500) / 1000));
+          lv_obj_t *dd = id(picture_time_dd)->obj;
+          lv_dropdown_set_text(dd, text);
+          lv_dropdown_set_selected(dd, MediaPictures::slideshow_step_index(ms));
+          if (id(settings_page)->is_showing() && id(settings_section) == 38)
+            id(settings_fill)->execute(false);
+
+  # Caption, browser selection and slideshow button follow what the player shows.
+  - id: picture_sync
+    then:
+      - lambda: |-
+          if (id(lvgl_ui).is_paused() || !id(media_page)->is_showing() || lv_obj_is_hidden(id(picture_panel)))
+            return;
+          const bool playing = id(picture_viewer).slideshow_running();
+          lv_obj_set_state(id(picture_slideshow_button), LV_STATE_CHECKED, playing);
+          lv_label_set_text(id(picture_slideshow_label), playing ? LV_SYMBOL_PAUSE : LV_SYMBOL_PLAY);
+          const std::string current = id(picture_viewer).current_path();
+          if (current.empty()) {
+            const char *none = id(picture_viewer).listing_failed() ? "Listing failed" : "";  // else closed
+            if (strcmp(lv_label_get_text(id(picture_caption)), none) != 0)
+              lv_label_set_text(id(picture_caption), none);
+            return;
+          }
+          char text[160];  // the name (up to 127 characters), the position and the count
+          snprintf(text, sizeof(text), "%s   %d / %u", id(picture_viewer).current_title().c_str(), id(picture_viewer).current_index() + 1,
+                   static_cast<unsigned>(id(picture_viewer).image_count()));
+          if (strcmp(lv_label_get_text(id(picture_caption)), text) != 0) {
+            lv_label_set_text(id(picture_caption), text);
+            id(browser_select)->execute(2, current.c_str());
+          }
+
+  # Full screen: bars, browser and controls hidden, the picture fills the panel; a tap shows the
+  # player's controls, whose exit button returns. The player fits the picture into the new size
+  # first; the layout changes together with it (picture_layout).
+  - id: picture_fullscreen
+    parameters:
+      enable: bool
+    then:
+      - lambda: |-
+          const bool on = enable;
+          id(picture_fullscreen_on) = on;
+          if (!on)
+            id(video_controls).hide();
+          if (id(ui_ready) && !id(lvgl_ui).is_paused()) {
+            const int32_t sw = lv_display_get_horizontal_resolution(nullptr);
+            const int32_t sh = lv_display_get_vertical_resolution(nullptr);
+            const int32_t gap = esphome::lvgl_layout::value("gap");
+            const bool small = esphome::lvgl_layout::value("small") != 0;
+            const int32_t pw = small ? sw - 2 * gap - 8 : sw - 3 * gap - esphome::lvgl_layout::value("browser_width") - 8;
+            const int32_t ph = sh - esphome::lvgl_layout::value("header_height") - 3 * gap - esphome::lvgl_layout::value("control_bar_height") -
+                               (small ? 8 : (strcmp(esphome::lvgl_layout::name(), "medium") == 0 ? 40 : 92));
+            lv_obj_set_size(id(picture_canvas), on ? sw : pw - 96 - gap, on ? sh : ph);
+          }
+          id(picture_layout)->execute();
+
+  # The page as the canvas is: full screen once the player shows the picture of that size.
+  - id: picture_layout
+    then:
+      - lambda: |-
+          if (!id(ui_ready) || id(lvgl_ui).is_paused())
+            return;
+          const bool on = id(picture_fullscreen_on);
+          if (on == id(picture_layout_full))
+            return;
+          id(picture_layout_full) = on;
+          for (lv_obj_t *part : {id(header_bar), id(media_rail), id(media_browser_card), id(picture_controls),
+                                 id(picture_caption)})
+            lv_obj_set_hidden(part, on);
+          if ((esphome::lvgl_layout::value("small") != 0) && !id(media_browsing))
+            lv_obj_set_hidden(id(media_browser_card), true);
+          lv_obj_t *page = id(media_page)->obj;
+          lv_obj_set_style_pad_top(page, on ? 0 : esphome::lvgl_layout::value("header_height") + esphome::lvgl_layout::value("gap"), LV_PART_MAIN);
+          lv_obj_set_style_pad_bottom(page, on ? 0 : esphome::lvgl_layout::value("gap"), LV_PART_MAIN);
+          lv_obj_set_style_pad_left(page, on ? 0 : esphome::lvgl_layout::value("gap"), LV_PART_MAIN);
+          lv_obj_set_style_pad_right(page, on ? 0 : esphome::lvgl_layout::value("gap"), LV_PART_MAIN);
+          lv_obj_set_style_radius(id(picture_frame), on ? 0 : esphome::lvgl_layout::value("radius"), LV_PART_MAIN);
+          lv_obj_set_style_border_width(id(picture_frame), on ? 0 : 1, LV_PART_MAIN);
+
+  # The relay sent a listing (main loop): the sources of a type for the Source select, or the folder
+  # open, shown -- while LVGL draws and the Media page shows.
+  - id: ha_listing
+    then:
+      - lambda: |-
+          static const char *const TYPES[] = {"audio", "video", "image"};
+          auto *player = relay_link::global_relay_link;
+          if (player == nullptr)
+            return;
+          const bool sources = player->ha_last_sources();
+          const auto &kind = sources ? player->ha_sources_type() : player->ha_type();
+          int type = -1;
+          for (int t = 0; t < 3; t++)
+            type = kind == TYPES[t] ? t : type;
+          if (type < 0)
+            return;
+          const bool live = id(ui_ready) && !id(lvgl_ui).is_paused() && id(media_page)->is_showing() &&
+                            id(media_mode) == type;
+          if (sources) {
+            auto &list = id(ha_sources)[type];
+            list.clear();
+            if (player->ha_sources_listed()) {
+              for (const auto &item : player->ha_source_items())
+                list.push_back({item.title.c_str(), item.id.c_str()});
+            }
+            // The Source select of the tab shown, on whichever page (paused: on_resume).
+            if (id(media_mode) == type)
+              id(browser_storage_fill)->execute();
+            return;
+          }
+          if (live && player->ha_id() == id(browser_dirs)[type].c_str())
+            id(browser_refresh)->execute(type);
+
+  - id: media_focus_styles
+    then:
+      - lambda: |-
+          static bool done = false;
+          if (done || !id(ui_ready))
+            return;
+          done = true;
+          lv_group_t *group = lv_group_get_default();
+          if (group != nullptr) {
+            id(lvgl_ui).for_each_group_object(group, [](lv_obj_t *obj) {
+              bool mine = false;
+              for (lv_obj_t *up = obj; up != nullptr && !mine; up = lv_obj_get_parent(up))
+                mine = up == id(media_page)->obj || up == id(audio_full_box);
+              if (!mine)
+                return;
+              for (lv_state_t state : {LV_STATE_FOCUS_KEY, LV_STATE_EDITED}) {
+                if (lv_obj_check_type(obj, &lv_slider_class)) {
+                  const auto main = static_cast<lv_style_selector_t>(LV_PART_MAIN) | static_cast<lv_style_selector_t>(state);
+                  const auto knob = static_cast<lv_style_selector_t>(LV_PART_KNOB) | static_cast<lv_style_selector_t>(state);
+                  lv_obj_remove_style(obj, id(no_outline_style), main);
+                  lv_obj_remove_style(obj, id(focus_style), knob);
+                  lv_obj_add_style(obj, id(no_outline_style), main);
+                  lv_obj_add_style(obj, id(focus_style), knob);
+                } else {
+                  lv_obj_remove_style(obj, id(focus_style), state);
+                  lv_obj_add_style(obj, id(focus_style), state);
+                }
+              }
+            });
+          }
+          for (lv_obj_t *tab : {id(media_link_audio), id(media_link_video), id(media_link_pictures), id(media_link_tv)}) {
+            lv_obj_remove_style(tab, id(focus_style), LV_STATE_FOCUS_KEY);
+            lv_obj_remove_style(tab, id(row_focus_style), LV_STATE_FOCUS_KEY);
+            lv_obj_add_style(tab, id(row_focus_style), LV_STATE_FOCUS_KEY);
+          }
+
+media_player_pictures:
+  - id: picture_viewer
+    image_id: picture_image
+    slideshow_interval: ${ui_slideshow_seconds}s
+    default_image_index: "off"
+
+media_player_queue:
+  - id: audio_queue
+    media_player_id: speaker_media_player_id
+    relay: true
+
+media_player_controls:
+  - id: video_controls
+    media_player_id: avi_video
+    pictures_id: picture_viewer
+    queue_id: video_queue
+    seek: true
+    hide_after: 5s
+    buttons: [previous, rewind, play_pause, forward, next, repeat, volume_down, volume_up, stop, fullscreen, exit]
+    bar_style_id: controls_bar_style
+    button_style_id: controls_button_style
+    accent_button_style_id: controls_accent_style
+    seek_style_id: controls_seek_style
+    seek_indicator_style_id: controls_seek_indicator_style
+    focus_style_id: focus_style
+    on_exit:
+      - script.execute:
+          id: picture_fullscreen
+          enable: false
+    on_fullscreen:
+      - select.next:
+          id: video_stream_output
+          cycle: true
+    on_channel_up:
+      - lambda: |-
+          if (relay_link::global_relay_link != nullptr)
+            id(tv_channel_play)->execute(relay_link::global_relay_link->get_channel_index() + 1);
+    on_channel_down:
+      - lambda: |-
+          if (relay_link::global_relay_link != nullptr)
+            id(tv_channel_play)->execute(relay_link::global_relay_link->get_channel_index() - 1);
+  - id: audio_controls
+    media_player_id: speaker_media_player_id
+    queue_id: audio_queue
+    seek: true
+    hide_after: 5s
+    buttons: [previous, play_pause, next, volume_down, volume_up, stop, exit]
+    bar_style_id: controls_bar_style
+    button_style_id: controls_button_style
+    accent_button_style_id: controls_accent_style
+    seek_style_id: controls_seek_style
+    seek_indicator_style_id: controls_seek_indicator_style
+    focus_style_id: focus_style
+    on_exit:
+      - script.execute:
+          id: audio_fullscreen
+          enable: false
+
+media_player_extended_api:
+  - media_player_id: speaker_media_player_id
+    lvgl_id: lvgl_ui
+    cover_canvases: [audio_cover_tab, audio_cover_full]
+
+video_output_canvas:
+  - id: media_video_canvas
+    canvas_id: video_canvas
+
+package_handler:
+  - name: app_open_media
+    lambda: |-
+      id(lvgl_ui).show_page(id(media_page)->index, LV_SCREEN_LOAD_ANIM_NONE, 0);
+      return true;
+  - name: screensaver
+    lambda: |-
+      if (id(ss_state) != 0)
+        return false;
+      id(screensaver_start)->execute();
+      return true;
+  - name: idle
+    lambda: |-
+      if (!id(idle_pictures).state || id(idle_pictures_dir).state.empty() || id(ss_state) != 0)
+        return false;
+      id(screensaver_start)->execute();
+      return true;
+  - name: idle_pick
+    lambda: |-
+      if (number != 14 && id(idle_pictures).state)
+        id(idle_pictures).turn_off();
+      return false;
+  - name: screensaver_stop
+    lambda: |-
+      if (id(ss_state) == 0)
+        return false;
+      id(screensaver_stop)->execute();
+      return true;
+  - name: media_audio_session
+    lambda: |-
+      return id(audio_queue).active();
+  - name: media_page_showing
+    lambda: |-
+      return id(media_page)->is_showing();
+  - name: video_active
+    lambda: |-
+      return id(avi_video) != nullptr && id(avi_video).state != media_player::MEDIA_PLAYER_STATE_IDLE;
+  - name: video_playing
+    lambda: |-
+      return id(avi_video) != nullptr && id(avi_video).state == media_player::MEDIA_PLAYER_STATE_PLAYING;
+  - name: video_paused
+    lambda: |-
+      return id(avi_video) != nullptr && id(avi_video).state == media_player::MEDIA_PLAYER_STATE_PAUSED;
+  - name: audio_playing
+    lambda: |-
+      return id(speaker_media_player_id)->state == media_player::MEDIA_PLAYER_STATE_PLAYING;
+  - name: audio_paused
+    lambda: |-
+      return id(speaker_media_player_id)->state == media_player::MEDIA_PLAYER_STATE_PAUSED;
+  - name: media_header
+    lambda: |-
+      static const char *const ICONS[] = {"\U000F075A", "\U000F0230", "\U000F02E9", "\U000F07F4"};
+      static const char *const NAMES[] = {"Audio", "Video", "Pictures", "TV"};
+      const int tab = id(media_mode);
+      if (tab < 0 || tab >= 4)
+        return false;
+      id(hdr_page_icon) = ICONS[tab];
+      id(hdr_page_title) = runtime_language::tr(NAMES[tab]);
+      return true;
+  - name: media_now_text
+    lambda: |-
+      const int track = id(audio_queue).index();
+      id(hdr_now_track) = id(audio_queue).active() && track >= 0 ? id(audio_queue).title(track) : std::string();
+      id(hdr_now_file) = id(avi_video) != nullptr ? id(avi_video).current_file() : std::string();
+      return true;
+  - name: media_folder_pick
+    lambda: |-
+      text::Text *const dirs[] = {id(media_dir_audio), id(media_dir_video), id(media_dir_pictures), id(idle_pictures_dir)};
+      static const char *const TITLES[] = {"Where Audio opens", "Where Video opens", "Where Pictures opens",
+                                           "Pictures shown when idle"};
+      if (number < 0 || number > 3)
+        return false;
+      id(folder_pick_ext_target) = dirs[number];
+      id(folder_pick_ext_default) = number == 3 ? id(media_dir_pictures)->state : id(browser_dirs)[number];
+      id(folder_pick_ext_title) = TITLES[number];
+      id(folder_pick_ext_section) = 38;
+      id(folder_pick_open)->execute(10);
+      return true;
+  - name: back
+    lambda: |-
+      if (id(picture_fullscreen_on)) {
+        id(picture_fullscreen)->execute(false);
+        return true;
+      }
+      if (id(audio_fullscreen_on) && !id(lvgl_ui).is_paused()) {
+        id(audio_fullscreen)->execute(false);
+        return true;
+      }
+      if (id(tv_stream) != nullptr && id(tv_stream).is_fullscreen() &&
+          id(tv_stream).state == media_player::MEDIA_PLAYER_STATE_PLAYING) {
+        id(video_stream_output)->make_call().set_option("Canvas").perform();
+        return true;
+      }
+      if (id(avi_video) != nullptr && id(avi_video).state != media_player::MEDIA_PLAYER_STATE_IDLE &&
+          !id(avi_video).last_play_was_stream() && id(avi_video).is_fullscreen()) {
+        id(video_stream_output)->make_call().set_option("Canvas").perform();
+        return true;
+      }
+      if (id(avi_video) != nullptr && id(avi_video).state == media_player::MEDIA_PLAYER_STATE_PLAYING &&
+          id(lvgl_ui).is_paused()) {
+        id(avi_video).make_call().set_command(media_player::MEDIA_PLAYER_COMMAND_PAUSE).perform();
+        return true;
+      }
+      if (id(avi_video) != nullptr && id(avi_video).state != media_player::MEDIA_PLAYER_STATE_IDLE) {
+        id(video_stop)->execute();
+        return true;
+      }
+      const int track = id(audio_queue).index();
+      const bool local = id(audio_queue).active() && track >= 0 && id(audio_queue).path(track).rfind("media-source://", 0) != 0;
+      if (id(speaker_media_player_id)->state == media_player::MEDIA_PLAYER_STATE_PLAYING && !local &&
+          id(tv_stream) != nullptr && id(tv_stream).shows_page_stream_fullscreen()) {
+        if (relay_link::global_relay_link != nullptr)
+          relay_link::global_relay_link->channel_stop();
+        return true;
+      }
+      return false;
+  - name: enter
+    lambda: |-
+      if (id(ss_state) != 0) {
+        id(screensaver_stop)->execute();
+        return true;
+      }
+      if (id(audio_fullscreen_on)) {
+        if (!id(audio_controls).is_shown())
+          id(audio_controls).show();
+        return true;
+      }
+      const bool video_full = id(video_page)->is_showing() &&
+                              ((id(avi_video) != nullptr && id(avi_video).state != media_player::MEDIA_PLAYER_STATE_IDLE) ||
+                               (id(tv_stream) != nullptr && id(tv_stream).state == media_player::MEDIA_PLAYER_STATE_PLAYING));
+      if ((id(picture_fullscreen_on) || video_full) && !id(video_controls).is_shown()) {
+        id(video_controls).show();
+        return true;
+      }
+      return false;
+  - name: video_full_click
+    lambda: |-
+      if (!id(video_page)->is_showing() || id(video_controls).is_shown() ||
+          !((id(avi_video) != nullptr && id(avi_video).state != media_player::MEDIA_PLAYER_STATE_IDLE) ||
+            (id(tv_stream) != nullptr && id(tv_stream).state == media_player::MEDIA_PLAYER_STATE_PLAYING)))
+        return false;
+      id(video_controls).show();
+      return true;
+  - name: step
+    lambda: |-
+      if (id(ss_state) != 0) {
+        id(screensaver_stop)->execute();
+        return true;
+      }
+      return false;
+  - name: media_key
+    lambda: |-
+      id(media_key)->execute(number);
+      return true;
+  - name: resume
+    lambda: |-
+      id(video_state_show)->execute();
+      id(audio_state_show)->execute();
+      id(audio_refresh_playlist)->execute();
+      id(browser_storage_fill)->execute();
+      id(picture_layout)->execute();
+      id(picture_sync)->execute();
+      id(slideshow_time_show)->execute();
+      id(media_tv_fill)->execute(false);
+      return false;
+  - name: media_open
+    lambda: |-
+      const int type = id(media_type_of)(text.substr(text.rfind('/') + 1));
+      if (type < 0)
+        return false;
+      id(lvgl_ui).show_page(id(media_page)->index, LV_SCREEN_LOAD_ANIM_NONE, 0);
+      id(media_mode_apply)->execute(type);
+      id(browser_dirs)[type] = storage::browse::parent_of(text);
+      id(browser_file)->execute(text);
+      return true;
+  - name: playing
+    lambda: |-
+      return (id(avi_video) != nullptr && id(avi_video).state != media_player::MEDIA_PLAYER_STATE_IDLE) || id(audio_queue).active() || id(picture_fullscreen_on);
+  - name: fullscreen
+    lambda: |-
+      return id(avi_video) != nullptr && id(avi_video).state != media_player::MEDIA_PLAYER_STATE_IDLE &&
+             (id(avi_video).is_fullscreen() || !id(avi_video).shows_in_canvas());
+  - name: playing_changed
+    lambda: |-
+      if (id(avi_video) == nullptr)
+        return false;
+      if (id(avi_video).state != media_player::MEDIA_PLAYER_STATE_IDLE) {
+        id(video_full_media) = !id(avi_video).shows_in_canvas();
+      } else if (id(video_full_media)) {
+        id(video_full_media) = false;
+        if (id(video_page)->is_showing())
+          id(video_prev_page) = id(media_page)->index;
+      }
+      return false;
+  - name: stop_running
+    lambda: |-
+      if (id(ss_state) != 0)
+        id(screensaver_stop)->execute();
+      id(speaker_media_player_id)->make_call().set_command(media_player::MEDIA_PLAYER_COMMAND_STOP).perform();
+      return false;
+  - name: audio_player_start
+    lambda: |-
+      id(audio_stop_if_playing)->execute();
+      return false;
+  - name: call_active
+    lambda: |-
+      if (number == 1) {
+        if (id(speaker_media_player_id)->state == media_player::MEDIA_PLAYER_STATE_PLAYING) {
+          id(media_call_paused) = true;
+          id(speaker_media_player_id)->make_call().set_command(media_player::MEDIA_PLAYER_COMMAND_PAUSE).perform();
+        }
+      } else if (id(media_call_paused)) {
+        id(media_call_paused) = false;
+        id(speaker_media_player_id)->make_call().set_command(media_player::MEDIA_PLAYER_COMMAND_PLAY).perform();
+      }
+      return false;
+  - name: video_release
+    lambda: |-
+      if (id(video_queue) != nullptr)
+        id(video_queue).stop();
+      id(picture_viewer).close();
+      return false;
+  - name: storages_changed
+    lambda: |-
+      const int which = id(media_mode);
+      if (id(ui_ready) && !id(lvgl_ui).is_paused() && id(media_page)->is_showing() && which >= 0 && which <= 2)
+        id(browser_storage_fill)->execute();
+      return false;
+  - name: slideshow_time
+    lambda: |-
+      id(picture_viewer).change_interval(static_cast<uint32_t>(number));
+      id(slideshow_time_show)->execute();
+      return false;
+
+esphome:
+  on_shutdown:
+    - then:
+        - lambda: |-
+            if (id(ss_state) != 0) {
+              id(ss_state) = 0;
+              id(picture_viewer).slideshow_stop();
+              id(picture_viewer).close();
+              id(picture_viewer).change_interval(id(ss_interval));
+              id(picture_fullscreen)->execute(false);
+              if (id(ss_page) != static_cast<int>(id(media_page)->index) && !id(lvgl_ui).is_paused())
+                id(lvgl_ui).show_page(id(ss_page), LV_SCREEN_LOAD_ANIM_NONE, 0);
+            }
+            id(settings_ext_fn)[14] = nullptr;
+            id(settings_ext_nav)[14] = nullptr;
+            id(settings_ext_title)[14] = nullptr;
+            id(idle_ext_title)[14] = nullptr;
+            if (id(folder_pick_ext_target) == id(media_dir_audio) || id(folder_pick_ext_target) == id(media_dir_video) ||
+                id(folder_pick_ext_target) == id(media_dir_pictures) || id(folder_pick_ext_target) == id(idle_pictures_dir)) {
+              id(folder_pick_ext_target) = nullptr;
+              id(folder_pick_ext_title) = nullptr;
+            }
+  on_boot:
+    - priority: -100
+      then:
+        - lambda: |-
+            id(settings_ext_nav)[14] = id(set_nav_folders);
+            id(settings_ext_title)[14] = "Media folders";
+            id(settings_ext_group)[14] = 2;
+            id(idle_ext_title)[14] = "Pictures";
+            id(settings_ext_fn)[14] = [](int mode, int code, lv_obj_t *body, uint32_t *signature) -> bool {
+              text::Text *const dirs[] = {id(media_dir_audio), id(media_dir_video), id(media_dir_pictures), id(idle_pictures_dir)};
+              if (mode == 20)
+                return id(idle_pictures).state;
+              if (mode == 21) {
+                if (code != 0)
+                  id(idle_pictures).turn_on();
+                else if (id(idle_pictures).state)
+                  id(idle_pictures).turn_off();
+                return false;
+              }
+              if (mode == 0) {
+                *signature = *signature * 31 + static_cast<uint32_t>(id(slideshow_seconds).state);
+                *signature = *signature * 31 + static_cast<uint32_t>(id(idle_picture_seconds).state) + (id(idle_pictures).state ? 1000 : 0);
+                return false;
+              }
+              if (mode == 3) {
+                if (code == 5000)
+                  id(slideshow_seconds).make_call().set_value(static_cast<int>(*signature)).perform();
+                else if (code == 5001)
+                  id(idle_picture_seconds).make_call().set_value(static_cast<int>(*signature)).perform();
+                return false;
+              }
+              if (mode == 2) {
+                const int index = code / 2;
+                if (code < 0 || index > 3)
+                  return true;
+                if (code % 2 == 0) {
+                  package_manager::call("media_folder_pick", "", index);
+                  return true;
+                }
+                auto call = dirs[index]->make_call();
+                call.set_value(std::string());
+                call.perform();
+                return false;
+              }
+              if (mode != 1)
+                return false;
+              auto caption = [](lv_obj_t *parent, const char *text) {
+                lv_obj_t *label = id(kit_label)(parent, text, id(caption_style));
+                lv_obj_set_width(label, lv_pct(100));
+                lv_label_set_long_mode(label, LV_LABEL_LONG_MODE_WRAP);
+                return label;
+              };
+              caption(body, "Where each tab of the Media browser opens. Choose picks a folder; the button beside "
+                            "the Media browser's path takes the folder open there.");
+              static const char *const NAMES[] = {"Audio", "Video", "Pictures"};
+              static const char *const ICONS[] = {"\U000F075A", "\U000F0230", "\U000F02E9"};
+              lv_obj_t *folders = id(kit_box)(body, id(list_style), false);
+              for (int i = 0; i < 3; i++) {
+                lv_obj_t *row = id(kit_box)(folders, id(row_style), true);
+                lv_obj_set_style_min_height(row, 72, LV_PART_MAIN);
+                lv_obj_set_style_pad_right(row, 12, LV_PART_MAIN);
+                lv_obj_set_style_pad_ver(row, 8, LV_PART_MAIN);
+                lv_obj_set_style_pad_left(row, 16, LV_PART_MAIN);
+                lv_obj_set_style_pad_column(row, 14, LV_PART_MAIN);
+                lv_obj_t *icon = id(kit_label)(row, ICONS[i], id(accent_icon_style));
+                lv_obj_set_style_text_font(icon, id(font_mdi_22)->get_lv_font(), LV_PART_MAIN);
+                const std::string &dir = dirs[i]->state;
+                lv_obj_t *column = id(kit_box)(row, nullptr, false);
+                lv_obj_set_width(column, 1);
+                lv_obj_set_flex_grow(column, 1);
+                lv_obj_set_style_pad_row(column, 4, LV_PART_MAIN);
+                lv_obj_t *first = id(kit_label)(column, NAMES[i], nullptr);
+                lv_obj_set_width(first, lv_pct(100));
+                lv_label_set_long_mode(first, LV_LABEL_LONG_MODE_DOTS);
+                lv_obj_t *second = id(kit_label)(column, !dir.empty() ? dir : std::string("(list of storages)"), id(caption_style));
+                lv_obj_set_width(second, lv_pct(100));
+                lv_label_set_long_mode(second, LV_LABEL_LONG_MODE_DOTS);
+                id(kit_button)(row, LV_SYMBOL_DIRECTORY, runtime_language::tr("Choose..."), i * 2, 0);
+                id(kit_button)(row, LV_SYMBOL_REFRESH, runtime_language::tr("Reset"), i * 2 + 1, 1);
+              }
+              lv_obj_set_style_margin_top(caption(body, runtime_language::tr("Slideshow")), 8, LV_PART_MAIN);
+              id(kit_slider)(body, runtime_language::tr("Time per picture"), 2, 60, static_cast<int>(id(slideshow_seconds).state), " s", 5000,
+                             nullptr);
+              lv_obj_set_style_margin_top(caption(body, runtime_language::tr("Pictures when idle")), 8, LV_PART_MAIN);
+              {
+                lv_obj_t *row = id(kit_box)(id(kit_box)(body, id(list_style), false), id(row_style), true);
+                lv_obj_set_style_min_height(row, 72, LV_PART_MAIN);
+                lv_obj_set_style_pad_right(row, 12, LV_PART_MAIN);
+                lv_obj_set_style_pad_ver(row, 8, LV_PART_MAIN);
+                lv_obj_set_style_pad_left(row, 16, LV_PART_MAIN);
+                lv_obj_set_style_pad_column(row, 14, LV_PART_MAIN);
+                lv_obj_t *icon = id(kit_label)(row, "\U000F02E9", id(accent_icon_style));
+                lv_obj_set_style_text_font(icon, id(font_mdi_22)->get_lv_font(), LV_PART_MAIN);
+                const std::string &dir = id(idle_pictures_dir).state;
+                lv_obj_t *column = id(kit_box)(row, nullptr, false);
+                lv_obj_set_width(column, 1);
+                lv_obj_set_flex_grow(column, 1);
+                lv_obj_set_style_pad_row(column, 4, LV_PART_MAIN);
+                lv_obj_t *first = id(kit_label)(column, "Pictures folder", nullptr);
+                lv_obj_set_width(first, lv_pct(100));
+                lv_label_set_long_mode(first, LV_LABEL_LONG_MODE_DOTS);
+                lv_obj_t *second = id(kit_label)(column, !dir.empty() ? dir : std::string("(none: choose one)"), id(caption_style));
+                lv_obj_set_width(second, lv_pct(100));
+                lv_label_set_long_mode(second, LV_LABEL_LONG_MODE_DOTS);
+                id(kit_button)(row, LV_SYMBOL_DIRECTORY, runtime_language::tr("Choose..."), 6, 0);
+                id(kit_button)(row, LV_SYMBOL_REFRESH, runtime_language::tr("Reset"), 7, 1);
+              }
+              id(kit_slider)(body, runtime_language::tr("Picture time"), 2, 60, static_cast<int>(id(idle_picture_seconds).state), " s", 5001,
+                             nullptr);
+              return false;
+            };
+            id(media_out)->add_on_outputs_changed_callback([]() {
+              if (id(ui_ready) && !id(lvgl_ui).is_paused() && id(settings_page)->is_showing() && id(settings_section) == 34)
+                id(settings_fill)->execute(false);
+            });
+            id(speaker_media_player_id)->add_on_state_callback([](media_player::MediaPlayerState state) {
+              package_manager::call("playing_changed");
+            });
+            {
+              const int32_t gap = esphome::lvgl_layout::value("gap");
+              const bool small = esphome::lvgl_layout::value("small") != 0;
+              const int32_t pw = small ? lv_display_get_horizontal_resolution(nullptr) - 2 * gap - 8
+                                       : lv_display_get_horizontal_resolution(nullptr) - 3 * gap - esphome::lvgl_layout::value("browser_width") - 8;
+              const int32_t ph = lv_display_get_vertical_resolution(nullptr) - esphome::lvgl_layout::value("header_height") - 3 * gap -
+                                 esphome::lvgl_layout::value("control_bar_height") -
+                                 (small ? 8 : (strcmp(esphome::lvgl_layout::name(), "medium") == 0 ? 40 : 92));
+              const int32_t vw = std::min<int32_t>((pw - 16) / 16 * 16, ph * 16 / 9 / 16 * 16);
+              id(media_canvas_w) = vw;
+              id(media_canvas_h) = vw * 9 / 16 / 2 * 2;
+            }
+            if (id(avi_video) != nullptr) {
+              id(avi_video).set_canvas(id(media_video_canvas), id(media_canvas_w), id(media_canvas_h));
+              id(avi_video).set_speaker(id(media_out));
+              id(avi_video).set_audio_latency_lambda([]() -> int32_t {
+                if (id(output_latency_fn) == nullptr)
+                  return 0;
+                return id(output_latency_fn)(id(media_out).output_name(id(media_out).active_output()));
+              });
+            }
+            if (id(tv_stream) != nullptr) {
+              id(tv_stream).set_sound(48000, 2);
+              id(tv_stream).set_resampler(id(media_out));
+              id(tv_stream).set_speaker(id(media_out));
+              if (id(avi_video) != nullptr)
+                id(tv_stream).set_avi_player(id(avi_video));
+              id(tv_stream).set_canvas(id(media_video_canvas), id(media_canvas_w), id(media_canvas_h));
+              if (relay_link::global_relay_link != nullptr) {
+                relay_link::global_relay_link->set_stream_port(id(tv_stream).get_port());
+                relay_link::global_relay_link->set_stream_format([](uint32_t *width, uint32_t *height, uint8_t *turns) {
+                  return id(tv_stream) != nullptr && id(tv_stream).stream_format(width, height, turns);
+                });
+              }
+            }
+            lv_obj_move_to_index(id(audio_full_box), lv_obj_get_index(id(folder_backdrop)));
+            id(media_focus_styles)->execute();
+            lv_obj_set_state(id(video_loop_button), LV_STATE_CHECKED, id(video_loop));
+            id(browser_home_back) = [](int which) {
+              if (which < 0 || which > 2 || id(browser_fallback)[which].empty())
+                return false;
+              text::Text *const homes[] = {id(media_dir_audio), id(media_dir_video), id(media_dir_pictures)};
+              const std::string &home = homes[which]->state;
+              const char *rel = nullptr;
+              if (id(browser_dirs)[which] != id(browser_fallback)[which] || home.empty() ||
+                  id(storage_registry)->resolve_path(home.c_str(), &rel) == nullptr)
+                return false;
+              id(browser_dirs)[which] = home;
+              id(browser_fallback)[which].clear();
+              return true;
+            };
+            // The queue (media player): its state, and its list when the queue or its track changed.
+            id(speaker_media_player_id)->add_on_state_callback([](media_player::MediaPlayerState) {
+              id(audio_state_show)->execute();
+            });
+            id(audio_queue).add_on_change_callback([]() {
+              id(audio_state_show)->execute();
+              id(audio_refresh_playlist)->execute();
+            });
+            if (id(avi_video) != nullptr)
+              id(avi_video).add_on_state_callback([](media_player::MediaPlayerState) { id(video_state_show)->execute(); });
+            if (relay_link::global_relay_link != nullptr) {
+              relay_link::global_relay_link->add_on_channels_callback([]() { id(media_tv_fill)->execute(false); });
+              relay_link::global_relay_link->add_on_ha_browse_callback([]() { id(ha_listing)->execute(); });
+            }
+            {
+              using esphome::media_player::MediaPictures;
+              FixedVector<const char *> steps;
+              steps.init(MediaPictures::SLIDESHOW_STEP_COUNT);
+              for (size_t i = 0; i < MediaPictures::SLIDESHOW_STEP_COUNT; i++)
+                steps.push_back(MediaPictures::slideshow_step_text(i));
+              id(picture_time_dd)->set_options(std::move(steps));
+              lv_obj_t *dd = id(picture_time_dd)->obj;
+              lv_dropdown_set_dir(dd, LV_DIR_TOP);
+              lv_dropdown_set_symbol(dd, LV_SYMBOL_UP);
+              lv_obj_t *icon = lv_label_create(dd);
+              lv_obj_set_style_text_font(icon, id(font_mdi_22)->get_lv_font(), LV_PART_MAIN);
+              lv_label_set_text(icon, "\U000F051B");
+              lv_obj_align(icon, LV_ALIGN_LEFT_MID, -30, 0);
+            }
+            lv_image_set_inner_align(id(picture_canvas), LV_IMAGE_ALIGN_CONTAIN);
+            id(picture_viewer).add_on_picture_callback([]() {
+              id(picture_layout)->execute();
+              id(picture_sync)->execute();
+            });
+            id(picture_viewer).change_interval(static_cast<uint32_t>(id(slideshow_seconds).state * 1000.0f + 0.5f));
+            id(slideshow_time_show)->execute();
+            id(media_mode_apply)->execute(static_cast<int>(id(media_mode_select).active_index().value_or(1)));
+            id(audio_refresh_playlist)->execute();
+        - media_player.avi.output:
+            id: avi_video
+            fullscreen: !lambda 'return id(video_stream_output)->active_index().value_or(1) == 0;'
+        - media_player.stream.output:
+            id: tv_stream
+            fullscreen: !lambda 'return id(video_stream_output)->active_index().value_or(1) == 0;'
+
+speaker:
+  - platform: resampler
+    id: media_out
+    audio_devices_id: audio_register
+    title: "Media and video output"
+    sample_rate: 48000
+    num_channels: 2
+    buffer_duration: 500ms
+    task_stack_in_psram: false  # internal: LVGL's copies evict a PSRAM stack (stutter)
+  - platform: resampler            # audio files of the avi media player into media_out
+    id: file_resampler
+    output_speaker: media_out
+    num_channels: 2
+    sample_rate: 48000
+    bits_per_sample: 16
+    buffer_duration: 500ms
+    task_stack_in_psram: true
+
+media_player:
+  - platform: speaker
+    name: "Speaker Media Player"
+    id: speaker_media_player_id
+    task_stack_in_psram: false  # decoder stack internal: LVGL's copies evict a PSRAM stack (stutter)
+    buffer_size: 1000000
+    volume_initial: 70%
+    volume_max: 70%
+    media_pipeline:
+        speaker: media_out
+        format: NONE
+    on_idle:
+      # Sound ended: the dashboard's idle time starts again.
+      - lambda: |-
+          if (!id(lvgl_ui).is_paused())
+            lv_display_trigger_activity(id(lvgl_ui).get_disp());

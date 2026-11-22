@@ -1,0 +1,20 @@
+web_file_api:
+  id: web_file_api_id
+  max_dir_entries: 64
+  enable_format: true
+
+number:
+  - platform: template
+    id: file_transfer_chunk
+    name: "File transfer chunk"
+    icon: mdi:file-arrow-up-down-outline
+    entity_category: config
+    unit_of_measurement: KB
+    min_value: 4
+    max_value: 1024
+    step: 4
+    initial_value: 64
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: 'web_file_api::WebServerFileApi::set_transfer_chunk(static_cast<uint32_t>(x) * 1024);'

@@ -1,0 +1,9 @@
+esphome:
+  on_shutdown:
+    - then:
+        - lambda: |-
+            id(desk_protocols) &= ~1;
+  on_boot:
+    - priority: -100
+      then:
+        - lambda: id(desk_protocols) |= 1;

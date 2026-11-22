@@ -1,0 +1,270 @@
+globals:
+  - id: bt_toast_timer
+    type: lv_timer_t *
+    initial_value: 'nullptr'
+
+package_handler:
+  - name: bt_pair_back
+    lambda: |-
+      if (lv_obj_is_hidden(id(bt_pair_box)))
+        return false;
+      id(bt_pair_cancel)->execute();
+      return true;
+  - name: bt_toast_shown
+    lambda: |-
+      return !lv_obj_is_hidden(id(bt_toast));
+  - name: bt_status
+    lambda: |-
+      if (!id(ui_ready) || id(lvgl_ui).is_paused())
+        return false;
+      const std::string &message = text;
+      const bool open = id(settings_page)->is_showing() && id(settings_section) == 26;
+      const bool prompt = message.rfind("Type ", 0) == 0;
+      static const std::string GONE = " disconnected";
+      const bool gone = !prompt && message.size() > GONE.size() &&
+                        message.compare(message.size() - GONE.size(), GONE.size(), GONE) == 0;
+      if (gone && !open) {
+        const std::string device = message.substr(0, message.size() - GONE.size());
+        const char *symbol = "\U000F030C";
+        for (const auto &record : id(bt).records()) {
+          char mac[18];
+          snprintf(mac, sizeof(mac), "%02X:%02X:%02X:%02X:%02X:%02X", record.address[0], record.address[1],
+                   record.address[2], record.address[3], record.address[4], record.address[5]);
+          if (device == record.name || device == mac) {
+            const uint8_t kinds = id(bt).record_kinds(record);
+            if (record.slot == id(bt).pairing_slot())
+              symbol = "\U000F02CB";
+            else if (kinds & hid::HID_DEVICE_KEYBOARD)
+              symbol = "\U000F030C";
+            else if (kinds & hid::HID_DEVICE_GAMEPAD)
+              symbol = "\U000F0297";
+            else if (kinds & hid::HID_DEVICE_MOUSE)
+              symbol = "\U000F037D";
+            else if (kinds & hid::HID_DEVICE_REMOTE)
+              symbol = "\U000F0454";
+            break;
+          }
+        }
+        lv_label_set_text(id(bt_toast_icon), symbol);
+        lv_obj_set_hidden(id(bt_toast), false);
+        lv_obj_move_foreground(id(bt_toast));
+        if (id(bt_toast_timer) != nullptr)
+          lv_timer_delete(id(bt_toast_timer));
+        id(bt_toast_timer) = lv_timer_create([](lv_timer_t *) {
+          lv_obj_set_hidden(id(bt_toast), true);
+          id(bt_toast_timer) = nullptr;
+        }, 3000, nullptr);
+        lv_timer_set_repeat_count(id(bt_toast_timer), 1);
+      } else if (prompt) {
+        lv_label_set_text(id(bt_pair_label), message.c_str());
+        lv_obj_set_hidden(id(bt_pair_box), false);
+        lv_obj_move_foreground(id(bt_pair_box));
+      }
+      return true;
+  - name: bt_code_show
+    lambda: |-
+      if (!id(ui_ready) || id(lvgl_ui).is_paused())
+        return false;
+      const size_t cut = text.find('\n');
+      const std::string preset = cut == std::string::npos ? std::string() : text.substr(0, cut);
+      const std::string device = cut == std::string::npos ? text : text.substr(cut + 1);
+      const bool pin = number != 0;
+      const std::string prompt = std::string(pin ? "Enter the PIN for " : "Enter the code shown on ") + device;
+      lv_label_set_text(id(bt_pair_label), prompt.c_str());
+      lv_textarea_set_text(id(bt_pair_code), pin ? (preset.empty() ? "0000" : preset.c_str()) : "");
+      lv_obj_set_hidden(id(bt_pair_entry), false);
+      lv_obj_set_hidden(id(bt_pair_tap), true);
+      lv_obj_set_hidden(id(bt_pair_box), false);
+      lv_obj_move_foreground(id(bt_pair_box));
+      return true;
+  - name: bt_pair_close
+    lambda: |-
+      id(bt_code_close)->execute();
+      return true;
+  - name: bt_pair_hide
+    lambda: |-
+      if (!id(lvgl_ui).is_paused())
+        lv_obj_set_hidden(id(bt_pair_box), true);
+      return true;
+
+script:
+  - id: bt_code_close
+    then:
+      - lambda: |-
+          if (id(lvgl_ui).is_paused())
+            return;
+          lv_obj_t *kb = id(spice_kb)->obj;
+          if (lv_keyboard_get_textarea(kb) == id(bt_pair_code)) {
+            lv_keyboard_set_textarea(kb, nullptr);
+            id(osk_set)(false);
+          }
+          lv_obj_align(id(bt_pair_box), LV_ALIGN_CENTER, 0, 0);
+          lv_obj_set_hidden(id(bt_pair_entry), true);
+          lv_obj_set_hidden(id(bt_pair_tap), false);
+          lv_obj_set_hidden(id(bt_pair_box), true);
+
+lvgl:
+  top_layer:
+    widgets:
+      - obj:
+          id: bt_pair_box
+          hidden: true
+          styles: dialog_style
+          align: center
+          width: 480
+          height: size_content
+          max_height: !lambda 'return lv_display_get_vertical_resolution(nullptr) - 4 * esphome::lvgl_layout::value("gap");'
+          scroll_dir: VER
+          on_click:
+            - if:
+                condition:
+                  lambda: 'return lv_obj_has_flag(id(bt_pair_entry), LV_OBJ_FLAG_HIDDEN);'
+                then:
+                  - script.execute: bt_pair_cancel
+          layout:
+            type: flex
+            flex_flow: column
+          widgets:
+            - obj:
+                styles: plain_style
+                width: 100%
+                height: size_content
+                scrollable: false
+                layout:
+                  type: flex
+                  flex_flow: row
+                  flex_align_cross: center
+                  flex_align_track: center
+                  pad_column: 12
+                widgets:
+                  - obj:
+                      styles: tint_box_style
+                      width: 44
+                      height: 44
+                      radius: 22
+                      widgets:
+                        - label:
+                            align: center
+                            text_font: font_mdi_22
+                            text: "\U000F00AF"
+                  - label:
+                      styles: title_style
+                      text: "Bluetooth pairing"
+            - label:
+                id: bt_pair_label
+                styles: title_style
+                width: 100%
+                long_mode: wrap
+                text: ""
+            - obj:
+                id: bt_pair_entry
+                hidden: true
+                styles: plain_style
+                width: 100%
+                height: size_content
+                scrollable: false
+                layout:
+                  type: flex
+                  flex_flow: column
+                  pad_row: 10
+                widgets:
+                  - textarea:
+                      id: bt_pair_code
+                      width: 100%
+                      one_line: true
+                      max_length: 16
+                      on_click:
+                        - lambda: |-
+                            lv_obj_t *kb = id(spice_kb)->obj;
+                            lv_keyboard_set_textarea(kb, id(bt_pair_code));
+                            lv_keyboard_set_mode(kb, LV_KEYBOARD_MODE_NUMBER);
+                            id(osk_set)(true);
+                            lv_obj_move_foreground(kb);
+                            lv_obj_align(id(bt_pair_box), LV_ALIGN_TOP_MID, 0, 8);
+                  - obj:
+                      styles: plain_style
+                      width: 100%
+                      height: size_content
+                      scrollable: false
+                      layout:
+                        type: flex
+                        flex_flow: row
+                        flex_align_main: end
+                        pad_column: 8
+                      widgets:
+                        - button:
+                            styles: button_style
+                            height: 44
+                            on_click:
+                              - lambda: 'id(bt).pair_cancel();'
+                              - script.execute: bt_code_close
+                            widgets:
+                              - label:
+                                  align: center
+                                  text: "Cancel"
+                        - button:
+                            styles: button_style
+                            height: 44
+                            on_click:
+                              - lambda: |-
+                                  const std::string code = lv_textarea_get_text(id(bt_pair_code));
+                                  const bool pin = std::strncmp(lv_label_get_text(id(bt_pair_label)), "Enter the PIN", 13) == 0;
+                                  id(bt).pair_reply(code);
+                                  id(bt_code_close)->execute();
+                                  if (pin)
+                                    id(bt_pair_show)->execute("Type " + code + " on the device, then press Enter");
+                            widgets:
+                              - label:
+                                  align: center
+                                  text: "Pair"
+            - label:
+                id: bt_pair_tap
+                styles: caption_style
+                text: "Tap to cancel"
+
+      - obj:
+          id: bt_toast
+          hidden: true
+          styles: chip_style
+          align: top_right
+          x: -16
+          y: !lambda 'return esphome::lvgl_layout::value("header_height") + 8;'
+          width: size_content
+          height: 36
+          scrollable: false
+          layout:
+            type: flex
+            flex_flow: row
+            flex_align_cross: center
+            flex_align_track: center
+            pad_column: 8
+          widgets:
+            - label:
+                id: bt_toast_icon
+                text_font: font_mdi_22
+                text: ""
+            - label:
+                text: "disconnected"
+            - label:
+                text: ""
+                clickable: true
+                on_click:
+                  - lambda: |-
+                      if (!id(lvgl_ui).is_paused())
+                        lv_obj_set_hidden(id(bt_toast), true);
+
+esphome:
+  on_shutdown:
+    - then:
+        - lambda: |-
+            if (id(bt_toast_timer) != nullptr) {
+              lv_timer_delete(id(bt_toast_timer));
+              id(bt_toast_timer) = nullptr;
+            }
+            if (!id(lvgl_ui).is_paused()) {
+              lv_obj_t *kb = id(spice_kb)->obj;
+              if (lv_keyboard_get_textarea(kb) == id(bt_pair_code)) {
+                lv_keyboard_set_textarea(kb, nullptr);
+                id(osk_set)(false);
+              }
+            }

@@ -1,0 +1,40 @@
+speaker:
+  - platform: resampler
+    id: voip_out
+    audio_devices_id: audio_register
+    sample_rate: 48000
+    num_channels: 2
+    buffer_duration: 100ms
+    task_stack_in_psram: false
+
+microphone:
+  - platform: resampler
+    id: voip_mic
+    audio_devices_id: audio_register
+    sample_rate: 48000
+    num_channels: 2
+    echo_cancellation:
+      mode: voip_low_cost
+
+select:
+  - platform: resampler
+    id: call_output_select
+    resampler_id: voip_out
+    name: "Call output"
+  - platform: resampler
+    id: call_mic_select
+    microphone_id: voip_mic
+    name: "Call microphone"
+
+media_player:
+  - platform: speaker
+    id: call_player
+    internal: true
+    task_stack_in_psram: true
+    volume_initial: 70%
+    volume_max: 70%
+    announcement_pipeline:
+      speaker: voip_out
+    files:
+      - id: ring_sound_file
+        file: 'sounds/timer_finished.flac'

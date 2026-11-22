@@ -1,0 +1,241 @@
+switch:
+  # The dashboard Media Relay shows on the panel: on while it shows (footer, idle, Home Assistant),
+  # off closes it (Back/Home key, two fingers held).
+  - platform: template
+    id: dashboard_on
+    name: "Dashboard"
+    optimistic: true
+    restore_mode: ALWAYS_OFF
+    on_turn_on:
+      - globals.set:
+          id: dashboard_prev_fullscreen
+          value: !lambda 'return id(dashboard_forced) ? id(dashboard_prev_fullscreen) : id(tv_stream).is_fullscreen();'
+      - globals.set:
+          id: dashboard_forced
+          value: 'true'
+      - media_player.stream.output:
+          id: tv_stream
+          fullscreen: true
+    on_turn_off:
+      - media_player.stream.output:
+          id: tv_stream
+          fullscreen: !lambda 'return id(dashboard_forced) ? id(dashboard_prev_fullscreen) : id(tv_stream).is_fullscreen();'
+      - globals.set:
+          id: dashboard_forced
+          value: 'false'
+  - platform: template
+    id: dashboard_idle
+    name: "Dashboard when idle"
+    entity_group: "Dashboard"
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_turn_on:
+      - package_manager.call:
+          name: idle_pick
+          number: 9
+    on_state:
+      - package_manager.call:
+          name: settings_refresh
+          number: 8
+
+number:
+  - platform: template
+    id: dashboard_close_hold
+    name: "Dashboard close hold"
+    entity_group: "Dashboard"
+    optimistic: true
+    restore_value: true
+    initial_value: 1
+    min_value: 0.5
+    max_value: 3
+    step: 0.1
+    unit_of_measurement: s
+    on_value:
+      - package_manager.call:
+          name: close_settings_ask
+  - platform: template
+    id: dashboard_touch_hold
+    name: "Dashboard touch hold"
+    entity_group: "Dashboard"
+    optimistic: true
+    restore_value: true
+    initial_value: 1
+    min_value: 0.5
+    max_value: 3
+    step: 0.1
+    unit_of_measurement: s
+    on_value:
+      - package_manager.call:
+          name: close_settings_ask
+
+select:
+  - platform: template
+    id: dashboard_theme
+    name: "Dashboard theme"
+    entity_group: "Dashboard"
+    options: ["Light", "Dark"]
+    optimistic: true
+    restore_value: true
+  - platform: template
+    id: dashboard_close_key
+    name: "Dashboard close key"
+    entity_group: "Dashboard"
+    options: ["Back", "Home", "Back or Home", "Off"]
+    initial_option: "Back"
+    optimistic: true
+    restore_value: true
+    on_value:
+      - package_manager.call:
+          name: close_settings_ask
+
+globals:
+  - id: dashboard_prev_fullscreen
+    type: bool
+    initial_value: 'false'
+  - id: dashboard_forced
+    type: bool
+    initial_value: 'false'
+
+script:
+  # The Home tile: the dashboard asked for. Media Relay follows the switch's changes: one left on (while
+  # something else had the panel) goes off first, so the relay sees a change.
+  - id: dashboard_open
+    mode: restart
+    then:
+      - if:
+          condition:
+            switch.is_on: dashboard_on
+          then:
+            - switch.turn_off: dashboard_on
+            - delay: 500ms
+      - switch.turn_on: dashboard_on
+
+package_handler:
+  - name: app_open_dashboard
+    lambda: |-
+      id(dashboard_open)->execute();
+      return true;
+  - name: back
+    lambda: |-
+      // Over the dashboard: only a long press closes it (Media Relay).
+      return id(dashboard_on).state && id(tv_stream).shows_page_stream_fullscreen();
+  # close_dashboard over the dashboard: closes it.
+  - name: close
+    lambda: |-
+      if (!id(dashboard_on).state)
+        return false;
+      id(dashboard_on).turn_off();
+      return true;
+  - name: idle
+    lambda: |-
+      if (id(dashboard_on).state)
+        return true;
+      if (!id(dashboard_idle).state)
+        return false;
+      id(dashboard_on).turn_on();
+      return true;
+  - name: close_settings_ask
+    lambda: |-
+      char reply[40];
+      snprintf(reply, sizeof(reply), "%u %u %u", static_cast<unsigned>(id(dashboard_close_key).active_index().value_or(0)),
+               static_cast<unsigned>(id(dashboard_close_hold).state * 1000.0f + 0.5f),
+               static_cast<unsigned>(id(dashboard_touch_hold).state * 1000.0f + 0.5f));
+      package_manager::call("close_settings", reply, 0);
+      return false;
+  - name: idle_pick
+    lambda: |-
+      if (number != 9 && id(dashboard_idle).state)
+        id(dashboard_idle).turn_off();
+      return false;
+  - name: stop_running
+    lambda: |-
+      id(dashboard_on).turn_off();
+      return false;
+  - name: dashboard_shown
+    lambda: |-
+      return id(dashboard_on).state;
+
+esphome:
+  on_boot:
+    - priority: -100
+      then:
+        - lambda: |-
+            id(settings_ext_nav)[9] = id(set_nav_dashboard);
+            id(settings_ext_title)[9] = "Dashboard";
+            id(settings_ext_group)[9] = 1;
+            id(idle_ext_title)[9] = "Dashboard";
+            package_manager::call("close_settings_ask");
+            id(settings_ext_fn)[9] = [](int phase, int code, lv_obj_t *body, uint32_t *signature) -> bool {
+              if (phase == 20)
+                return id(dashboard_idle).state;
+              if (phase == 21) {
+                if (code != 0)
+                  id(dashboard_idle).turn_on();
+                else if (id(dashboard_idle).state)
+                  id(dashboard_idle).turn_off();
+                return false;
+              }
+              if (phase == 0) {
+                *signature = *signature * 31 + id(dashboard_theme).active_index().value_or(0) * 7 +
+                             id(dashboard_close_key).active_index().value_or(0) +
+                             static_cast<uint32_t>(id(dashboard_close_hold).state * 10.0f + 0.5f) * 13 +
+                             static_cast<uint32_t>(id(dashboard_touch_hold).state * 10.0f + 0.5f) * 17;
+                return false;
+              }
+              if (phase == 3) {
+                if (code == 8001 || code == 8002) {
+                  const float seconds = static_cast<float>((*signature + 50) / 100) / 10.0f;
+                  (code == 8001 ? id(dashboard_close_hold) : id(dashboard_touch_hold))->make_call().set_value(seconds).perform();
+                }
+                return false;
+              }
+              if (phase != 1)
+                return false;
+              lv_obj_t *rows = id(kit_box)(body, id(list_style), false);
+              auto dropdown = [rows](const char *name, const std::string &options, uint32_t selected, lv_event_cb_t changed) {
+                lv_obj_t *row = id(kit_box)(rows, id(row_style), true);
+                lv_obj_set_style_min_height(row, 64, LV_PART_MAIN);
+                lv_obj_set_style_pad_right(row, 12, LV_PART_MAIN);
+                lv_obj_set_style_pad_ver(row, 8, LV_PART_MAIN);
+                lv_obj_set_style_pad_left(row, 16, LV_PART_MAIN);
+                lv_obj_t *label = id(kit_label)(row, name, nullptr);
+                lv_obj_set_flex_grow(label, 1);
+                lv_obj_t *dd = lv_dropdown_create(row);
+                lv_obj_add_style(dd, id(button_style), LV_PART_MAIN);
+                id(kit_dropdown_list)(dd, id(page_list_style));
+                lv_obj_set_size(dd, 200, 44);
+                lv_dropdown_set_options(dd, options.c_str());
+                lv_dropdown_set_selected(dd, selected);
+                lv_obj_add_event_cb(dd, changed, LV_EVENT_VALUE_CHANGED, nullptr);
+              };
+              std::string schemes;
+              for (const auto &option : id(dashboard_theme).traits.get_options())
+                schemes += (schemes.empty() ? "" : "\n") + std::string(option);
+              dropdown("Color scheme", schemes, id(dashboard_theme).active_index().value_or(0), [](lv_event_t *e) {
+                auto *dd = static_cast<lv_obj_t *>(lv_event_get_target(e));
+                id(dashboard_theme).make_call().set_index(lv_dropdown_get_selected(dd)).perform();
+              });
+              std::string keys;
+              for (const auto &option : id(dashboard_close_key).traits.get_options())
+                keys += (keys.empty() ? "" : "\n") + std::string(option);
+              dropdown("Close by holding", keys, id(dashboard_close_key).active_index().value_or(0), [](lv_event_t *e) {
+                auto *dd = static_cast<lv_obj_t *>(lv_event_get_target(e));
+                id(dashboard_close_key).make_call().set_index(lv_dropdown_get_selected(dd)).perform();
+              });
+              lv_obj_t *box = id(kit_slider)(body, runtime_language::tr("Key hold"), 500, 3000,
+                                             static_cast<int>(id(dashboard_close_hold).state * 1000.0f + 0.5f), " ms", 8001, nullptr);
+              lv_obj_set_width(box, lv_pct(50));
+              box = id(kit_slider)(body, runtime_language::tr("Two-finger hold"), 500, 3000,
+                                   static_cast<int>(id(dashboard_touch_hold).state * 1000.0f + 0.5f), " ms", 8002, nullptr);
+              lv_obj_set_width(box, lv_pct(50));
+              return false;
+            };
+  on_shutdown:
+    - then:
+        - script.stop: dashboard_open
+        - switch.turn_off: dashboard_on
+        - lambda: |-
+            id(settings_ext_fn)[9] = nullptr;
+            id(settings_ext_nav)[9] = nullptr;
+            id(settings_ext_title)[9] = nullptr;
+            id(idle_ext_title)[9] = nullptr;

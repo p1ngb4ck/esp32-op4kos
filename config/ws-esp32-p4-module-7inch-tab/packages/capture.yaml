@@ -1,0 +1,160 @@
+screen_capture:
+  id: screen_cap
+  relay: true
+  screenshot_directory: /usb/screenshots
+  screencast_directory: /usb/screencasts
+  jpeg_quality: 80
+  fps: 25
+  target: local
+  microphone:
+    microphone: cast_mic
+  on_screenshot:
+    - lambda: |-
+        if (!path.empty())
+          id(capture_last_shot) = path;
+  on_screencast_stopped:
+    - lambda: |-
+        if (reason.empty())
+          return;
+        package_manager::call("capture_notice", reason, 0);
+
+microphone:
+  - platform: resampler
+    id: cast_mic
+    audio_devices_id: audio_register
+    sample_rate: 16000
+    num_channels: 1
+
+select:
+  - platform: template
+    id: screencast_target
+    name: "Screencast target"
+    icon: mdi:record-rec
+    entity_category: config
+    options:
+      - "Folder"
+      - "Media Relay"
+      - "Folder and Media Relay"
+    initial_option: "Folder"
+    restore_value: true
+    optimistic: true
+    on_value:
+      - lambda: id(screen_cap).capture().set_screencast_target(static_cast<uint8_t>(i + 1));
+  - platform: resampler
+    id: mic_src_cast
+    microphone_id: cast_mic
+    name: "Screencast microphone"
+
+switch:
+  - platform: template
+    id: screencast_sound
+    name: "Screencast sound"
+    icon: mdi:microphone
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    on_state:
+      - lambda: id(screen_cap).capture().set_screencast_sound(x);
+
+text:
+  - platform: template
+    id: screenshot_dir
+    name: "Screenshot folder"
+    icon: mdi:folder-image
+    entity_category: config
+    mode: text
+    max_length: 128
+    optimistic: true
+    restore_value: true
+    on_value:
+      - lambda: |-
+          if (!x.empty())
+            id(screen_cap).capture().set_screenshot_directory(x);
+  - platform: template
+    id: screencast_dir
+    name: "Screencast folder"
+    icon: mdi:folder-play
+    entity_category: config
+    mode: text
+    max_length: 128
+    optimistic: true
+    restore_value: true
+    on_value:
+      - lambda: |-
+          if (!x.empty())
+            id(screen_cap).capture().set_screencast_directory(x);
+
+number:
+  - platform: template
+    id: capture_quality
+    name: "Screen capture JPEG quality"
+    icon: mdi:image-size-select-large
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    initial_value: 80
+    min_value: 1
+    max_value: 100
+    step: 1
+    on_value:
+      - lambda: id(screen_cap).capture().set_capture_quality(static_cast<uint8_t>(x + 0.5f));
+  - platform: template
+    id: screencast_fps
+    name: "Screencast pictures per second"
+    icon: mdi:filmstrip
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    initial_value: 25
+    min_value: 1
+    max_value: 30
+    step: 1
+    on_value:
+      - lambda: id(screen_cap).capture().set_screencast_fps(static_cast<uint8_t>(x + 0.5f));
+
+package_handler:
+  - name: capture_sound_toggle
+    lambda: |-
+      id(screencast_sound).toggle();
+      return true;
+  - name: capture_target
+    lambda: |-
+      id(screencast_target).make_call().set_index(static_cast<size_t>(number)).perform();
+      return true;
+  - name: capture_quality
+    lambda: |-
+      id(capture_quality).make_call().set_value(number).perform();
+      return true;
+  - name: capture_fps
+    lambda: |-
+      id(screencast_fps).make_call().set_value(number).perform();
+      return true;
+  - name: cast_mic
+    lambda: |-
+      const int value = number % 1000;
+      if (value < 0 || id(audio_register) == nullptr || static_cast<size_t>(value) >= id(audio_register)->input_count())
+        return false;
+      microphone::Microphone *const device = id(audio_register)->input_at(static_cast<size_t>(value))->device_microphone();
+      for (size_t i = 0; i < id(cast_mic)->source_count(); i++) {
+        if (id(cast_mic)->source_microphone(i) != device)
+          continue;
+        if (number < 1000)
+          return id(cast_mic)->get_source() == static_cast<int>(i);
+        id(mic_src_cast).make_call().set_index(i).perform();
+        return true;
+      }
+      return false;
+
+globals:
+  - id: capture_last_shot
+    type: std::string
+
+esphome:
+  on_boot:
+    - priority: -100
+      then:
+        - lambda: |-
+            if (!id(screenshot_dir).state.empty())
+              id(screen_cap).capture().set_screenshot_directory(id(screenshot_dir).state);
+            if (!id(screencast_dir).state.empty())
+              id(screen_cap).capture().set_screencast_directory(id(screencast_dir).state);

@@ -1,0 +1,339 @@
+api_core: {}
+
+esphome:
+  on_shutdown:
+    - then:
+        - lambda: |-
+            if (package_feature_("ui")) {
+            id(settings_ext_fn)[7] = nullptr;
+            id(settings_ext_nav)[7] = nullptr;
+            id(settings_ext_title)[7] = nullptr;
+            }
+  on_boot:
+    - priority: -100
+      then:
+        - lambda: |-
+            if (!package_feature_("ui"))
+              return;
+            id(settings_ext_nav)[7] = id(set_nav_publish);
+            id(settings_ext_title)[7] = "Publishing";
+            id(settings_ext_group)[7] = 3;
+            id(settings_ext_fn)[7] = [](int mode, int code, lv_obj_t *body, uint32_t *signature_out) -> bool {
+              if (mode == 0) {
+                uint32_t &signature = *signature_out;
+                signature = signature * 31 + static_cast<uint32_t>(id(publish_page));
+                signature = signature * 31 + static_cast<uint32_t>(id(publish_filter));
+                signature = signature * 31 + global_entity_settings.revision();
+                signature = signature * 31 + global_entity_settings.entity_count();
+                return true;
+              }
+              if (mode == 2) {
+                auto &settings = global_entity_settings;
+                static const uint8_t BITS[] = {ENTITY_API_OFF, ENTITY_MQTT_OFF, ENTITY_WEB_OFF};
+                const int filter = id(publish_filter);
+                if (filter < 0) {
+                  if (code == 2590) {
+                    char name[EntitySettings::GROUP_NAME_SIZE];
+                    snprintf(name, sizeof(name), "%s %u", runtime_language::tr("Group"),
+                             static_cast<unsigned>(settings.group_count() + 1));
+                    settings.add_group(name);
+                  } else if (code == 2591) {
+                    id(publish_filter) = 0;
+                  } else if (code >= 2600 && code < 2600 + 4 * 255) {
+                    const auto g = static_cast<uint8_t>((code - 2600) / 4);
+                    const int what = (code - 2600) % 4;
+                    if (what == 0) {
+                      settings.move_group(g, -1);
+                    } else if (what == 1) {
+                      settings.move_group(g, 1);
+                    } else if (what == 2) {
+                      settings.remove_group(g);
+                    }
+                  }
+                } else {
+                  const char *fkind = filter >= 1 && filter < 100 ? EntitySettings::kind_at(static_cast<uint8_t>(filter - 1)) : nullptr;
+                  const int fgroup = filter >= 100 && filter - 100 < settings.group_count()
+                                         ? settings.group_id(static_cast<uint8_t>(filter - 100)) : -1;
+                  const int count = settings.entity_count(fkind, fgroup);
+                  if (code == 2500) {
+                    id(publish_filter) = 0;
+                    id(publish_page) = 0;
+                  } else if (code >= 2501 && code <= 2530) {
+                    id(publish_filter) = code - 2500;
+                    id(publish_page) = 0;
+                  } else if (code >= 2550 && code < 2590) {
+                    id(publish_filter) = 100 + (code - 2550);
+                    id(publish_page) = 0;
+                  } else if (code >= 2540 && code <= 2542) {
+                    const uint8_t bit = BITS[code - 2540];
+                    bool all_on = true;
+                    for (int i = 0; i < count && all_on; i++)
+                      all_on = (settings.off(settings.entity_at(static_cast<uint16_t>(i), nullptr, fkind, fgroup)) & bit) == 0;
+                    for (int i = 0; i < count; i++) {
+                      EntityBase *entity = settings.entity_at(static_cast<uint16_t>(i), nullptr, fkind, fgroup);
+                      const uint8_t off = settings.off(entity);
+                      settings.set_off(entity, all_on ? static_cast<uint8_t>(off | bit) : static_cast<uint8_t>(off & ~bit), false);
+                    }
+                    settings.save();
+                  } else if (code == 2545) {
+                    for (int i = count - 1; i >= 0; i--)
+                      settings.reset(settings.entity_at(static_cast<uint16_t>(i), nullptr, fkind, fgroup), false);
+                    settings.save();
+                  } else if (code == 2546) {
+                    id(publish_filter) = -1;
+                  } else if (code == 2310 || code == 2311) {
+                    const int page = id(publish_page) + (code == 2311 ? 1 : -1);
+                    if (page < 0 || page * 20 >= count)
+                      return true;
+                    id(publish_page) = page;
+                    lv_obj_scroll_to_y(id(settings_body), 0, LV_ANIM_OFF);
+                  } else if (code >= 2400 && code < 2480) {
+                    const int index = id(publish_page) * 20 + (code - 2400) / 4;
+                    const int way = (code - 2400) % 4;
+                    EntityBase *entity =
+                        way < 3 ? settings.entity_at(static_cast<uint16_t>(index), nullptr, fkind, fgroup) : nullptr;
+                    if (entity != nullptr)
+                      settings.set_off(entity, settings.off(entity) ^ BITS[way]);
+                  }
+                }
+                id(settings_fill)->execute(false);
+                return true;
+              }
+              auto caption = [](lv_obj_t *parent, const std::string &text) {
+                lv_obj_t *label = id(kit_label)(parent, text, id(caption_style));
+                lv_obj_set_width(label, lv_pct(100));
+                lv_label_set_long_mode(label, LV_LABEL_LONG_MODE_WRAP);
+                return label;
+              };
+              auto list = [](lv_obj_t *parent) { return id(kit_box)(parent, id(list_style), false); };
+              auto line = [](lv_obj_t *parent, int32_t height) {
+                lv_obj_t *row = id(kit_box)(parent, id(row_style), true);
+                lv_obj_set_style_min_height(row, height, LV_PART_MAIN);
+                lv_obj_set_style_pad_right(row, 12, LV_PART_MAIN);
+                lv_obj_set_style_pad_ver(row, 8, LV_PART_MAIN);
+                return row;
+              };
+              auto &settings = global_entity_settings;
+              settings.load();
+              static const uint8_t BITS[] = {ENTITY_API_OFF, ENTITY_MQTT_OFF, ENTITY_WEB_OFF};
+              const uint8_t present = settings.ways();
+              if (present == 0) {
+                bool installed = false;
+                id(package_manager_id)->for_each([&](const package_manager::Package &p) {
+                  installed = installed || (p.used && (std::strcmp(p.name, "ha_api") == 0 || std::strcmp(p.name, "mqtt") == 0 ||
+                                                       std::strcmp(p.name, "web_server") == 0));
+                });
+                caption(body, installed ? runtime_language::tr("The installed components are not running.")
+                                        : runtime_language::tr("No supported component is installed."));
+                return false;
+              }
+              bool ways[3] = {(present & BITS[0]) != 0, (present & BITS[1]) != 0, (present & BITS[2]) != 0};
+              static const char *const WAYS[] = {"HA API", "MQTT", "Web"};
+              const int filter = id(publish_filter);
+              if (filter < 0) {
+                caption(body, runtime_language::tr("Groups of the web page, in this order. The entities of a removed group go back to their default."));
+                lv_obj_t *rows = list(body);
+                for (uint8_t g = 0; g < settings.group_count(); g++) {
+                  lv_obj_t *row = line(rows, 64);
+                  lv_obj_set_style_pad_left(row, 12, LV_PART_MAIN);
+                  lv_obj_set_style_pad_column(row, 6, LV_PART_MAIN);
+                  lv_obj_t *ta = lv_textarea_create(row);
+                  lv_obj_add_style(ta, id(button_style), LV_PART_MAIN);
+                  lv_obj_add_style(ta, id(focus_style), LV_STATE_FOCUS_KEY);
+                  lv_obj_set_size(ta, 1, 44);
+                  lv_obj_set_flex_grow(ta, 1);
+                  lv_textarea_set_one_line(ta, true);
+                  lv_textarea_set_max_length(ta, EntitySettings::GROUP_NAME_SIZE - 1);
+                  lv_textarea_set_text(ta, settings.group_name(g));
+                  lv_obj_set_user_data(ta, reinterpret_cast<void *>(static_cast<intptr_t>(g)));
+                  auto changed = [](lv_event_t *e) {
+                    lv_obj_t *ta = lv_event_get_current_target_obj(e);
+                    const auto g = static_cast<uint8_t>(reinterpret_cast<intptr_t>(lv_obj_get_user_data(ta)));
+                    const char *text = lv_textarea_get_text(ta);
+                    if (g < global_entity_settings.group_count() && strcmp(text, global_entity_settings.group_name(g)) != 0)
+                      global_entity_settings.rename_group(g, text);
+                  };
+                  lv_obj_add_event_cb(ta, changed, LV_EVENT_READY, nullptr);
+                  lv_obj_add_event_cb(ta, changed, LV_EVENT_DEFOCUSED, nullptr);
+                  lv_obj_add_event_cb(ta, id(kbd_osk_cb), LV_EVENT_CLICKED, nullptr);
+                  lv_obj_add_event_cb(ta, id(kbd_osk_gone_cb), LV_EVENT_DELETE, nullptr);
+                  id(kit_button)(row, LV_SYMBOL_UP, "", 2600 + g * 4, g > 0 ? 0 : 1);
+                  id(kit_button)(row, LV_SYMBOL_DOWN, "", 2601 + g * 4, g + 1 < settings.group_count() ? 0 : 1);
+                  id(kit_button)(row, LV_SYMBOL_TRASH, "", 2602 + g * 4, 2);
+                }
+                lv_obj_t *foot = id(kit_box)(body, nullptr, true);
+                lv_obj_set_style_pad_column(foot, 6, LV_PART_MAIN);
+                lv_obj_set_style_margin_top(foot, 8, LV_PART_MAIN);
+                id(kit_button)(foot, LV_SYMBOL_PLUS, runtime_language::tr("Add group"), 2590, 0);
+                id(kit_button)(foot, LV_SYMBOL_LEFT, runtime_language::tr("Back"), 2591, 0);
+                return false;
+              }
+              const char *fkind = filter >= 1 && filter < 100 ? EntitySettings::kind_at(static_cast<uint8_t>(filter - 1)) : nullptr;
+              const int fgroup = filter >= 100 && filter - 100 < settings.group_count()
+                                     ? settings.group_id(static_cast<uint8_t>(filter - 100)) : -1;
+              const char *const KINDS[][2] = {
+                  {"alarm_control_panel", runtime_language::tr("Alarm panels")},
+                  {"binary_sensor", runtime_language::tr("Binary sensors")},
+                  {"button", runtime_language::tr("Buttons")},
+                  {"climate", runtime_language::tr("Climate")},
+                  {"cover", runtime_language::tr("Covers")},
+                  {"date", runtime_language::tr("Dates")},
+                  {"datetime", runtime_language::tr("Dates and times")},
+                  {"event", runtime_language::tr("Events")},
+                  {"fan", runtime_language::tr("Fans")},
+                  {"light", runtime_language::tr("Lights")},
+                  {"lock", runtime_language::tr("Locks")},
+                  {"media_player", runtime_language::tr("Media players")},
+                  {"number", runtime_language::tr("Numbers")},
+                  {"select", runtime_language::tr("Selects")},
+                  {"sensor", runtime_language::tr("Sensors")},
+                  {"switch", runtime_language::tr("Switches")},
+                  {"text", runtime_language::tr("Texts")},
+                  {"text_sensor", runtime_language::tr("Text sensors")},
+                  {"time", runtime_language::tr("Times")},
+                  {"update", runtime_language::tr("Updates")},
+                  {"valve", runtime_language::tr("Valves")},
+              };
+              auto kind_title = [&KINDS](const char *kind) -> const char * {
+                for (const auto &entry : KINDS) {
+                  if (strcmp(entry[0], kind) == 0)
+                    return entry[1];
+                }
+                return kind;
+              };
+              auto chip = [](lv_obj_t *parent, const std::string &text, int code, bool on) {
+                lv_obj_t *button = id(kit_button)(parent, "", text, code, on ? 4 : 0);
+                lv_obj_set_height(button, 40);
+                return button;
+              };
+              lv_obj_t *chips = id(kit_box)(body, nullptr, true);
+              lv_obj_set_flex_flow(chips, LV_FLEX_FLOW_ROW_WRAP);
+              lv_obj_set_style_pad_column(chips, 6, LV_PART_MAIN);
+              lv_obj_set_style_pad_row(chips, 6, LV_PART_MAIN);
+              chip(chips, runtime_language::tr("All"), 2500, filter == 0);
+              for (uint8_t k = 0; k < 30; k++) {
+                const char *kind = EntitySettings::kind_at(k);
+                if (kind == nullptr)
+                  break;
+                if (settings.entity_count(kind) != 0)
+                  chip(chips, kind_title(kind), 2501 + k, filter == k + 1);
+              }
+              if (ways[2]) {
+                for (uint8_t g = 0; g < settings.group_count() && g < 40; g++)
+                  chip(chips, settings.group_name(g), 2550 + g, filter == 100 + g);
+              }
+              const int count = settings.entity_count(fkind, fgroup);
+              const int pages = std::max(1, (count + 19) / 20);
+              if (id(publish_page) >= pages)
+                id(publish_page) = pages - 1;
+              const int first = id(publish_page) * 20;
+              const int last = std::min(count, first + 20);
+              lv_obj_t *rows = list(body);
+              lv_obj_set_style_margin_top(rows, 8, LV_PART_MAIN);
+              lv_obj_t *head = line(rows, 30);
+              lv_obj_set_style_pad_left(head, 12, LV_PART_MAIN);
+              lv_obj_set_style_pad_column(head, 6, LV_PART_MAIN);
+              lv_obj_t *head_name = id(kit_label)(head, runtime_language::tr("Entity"), id(caption_style));
+              lv_obj_set_width(head_name, 1);
+              lv_obj_set_flex_grow(head_name, 1);
+              lv_obj_set_width(id(kit_label)(head, runtime_language::tr("Kind"), id(caption_style)), 72);
+              for (int w = 0; w < 3; w++) {
+                if (!ways[w])
+                  continue;
+                lv_obj_t *label = id(kit_label)(head, WAYS[w], id(caption_style));
+                lv_obj_set_width(label, 56);
+                lv_obj_set_style_text_align(label, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
+              }
+              if (ways[2])
+                lv_obj_set_width(id(kit_label)(head, runtime_language::tr("Web group"), id(caption_style)), 120);
+              std::string options = runtime_language::tr("Default");
+              for (uint8_t g = 0; g < settings.group_count(); g++)
+                options += std::string("\n") + settings.group_name(g);
+              for (int i = first; i < last; i++) {
+                const char *kind = nullptr;
+                EntityBase *entity = settings.entity_at(static_cast<uint16_t>(i), &kind, fkind, fgroup);
+                if (entity == nullptr)
+                  break;
+                lv_obj_t *row = line(rows, esphome::lvgl_layout::value("button_height"));
+                lv_obj_set_style_pad_left(row, 12, LV_PART_MAIN);
+                lv_obj_set_style_pad_column(row, 6, LV_PART_MAIN);
+                lv_obj_set_style_pad_ver(row, 6, LV_PART_MAIN);
+                char name_buffer[ENTITY_NAME_BUF_SIZE];
+                const StringRef name = entity->get_name_to(name_buffer);
+                lv_obj_t *label = id(kit_label)(row, std::string(name.c_str(), name.size()), nullptr);
+                lv_obj_set_width(label, 1);
+                lv_obj_set_flex_grow(label, 1);
+                lv_label_set_long_mode(label, LV_LABEL_LONG_MODE_DOTS);
+                lv_obj_t *kind_label = id(kit_label)(row, kind_title(kind), id(caption_style));
+                lv_obj_set_width(kind_label, 72);
+                lv_label_set_long_mode(kind_label, LV_LABEL_LONG_MODE_DOTS);
+                const uint8_t off = settings.off(entity);
+                for (int w = 0; w < 3; w++) {
+                  if (!ways[w])
+                    continue;
+                  const bool on = (off & BITS[w]) == 0;
+                  lv_obj_t *button = id(kit_button)(row, "", on ? runtime_language::tr("On") : runtime_language::tr("Off"),
+                                                    2400 + (i - first) * 4 + w, on ? 4 : 0);
+                  lv_obj_set_size(button, 56, 36);
+                  lv_obj_set_style_pad_hor(button, 0, LV_PART_MAIN);
+                }
+                if (ways[2]) {
+                  lv_obj_t *dd = lv_dropdown_create(row);
+                  lv_obj_add_style(dd, id(button_style), LV_PART_MAIN);
+                  id(kit_dropdown_list)(dd, id(page_list_style));
+                  lv_obj_set_size(dd, 120, 36);
+                  lv_dropdown_set_options(dd, options.c_str());
+                  const int index = settings.group_index(settings.web_group(entity));
+                  lv_dropdown_set_selected(dd, index < 0 ? 0 : static_cast<uint32_t>(index + 1));
+                  lv_obj_set_user_data(dd, reinterpret_cast<void *>(static_cast<intptr_t>(i - first)));
+                  lv_obj_add_event_cb(dd, [](lv_event_t *e) {
+                    auto *dd = static_cast<lv_obj_t *>(lv_event_get_target(e));
+                    auto &settings = global_entity_settings;
+                    const int filter = id(publish_filter);
+                    const char *fkind = filter >= 1 && filter < 100 ? EntitySettings::kind_at(static_cast<uint8_t>(filter - 1)) : nullptr;
+                    const int fgroup = filter >= 100 && filter - 100 < settings.group_count()
+                                           ? settings.group_id(static_cast<uint8_t>(filter - 100)) : -1;
+                    const int at = id(publish_page) * 20 + static_cast<int>(reinterpret_cast<intptr_t>(lv_obj_get_user_data(dd)));
+                    EntityBase *entity = settings.entity_at(static_cast<uint16_t>(at), nullptr, fkind, fgroup);
+                    if (entity == nullptr)
+                      return;
+                    const uint32_t pick = lv_dropdown_get_selected(dd);
+                    settings.set_web_group(entity, pick == 0 || pick > settings.group_count()
+                                                       ? EntitySettings::GROUP_DEFAULT
+                                                       : settings.group_id(static_cast<uint8_t>(pick - 1)));
+                    App.scheduler.set_timeout(id(lvgl_ui), "publish_fill", 0, []() { id(settings_fill)->execute(false); });
+                  }, LV_EVENT_VALUE_CHANGED, nullptr);
+                }
+              }
+              lv_obj_t *foot = id(kit_box)(body, nullptr, true);
+              lv_obj_set_flex_flow(foot, LV_FLEX_FLOW_ROW_WRAP);
+              lv_obj_set_style_pad_column(foot, 6, LV_PART_MAIN);
+              lv_obj_set_style_pad_row(foot, 6, LV_PART_MAIN);
+              lv_obj_set_style_margin_top(foot, 8, LV_PART_MAIN);
+              for (int w = 0; w < 3; w++) {
+                if (ways[w])
+                  chip(foot, std::string(runtime_language::tr("All")) + ": " + WAYS[w], 2540 + w, false);
+              }
+              chip(foot, runtime_language::tr("Reset"), 2545, false);
+              if (ways[2])
+                chip(foot, runtime_language::tr("Groups"), 2546, false);
+              if (pages > 1) {
+                lv_obj_t *pager = id(kit_box)(body, nullptr, true);
+                lv_obj_set_style_margin_top(pager, 8, LV_PART_MAIN);
+                lv_obj_set_flex_align(pager, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+                id(kit_button)(pager, LV_SYMBOL_LEFT, runtime_language::tr("Previous"), 2310, id(publish_page) > 0 ? 0 : 1);
+                char text[40];
+                snprintf(text, sizeof(text), "%d - %d / %d", first + 1, last, count);
+                id(kit_label)(pager, text, id(caption_style));
+                id(kit_button)(pager, LV_SYMBOL_RIGHT, runtime_language::tr("Next"), 2311, id(publish_page) + 1 < pages ? 0 : 1);
+              }
+              return false;
+            };
+
+globals:
+  - id: publish_page
+    type: int
+    initial_value: '0'
+  - id: publish_filter
+    type: int
+    initial_value: '0'

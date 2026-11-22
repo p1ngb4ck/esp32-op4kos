@@ -1,0 +1,47 @@
+ota:
+  - platform: http_request
+    id: safe_http
+    on_progress:
+      - package_manager.call:
+          name: safe_progress
+          number: !lambda 'return static_cast<int>(x);'
+    on_error:
+      - package_manager.call:
+          name: safe_fw_error
+          number: 0
+
+update:
+  - platform: http_request
+    id: safe_main_http
+    name: "Main firmware (internet)"
+    source: http://0.0.0.0/manifest.json
+    update_interval: never
+
+firmware_update:
+  id: safe_main_storage
+  on_progress:
+    - package_manager.call:
+        name: safe_progress
+        number: !lambda 'return static_cast<int>(x);'
+  on_error:
+    - package_manager.call:
+        name: safe_fw_error
+        number: 1
+
+text:
+  - platform: template
+    id: safe_main_url
+    name: "Main firmware manifest URL"
+    mode: text
+    max_length: 255
+    optimistic: true
+    restore_value: true
+    initial_value: ""
+  - platform: template
+    id: safe_main_path
+    name: "Main firmware manifest path"
+    mode: text
+    max_length: 255
+    optimistic: true
+    restore_value: true
+    initial_value: ""

@@ -1,0 +1,119 @@
+micro_wake_word:
+  id: mww
+  microphone: va_mic
+  task_stack_in_psram: true
+  models:
+    - okay_nabu
+    - hey_jarvis
+  on_wake_word_detected:
+    - voice_assistant.start:
+        wake_word: !lambda return wake_word;
+
+voice_assistant:
+  id: va
+  microphone: va_mic
+  media_player: speaker_media_player_id
+  micro_wake_word: mww
+  
+  on_end:
+    - wait_until:
+        condition:
+          - media_player.is_announcing: speaker_media_player_id
+        timeout: 0.5s
+    - wait_until:
+        - and:
+            - not:
+                media_player.is_announcing: speaker_media_player_id
+            - not:
+                media_player.is_playing: speaker_media_player_id
+    - if:
+        condition:
+          lambda: return id(mww_cast_paused) == 0 && id(wake_word_on).state && !id(mww).is_running();
+        then:
+          - micro_wake_word.start:
+        else:
+          - lambda: if (id(mww_cast_paused) != 0) id(mww_cast_paused) = 2;
+  on_client_connected:
+    - if:
+        condition:
+          lambda: return id(mww_cast_paused) == 0 && id(wake_word_on).state && !id(mww).is_running();
+        then:
+          - micro_wake_word.start:
+        else:
+          - lambda: if (id(mww_cast_paused) != 0) id(mww_cast_paused) = 2;
+  on_client_disconnected:
+    - micro_wake_word.stop:
+    - lambda: if (id(mww_cast_paused) != 0) id(mww_cast_paused) = 1;
+
+script:
+  - id: voice_switch_on
+    then:
+      - if:
+          condition:
+            lambda: return id(mww_cast_paused) == 0 && api_is_connected() && !id(va).is_running();
+          then:
+            - micro_wake_word.start:
+  - id: voice_switch_off
+    then:
+      - micro_wake_word.stop:
+  - id: voice_avi_play
+    then:
+      - micro_wake_word.stop:
+  - id: voice_avi_idle
+    then:
+      - if:
+          condition:
+            lambda: return id(mww_cast_paused) == 0 && id(wake_word_on).state && !id(mww).is_running();
+          then:
+            - micro_wake_word.start:
+          else:
+            - lambda: if (id(mww_cast_paused) != 0) id(mww_cast_paused) = 2;
+  - id: voice_player_announcement
+    then:
+      - if:
+          condition:
+            - microphone.is_capturing:
+                id: va_mic
+          then:
+            - micro_wake_word.stop: {}
+  - id: voice_player_idle
+    then:
+      - if:
+          condition:
+            - not:
+                voice_assistant.is_running: {}
+          then:
+            - if:
+                condition:
+                  lambda: return id(mww_cast_paused) == 0 && id(wake_word_on).state && !id(mww).is_running();
+                then:
+                  - micro_wake_word.start: {}
+                else:
+                  - lambda: if (id(mww_cast_paused) != 0) id(mww_cast_paused) = 2;
+
+esphome:
+  on_boot:
+    - priority: -100
+      then:
+        - lambda: |-
+            id(wake_word_on).add_on_state_callback([](bool state) {
+              if (state) {
+                id(voice_switch_on).execute();
+              } else {
+                id(voice_switch_off).execute();
+              }
+            });
+            id(avi_video).add_on_state_callback([](media_player::MediaPlayerState state) {
+              if (state == media_player::MEDIA_PLAYER_STATE_PLAYING) {
+                id(voice_avi_play).execute();
+              } else if (state == media_player::MEDIA_PLAYER_STATE_IDLE) {
+                id(voice_avi_idle).execute();
+              }
+            });
+            id(speaker_media_player_id).add_on_state_callback([](media_player::MediaPlayerState state) {
+              if (state == media_player::MEDIA_PLAYER_STATE_ANNOUNCING) {
+                id(voice_player_announcement).execute();
+              } else if (state == media_player::MEDIA_PLAYER_STATE_IDLE) {
+                id(voice_player_idle).execute();
+              }
+            });

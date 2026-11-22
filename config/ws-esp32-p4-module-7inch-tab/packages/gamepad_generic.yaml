@@ -1,0 +1,506 @@
+image:
+  - platform: file
+    id: pad_gen_body_img
+    file: images/gamepad_generic.png
+    type: GRAYSCALE
+    transparency: alpha_channel
+  - platform: file
+    id: pad_gen_l2_img
+    file: images/gamepad_generic_l2.png
+    type: GRAYSCALE
+    transparency: alpha_channel
+  - platform: file
+    id: pad_gen_r2_img
+    file: images/gamepad_generic_r2.png
+    type: GRAYSCALE
+    transparency: alpha_channel
+  - platform: file
+    id: pad_gen_l1_img
+    file: images/gamepad_generic_l1.png
+    type: GRAYSCALE
+    transparency: alpha_channel
+  - platform: file
+    id: pad_gen_r1_img
+    file: images/gamepad_generic_r1.png
+    type: GRAYSCALE
+    transparency: alpha_channel
+
+globals:
+  - id: gamepad_generic_shown
+    type: bool
+    initial_value: 'false'
+  - id: gamepad_generic_stopping
+    type: bool
+    initial_value: 'false'
+
+lvgl:
+  top_layer:
+    widgets:
+      - obj:
+          id: pad_gen_art
+          styles: plain_style
+          width: 506
+          height: 329
+          hidden: true
+          scrollable: false
+          clickable: false
+          widgets:
+            - image:
+                id: pad_gen_body
+                src: pad_gen_body_img
+                x: 42
+                y: 0
+                styles: pad_art_style
+                clickable: false
+            - obj:
+                id: pad_gen_p0
+                styles: plain_style
+                x: 145
+                y: 12
+                width: 54
+                height: 36
+                scrollable: false
+                clickable: false
+                widgets:
+                  - obj:
+                      id: pad_gen_p0_fill
+                      styles: plain_style
+                      align: bottom_mid
+                      width: 100%
+                      height: 0
+                      scrollable: false
+                      clickable: false
+                      widgets:
+                        - image:
+                            id: pad_gen_p0_shape
+                            src: pad_gen_l2_img
+                            styles: pad_shape_lit_style
+                            align: bottom_mid
+                            clickable: false
+                  - label:
+                      align: center
+                      text: "L2"
+            - obj:
+                id: pad_gen_p1
+                styles: plain_style
+                x: 306
+                y: 12
+                width: 54
+                height: 36
+                scrollable: false
+                clickable: false
+                widgets:
+                  - obj:
+                      id: pad_gen_p1_fill
+                      styles: plain_style
+                      align: bottom_mid
+                      width: 100%
+                      height: 0
+                      scrollable: false
+                      clickable: false
+                      widgets:
+                        - image:
+                            id: pad_gen_p1_shape
+                            src: pad_gen_r2_img
+                            styles: pad_shape_lit_style
+                            align: bottom_mid
+                            clickable: false
+                  - label:
+                      align: center
+                      text: "R2"
+            - image:
+                id: pad_gen_p2
+                src: pad_gen_l1_img
+                styles: pad_shape_style
+                checked:
+                  styles: pad_shape_lit_style
+                x: 136
+                y: 54
+                clickable: false
+            - label:
+                styles: pad_part_style
+                bg_opa: transp
+                border_width: 0
+                x: 136
+                y: 54
+                width: 70
+                height: 14
+                text_align: center
+                text: "L1"
+            - image:
+                id: pad_gen_p3
+                src: pad_gen_r1_img
+                styles: pad_shape_style
+                checked:
+                  styles: pad_shape_lit_style
+                x: 298
+                y: 54
+                clickable: false
+            - label:
+                styles: pad_part_style
+                bg_opa: transp
+                border_width: 0
+                x: 298
+                y: 54
+                width: 70
+                height: 14
+                text_align: center
+                text: "R1"
+            - obj:
+                id: pad_gen_p4
+                styles: [pad_part_style, pad_spot_style]
+                checked:
+                  styles: pad_lit_style
+                  bg_opa: cover
+                x: 225
+                y: 126
+                width: 18
+                height: 10
+                radius: 5
+                scrollable: false
+                clickable: false
+            - obj:
+                id: pad_gen_p5
+                styles: [pad_part_style, pad_spot_style]
+                checked:
+                  styles: pad_lit_style
+                  bg_opa: cover
+                x: 262
+                y: 126
+                width: 18
+                height: 10
+                radius: 5
+                scrollable: false
+                clickable: false
+            - obj:
+                id: pad_gen_p6
+                styles: [pad_part_style, pad_spot_style]
+                checked:
+                  styles: pad_lit_style
+                  bg_opa: cover
+                x: 336
+                y: 109
+                width: 21
+                height: 21
+                radius: 10
+                scrollable: false
+                clickable: false
+            - obj:
+                id: pad_gen_p7
+                styles: [pad_part_style, pad_spot_style]
+                checked:
+                  styles: pad_lit_style
+                  bg_opa: cover
+                x: 312
+                y: 132
+                width: 21
+                height: 21
+                radius: 10
+                scrollable: false
+                clickable: false
+            - obj:
+                id: pad_gen_p8
+                styles: [pad_part_style, pad_spot_style]
+                checked:
+                  styles: pad_lit_style
+                  bg_opa: cover
+                x: 360
+                y: 132
+                width: 21
+                height: 21
+                radius: 10
+                scrollable: false
+                clickable: false
+            - obj:
+                id: pad_gen_p9
+                styles: [pad_part_style, pad_spot_style]
+                checked:
+                  styles: pad_lit_style
+                  bg_opa: cover
+                x: 336
+                y: 156
+                width: 21
+                height: 21
+                radius: 10
+                scrollable: false
+                clickable: false
+            - obj:
+                id: pad_gen_p10
+                styles: [pad_part_style, pad_spot_style]
+                checked:
+                  styles: pad_lit_style
+                  bg_opa: cover
+                x: 151
+                y: 109
+                width: 14
+                height: 26
+                radius: 4
+                scrollable: false
+                clickable: false
+                widgets:
+                  - label:
+                      align: center
+                      text: "\uF077"
+            - obj:
+                id: pad_gen_p11
+                styles: [pad_part_style, pad_spot_style]
+                checked:
+                  styles: pad_lit_style
+                  bg_opa: cover
+                x: 151
+                y: 150
+                width: 14
+                height: 26
+                radius: 4
+                scrollable: false
+                clickable: false
+                widgets:
+                  - label:
+                      align: center
+                      text: "\uF078"
+            - obj:
+                id: pad_gen_p12
+                styles: [pad_part_style, pad_spot_style]
+                checked:
+                  styles: pad_lit_style
+                  bg_opa: cover
+                x: 125
+                y: 135
+                width: 26
+                height: 14
+                radius: 4
+                scrollable: false
+                clickable: false
+                widgets:
+                  - label:
+                      align: center
+                      text: "\uF053"
+            - obj:
+                id: pad_gen_p13
+                styles: [pad_part_style, pad_spot_style]
+                checked:
+                  styles: pad_lit_style
+                  bg_opa: cover
+                x: 165
+                y: 135
+                width: 26
+                height: 14
+                radius: 4
+                scrollable: false
+                clickable: false
+                widgets:
+                  - label:
+                      align: center
+                      text: "\uF054"
+            - obj:
+                id: pad_gen_p14
+                styles: [pad_part_style, pad_well_style, pad_spot_style]
+                x: 170
+                y: 189
+                width: 64
+                height: 64
+                radius: 32
+                scrollable: false
+                clickable: false
+                widgets:
+                  - obj:
+                      id: pad_gen_p14_cap
+                      styles: pad_part_style
+                      checked:
+                        styles: pad_lit_style
+                      width: 46
+                      height: 46
+                      radius: 23
+                      align: center
+                      scrollable: false
+                      clickable: false
+            - obj:
+                id: pad_gen_p15
+                styles: [pad_part_style, pad_well_style, pad_spot_style]
+                x: 271
+                y: 189
+                width: 64
+                height: 64
+                radius: 32
+                scrollable: false
+                clickable: false
+                widgets:
+                  - obj:
+                      id: pad_gen_p15_cap
+                      styles: pad_part_style
+                      checked:
+                        styles: pad_lit_style
+                      width: 46
+                      height: 46
+                      radius: 23
+                      align: center
+                      scrollable: false
+                      clickable: false
+
+package_handler:
+  - name: gamepad_page
+    lambda: |-
+      lv_obj_t *art = id(pad_gen_art);
+      const bool mine = !id(gamepad_generic_stopping) && (number == 1);
+      if (mine) {
+        if (lv_obj_get_parent(art) != id(pad_art_box))
+          lv_obj_set_parent(art, id(pad_art_box));
+        lv_obj_move_to_index(art, 0);
+      }
+      lv_obj_set_hidden(art, !mine);
+      id(gamepad_generic_shown) = mine;
+      return mine;
+  - name: gamepad_draw
+    lambda: |-
+      if (!id(gamepad_generic_shown) || id(pad_input) == nullptr)
+        return false;
+      id(gamepad_generic_draw)->execute();
+      return true;
+
+script:
+  - id: gamepad_generic_draw
+    then:
+      - lvgl.widget.update:
+          id: pad_gen_p0_fill
+          height: !lambda |-
+            int32_t value = id(pad_input)->get_gamepad_state().axes[hid::PAD_LT];
+            if (value == 0 && id(pad_input)->is_key_down(hid::PAGE_BUTTON, 0x0C))
+              value = 65535;
+            return 36 * value / 65535;
+      - lvgl.widget.update:
+          id: pad_gen_p1_fill
+          height: !lambda |-
+            int32_t value = id(pad_input)->get_gamepad_state().axes[hid::PAD_RT];
+            if (value == 0 && id(pad_input)->is_key_down(hid::PAGE_BUTTON, 0x0D))
+              value = 65535;
+            return 36 * value / 65535;
+      - lvgl.widget.update:
+          id: pad_gen_p2
+          state:
+            checked: !lambda 'return id(pad_input)->is_key_down(hid::PAGE_BUTTON, 0x05);'
+      - lvgl.widget.update:
+          id: pad_gen_p3
+          state:
+            checked: !lambda 'return id(pad_input)->is_key_down(hid::PAGE_BUTTON, 0x06);'
+      - lvgl.widget.update:
+          id: pad_gen_p4
+          state:
+            checked: !lambda 'return id(pad_input)->is_key_down(hid::PAGE_BUTTON, 0x07);'
+      - lvgl.widget.update:
+          id: pad_gen_p5
+          state:
+            checked: !lambda 'return id(pad_input)->is_key_down(hid::PAGE_BUTTON, 0x08);'
+      - lvgl.widget.update:
+          id: pad_gen_p6
+          state:
+            checked: !lambda 'return id(pad_input)->is_key_down(hid::PAGE_BUTTON, 0x04);'
+      - lvgl.widget.update:
+          id: pad_gen_p7
+          state:
+            checked: !lambda 'return id(pad_input)->is_key_down(hid::PAGE_BUTTON, 0x03);'
+      - lvgl.widget.update:
+          id: pad_gen_p8
+          state:
+            checked: !lambda 'return id(pad_input)->is_key_down(hid::PAGE_BUTTON, 0x02);'
+      - lvgl.widget.update:
+          id: pad_gen_p9
+          state:
+            checked: !lambda 'return id(pad_input)->is_key_down(hid::PAGE_BUTTON, 0x01);'
+      - lvgl.widget.update:
+          id: pad_gen_p10
+          state:
+            checked: !lambda 'return id(pad_input)->is_key_down(hid::PAGE_GENERIC_DESKTOP, 0x90);'
+      - lvgl.widget.update:
+          id: pad_gen_p11
+          state:
+            checked: !lambda 'return id(pad_input)->is_key_down(hid::PAGE_GENERIC_DESKTOP, 0x91);'
+      - lvgl.widget.update:
+          id: pad_gen_p12
+          state:
+            checked: !lambda 'return id(pad_input)->is_key_down(hid::PAGE_GENERIC_DESKTOP, 0x93);'
+      - lvgl.widget.update:
+          id: pad_gen_p13
+          state:
+            checked: !lambda 'return id(pad_input)->is_key_down(hid::PAGE_GENERIC_DESKTOP, 0x92);'
+      - lvgl.widget.update:
+          id: pad_gen_p14_cap
+          x: !lambda 'return static_cast<int32_t>(id(pad_input)->get_gamepad_state().axes[hid::PAD_LX] * 0.000274658f);'
+          y: !lambda 'return static_cast<int32_t>(id(pad_input)->get_gamepad_state().axes[hid::PAD_LY] * 0.000274658f);'
+          state:
+            checked: !lambda |-
+              const auto &axes = id(pad_input)->get_gamepad_state().axes;
+              return id(pad_input)->is_key_down(hid::PAGE_BUTTON, 0x09) || std::abs(axes[hid::PAD_LX]) > 4096 || std::abs(axes[hid::PAD_LY]) > 4096;
+      - lvgl.widget.update:
+          id: pad_gen_p15_cap
+          x: !lambda 'return static_cast<int32_t>(id(pad_input)->get_gamepad_state().axes[hid::PAD_RX] * 0.000274658f);'
+          y: !lambda 'return static_cast<int32_t>(id(pad_input)->get_gamepad_state().axes[hid::PAD_RY] * 0.000274658f);'
+          state:
+            checked: !lambda |-
+              const auto &axes = id(pad_input)->get_gamepad_state().axes;
+              return id(pad_input)->is_key_down(hid::PAGE_BUTTON, 0x0A) || std::abs(axes[hid::PAD_RX]) > 4096 || std::abs(axes[hid::PAD_RY]) > 4096;
+      - lvgl.label.update:
+          id: set_pad_text
+          text: !lambda |-
+              std::string text;
+              auto add = [&text](const std::string &what) { text += (text.empty() ? "" : ", ") + what; };
+              const auto &axes = id(pad_input)->get_gamepad_state().axes;
+              {
+                int32_t value = axes[hid::PAD_LT];
+                if (value == 0 && id(pad_input)->is_key_down(hid::PAGE_BUTTON, 0x0C))
+                  value = 65535;
+                if (value > 655)
+                  add(std::string("L2 ") + std::to_string(value * 100 / 65535) + "%");
+              }
+              {
+                int32_t value = axes[hid::PAD_RT];
+                if (value == 0 && id(pad_input)->is_key_down(hid::PAGE_BUTTON, 0x0D))
+                  value = 65535;
+                if (value > 655)
+                  add(std::string("R2 ") + std::to_string(value * 100 / 65535) + "%");
+              }
+              if (id(pad_input)->is_key_down(hid::PAGE_BUTTON, 0x05)) add("L1");
+              if (id(pad_input)->is_key_down(hid::PAGE_BUTTON, 0x06)) add("R1");
+              if (id(pad_input)->is_key_down(hid::PAGE_BUTTON, 0x07)) add("Select");
+              if (id(pad_input)->is_key_down(hid::PAGE_BUTTON, 0x08)) add("Start");
+              if (id(pad_input)->is_key_down(hid::PAGE_BUTTON, 0x04)) add("4");
+              if (id(pad_input)->is_key_down(hid::PAGE_BUTTON, 0x03)) add("3");
+              if (id(pad_input)->is_key_down(hid::PAGE_BUTTON, 0x02)) add("2");
+              if (id(pad_input)->is_key_down(hid::PAGE_BUTTON, 0x01)) add("1");
+              if (id(pad_input)->is_key_down(hid::PAGE_GENERIC_DESKTOP, 0x90)) add("D-pad up");
+              if (id(pad_input)->is_key_down(hid::PAGE_GENERIC_DESKTOP, 0x91)) add("D-pad down");
+              if (id(pad_input)->is_key_down(hid::PAGE_GENERIC_DESKTOP, 0x93)) add("D-pad left");
+              if (id(pad_input)->is_key_down(hid::PAGE_GENERIC_DESKTOP, 0x92)) add("D-pad right");
+              if (id(pad_input)->is_key_down(hid::PAGE_BUTTON, 0x09)) add("left stick pressed");
+              if (std::abs(axes[hid::PAD_LX]) > 8192 || std::abs(axes[hid::PAD_LY]) > 8192) {
+                std::string way;
+                if (axes[hid::PAD_LY] < -8192) way = "up";
+                if (axes[hid::PAD_LY] > 8192) way = "down";
+                if (axes[hid::PAD_LX] < -8192) way += way.empty() ? "left" : " left";
+                if (axes[hid::PAD_LX] > 8192) way += way.empty() ? "right" : " right";
+                add("left stick " + way);
+              }
+              if (id(pad_input)->is_key_down(hid::PAGE_BUTTON, 0x0A)) add("right stick pressed");
+              if (std::abs(axes[hid::PAD_RX]) > 8192 || std::abs(axes[hid::PAD_RY]) > 8192) {
+                std::string way;
+                if (axes[hid::PAD_RY] < -8192) way = "up";
+                if (axes[hid::PAD_RY] > 8192) way = "down";
+                if (axes[hid::PAD_RX] < -8192) way += way.empty() ? "left" : " left";
+                if (axes[hid::PAD_RX] > 8192) way += way.empty() ? "right" : " right";
+                add("right stick " + way);
+              }
+              return text.empty() ? std::string("Nothing pressed") : "Pressed: " + text;
+
+esphome:
+  on_shutdown:
+    - then:
+        - lambda: |-
+            id(gamepad_generic_stopping) = true;
+            for (lv_obj_t *obj : {id(pad_gen_body), id(pad_gen_p0_shape), id(pad_gen_p1_shape), id(pad_gen_p2), id(pad_gen_p3)})
+              ::lv_image_set_src(obj, nullptr);
+            for (image::Image *picture : {id(pad_gen_body_img), id(pad_gen_l2_img), id(pad_gen_r2_img), id(pad_gen_l1_img), id(pad_gen_r1_img)})
+              image::notify_image_changed(picture, true);
+            if (id(gamepad_generic_shown) && !id(lvgl_ui).is_paused()) {
+              id(gamepad_generic_shown) = false;
+              lv_obj_set_hidden(id(pad_gen_art), true);
+              id(devices_show)->execute();
+            }

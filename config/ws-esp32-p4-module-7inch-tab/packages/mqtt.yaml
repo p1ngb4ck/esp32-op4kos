@@ -1,0 +1,11 @@
+mqtt:
+  broker: ""
+  username: ""
+  password: ""
+  discover_ip: True
+  discovery: True
+
+package_handler:
+  - name: mqtt_connected
+    lambda: |-
+      return mqtt::global_mqtt_client != nullptr && mqtt::global_mqtt_client->is_connected();

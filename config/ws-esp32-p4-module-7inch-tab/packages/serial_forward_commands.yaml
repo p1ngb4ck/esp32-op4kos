@@ -1,0 +1,191 @@
+globals:
+  - id: sp_api_error            # serial_port_set: why the last call was refused, nullptr when it was taken
+    type: const char *
+    initial_value: 'nullptr'
+commands:
+  # Serial ports (as Settings > Serial ports), as actions instead of entities: nothing is kept for them on the
+  # device. entry: 0 the log, n the forwards' runner n (1 - runners), -1 the forwards as a whole.
+  # serial_port_set: setting = on (1/0), role (server/client), port, host, allowed_ips ("a.b.c.d/n, ..."),
+  # timeout_s, reconnect_s; a runner also uart (an id from serial_port_get, or none), baud, data_bits,
+  # parity (none/even/odd/mark/space), stop_bits; the log also boot_hold_s (next boot), level (NONE ... VERY_VERBOSE);
+  # any entry: runners (2-12, next boot), settings_file.
+  - command: serial_port_set
+    variables:
+      entry: int
+      setting: string
+      value: string
+    then:
+      - lambda: |-
+          id(sp_api_error) = nullptr;
+          #if defined(USE_UART_TCP_FORWARDS) && defined(USE_LOGGER_UART)
+          auto *fw = uart_tcp::global_forwards;
+          const unsigned long n = std::strtoul(value.c_str(), nullptr, 10);
+          if (fw == nullptr && (entry != 0 || setting == "runners" || setting == "settings_file")) {
+            id(sp_api_error) = "serial forwards not running";
+          } else if (setting == "runners") {
+            if (n < 2 || n > fw->get_max_runners())
+              id(sp_api_error) = "runners: 2 - the configured runners";
+            else
+              fw->set_runner_count(static_cast<uint8_t>(n));
+          } else if (setting == "settings_file") {
+            if (!fw->set_settings_file(value))
+              id(sp_api_error) = "settings_file: too long";
+          } else {
+            uart_tcp::UartTcp *entry_tcp = entry == 0 ? id(log_tcp) : entry > 0 ? fw->runner(entry - 1) : nullptr;
+            if (entry_tcp == nullptr) {
+              id(sp_api_error) = "no such entry";
+              return;
+            }
+            const size_t r = entry > 0 ? static_cast<size_t>(entry - 1) : 0;
+            static const char *const PARITIES[] = {"none", "even", "odd", "mark", "space"};
+            static const char *const LEVELS[] = {"NONE", "ERROR", "WARN", "INFO", "CONFIG", "DEBUG", "VERBOSE", "VERY_VERBOSE"};
+            bool good = true;
+            if (setting == "on") {
+              entry_tcp->set_enabled(value == "1" || value == "on" || value == "true");
+            } else if (setting == "role") {
+              good = value == "server" || value == "client";
+              if (good)
+                entry_tcp->apply_server(value == "server");
+            } else if (setting == "port") {
+              good = n >= 1 && n <= 65535;
+              if (good)
+                entry_tcp->apply_port(static_cast<uint16_t>(n));
+            } else if (setting == "host") {
+              good = entry_tcp->apply_host(value);
+            } else if (setting == "allowed_ips") {
+              good = entry_tcp->apply_allowed_ips(value);
+            } else if (setting == "timeout_s") {
+              entry_tcp->apply_timeout(static_cast<uint32_t>(n) * 1000);
+            } else if (setting == "reconnect_s") {
+              good = n >= 1;
+              if (good)
+                entry_tcp->apply_reconnect_interval(static_cast<uint32_t>(n) * 1000);
+            } else if (entry > 0 && setting == "uart") {
+              int uart = -1;
+              for (size_t u = 0; u < fw->uart_count(); u++) {
+                if (value == fw->uart_name(u))
+                  uart = static_cast<int>(u);
+              }
+              good = (uart >= 0 || value == "none") && fw->set_runner_uart(r, uart);
+            } else if (entry > 0 && (setting == "baud" || setting == "data_bits" || setting == "parity" ||
+                                     setting == "stop_bits")) {
+              uint32_t baud = fw->get_baud_rate(r);
+              uint8_t bits = fw->get_data_bits(r), stop = fw->get_stop_bits(r);
+              auto parity = fw->get_parity(r);
+              if (setting == "baud") {
+                baud = static_cast<uint32_t>(n);
+              } else if (setting == "data_bits") {
+                bits = static_cast<uint8_t>(n);
+              } else if (setting == "stop_bits") {
+                stop = static_cast<uint8_t>(n);
+              } else {
+                good = false;
+                for (int p = 0; p < 5; p++) {
+                  if (value == PARITIES[p]) {
+                    parity = static_cast<uart::UARTParityOptions>(p);
+                    good = true;
+                  }
+                }
+              }
+              good = good && fw->set_line_settings(r, baud, bits, parity, stop);
+            } else if (entry == 0 && setting == "boot_hold_s") {
+              good = n <= 60;
+              if (good)
+                id(log_uart)->set_boot_hold(static_cast<uint32_t>(n) * 1000);
+            } else if (entry == 0 && setting == "level") {
+              good = false;
+              for (uint8_t l = 0; l < 8; l++) {
+                if (value == LEVELS[l]) {
+                  id(log_uart)->set_level(l);
+                  good = true;
+                }
+              }
+            } else {
+              id(sp_api_error) = "unknown setting for this entry";
+              return;
+            }
+            if (!good)
+              id(sp_api_error) = "value refused";
+          }
+          package_manager::call("settings_refresh", "", 18);
+          #else
+          id(sp_api_error) = "not in this build";
+          #endif
+      - command.respond:
+          success: !lambda 'return id(sp_api_error) == nullptr;'
+          error_message: !lambda 'return id(sp_api_error) == nullptr ? "" : id(sp_api_error);'
+  # serial_port_get: an entry's settings and state; entry -1: the forwards as a whole and every entry in short.
+  - command: serial_port_get
+    variables:
+      entry: int
+    then:
+      - command.respond:
+          data: !lambda |-
+            #if defined(USE_UART_TCP_FORWARDS) && defined(USE_LOGGER_UART)
+            auto *fw = uart_tcp::global_forwards;
+            static const char *const PARITIES[] = {"none", "even", "odd", "mark", "space"};
+            static const char *const LEVELS[] = {"NONE", "ERROR", "WARN", "INFO", "CONFIG", "DEBUG", "VERBOSE", "VERY_VERBOSE"};
+            auto brief = [fw](JsonObject out, int index) {
+              uart_tcp::UartTcp *e = index == 0 ? id(log_tcp) : fw->runner(index - 1);
+              const int uart = index == 0 ? -1 : fw->get_runner_uart(index - 1);
+              out["entry"] = index;
+              out["uart"] = index == 0 ? "log" : uart >= 0 ? fw->uart_name(uart) : "none";
+              out["on"] = e->is_enabled();
+              out["role"] = e->is_server() ? "server" : "client";
+              out["port"] = e->get_port();
+              out["connected"] = e->is_connected();
+            };
+            if (entry < 0 && fw == nullptr) {
+              root["loaded"] = false;
+              brief(root["entries"].to<JsonArray>().add<JsonObject>(), 0);
+              return;
+            }
+            if (entry < 0) {
+              root["runners"] = fw->get_runner_count();
+              root["runners_next_boot"] = fw->get_saved_runner_count();
+              root["settings_file"] = fw->get_settings_file();
+              root["loaded"] = fw->is_loaded();
+              JsonArray uarts = root["uarts"].to<JsonArray>();
+              for (size_t u = 0; u < fw->uart_count(); u++)
+                uarts.add(fw->uart_name(u));
+              JsonArray entries = root["entries"].to<JsonArray>();
+              for (int i = 0; i <= fw->get_runner_count(); i++)
+                brief(entries.add<JsonObject>(), i);
+              return;
+            }
+            if (entry > 0 && (fw == nullptr || entry > fw->get_runner_count()))
+              return;
+            brief(root, entry);
+            uart_tcp::UartTcp *e = entry == 0 ? id(log_tcp) : fw->runner(entry - 1);
+            char peer[socket::SOCKADDR_STR_LEN];
+            e->peer_address(peer);
+            root["host"] = e->get_host();
+            // The list text in PSRAM for the time of this answer, not on the stack
+            constexpr size_t ALLOW_SIZE = uart_tcp::UartTcp::MAX_ALLOWED_IPS * 19 + 1;
+            RAMAllocator<char> allocator(RAMAllocator<char>::ALLOC_EXTERNAL);
+            char *allow = allocator.allocate(ALLOW_SIZE);
+            if (allow != nullptr) {
+              e->format_allowed_ips(allow, ALLOW_SIZE);
+              root["allowed_ips"] = allow;
+              allocator.deallocate(allow, ALLOW_SIZE);
+            }
+            root["timeout_s"] = e->get_timeout() / 1000;
+            root["reconnect_s"] = e->get_reconnect_interval() / 1000;
+            root["peer"] = peer;
+            root["connected_s"] = e->is_connected() ? (millis() - e->connected_since()) / 1000 : 0;
+            root["disconnects"] = e->get_disconnects();
+            if (entry == 0) {
+              root["boot_hold_s"] = id(log_uart)->get_boot_hold() / 1000;
+              root["level"] = LEVELS[std::min<uint8_t>(id(log_uart)->get_level(), 7)];
+              const auto state = id(log_uart)->buffer_state();
+              root["buffer"] = state == logger::LogUART::BufferState::BOOT ? "boot"
+                               : state == logger::LogUART::BufferState::LIVE ? "live"
+                                                                             : "none";
+            } else {
+              const size_t r = static_cast<size_t>(entry - 1);
+              root["baud"] = fw->get_baud_rate(r);
+              root["data_bits"] = fw->get_data_bits(r);
+              root["parity"] = PARITIES[std::min<int>(fw->get_parity(r), 4)];
+              root["stop_bits"] = fw->get_stop_bits(r);
+            }
+            #endif

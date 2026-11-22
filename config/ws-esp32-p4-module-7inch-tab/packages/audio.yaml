@@ -1,0 +1,597 @@
+audio_devices:
+  id: audio_register
+  default_volume: 0.07
+
+switch:
+  - platform: audio_devices
+    audio_devices_id: audio_register
+    autoswitch:
+      id: audio_autoswitch
+      name: "Audio autoswitch"
+    bluetooth_autoswitch:
+      id: audio_bt_autoswitch
+      name: "Bluetooth audio autoswitch"
+
+select:
+  - platform: audio_devices
+    audio_devices_id: audio_register
+    id: audio_priority
+    name: "Audio device priority"
+
+esphome:
+  on_boot:
+    - priority: -100
+      then:
+        - lambda: |-
+            id(audio_current_user) =[]() -> audio_devices::OutputUser * {
+              audio_devices::AudioDevices *const reg = id(audio_register);
+              for (size_t u = 0; u < reg->output_user_count(); u++) {
+                audio_devices::OutputUser *const user = reg->output_user_at(u);
+                if (user->user_title() != nullptr && user->output_running())
+                  return user;
+              }
+              for (size_t u = 0; u < reg->output_user_count(); u++) {
+                audio_devices::OutputUser *const user = reg->output_user_at(u);
+                if (user->user_title() != nullptr && user->user_output_count() > 0)
+                  return user;
+              }
+              return nullptr;
+            };
+            id(audio_current_key) = []() -> uint32_t {
+              audio_devices::OutputUser *const user = id(audio_current_user)();
+              return user == nullptr ? 0 : user->user_output_key(user->user_active_output());
+            };
+            id(output_volume_slot) = [](size_t output) -> int {
+              audio_devices::OutputUser *const router = id(audio_current_user)();
+              if (router == nullptr || output >= router->user_output_count())
+                return -1;
+              const uint32_t key = router->user_output_key(output);
+              auto &keys = id(output_volume_keys);
+              for (size_t i = 0; i < keys.size(); i++) {
+                if (keys[i] == key)
+                  return static_cast<int>(i);
+              }
+              for (size_t i = 0; i < keys.size(); i++) {
+                if (keys[i] == 0) {
+                  keys[i] = key;
+                  id(output_volumes)[i] = -1.0f;
+                  return static_cast<int>(i);
+                }
+              }
+              return -1;
+            };
+            id(audio_register)->add_on_volume_callback([](uint32_t) { id(volume_show)->execute(); });
+            id(audio_register)->add_on_use_callback([]() {
+              id(volume_show)->execute();
+              id(volume_outputs_fill)->execute();
+            });
+            id(volume_icons)->execute();
+            for (size_t i = 0; i < id(output_volume_keys).size(); i++) {
+              const uint32_t key = id(output_volume_keys)[i];
+              const float volume = id(output_volumes)[i];
+              if (key != 0 && volume >= 0.0f && !id(audio_register)->volume_stored(key))
+                id(audio_register)->store_volume(key, volume * 0.7f);
+            }
+            if (package_feature_("ui")) {
+            id(settings_ext_nav)[10] = id(set_nav_outputs);
+            id(settings_ext_title)[10] = "Audio outputs";
+            id(settings_ext_group)[10] = 0;
+            id(settings_ext_fn)[10] = [](int mode, int code, lv_obj_t *body, uint32_t *signature) -> bool {
+              audio_devices::AudioDevices *const reg = id(audio_register);
+              auto detail_of = [](const char *name) {
+                std::string detail;
+                if (id(output_detail_fn) != nullptr)
+                  id(output_detail_fn)(name, &detail);
+                return detail.empty() ? std::string(name) : std::string(name) + " (" + detail + ")";
+              };
+              auto shown = [](audio_devices::OutputDevice *device) {
+                return id(output_detail_fn) == nullptr || id(output_detail_fn)(device->device_name(), nullptr);
+              };
+              auto name_of = [detail_of](audio_devices::OutputDevice *device) { return detail_of(device->device_name()); };
+              auto playing = [](uint32_t key) {
+                for (size_t u = 0; u < id(audio_register)->output_user_count(); u++) {
+                  audio_devices::OutputUser *const user = id(audio_register)->output_user_at(u);
+                  if (user->output_running() && user->output_active_key() == key)
+                    return true;
+                }
+                return false;
+              };
+              auto user_name_of = [detail_of](audio_devices::OutputUser *user, size_t output) {
+                return detail_of(user->user_output_name(output));
+              };
+              if (mode == 9)
+                return true;
+              if (mode == 0) {
+                uint32_t s = *signature;
+                for (size_t u = 0; u < reg->output_user_count(); u++) {
+                  audio_devices::OutputUser *const user = reg->output_user_at(u);
+                  if (user->user_title() == nullptr)
+                    continue;
+                  s = s * 31 + user->user_active_output() * 7;
+                  for (size_t i = 0; i < user->user_output_count(); i++)
+                    s = s * 31 + user->user_output_key(i);
+                }
+                *signature = s;
+                if (id(output_rows_fn) != nullptr)
+                  id(output_rows_fn)(0, 0, nullptr, signature);
+                return true;
+              }
+              if (mode == 2) {
+                if (code < 0 || code >= 1000)
+                  return false;
+                size_t titled = 0;
+                for (size_t u = 0; u < reg->output_user_count(); u++) {
+                  audio_devices::OutputUser *const user = reg->output_user_at(u);
+                  if (user->user_title() == nullptr)
+                    continue;
+                  if (static_cast<int>(titled) == code / 100) {
+                    user->user_select_output(static_cast<size_t>(code % 100));
+                    return true;
+                  }
+                  titled++;
+                }
+                return false;
+              }
+              if (mode == 3) {
+                const int value = static_cast<int>(*signature);
+                if (code >= 1000 && code < 2000) {
+                  const size_t index = static_cast<size_t>(code - 1000);
+                  if (index < reg->output_count())
+                    reg->set_volume(reg->output_at(index)->device_key(), value / 100.0f * 0.7f);
+                  return true;
+                }
+                return id(output_rows_fn) != nullptr && id(output_rows_fn)(3, code, nullptr, signature);
+              }
+              if (mode != 1)
+                return false;
+              auto caption = [](lv_obj_t *parent, const char *text) {
+                lv_obj_t *label = id(kit_label)(parent, text, id(caption_style));
+                lv_obj_set_width(label, lv_pct(100));
+                lv_label_set_long_mode(label, LV_LABEL_LONG_MODE_WRAP);
+                return label;
+              };
+              auto list = [](lv_obj_t *parent) { return id(kit_box)(parent, id(list_style), false); };
+              lv_obj_t *columns = id(kit_box)(body, nullptr, (esphome::lvgl_layout::value("wide") != 0));
+              lv_obj_set_flex_align(columns, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
+              lv_obj_set_style_pad_column(columns, 20, LV_PART_MAIN);
+              lv_obj_set_style_pad_row(columns, 20, LV_PART_MAIN);
+              lv_obj_t *left = id(kit_box)(columns, nullptr, false);
+              lv_obj_t *right = id(kit_box)(columns, nullptr, false);
+              for (lv_obj_t *column : {left, right}) {
+                lv_obj_set_width(column, (esphome::lvgl_layout::value("wide") != 0) ? 1 : lv_pct(100));
+                lv_obj_set_flex_grow(column, (esphome::lvgl_layout::value("wide") != 0) ? 1 : 0);
+                lv_obj_set_style_pad_row(column, 12, LV_PART_MAIN);
+              }
+              caption(left, runtime_language::tr("Volume per output"));
+              for (size_t i = 0; i < reg->output_count(); i++) {
+                audio_devices::OutputDevice *const device = reg->output_at(i);
+                if (!shown(device))
+                  continue;
+                const bool active = playing(device->device_key());
+                const float volume = std::min(1.0f, reg->volume(device->device_key()) / 0.7f);
+                id(kit_slider)(left, name_of(device) + (active ? " (playing now)" : ""), 0, 100,
+                               static_cast<int>(volume * 100.0f + 0.5f), "%", 1000 + static_cast<intptr_t>(i),
+                               active ? id(ok_dot_style) : id(idle_dot_style));
+              }
+              if (id(output_rows_fn) != nullptr)
+                id(output_rows_fn)(1, 0, left, nullptr);
+              size_t titled = 0;
+              for (size_t u = 0; u < reg->output_user_count(); u++) {
+                audio_devices::OutputUser *const user = reg->output_user_at(u);
+                if (user->user_title() == nullptr)
+                  continue;
+                lv_obj_t *title = caption(right, runtime_language::tr(user->user_title()));
+                if (titled > 0)
+                  lv_obj_set_style_margin_top(title, 8, LV_PART_MAIN);
+                lv_obj_t *outputs = list(right);
+                for (size_t i = 0; i < user->user_output_count(); i++) {
+                  if (id(output_detail_fn) != nullptr && !id(output_detail_fn)(user->user_output_name(i), nullptr))
+                    continue;
+                  const bool active = user->user_active_output() == i;
+                  lv_obj_t *row = id(kit_row)(outputs, "", user_name_of(user, i), static_cast<intptr_t>(titled * 100 + i),
+                                              active, id(kit_settings_cb));
+                  if (active)
+                    id(kit_label)(row, LV_SYMBOL_OK, id(accent_icon_style));
+                }
+                titled++;
+              }
+              return true;
+            };
+            id(settings_ext_nav)[11] = id(set_nav_mic);
+            id(settings_ext_title)[11] = "Microphone";
+            id(settings_ext_group)[11] = 0;
+            id(settings_ext_fn)[11] = [](int mode, int code, lv_obj_t *body, uint32_t *signature) -> bool {
+              audio_devices::AudioDevices *const reg = id(audio_register);
+              if (mode == 9 || mode == 0)
+                return true;
+              if (mode == 2) {
+                if (code >= 19000 && code < 19100) {
+                  if (id(board_mic_fn) != nullptr)
+                    id(board_mic_fn)(2, code, nullptr);
+                } else if (code >= 19200 && code < 19200 + static_cast<int>(reg->input_count())) {
+                  id(mic_set_sel) = code - 19200;
+                } else if (code >= 19300 && code < 19310) {
+                  package_manager::call("voice", "", 200 + (code - 19300));
+                } else if (code >= 19310 && code < 19320) {
+                  package_manager::call("cast_mic", "", 1000 + code - 19310);
+                } else if (code == 19100) {
+                  package_manager::call("voice", "", 2);
+                } else if (code == 19101) {
+                  package_manager::call("capture_sound_toggle");
+                } else {
+                  return false;
+                }
+                id(settings_fill)->execute(false);
+                return true;
+              }
+              if (mode == 3) {
+                if (code != 19400)
+                  return false;
+                const int value = static_cast<int>(*signature);
+                if (id(usb_mic_fn) != nullptr)
+                  id(usb_mic_fn)(1, static_cast<int>(std::round(value / 6.0f) * 6.0f));
+                return true;
+              }
+              if (mode != 1)
+                return false;
+              auto caption = [](lv_obj_t *parent, const char *text) {
+                lv_obj_t *label = id(kit_label)(parent, text, id(caption_style));
+                lv_obj_set_width(label, lv_pct(100));
+                lv_label_set_long_mode(label, LV_LABEL_LONG_MODE_WRAP);
+                return label;
+              };
+              auto list = [](lv_obj_t *parent) { return id(kit_box)(parent, id(list_style), false); };
+              const size_t mic_count = reg->input_count();
+              if (id(mic_set_sel) >= static_cast<int>(mic_count))
+                id(mic_set_sel) = 0;
+              audio_devices::InputDevice *const mic_shown =
+                  mic_count == 0 ? nullptr : reg->input_at(static_cast<size_t>(id(mic_set_sel)));
+              const bool usb_pick = mic_shown != nullptr && mic_shown->device_type() == audio_devices::DEVICE_USB;
+              id(mic_meter_mic) = mic_shown == nullptr ? nullptr : mic_shown->device_microphone();
+              lv_obj_t *columns = id(kit_box)(body, nullptr, (esphome::lvgl_layout::value("wide") != 0));
+              lv_obj_set_flex_align(columns, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
+              lv_obj_set_style_pad_column(columns, 20, LV_PART_MAIN);
+              lv_obj_set_style_pad_row(columns, 20, LV_PART_MAIN);
+              lv_obj_t *left = id(kit_box)(columns, nullptr, false);
+              lv_obj_t *right = id(kit_box)(columns, nullptr, false);
+              for (lv_obj_t *column : {left, right}) {
+                lv_obj_set_width(column, (esphome::lvgl_layout::value("wide") != 0) ? 1 : lv_pct(100));
+                lv_obj_set_flex_grow(column, (esphome::lvgl_layout::value("wide") != 0) ? 1 : 0);
+                lv_obj_set_style_pad_row(column, 12, LV_PART_MAIN);
+              }
+              auto choices = [](lv_obj_t *parent, bool (*chosen)(size_t), int code) {
+                lv_obj_t *row = id(kit_box)(parent, nullptr, true);
+                lv_obj_set_style_pad_column(row, 6, LV_PART_MAIN);
+                for (size_t n = 0; n < id(audio_register)->input_count(); n++)
+                  id(kit_button)(row, "", id(audio_register)->input_at(n)->device_name(), code + static_cast<int>(n), chosen(n) ? 4 : 0);
+              };
+              caption(left, runtime_language::tr("Microphones"));
+              {
+                lv_obj_t *rows = list(left);
+                for (size_t n = 0; n < mic_count; n++) {
+                  audio_devices::InputDevice *const device = reg->input_at(n);
+                  const bool on = id(mic_set_sel) == static_cast<int>(n);
+                  if (device->device_type() == audio_devices::DEVICE_I2S) {
+                    id(kit_row)(rows, on ? LV_SYMBOL_OK : " ", runtime_language::tr("Board microphone (ES8311)"), 19200 + static_cast<intptr_t>(n), on,
+                                id(kit_settings_cb));
+                    continue;
+                  }
+                  char text[64];
+                  snprintf(text, sizeof(text), "%s (%u kHz)", device->device_name(),
+                           static_cast<unsigned>(id(usb_mic_fn) != nullptr ? id(usb_mic_fn)(2, static_cast<int>(n)) : 0));
+                  id(kit_row)(rows, on ? LV_SYMBOL_OK : " ", text, 19200 + static_cast<intptr_t>(n), on, id(kit_settings_cb));
+                }
+              }
+              caption(left, runtime_language::tr("Level"));
+              {
+                lv_obj_t *box = id(kit_box)(left, id(box_style), false);
+                lv_obj_set_width(box, lv_pct(100));
+                lv_obj_set_style_pad_row(box, 10, LV_PART_MAIN);
+                lv_obj_t *bar = lv_bar_create(box);
+                lv_obj_remove_style_all(bar);
+                lv_obj_add_style(bar, id(usage_bar_style), LV_PART_MAIN);
+                lv_obj_add_style(bar, id(usage_indicator_style), LV_PART_INDICATOR);
+                lv_obj_set_size(bar, lv_pct(100), ${ui_slider_track});
+                lv_bar_set_range(bar, 0, 60);
+                id(mic_meter_fill) = bar;
+                id(mic_meter_text) = id(kit_label)(box, "", id(caption_style));
+                id(mic_meter_on) = true;
+                id(mic_meter_show)->execute();
+              }
+              if (!usb_pick) {
+                if (id(board_mic_fn) != nullptr)
+                  id(board_mic_fn)(1, 0, left);
+              } else {
+                caption(left, runtime_language::tr("Options"));
+                id(kit_slider)(left, runtime_language::tr("Gain (digital)"), 0, 24, id(usb_mic_fn) != nullptr ? id(usb_mic_fn)(0, 0) : 0, " dB", 19400,
+                               nullptr);
+                caption(left, runtime_language::tr("Its sound is converted to the uses' 16 kHz."));
+              }
+              caption(right, runtime_language::tr("Uses"));
+              if (package_manager::call("voice")) {
+                caption(right, runtime_language::tr("Wake word, voice assistant"));
+                choices(right, [](size_t n) { return package_manager::call("voice", "", 100 + static_cast<int>(n)); }, 19300);
+              }
+              if (package_manager::call("screen_capture")) {
+                caption(right, runtime_language::tr("Screencast sound"));
+                choices(right, [](size_t n) { return package_manager::call("cast_mic", "", static_cast<int>(n)); }, 19310);
+              }
+              caption(right, runtime_language::tr("A USB microphone that is unplugged: the board's until it is back."));
+              {
+                lv_obj_t *rows = list(right);
+                if (package_manager::call("voice")) {
+                  const bool wake = package_manager::call("voice", "", 1);
+                  id(kit_row)(rows, wake ? LV_SYMBOL_OK : " ", runtime_language::tr("Listen for the wake word"), 19100, wake, id(kit_settings_cb));
+                }
+                const bool sound = package_manager::call("screencast_sound");
+                id(kit_row)(rows, sound ? LV_SYMBOL_OK : " ", runtime_language::tr("Screencasts record the microphone"), 19101, sound,
+                            id(kit_settings_cb));
+              }
+              return true;
+            };
+            }
+  on_shutdown:
+    - then:
+        - lambda: |-
+            if (package_feature_("ui")) {
+            id(settings_ext_fn)[10] = nullptr;
+            id(settings_ext_nav)[10] = nullptr;
+            id(settings_ext_title)[10] = nullptr;
+            id(settings_ext_fn)[11] = nullptr;
+            id(settings_ext_nav)[11] = nullptr;
+            id(settings_ext_title)[11] = nullptr;
+            }
+            id(output_volume_slot) = nullptr;
+            id(mic_meter_mic) = nullptr;
+            id(mic_meter_on) = false;
+            id(mic_meter_fill) = nullptr;
+            id(mic_meter_text) = nullptr;
+
+globals:
+  - id: audio_muted
+    type: bool
+    initial_value: 'false'
+  - id: audio_unmute_volume
+    type: float
+    initial_value: '0.0f'
+  - id: audio_current_user
+    type: audio_devices::OutputUser *(*)()
+    initial_value: 'nullptr'
+  - id: audio_current_key
+    type: uint32_t (*)()
+    initial_value: 'nullptr'
+  - id: usb_mic_fn
+    type: int (*)(int, int)
+    initial_value: 'nullptr'
+  - id: board_mic_fn
+    type: bool (*)(int, int, lv_obj_t *)
+    initial_value: 'nullptr'
+  - id: board_mic_gain_fn
+    type: std::string (*)()
+    initial_value: 'nullptr'
+  - id: output_detail_fn
+    type: bool (*)(const char *, std::string *)
+    initial_value: 'nullptr'
+  - id: output_rows_fn
+    type: bool (*)(int, int, lv_obj_t *, uint32_t *)
+    initial_value: 'nullptr'
+  - id: output_latency_fn
+    type: int32_t (*)(const char *)
+    initial_value: 'nullptr'
+  - id: mic_peak
+    type: uint16_t
+    initial_value: '0'
+  - id: mic_rms
+    type: uint16_t
+    initial_value: '0'
+  - id: mic_meter_on
+    type: bool
+    initial_value: 'false'
+  - id: usb_mic_peak
+    type: uint16_t
+    initial_value: '0'
+  - id: usb_mic_rms
+    type: uint16_t
+    initial_value: '0'
+  - id: mic_set_sel
+    type: int
+    initial_value: '0'
+  - id: mic_meter_fill
+    type: lv_obj_t *
+    initial_value: 'nullptr'
+  - id: mic_meter_text
+    type: lv_obj_t *
+    initial_value: 'nullptr'
+  - id: mic_meter_mic
+    type: const void *
+    initial_value: 'nullptr'
+  - id: output_volumes
+    type: std::array<float, 8>
+    restore_value: true
+    initial_value: '{-1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f}'
+  - id: output_volume_keys
+    type: std::array<uint32_t, 8>
+    restore_value: true
+    initial_value: '{0, 0, 0, 0, 0, 0, 0, 0}'
+  - id: output_volume_slot
+    type: std::function<int(size_t)>
+
+script:
+  - id: mic_meter_show
+    then:
+      - lambda: |-
+          if (!package_feature_("ui"))
+            return;
+          if (id(settings_section) != 35 || !id(settings_page)->is_showing() || id(lvgl_ui).is_paused()) {
+            id(mic_meter_on) = false;
+            return;
+          }
+          if (id(mic_meter_fill) == nullptr || id(mic_meter_text) == nullptr)
+            return;
+          auto dbfs = [](uint16_t v) { return v == 0 ? -120.0f : 20.0f * std::log10(v / 32768.0f); };
+          const bool usb = id(mic_set_sel) >= 0 && package_manager::call("usb_audio", "", 200 + id(mic_set_sel));
+          const float peak = dbfs(usb ? id(usb_mic_peak) : id(mic_peak));
+          const float rms = dbfs(usb ? id(usb_mic_rms) : id(mic_rms));
+          lv_bar_set_value(id(mic_meter_fill), static_cast<int32_t>(std::max(0.0f, peak + 60.0f)), LV_ANIM_OFF);
+          char text[64];
+          snprintf(text, sizeof(text), "Peak %.0f dBFS - average %.0f dBFS", peak, rms);
+          lv_label_set_text(id(mic_meter_text), text);
+  - id: volume_open
+    then:
+      - lambda: |-
+          if (!package_feature_("ui"))
+            return;
+          if (!lv_obj_is_hidden(id(volume_backdrop))) {
+            id(volume_close)->execute();
+            return;
+          }
+          const uint32_t key = id(audio_current_key)();
+          const int32_t percent = static_cast<int32_t>(std::min(1.0f, id(audio_register)->volume(key) / 0.7f) * 100.0f + 0.5f);
+          lv_slider_set_value(id(volume_slider), percent, LV_ANIM_OFF);
+          lv_label_set_text(id(volume_value), (std::to_string(percent) + "%").c_str());
+          id(volume_outputs_fill)->execute();
+          lv_area_t icon;
+          lv_obj_get_coords(id(hdr_volume), &icon);
+          int32_t x = (icon.x1 + icon.x2) / 2 - esphome::lvgl_layout::value("volume_width") / 2;
+          x = std::max<int32_t>(esphome::lvgl_layout::value("gap"), std::min<int32_t>(x, lv_display_get_horizontal_resolution(nullptr) - esphome::lvgl_layout::value("volume_width") - esphome::lvgl_layout::value("gap")));
+          lv_obj_set_pos(id(volume_card), x, esphome::lvgl_layout::value("header_height") + 8);
+          lv_obj_set_hidden(id(volume_backdrop), false);
+          lv_obj_move_foreground(id(volume_backdrop));
+          lv_obj_add_state(id(hdr_volume), LV_STATE_CHECKED);
+  - id: volume_outputs_fill
+    then:
+      - lambda: |-
+          if (!package_feature_("ui") || !id(ui_ready) || id(lvgl_ui).is_paused())
+            return;
+          audio_devices::OutputUser *const router = id(audio_current_user)();
+          if (router == nullptr)
+            return;
+          lv_obj_t *const rows[] = {id(vol_out_row_0), id(vol_out_row_1), id(vol_out_row_2), id(vol_out_row_3),
+                                    id(vol_out_row_4)};
+          lv_obj_t *const icons[] = {id(vol_out_icon_0), id(vol_out_icon_1), id(vol_out_icon_2), id(vol_out_icon_3),
+                                     id(vol_out_icon_4)};
+          lv_obj_t *const names[] = {id(vol_out_name_0), id(vol_out_name_1), id(vol_out_name_2), id(vol_out_name_3),
+                                     id(vol_out_name_4)};
+          const char *active_icon = "\U000F04C3";
+          size_t listed = 0;
+          for (size_t i = 0; i < 5; i++) {
+            const bool exists = i < router->user_output_count();
+            const char *name = exists ? router->user_output_name(i) : "";
+            const bool bluetooth = exists && strcmp(name, "Bluetooth") == 0;
+            const bool shown = exists && (id(output_detail_fn) == nullptr || id(output_detail_fn)(name, nullptr));
+            if (lv_obj_is_hidden(rows[i]) == shown)
+              lv_obj_set_hidden(rows[i], !shown);
+            if (!shown)
+              continue;
+            listed++;
+            const char *symbol = bluetooth ? "\U000F00AF" : strncmp(name, "USB", 3) == 0 ? "\U000F0553" : "\U000F04C3";
+            std::string text = runtime_language::tr(name);
+            std::string detail;
+            if (id(output_detail_fn) != nullptr && id(output_detail_fn)(name, &detail) && !detail.empty())
+              text += " (" + detail + ")";
+            if (strcmp(lv_label_get_text(icons[i]), symbol) != 0)
+              lv_label_set_text(icons[i], symbol);
+            if (text != lv_label_get_text(names[i]))
+              lv_label_set_text(names[i], text.c_str());
+            const bool active = router->user_active_output() == i;
+            id(kit_checked)(rows[i], active);
+            if (active)
+              active_icon = symbol;
+          }
+          if (strcmp(lv_label_get_text(id(volume_output_icon)), active_icon) != 0)
+            lv_label_set_text(id(volume_output_icon), active_icon);
+          const bool switchable = listed > 1;
+          if (lv_obj_is_hidden(id(volume_output)) == switchable)
+            lv_obj_set_hidden(id(volume_output), !switchable);
+  - id: volume_output_pick
+    parameters:
+      index: int
+    then:
+      - lambda: |-
+          if (!package_feature_("ui"))
+            return;
+          lv_obj_set_hidden(id(volume_outputs_card), true);
+          lv_obj_remove_state(id(volume_output), LV_STATE_CHECKED);
+          const size_t output = static_cast<size_t>(index);
+          App.scheduler.set_timeout(id(audio_register), "volume_output_pick", 0, [output]() {
+            audio_devices::OutputUser *const router = id(audio_current_user)();
+            if (router != nullptr)
+              router->user_select_output(output);
+            id(volume_outputs_fill)->execute();
+          });
+  - id: volume_show
+    then:
+      - lambda: |-
+          if (!package_feature_("ui") || !id(ui_ready) || id(lvgl_ui).is_paused())
+            return;
+          const uint32_t key = id(audio_current_key)();
+          const int32_t percent = static_cast<int32_t>(std::min(1.0f, id(audio_register)->volume(key) / 0.7f) * 100.0f + 0.5f);
+          lv_obj_t *bar = id(volume_slider);
+          if (!lv_obj_is_hidden(id(volume_backdrop)) && !lv_obj_has_state(bar, LV_STATE_PRESSED) &&
+              lv_slider_get_value(bar) != percent) {
+            lv_slider_set_value(bar, percent, LV_ANIM_OFF);
+            lv_label_set_text(id(volume_value), (std::to_string(percent) + "%").c_str());
+          }
+  - id: volume_icons
+    then:
+      - lambda: |-
+          if (!package_feature_("ui"))
+            return;
+          const bool muted = id(audio_muted);
+          const char *symbol = muted ? "\U000F0581" : "\U000F057E";
+          lv_label_set_text(id(volume_mute_icon), symbol);
+          lv_label_set_text(lv_obj_get_child(id(hdr_volume), 0), symbol);
+          lv_obj_set_state(id(volume_mute), LV_STATE_CHECKED, muted);
+
+package_handler:
+  - name: playing
+    lambda: |-
+      audio_devices::AudioDevices *const reg = id(audio_register);
+      for (size_t u = 0; u < reg->output_user_count(); u++) {
+        if (reg->output_user_at(u)->output_running())
+          return true;
+      }
+      return false;
+  - name: volume
+    lambda: |-
+      if (number == 1) {
+        id(volume_open)->execute();
+        return true;
+      }
+      if (number == 4) {
+        id(volume_outputs_fill)->execute();
+        return true;
+      }
+      if (number >= 10 && number < 20) {
+        id(volume_output_pick)->execute(number - 10);
+        return true;
+      }
+      const uint32_t key = id(audio_current_key)();
+      if (key == 0)
+        return true;
+      const float now = std::min(1.0f, id(audio_register)->volume(key) / 0.7f);
+      float target = now;
+      if (number == 6)
+        target = std::min(1.0f, now + 0.05f);
+      else if (number == 7)
+        target = std::max(0.0f, now - 0.05f);
+      else if (number >= 100 && number <= 200)
+        target = (number - 100) / 100.0f;
+      if (number == 8) {
+        if (id(audio_muted)) {
+          id(audio_muted) = false;
+          id(audio_register)->set_volume(key, id(audio_unmute_volume));
+        } else {
+          id(audio_muted) = true;
+          id(audio_unmute_volume) = id(audio_register)->volume(key);
+          id(audio_register)->set_volume(key, 0.0f);
+        }
+        id(volume_icons)->execute();
+        return true;
+      }
+      if (id(audio_muted)) {
+        id(audio_muted) = false;
+        id(volume_icons)->execute();
+      }
+      id(audio_register)->set_volume(key, target * 0.7f);
+      return true;

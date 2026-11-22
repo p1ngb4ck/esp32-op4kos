@@ -1,0 +1,23 @@
+usb_ethernet:
+  id: usb_ethernet_adapter
+  vid: 0x0BDA
+  pid: 0x8152
+
+commands:
+  - command: usb_ethernet_state
+    then:
+      - command.respond:
+          data: !lambda |-
+            auto *usb_eth = id(usb_ethernet_adapter);
+            char usb_eth_ip[network::IP_ADDRESS_BUFFER_SIZE];
+            root["usb_eth_link"] = usb_eth->link_is_up();
+            root["usb_eth_ip"] = usb_eth->get_ip_addresses()[0].str_to(usb_eth_ip);
+            root["usb_eth_tx_sent"] = usb_eth->tx_sent();
+            root["usb_eth_tx_failed"] = usb_eth->tx_failed();
+            root["usb_eth_tx_dropped"] = usb_eth->tx_dropped();
+            root["usb_eth_tx_status"] = usb_eth->tx_last_status();
+            root["usb_eth_rx_frames"] = usb_eth->rx_frames();
+            root["usb_eth_cr"] = usb_eth->rtl_register(0);
+            root["usb_eth_tcr0"] = usb_eth->rtl_register(1);
+            root["usb_eth_oob"] = usb_eth->rtl_register(2);
+            root["usb_eth_tx_dma"] = usb_eth->rtl_register(3);

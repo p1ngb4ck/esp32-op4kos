@@ -1,0 +1,14 @@
+api:
+  reboot_timeout: 0s
+  custom_services: true          # relay_link_set and the media relay's actions
+  on_client_connected:
+    - package_manager.call:
+        name: ha_connected
+  encryption:
+    key: ""
+    generate_key: true
+
+time:
+  - platform: homeassistant
+    id: timestamp
+    timezone: UTC0

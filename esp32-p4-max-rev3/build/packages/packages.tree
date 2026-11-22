@@ -1,0 +1,254 @@
+lib_src	
+comp_template	lib_src
+comp_script	
+comp_microphone	
+comp_audio_devices	lib_src
+comp_esp32_hosted	
+esp32_hosted	comp_esp32_hosted,comp_template
+comp_audio_port	comp_audio_devices
+comp_bme280_base	
+comp_bme280_i2c	comp_bme280_base
+comp_bt_host	lib_src
+comp_bytebuffer	
+comp_display	
+comp_es8311	
+comp_fixed_containers	
+comp_relay_link	comp_fixed_containers
+comp_i2s_audio	
+comp_internal_temperature	
+comp_interval	
+comp_key_provider	
+comp_hid	comp_key_provider
+comp_bt_offload	comp_bt_host,comp_esp32_hosted,comp_hid
+comp_keyboard_layouts	comp_hid,comp_relay_link,lib_src
+comp_nfs_client	
+comp_unicode	
+lib_esp_cam_sensor	
+lib_esp_driver_cam	
+lib_esp_driver_isp	
+lib_esp_hal_usb	
+lib_esp_hw_support	lib_esp_hal_usb
+lib_esp_lcd	
+comp_mipi_dsi	lib_esp_lcd
+display_dsi	comp_mipi_dsi
+lib_espressif__esp_h264	
+comp_camera	lib_espressif__esp_h264,lib_src
+lib_espressif__esp_ipa	
+lib_esp_video	lib_esp_driver_cam,lib_esp_driver_isp,lib_espressif__esp_ipa,lib_esp_cam_sensor
+lib_lvgl_env	
+lib_lvgl	lib_lvgl_env
+comp_lvgl	lib_lvgl,comp_hid
+comp_runtime_language	lib_lvgl
+comp_font	comp_unicode,lib_lvgl
+lvgl	comp_font,comp_lvgl,display_dsi
+comp_mipi_csi	comp_camera,lib_esp_video,comp_lvgl
+csi_camera	comp_mipi_csi,comp_script;lvgl
+lib_pngle	
+comp_runtime_image	lib_pngle
+comp_online_image	comp_runtime_image
+lib_usb	lib_esp_hw_support
+comp_usb_host	comp_bytebuffer,lib_usb
+usb_host	comp_usb_host
+comp_usb_uart	comp_usb_host
+usb_uart	comp_usb_uart,usb_host
+comp_usb_storage	comp_usb_host
+comp_irtoy	comp_usb_uart
+comp_usb_audio	comp_microphone,comp_usb_host,comp_audio_devices
+comp_usb_bluetooth	comp_usb_host,comp_bt_offload
+comp_usb_cdrom	comp_usb_storage
+comp_usb_ethernet	comp_usb_host
+comp_usb_hid	comp_hid,comp_usb_host,lib_src
+comp_usb_uart_ch34x	comp_usb_uart
+comp_usb_uart_ch934x	comp_usb_uart
+comp_usb_uart_cp210x	comp_usb_uart
+comp_usb_uart_ft23xx	comp_usb_uart
+comp_usb_uart_pl2303	comp_usb_uart
+comp_usb_uvc	comp_camera,comp_usb_host,comp_lvgl
+usb_uvc	comp_usb_uvc,usb_host;lvgl
+comp_usb_wifi	comp_usb_host
+irtoy	comp_irtoy,usb_uart
+ui_layout_big	lvgl
+ui_layout_medium	lvgl
+ui_layout_small	lvgl
+ui	comp_interval,comp_online_image,comp_runtime_language,comp_script,comp_template,lvgl,ui_layout_small|ui_layout_medium|ui_layout_big;esp32_hosted
+audio	comp_audio_devices,comp_script,lib_lvgl;ui
+keyboard_layouts	comp_keyboard_layouts,comp_script,comp_template,lib_lvgl;ui
+bluetooth	comp_bt_offload,comp_script,esp32_hosted,lib_lvgl;ui,keyboard_layouts
+usb_hid	comp_usb_hid,usb_host;keyboard_layouts
+usb_bluetooth	comp_usb_bluetooth,usb_host,bluetooth
+usb_storage	comp_usb_storage,usb_host
+bme280	comp_bme280_i2c
+board_audio	comp_audio_port,comp_es8311,comp_i2s_audio,comp_microphone,comp_template,audio;ui
+bt_audio	comp_audio_port,audio,usb_bluetooth;ui
+display_backlight	comp_display,display_dsi,lib_src
+internal_temperature	comp_internal_temperature
+nfs_client	comp_nfs_client
+usb_audio	comp_usb_audio,comp_template,usb_host,audio
+usb_cdrom	comp_usb_cdrom,usb_storage
+usb_ethernet	comp_usb_ethernet,usb_host
+usb_uart_ch34x	comp_usb_uart_ch34x,usb_uart
+usb_uart_ch934x	comp_usb_uart_ch934x,usb_uart
+usb_uart_cp210x	comp_usb_uart_cp210x,usb_uart
+usb_uart_ft23xx	comp_usb_uart_ft23xx,usb_uart
+usb_uart_pl2303	comp_usb_uart_pl2303,usb_uart
+usb_wifi	comp_usb_wifi,usb_host
+lib_vfs	
+api_core	lib_lvgl;ui
+comp_avi	lib_src,comp_lvgl
+comp_media_player_queue	comp_relay_link,lib_src
+comp_speaker	lib_src
+comp_touchscreen	comp_hid
+comp_gt911	comp_touchscreen
+comp_ft5x06	comp_touchscreen
+comp_api	comp_camera
+comp_gsl3680	comp_touchscreen
+video_player	comp_avi,comp_media_player_queue,lvgl
+comp_audio_codec_opus	
+codec_opus	comp_audio_codec_opus
+comp_debug	lib_src
+comp_ethernet	
+comp_homeassistant	comp_api
+ha_api	comp_homeassistant,api_core
+relay	comp_relay_link,comp_script,comp_template,ha_api;ui
+comp_i2c_device	
+comp_rtsp_server	comp_camera
+comp_screen_capture	comp_avi,comp_microphone,comp_relay_link,comp_camera
+comp_sd_storage	
+lib_dl_lib_esp_audio_pr	
+comp_resampler	comp_audio_devices,comp_microphone,lib_dl_lib_esp_audio_pr
+capture	comp_screen_capture,comp_resampler,comp_template;audio,relay
+comp_stream_receiver	lib_vfs,comp_avi,comp_resampler
+stream_receiver	comp_stream_receiver,lvgl;display_dsi,video_player
+lib_dp83848	
+lib_esp_micro_speech_fe	
+lib_esp_nn	
+lib_esp_tflite_micro	lib_esp_nn
+comp_micro_wake_word	comp_microphone,lib_esp_micro_speech_fe,lib_esp_tflite_micro
+comp_voice_assistant	comp_api,comp_micro_wake_word
+lib_ip101	
+lib_ksz80xx	
+lib_lan867x	
+lib_lan87xx	
+lib_micro_flac	
+comp_audio_codec_flac	lib_micro_flac
+codec_flac	comp_audio_codec_flac
+call_audio	comp_resampler,comp_speaker,audio;codec_flac
+lib_micro_mp3	
+comp_audio_codec_mp3	lib_micro_mp3
+codec_mp3	comp_audio_codec_mp3
+lib_micro_wav	
+comp_audio_codec_wav	lib_micro_wav
+codec_wav	comp_audio_codec_wav
+lib_rtl8201	
+rtsp_server	comp_rtsp_server,comp_template,csi_camera|usb_uvc
+touch_dfr0550	comp_ft5x06,display_dsi
+touch_jc1060p470	comp_gt911,display_dsi
+touch_jc1060p470_v2	comp_gt911,display_dsi
+touch_jc4880p443	comp_gt911,display_dsi
+touch_jc8012p4a1	comp_gsl3680,display_dsi
+touch_jc8012p4a1_v2	comp_gsl3680,display_dsi
+touch_rpi_7inch_v1	comp_ft5x06,display_dsi
+touch_ws_10_1_t_a	comp_gt911,display_dsi
+touch_ws_3_4_t_c	comp_gt911,display_dsi
+touch_ws_4_3_dsi	comp_ft5x06,display_dsi
+touch_ws_4_t_c	comp_gt911,display_dsi
+touch_ws_7_t_a	comp_gt911,display_dsi
+touch_ws_8_t_a	comp_gt911,display_dsi
+touch_ws_p4_86_panel	comp_gt911,display_dsi
+touch_ws_p4_nano_10_1	comp_gt911,display_dsi
+touch_ws_p4lcd_3_4c	comp_gt911,display_dsi
+touch_ws_p4lcd_4c	comp_gt911,display_dsi
+touch_ws_p4lcd_7b	comp_gt911,display_dsi
+debug	comp_debug
+dsi_dfr0550	touch_dfr0550
+dsi_eca20_mha1_i	display_dsi
+dsi_jc1060p470	touch_jc1060p470
+dsi_jc1060p470_v2	touch_jc1060p470_v2
+dsi_jc4880p443	touch_jc4880p443
+dsi_jc8012p4a1	touch_jc8012p4a1
+dsi_jc8012p4a1_v2	touch_jc8012p4a1_v2
+dsi_rpi_7inch_v1	comp_i2c_device,comp_template,touch_rpi_7inch_v1
+dsi_ws_10_1_t_a	touch_ws_10_1_t_a
+dsi_ws_3_4_t_c	touch_ws_3_4_t_c
+dsi_ws_4_3_dsi	touch_ws_4_3_dsi
+dsi_ws_4_t_c	touch_ws_4_t_c
+dsi_ws_7_t_a	touch_ws_7_t_a
+dsi_ws_8_t_a	touch_ws_8_t_a
+dsi_ws_p4_86_panel	touch_ws_p4_86_panel
+dsi_ws_p4_nano_10_1	touch_ws_p4_nano_10_1
+dsi_ws_p4lcd_3_4c	touch_ws_p4lcd_3_4c
+dsi_ws_p4lcd_4c	touch_ws_p4lcd_4c
+dsi_ws_p4lcd_7b	touch_ws_p4lcd_7b
+ethernet	comp_ethernet;lib_lan87xx,lib_rtl8201,lib_dp83848,lib_ip101,lib_ksz80xx,lib_lan867x
+sd_storage	comp_sd_storage
+serial_forwards	;ui
+voice	comp_voice_assistant,comp_resampler,comp_speaker,comp_template,ha_api,codec_flac,audio
+comp_udp	
+comp_boot_announce	comp_udp
+lib_esp_libc	
+lib_multipart_parser	
+comp_web_server_idf	lib_multipart_parser
+comp_web_server_base	comp_web_server_idf
+comp_web_server	comp_web_server_base,lib_src,comp_runtime_language
+comp_wifi	comp_esp32_hosted,comp_web_server
+comp_wifi_info	comp_wifi
+comp_wifi_signal	comp_wifi
+wifi	comp_wifi_info,comp_wifi_signal,esp32_hosted
+web_server	comp_web_server,api_core
+comp_web_file_api	comp_web_server
+web_file_api	comp_web_file_api,comp_template,web_server
+comp_web_file_browser	comp_web_file_api
+comp_web_settings	comp_web_server
+lib_tcp_transport	lib_esp_libc
+lib_mqtt	lib_tcp_transport
+mqtt	api_core,lib_mqtt,lib_src
+devctl	comp_boot_announce,lib_lvgl;lvgl,capture,audio,ha_api,web_server,mqtt
+kbd_layout_commands	keyboard_layouts
+key_binding_commands	comp_template,lvgl
+serial_forward_commands	
+web_file_browser	comp_web_file_browser,web_file_api
+web_packages	web_server;web_file_api
+web_publishing	web_server,ha_api|mqtt
+web_settings	comp_web_settings,web_server
+comp_emulator	comp_lvgl,lib_vfs
+comp_ir_remotes	comp_hid
+comp_media_player_extended_api	comp_media_player_queue,lib_lvgl
+comp_media_player_pictures	comp_media_player_queue,comp_online_image
+comp_media_player_controls	comp_lvgl,comp_media_player_pictures
+comp_mtproto	lib_vfs
+comp_messenger	comp_camera,comp_mtproto,comp_runtime_image,comp_microphone
+comp_remote_desktop	comp_lvgl,comp_usb_host,lib_src,lib_vfs
+comp_browser	comp_remote_desktop
+comp_sip_phone	lib_vfs,comp_resampler
+emu_gb	
+emu_gw	
+emu_lynx	
+emu_md	
+emu_msx	
+emu_nes	
+emu_pce	
+emu_sms	
+emu_snes	
+spice	ui
+vnc	ui
+bluetooth_ui	bluetooth,ui
+camera	ui;csi_camera,usb_uvc,capture,rtsp_server
+dashboard	stream_receiver,ui,relay
+editor	ui
+emulator	comp_emulator,comp_resampler,ui;display_dsi,audio,bluetooth,emu_nes,emu_gb,emu_sms,emu_pce,emu_lynx,emu_snes,emu_md,emu_gw,emu_msx
+file_manager	ui
+flash_programmer	ui
+gamepad_dualsense	ui,usb_hid|bluetooth
+gamepad_dualshock3	ui,usb_hid|bluetooth
+gamepad_dualshock4	ui,usb_hid|bluetooth
+gamepad_generic	ui,usb_hid|bluetooth
+gamepad_switch_pro	ui,usb_hid|bluetooth
+gamepad_xbox	ui,usb_hid|bluetooth
+gamepad_xbox_one	ui,usb_hid|bluetooth
+ir_remotes	comp_ir_remotes,irtoy,lib_lvgl;ui
+log_viewer	ui;relay
+media	comp_media_player_controls,comp_media_player_extended_api,comp_resampler,comp_speaker,audio,ui;display_dsi,codec_wav,codec_flac,codec_mp3,codec_opus,video_player,stream_receiver,relay
+messenger	comp_messenger,ui;csi_camera|usb_uvc,call_audio,codec_opus,ha_api
+remote_desktop	comp_browser,comp_resampler,ui;display_dsi,audio,bluetooth,vnc,spice
+screen_capture	comp_script,capture,lvgl;ui
+sip_phone	comp_sip_phone,call_audio,ui;codec_opus

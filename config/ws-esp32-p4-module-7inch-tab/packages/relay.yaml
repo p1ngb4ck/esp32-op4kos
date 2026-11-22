@@ -1,0 +1,485 @@
+api:
+  actions:
+    # Media Relay's tests of this panel ended: when, and how many suggestions (Settings > Tests); the
+    # whole run (JSON) goes into "Test log folder" with "Save test logs".
+    # Media Relay's tests of this panel, one by one: a test's state (running, good, limit, bad, skipped)
+    # and its finding, for the steps popup (Settings > Tests: Start tests)
+    - action: relay_test_step
+      variables:
+        test: string
+        state: string
+        finding: string
+      then:
+        - lambda: |-
+            if (!package_feature_("ui"))
+              return;
+            static const char *const NAMES[] = {"stream", "network", "dashboard", "tv", "sound", "input"};
+            static const char *const TITLES[] = {"Stream / decoder", "Network", "Dashboard", "TV / AVI", "Sound", "Input"};
+            const char *title = test.c_str();
+            for (int i = 0; i < 6; i++) {
+              if (test == NAMES[i])
+                title = TITLES[i];
+            }
+            const uint8_t s = state == "running" ? storage::bench::STEP_RUNNING
+                              : state == "good"  ? storage::bench::STEP_OK
+                              : state == "limit" ? storage::bench::STEP_WARN
+                              : state == "bad"   ? storage::bench::STEP_FAILED
+                                                 : storage::bench::STEP_SKIPPED;
+            auto &steps = id(tp_steps);
+            auto it = std::find_if(steps.begin(), steps.end(), [title](const storage::bench::Step &x) { return x.name == title; });
+            if (it == steps.end()) {
+              steps.push_back(storage::bench::Step{title, s, finding});
+            } else {
+              it->state = s;
+              it->detail = finding;
+            }
+            if (id(tp_kind) != 2) {
+              id(tp_kind) = 2;
+              id(tp_done) = false;
+            }
+            id(tp_fill)->execute();
+    - action: relay_test_done
+      variables:
+        summary: string
+        run_log: string
+        stamp: string
+      then:
+        - lambda: |-
+            id(test_last_run) = summary;
+            if (package_feature_("ui")) {
+            id(tp_done_text) = summary;
+            if (id(tp_kind) == 2) {
+              id(tp_done) = true;
+              id(tp_fill)->execute();
+            }
+            }
+            package_manager::call("settings_refresh", "", 9);
+        - if:
+            condition:
+              lambda: 'return id(test_save_logs).state && !id(test_log_dir).state.empty() && !run_log.empty();'
+            then:
+              - storage.file_write:
+                  path: !lambda 'return id(test_log_dir).state + "/relay-test-" + stamp + ".json";'
+                  content: !lambda 'return run_log;'
+                  on_complete:
+                    - lambda: |-
+                        if (!x.empty())
+                          ESP_LOGE("relay_test", "Test log not saved: %s", x.c_str());
+    - action: relay_link_set
+      variables:
+        url: string
+        token: string
+        port: int
+      then:
+        - lambda: |-
+            if (relay_link::global_relay_link != nullptr)
+              relay_link::global_relay_link->on_set(url.str(), token.str(), port);
+
+switch:
+  - platform: template
+    id: test_save_logs
+    name: "Save test logs"
+    entity_group: "Tests"
+    icon: mdi:content-save
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+
+text:
+  - platform: template
+    id: test_log_dir
+    name: "Test log folder"
+    entity_group: "Tests"
+    icon: mdi:folder-cog
+    entity_category: config
+    mode: text
+    max_length: 128
+    optimistic: true
+    restore_value: true
+
+globals:
+  - id: test_selection
+    type: int
+    restore_value: true
+    initial_value: '3'
+  - id: test_last_run
+    type: std::string
+  - id: kbd_installing
+    type: bool
+    initial_value: 'false'
+
+script:
+  - id: tests_start
+    then:
+      - lambda: |-
+          static const char *const TITLES[] = {"Stream / decoder", "Network", "Dashboard", "TV / AVI", "Sound", "Input"};
+          id(tp_steps).clear();
+          for (int t = 0; t < 6; t++) {
+            if ((id(test_selection) >> t) & 1)
+              id(tp_steps).push_back(storage::bench::Step{TITLES[t], storage::bench::STEP_PENDING, ""});
+          }
+          id(tp_show)->execute(2, "Media Relay's tests");
+      - package_manager.call:
+          name: relay_test
+          text: !lambda |-
+            static const char *const NAMES[] = {"stream", "network", "dashboard", "tv", "sound", "input"};
+            std::string tests;
+            for (int t = 0; t < 6; t++) {
+              if ((id(test_selection) >> t) & 1)
+                tests += (tests.empty() ? "" : ",") + std::string(NAMES[t]);
+            }
+            return tests;
+  - id: ha_relay_test
+    parameters:
+      tests: string
+    then:
+      - homeassistant.event:
+          event: esphome.relay_test
+          data:
+            tests: !lambda return tests;
+
+package_handler:
+  - name: relay_test
+    lambda: |-
+      id(ha_relay_test)->execute(text);
+      return true;
+    # Home Assistant there: its media sources of each type for the Source select (ha_listing).
+  - name: stream_replay
+    lambda: |-
+      if (relay_link::global_relay_link != nullptr)
+        relay_link::global_relay_link->replay();
+      return true;
+  - name: ha_connected
+    lambda: |-
+      if (relay_link::global_relay_link == nullptr)
+        return false;
+      for (const char *type : {"audio", "video", "image"})
+        relay_link::global_relay_link->ha_browse(type, "");
+      return false;
+
+esphome:
+  on_boot:
+    - priority: -100
+      then:
+        - lambda: |-
+            if (package_feature_("ui")) {
+            id(settings_ext_nav)[8] = id(set_nav_relay);
+            id(settings_ext_title)[8] = "Media Relay";
+            id(settings_ext_group)[8] = 3;
+            id(settings_ext_fn)[8] = [](int mode, int code, lv_obj_t *body, uint32_t *signature_out) -> bool {
+              if (mode == 9) {
+                relay_link::global_relay_link->relay_options_fetch();
+                return true;
+              }
+              if (mode == 0) {
+                uint32_t &signature = *signature_out;
+                static const char *const KEYS[] = {"tap_to_stop", "dashboard", "fps", "quality", "dashboard_quality",
+                                                   "dashboard_fps", "dashboard_keep", "ha_sound", "audio_codec",
+                                                   "sample_rate", "channels", "default_output", "keyboard_source",
+                                                   "keyboard_keysyms", "keyboard_status"};
+                signature = signature * 31 + (relay_link::global_relay_link->relay_options_ok() ? 1 : 0) + (id(kbd_installing) ? 2 : 0);
+                for (const char *key : KEYS)
+                  signature = signature * 31 + fnv1_hash(relay_link::global_relay_link->relay_option(key) + relay_link::global_relay_link->relay_choices(key));
+                return true;
+              }
+              if (mode == 2) {
+                if (code == 11100 && !id(kbd_installing)) {
+                  id(kbd_installing) = true;
+                  relay_link::global_relay_link->relay_option_set("keyboard_install", "1");
+                }
+                return false;
+              }
+              if (mode == 3) {
+                if (code < 11000 || code > 11004)
+                  return false;
+                const int value = static_cast<int>(*signature_out);
+                static const char *const KEYS[] = {"fps", "quality", "dashboard_quality", "dashboard_fps", "dashboard_keep"};
+                relay_link::global_relay_link->relay_option_set(KEYS[code - 11000], std::to_string(value));
+                return true;
+              }
+              if (mode != 1)
+                return false;
+              auto caption = [](lv_obj_t *parent, const std::string &text) {
+                lv_obj_t *label = id(kit_label)(parent, text, id(caption_style));
+                lv_obj_set_width(label, lv_pct(100));
+                lv_label_set_long_mode(label, LV_LABEL_LONG_MODE_WRAP);
+                return label;
+              };
+              auto list = [](lv_obj_t *parent) { return id(kit_box)(parent, id(list_style), false); };
+              auto list_text = [](lv_obj_t *parent, const std::string &text) {
+                lv_obj_t *label = id(kit_label)(parent, text, id(text_row_style));
+                lv_obj_set_width(label, lv_pct(100));
+                lv_label_set_long_mode(label, LV_LABEL_LONG_MODE_WRAP);
+              };
+              auto line = [](lv_obj_t *parent, int32_t height) {
+                lv_obj_t *row = id(kit_box)(parent, id(row_style), true);
+                lv_obj_set_style_min_height(row, height, LV_PART_MAIN);
+                lv_obj_set_style_pad_right(row, 12, LV_PART_MAIN);
+                lv_obj_set_style_pad_ver(row, 8, LV_PART_MAIN);
+                return row;
+              };
+              // Media Relay: this panel's settings in the relay, the same as its options in Home Assistant.
+              // Codes: frames per second 11000, JPEG quality 11001, dashboard JPEG quality 11002, its
+              // pictures per second 11003, keeping its page 11004.
+              auto *relay = relay_link::global_relay_link;
+              caption(body, "Media Relay's settings for this panel, the same as its options in Home Assistant: a change "
+                            "here shows there and the other way round.");
+              if (!relay->relay_options_ok() && relay->relay_option("fps").empty()) {
+                list_text(list(body), "Media Relay does not answer (or does not know this panel).");
+                return false;
+              }
+              lv_obj_t *columns = id(kit_box)(body, nullptr, (esphome::lvgl_layout::value("wide") != 0));
+              lv_obj_set_flex_align(columns, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
+              lv_obj_set_style_pad_column(columns, 20, LV_PART_MAIN);
+              lv_obj_set_style_pad_row(columns, 20, LV_PART_MAIN);
+              lv_obj_t *left = id(kit_box)(columns, nullptr, false);
+              lv_obj_t *right = id(kit_box)(columns, nullptr, false);
+              for (lv_obj_t *column : {left, right}) {
+                lv_obj_set_width(column, (esphome::lvgl_layout::value("wide") != 0) ? 1 : lv_pct(100));
+                lv_obj_set_flex_grow(column, (esphome::lvgl_layout::value("wide") != 0) ? 1 : 0);
+                lv_obj_set_style_pad_row(column, 12, LV_PART_MAIN);
+              }
+              // A setting picked from what the relay offers; shown as names where they say more.
+              auto choice = [&](lv_obj_t *rows, const char *name, const char *key, const char *const *labels) {
+                lv_obj_t *row = line(rows, 64);
+                lv_obj_set_style_pad_left(row, 16, LV_PART_MAIN);
+                lv_obj_t *label = id(kit_label)(row, name, nullptr);
+                lv_obj_set_flex_grow(label, 1);
+                lv_label_set_long_mode(label, LV_LABEL_LONG_MODE_WRAP);
+                std::string values = relay->relay_choices(key);
+                if (values.empty())
+                  values = "false\ntrue";  // a switch
+                const std::string current = relay->relay_option(key);
+                std::string options;
+                uint32_t selected = 0, n = 0;
+                size_t start = 0;
+                while (start <= values.size()) {
+                  const size_t end = std::min(values.find('\n', start), values.size());
+                  const std::string value = values.substr(start, end - start);
+                  std::string shown = labels != nullptr && labels[n] != nullptr ? labels[n] : value;
+                  if (shown.empty())
+                    shown = "(as it is)";
+                  options += (options.empty() ? "" : "\n") + shown;
+                  if (value == current)
+                    selected = n;
+                  n++;
+                  start = end + 1;
+                }
+                lv_obj_t *dd = lv_dropdown_create(row);
+                lv_obj_add_style(dd, id(button_style), LV_PART_MAIN);
+                lv_obj_add_style(dd, id(focus_style), LV_STATE_FOCUS_KEY);
+                id(kit_dropdown_list)(dd, id(page_list_style));
+                lv_obj_set_size(dd, 260, 44);
+                lv_dropdown_set_options(dd, options.c_str());
+                lv_dropdown_set_selected(dd, selected);
+                lv_obj_set_user_data(dd, const_cast<char *>(key));
+                lv_obj_add_event_cb(dd, [](lv_event_t *e) {
+                  auto *dd = static_cast<lv_obj_t *>(lv_event_get_target(e));
+                  const auto *key = static_cast<const char *>(lv_obj_get_user_data(dd));
+                  std::string values = relay_link::global_relay_link->relay_choices(key);
+                  if (values.empty())
+                    values = "false\ntrue";
+                  uint32_t index = lv_dropdown_get_selected(dd);
+                  size_t start = 0;
+                  while (index-- > 0 && start != std::string::npos) {
+                    start = values.find('\n', start);
+                    start = start == std::string::npos ? start : start + 1;
+                  }
+                  if (start == std::string::npos)
+                    return;
+                  const size_t end = values.find('\n', start);
+                  relay_link::global_relay_link->relay_option_set(key, values.substr(start, end == std::string::npos ? std::string::npos : end - start));
+                }, LV_EVENT_VALUE_CHANGED, nullptr);
+              };
+              auto slider = [&](lv_obj_t *column, const char *name, const char *key, int low, int high, const char *unit,
+                                intptr_t code) {
+                const int value = atoi(relay->relay_option(key).c_str());
+                id(kit_slider)(column, name, low, high, std::max(low, std::min(high, value)), unit, code, nullptr);
+              };
+              caption(left, runtime_language::tr("Pictures"));
+              lv_obj_t *picture = list(left);
+              static const char *const OFF_ON[] = {"Off", "On"};
+              choice(picture, "A tap on the panel stops playback", "tap_to_stop", OFF_ON);
+              {
+                lv_obj_t *row = line(picture, 64);
+                lv_obj_set_style_pad_left(row, 16, LV_PART_MAIN);
+                lv_obj_t *label = id(kit_label)(row, runtime_language::tr("Dashboard shown while nothing plays"), nullptr);
+                lv_obj_set_flex_grow(label, 1);
+                lv_label_set_long_mode(label, LV_LABEL_LONG_MODE_WRAP);
+                lv_obj_t *ta = lv_textarea_create(row);
+                lv_obj_add_style(ta, id(button_style), LV_PART_MAIN);
+                lv_obj_add_style(ta, id(focus_style), LV_STATE_FOCUS_KEY);
+                lv_obj_set_size(ta, 260, 44);
+                lv_textarea_set_one_line(ta, true);
+                lv_textarea_set_placeholder_text(ta, "URL or /lovelace/...");
+                lv_textarea_set_text(ta, relay->relay_option("dashboard").c_str());
+                lv_obj_add_event_cb(ta, [](lv_event_t *e) {
+                  auto *ta = static_cast<lv_obj_t *>(lv_event_get_target(e));
+                  const std::string text = lv_textarea_get_text(ta);
+                  if (text != relay_link::global_relay_link->relay_option("dashboard"))
+                    relay_link::global_relay_link->relay_option_set("dashboard", text);
+                }, LV_EVENT_READY, nullptr);
+                lv_obj_add_event_cb(ta, [](lv_event_t *e) {
+                  auto *ta = static_cast<lv_obj_t *>(lv_event_get_target(e));
+                  const std::string text = lv_textarea_get_text(ta);
+                  if (text != relay_link::global_relay_link->relay_option("dashboard"))
+                    relay_link::global_relay_link->relay_option_set("dashboard", text);
+                }, LV_EVENT_DEFOCUSED, nullptr);
+              }
+              slider(left, "Frames per second", "fps", 1, 60, "", 11000);
+              slider(left, "JPEG quality (2 best .. 31 smallest)", "quality", 2, 31, "", 11001);
+              lv_obj_set_style_margin_top(caption(left, runtime_language::tr("Dashboard")), 8, LV_PART_MAIN);
+              slider(left, "Dashboard JPEG quality", "dashboard_quality", 20, 95, "", 11002);
+              slider(left, "Dashboard pictures per second (0: as many as the panel takes)", "dashboard_fps", 0, 60, "", 11003);
+              slider(left, "Keep its browser page after it was shown", "dashboard_keep", 0, 60, " min", 11004);
+              caption(right, runtime_language::tr("Sound"));
+              lv_obj_t *sound = list(right);
+              static const char *const HA_SOUND[] = {"The panel's player", "The speaker media player", nullptr};
+              choice(sound, "Home Assistant media sound", "ha_sound", HA_SOUND);
+              choice(sound, "Sound codec in the stream", "audio_codec", nullptr);
+              choice(sound, "Sample rate", "sample_rate", nullptr);
+              choice(sound, "Channels", "channels", nullptr);
+              choice(sound, "Audio output when the panel comes online", "default_output", nullptr);
+              // The keyboard layouts the panels load (Settings > Keyboard): Media Relay installs them for
+              // every panel from these sources, when Install is pressed. Code 11100.
+              lv_obj_set_style_margin_top(caption(right, runtime_language::tr("Keyboard layouts")), 8, LV_PART_MAIN);
+              lv_obj_t *layouts = list(right);
+              auto source = [&](const char *name, const char *key) {
+                lv_obj_t *box = id(kit_box)(layouts, id(row_style), false);
+                lv_obj_set_style_pad_left(box, 16, LV_PART_MAIN);
+                lv_obj_set_style_pad_right(box, 12, LV_PART_MAIN);
+                lv_obj_set_style_pad_ver(box, 8, LV_PART_MAIN);
+                lv_obj_set_style_pad_row(box, 6, LV_PART_MAIN);
+                id(kit_label)(box, name, nullptr);
+                lv_obj_t *ta = lv_textarea_create(box);
+                lv_obj_add_style(ta, id(button_style), LV_PART_MAIN);
+                lv_obj_add_style(ta, id(focus_style), LV_STATE_FOCUS_KEY);
+                lv_obj_set_size(ta, lv_pct(100), 44);
+                lv_textarea_set_one_line(ta, true);
+                lv_textarea_set_text(ta, relay->relay_option(key).c_str());
+                lv_obj_set_user_data(ta, const_cast<char *>(key));
+                auto changed = [](lv_event_t *e) {
+                  lv_obj_t *ta = lv_event_get_current_target_obj(e);
+                  const char *key = static_cast<const char *>(lv_obj_get_user_data(ta));
+                  const std::string text = lv_textarea_get_text(ta);
+                  if (text != relay_link::global_relay_link->relay_option(key))
+                    relay_link::global_relay_link->relay_option_set(key, text);
+                };
+                lv_obj_add_event_cb(ta, changed, LV_EVENT_READY, nullptr);
+                lv_obj_add_event_cb(ta, changed, LV_EVENT_DEFOCUSED, nullptr);
+                lv_obj_add_event_cb(ta, id(kbd_osk_cb), LV_EVENT_CLICKED, nullptr);
+                lv_obj_add_event_cb(ta, id(kbd_osk_gone_cb), LV_EVENT_DELETE, nullptr);
+              };
+              source("xkeyboard-config release archive (URL)", "keyboard_source");
+              source("libxkbcommon's xkbcommon-keysyms.h (URL)", "keyboard_keysyms");
+              {
+                lv_obj_t *row = line(layouts, 64);
+                lv_obj_set_style_pad_left(row, 16, LV_PART_MAIN);
+                lv_obj_set_style_pad_column(row, 14, LV_PART_MAIN);
+                const std::string status = relay->relay_option("keyboard_status");
+                lv_obj_t *label = id(kit_label)(row, id(kbd_installing) ? std::string("Installing...") : status,
+                                                id(caption_style));
+                lv_obj_set_width(label, 1);
+                lv_obj_set_flex_grow(label, 1);
+                lv_label_set_long_mode(label, LV_LABEL_LONG_MODE_WRAP);
+                id(kit_button)(row, LV_SYMBOL_DOWNLOAD, runtime_language::tr("Install layouts"), 11100, id(kbd_installing) ? 1 : 3);
+              }
+              return false;
+            };
+            id(settings_ext_nav)[3] = id(set_nav_tests);
+            id(settings_ext_title)[3] = "Tests";
+            id(settings_ext_group)[3] = 3;
+            id(settings_ext_fn)[3] = [](int mode, int code, lv_obj_t *body, uint32_t *signature) -> bool {
+              if (mode == 0) {
+                *signature = *signature * 31 + fnv1_hash(id(test_last_run));
+                *signature = *signature * 31 + fnv1_hash(id(test_log_dir).state) + (id(test_save_logs).state ? 1 : 0) +
+                             static_cast<uint32_t>(id(test_selection)) * 2;
+                return false;
+              }
+              if (mode == 2) {
+                if (code >= 900 && code < 906) {
+                  id(test_selection) ^= 1 << (code - 900);
+                } else if (code == 911) {
+                  id(test_save_logs).toggle();
+                } else if (code == 912) {
+                  id(folder_pick_ext_target) = id(test_log_dir);
+                  id(folder_pick_ext_default) = std::string();
+                  id(folder_pick_ext_title) = "Where test logs go";
+                  id(folder_pick_ext_section) = 27;
+                  id(folder_pick_open)->execute(10);
+                  return true;
+                } else if (code == 913) {
+                  auto call = id(test_log_dir)->make_call();
+                  call.set_value(std::string());
+                  call.perform();
+                } else if (code == 910 && id(test_selection) != 0) {
+                  id(tests_start)->execute();
+                  return true;
+                }
+                return false;
+              }
+              if (mode != 1)
+                return false;
+              lv_obj_t *const actions = id(settings_actions);
+              auto caption = [](lv_obj_t *parent, const std::string &text) {
+                lv_obj_t *label = id(kit_label)(parent, text, id(caption_style));
+                lv_obj_set_width(label, lv_pct(100));
+                lv_label_set_long_mode(label, LV_LABEL_LONG_MODE_WRAP);
+                return label;
+              };
+              static const char *const TESTS[] = {"Stream / decoder", "Network", "Dashboard",
+                                                  "TV / AVI",         "Sound",   "Input"};
+              const int picked = id(test_selection);
+              id(kit_button)(actions, LV_SYMBOL_PLAY, runtime_language::tr("Start tests"), 910, picked != 0 ? 3 : 1);
+              lv_obj_t *rows = id(kit_box)(body, id(list_style), false);
+              for (int t = 0; t < 6; t++) {
+                const bool on = (picked >> t) & 1;
+                id(kit_row)(rows, on ? LV_SYMBOL_OK : " ", TESTS[t], 900 + t, on, id(kit_settings_cb));
+              }
+              const bool save = id(test_save_logs).state;
+              id(kit_row)(rows, save ? LV_SYMBOL_OK : " ", runtime_language::tr("Save logs"), 911, save, id(kit_settings_cb));
+              lv_obj_t *folder = id(kit_box)(id(kit_box)(body, id(list_style), false), id(row_style), true);
+              lv_obj_set_style_min_height(folder, 72, LV_PART_MAIN);
+              lv_obj_set_style_pad_right(folder, 12, LV_PART_MAIN);
+              lv_obj_set_style_pad_ver(folder, 8, LV_PART_MAIN);
+              lv_obj_set_style_pad_left(folder, 16, LV_PART_MAIN);
+              lv_obj_set_style_pad_column(folder, 14, LV_PART_MAIN);
+              lv_obj_t *icon = id(kit_label)(folder, "\U000F107F", id(accent_icon_style));
+              lv_obj_set_style_text_font(icon, id(font_mdi_22)->get_lv_font(), LV_PART_MAIN);
+              const std::string &dir = id(test_log_dir).state;
+              lv_obj_t *column = id(kit_box)(folder, nullptr, false);
+              lv_obj_set_width(column, 1);
+              lv_obj_set_flex_grow(column, 1);
+              lv_obj_set_style_pad_row(column, 4, LV_PART_MAIN);
+              lv_obj_t *first = id(kit_label)(column, "Log folder", nullptr);
+              lv_obj_set_width(first, lv_pct(100));
+              lv_label_set_long_mode(first, LV_LABEL_LONG_MODE_DOTS);
+              lv_obj_t *second = id(kit_label)(column, dir.empty() ? std::string("(none)") : dir, id(caption_style));
+              lv_obj_set_width(second, lv_pct(100));
+              lv_label_set_long_mode(second, LV_LABEL_LONG_MODE_DOTS);
+              id(kit_button)(folder, LV_SYMBOL_DIRECTORY, runtime_language::tr("Choose..."), 912, 0);
+              id(kit_button)(folder, LV_SYMBOL_REFRESH, runtime_language::tr("Reset"), 913, 1);
+              caption(body, id(test_last_run).empty() ? std::string("No test has run yet.")
+                                                     : "Last run: " + id(test_last_run));
+              return false;
+            };
+            relay_link::global_relay_link->add_on_relay_options_callback([]() {
+              id(kbd_installing) = false;  // its answer (or another reading of the settings) is there
+              package_manager::call("settings_refresh", "", 32);
+            });
+            }
+  on_shutdown:
+    - then:
+        - lambda: |-
+            if (package_feature_("ui")) {
+            id(settings_ext_fn)[8] = nullptr;
+            id(settings_ext_nav)[8] = nullptr;
+            id(settings_ext_title)[8] = nullptr;
+            id(settings_ext_fn)[3] = nullptr;
+            id(settings_ext_nav)[3] = nullptr;
+            id(settings_ext_title)[3] = nullptr;
+            if (id(folder_pick_ext_target) == id(test_log_dir)) {
+              id(folder_pick_ext_target) = nullptr;
+              id(folder_pick_ext_title) = nullptr;
+            }
+            }

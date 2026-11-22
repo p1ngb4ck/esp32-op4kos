@@ -1,0 +1,1184 @@
+esphome:
+  on_boot:
+    - priority: -100
+      then:
+        - package_manager.load: {}
+
+package_manager:
+  id: package_manager_id
+  packages:
+    sip_phone:
+      file: ws-esp32-p4-module-7inch-tab/packages/sip_phone.yaml
+      start: ui
+      title: Phone
+      icon: "\U000F03F2"
+      category: Communication
+      icon_color: 0x00E676
+      tile_image: ws-esp32-p4-module-7inch-tab/tiles/sip_phone.jpg
+      depends: [call_audio, ui]
+      features:
+        opus:
+          title: Opus calls
+          default: true
+          depends: [codec_opus]
+    csi_camera:
+      file: ws-esp32-p4-module-7inch-tab/packages/csi_camera.yaml
+      start: driver
+      title: CSI camera
+      section: Drivers
+      features:
+        lvgl:
+          title: Preview on the screen
+          default: true
+          depends: [lvgl]
+    messenger:
+      file: ws-esp32-p4-module-7inch-tab/packages/messenger.yaml
+      start: ui
+      title: Messenger
+      icon: "\U000F0361"
+      category: Communication
+      icon_color: 0x651FFF
+      tile_image: ws-esp32-p4-module-7inch-tab/tiles/messenger.jpg
+      depends: [ui]
+      features:
+        camera:
+          title: Camera
+          default: true
+          depends:
+            - any: [csi_camera, usb_uvc]
+        video_call:
+          title: Video calls
+          default: true
+          requires: [camera]
+        audio_call:
+          title: Audio calls
+          default: true
+          depends: [call_audio, codec_opus]
+        voice_messages:
+          title: Voice messages
+          default: true
+          depends: [call_audio, codec_opus]
+        remote:
+          title: Home Assistant (remote commands, WhatsApp)
+          default: true
+          depends: [ha_api]
+    editor:
+      file: ws-esp32-p4-module-7inch-tab/packages/editor.yaml
+      start: ui
+      title: Editor
+      icon: "\U000F0DC9"
+      category: Tools
+      icon_color: 0xFFEA00
+      tile_image: ws-esp32-p4-module-7inch-tab/tiles/editor.jpg
+      depends: [ui]
+    log_viewer:
+      file: ws-esp32-p4-module-7inch-tab/packages/log_viewer.yaml
+      start: ui
+      title: Log viewer
+      on_demand: true
+      icon: "\U000F0DC9"
+      category: Developer
+      icon_color: 0x76FF03
+      tile_image: ws-esp32-p4-module-7inch-tab/tiles/log_viewer.jpg
+      section: Developer
+      depends: [ui]
+      features:
+        relay:
+          title: Save logs to the test log folder
+          default: true
+          depends: [relay]
+    file_manager:
+      file: ws-esp32-p4-module-7inch-tab/packages/file_manager.yaml
+      start: ui
+      title: FileManager
+      on_demand: true
+      icon: "\U000F0253"
+      category: Tools
+      icon_color: 0xFF6D00
+      tile_image: ws-esp32-p4-module-7inch-tab/tiles/file_manager.jpg
+      depends: [ui]
+    flash_programmer:
+      file: ws-esp32-p4-module-7inch-tab/packages/flash_programmer.yaml
+      start: ui
+      title: FlashProgrammer
+      on_demand: true
+      icon: "\U000F061A"
+      category: Developer
+      icon_color: 0xFF1744
+      tile_image: ws-esp32-p4-module-7inch-tab/tiles/flash_programmer.jpg
+      section: Developer
+      depends: [ui]
+    emulator:
+      file: ws-esp32-p4-module-7inch-tab/packages/emulator.yaml
+      start: ui
+      title: Games
+      on_demand: true
+      icon: "\U000F0297"
+      category: Games
+      icon_color: 0xD500F9
+      tile_image: ws-esp32-p4-module-7inch-tab/tiles/emulator.jpg
+      depends: [ui]
+      features:
+        touch:
+          title: Touch controls
+          default: true
+          depends: [display_dsi]
+        sound:
+          title: Sound
+          default: true
+          depends: [audio]
+        bluetooth:
+          title: Bluetooth controllers
+          default: true
+          depends: [bluetooth]
+        nes:
+          title: NES
+          default: true
+          depends: [emu_nes]
+        gb:
+          title: Game Boy
+          default: true
+          depends: [emu_gb]
+        sms:
+          title: Master System
+          default: true
+          depends: [emu_sms]
+        pce:
+          title: PC Engine
+          default: true
+          depends: [emu_pce]
+        lynx:
+          title: Lynx
+          default: true
+          depends: [emu_lynx]
+        snes:
+          title: Super Nintendo
+          default: true
+          depends: [emu_snes]
+        md:
+          title: Mega Drive
+          default: true
+          depends: [emu_md]
+        gw:
+          title: Game & Watch
+          default: true
+          depends: [emu_gw]
+        msx:
+          title: MSX
+          default: true
+          depends: [emu_msx]
+    remote_desktop:
+      settings_slot: [13]
+      file: ws-esp32-p4-module-7inch-tab/packages/remote_desktop.yaml
+      start: ui
+      title: Remote-Desktop
+      icon: "\U000F0318"
+      category: Tools
+      icon_color: 0x00E5FF
+      tile_image: ws-esp32-p4-module-7inch-tab/tiles/remote_desktop.jpg
+      depends: [ui]
+      features:
+        touch:
+          title: Touch input
+          default: true
+          depends: [display_dsi]
+        sound:
+          title: Sound
+          default: true
+          depends: [audio]
+        bluetooth:
+          title: Bluetooth keyboards and mice
+          default: true
+          depends: [bluetooth]
+        vnc:
+          title: VNC
+          default: true
+          depends: [vnc]
+        spice:
+          title: SPICE
+          default: true
+          depends: [spice]
+    vnc:
+      file: ws-esp32-p4-module-7inch-tab/packages/vnc.yaml
+      start: ui
+      title: VNC
+      section: Libraries
+      on_demand: true
+      depends: [ui]
+    spice:
+      file: ws-esp32-p4-module-7inch-tab/packages/spice.yaml
+      start: ui
+      title: SPICE
+      section: Libraries
+      on_demand: true
+      depends: [ui]
+    rtsp_server:
+      file: ws-esp32-p4-module-7inch-tab/packages/rtsp_server.yaml
+      start: service
+      title: RTSP server
+      section: Libraries
+      depends:
+        - any: [csi_camera, usb_uvc]
+    camera:
+      settings_slot: [12]
+      file: ws-esp32-p4-module-7inch-tab/packages/camera.yaml
+      start: ui
+      title: Camera
+      icon: "\U000F05A0"
+      category: Media
+      icon_color: 0xFF4081
+      tile_image: ws-esp32-p4-module-7inch-tab/tiles/camera.jpg
+      depends: [ui]
+      features:
+        csi:
+          title: MIPI CSI camera
+          default: true
+          depends: [csi_camera]
+        uvc:
+          title: USB camera (UVC)
+          default: true
+          depends: [usb_uvc]
+        capture:
+          title: Photos and recording
+          default: true
+          depends: [capture]
+        live_stream:
+          title: Live stream (RTSP)
+          default: true
+          depends: [rtsp_server]
+    capture:
+      file: ws-esp32-p4-module-7inch-tab/packages/capture.yaml
+      start: service
+      title: Capture
+      section: Libraries
+      features:
+        sound:
+          title: Sound
+          default: true
+          depends: [audio]
+        relay:
+          title: Media Relay
+          default: true
+          depends: [relay]
+    screen_capture:
+      settings_slot: [15]
+      file: ws-esp32-p4-module-7inch-tab/packages/screen_capture.yaml
+      start: ui
+      title: Screen capture
+      depends: [capture, lvgl]
+      features:
+        ui:
+          title: Settings page
+          default: true
+          depends: [ui]
+    devctl:
+      file: ws-esp32-p4-module-7inch-tab/packages/devctl.yaml
+      start: api
+      title: devctl support
+      section: Developer
+      keep_in_safe_mode: true
+      features:
+        lvgl:
+          title: Screen control (LVGL)
+          default: true
+          depends: [lvgl]
+        screencast:
+          title: Screenshots and screencast
+          default: true
+          depends: [capture]
+        audio_state:
+          title: Audio state
+          default: true
+          depends: [audio]
+        ha_api_way:
+          title: Home Assistant API
+          default: false
+          depends: [ha_api]
+        web_way:
+          title: Web server
+          default: false
+          depends: [web_server]
+        mqtt_way:
+          title: MQTT
+          default: false
+          depends: [mqtt]
+    usb_host:
+      file: ws-esp32-p4-module-7inch-tab/packages/usb_host.yaml
+      start: driver
+      title: USB host
+      section: Drivers
+    usb_storage:
+      file: ws-esp32-p4-module-7inch-tab/packages/usb_storage.yaml
+      start: driver
+      title: USB storage
+      section: Drivers
+      depends: [usb_host]
+      keep_in_safe_mode: true
+    usb_cdrom:
+      file: ws-esp32-p4-module-7inch-tab/packages/usb_cdrom.yaml
+      start: driver
+      title: USB CD-ROM
+      section: Drivers
+      depends: [usb_storage]
+    usb_bluetooth:
+      file: ws-esp32-p4-module-7inch-tab/packages/usb_bluetooth.yaml
+      start: driver
+      title: USB Bluetooth dongle
+      section: Drivers
+      depends: [usb_host, bluetooth]
+    usb_wifi:
+      file: ws-esp32-p4-module-7inch-tab/packages/usb_wifi.yaml
+      start: driver
+      title: USB WiFi
+      section: Drivers
+      depends: [usb_host]
+    sd_storage:
+      file: ws-esp32-p4-module-7inch-tab/packages/sd_storage.yaml
+      basic_options: [sd_storage.0.clk_pin, sd_storage.0.cmd_pin, sd_storage.0.data0_pin, sd_storage.0.data1_pin,
+                      sd_storage.0.data2_pin, sd_storage.0.data3_pin, sd_storage.0.mode_1bit, sd_storage.0.power_pin,
+                      sd_storage.0.power_pin_inverted, sd_storage.0.power_ldo_channel, sd_storage.0.power_ldo_voltage]
+      title: SD card
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: board
+    ethernet:
+      file: ws-esp32-p4-module-7inch-tab/packages/ethernet.yaml
+      title: Ethernet
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: true
+      features:
+        lan8720:
+          title: LAN8720
+          depends: [lib_lan87xx]
+        rtl8201:
+          title: RTL8201
+          depends: [lib_rtl8201]
+        dp83848:
+          title: DP83848
+          depends: [lib_dp83848]
+        ip101:
+          title: IP101
+          depends: [lib_ip101]
+        jl1101:
+          title: JL1101
+        ksz8081:
+          title: KSZ8081
+          depends: [lib_ksz80xx]
+        ksz8081rna:
+          title: KSZ8081RNA
+          depends: [lib_ksz80xx]
+        lan8670:
+          title: LAN8670
+          depends: [lib_lan867x]
+    esp32_hosted:
+      file: ws-esp32-p4-module-7inch-tab/packages/esp32_hosted.yaml
+      title: ESP32 hosted coprocessor
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: true
+    wifi:
+      file: ws-esp32-p4-module-7inch-tab/packages/wifi.yaml
+      title: WiFi
+      section: Libraries
+      keep_in_safe_mode: true
+      corepackage: true
+      depends: [esp32_hosted]
+    usb_ethernet:
+      file: ws-esp32-p4-module-7inch-tab/packages/usb_ethernet.yaml
+      start: driver
+      title: USB Ethernet
+      section: Drivers
+      depends: [usb_host]
+    display_dsi:
+      file: ws-esp32-p4-module-7inch-tab/packages/display_dsi.yaml
+      title: MIPI DSI display
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: true
+    dsi_dfr0550:
+      file: ws-esp32-p4-module-7inch-tab/packages/dsi_models/dfr0550.yaml
+      title: "Display DFR0550"
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: true
+      depends: [display_dsi, touch_dfr0550]
+    dsi_eca20_mha1_i:
+      file: ws-esp32-p4-module-7inch-tab/packages/dsi_models/eca20_mha1_i.yaml
+      title: "Display ECA20-MHA1-I"
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: true
+      depends: [display_dsi]
+    dsi_jc1060p470:
+      file: ws-esp32-p4-module-7inch-tab/packages/dsi_models/jc1060p470.yaml
+      title: "Display JC1060P470"
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: true
+      depends: [display_dsi, touch_jc1060p470]
+    dsi_jc1060p470_v2:
+      file: ws-esp32-p4-module-7inch-tab/packages/dsi_models/jc1060p470_v2.yaml
+      title: "Display JC1060P470-V2"
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: true
+      depends: [display_dsi, touch_jc1060p470_v2]
+    dsi_jc4880p443:
+      file: ws-esp32-p4-module-7inch-tab/packages/dsi_models/jc4880p443.yaml
+      title: "Display JC4880P443"
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: true
+      depends: [display_dsi, touch_jc4880p443]
+    dsi_jc8012p4a1:
+      file: ws-esp32-p4-module-7inch-tab/packages/dsi_models/jc8012p4a1.yaml
+      title: "Display JC8012P4A1"
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: true
+      depends: [display_dsi, touch_jc8012p4a1]
+    dsi_jc8012p4a1_v2:
+      file: ws-esp32-p4-module-7inch-tab/packages/dsi_models/jc8012p4a1_v2.yaml
+      title: "Display JC8012P4A1-V2"
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: true
+      depends: [display_dsi, touch_jc8012p4a1_v2]
+    dsi_rpi_7inch_v1:
+      file: ws-esp32-p4-module-7inch-tab/packages/dsi_models/rpi_7inch_v1.yaml
+      title: "Display RPI-7INCH-V1"
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: true
+      depends: [display_dsi, touch_rpi_7inch_v1]
+    dsi_ws_10_1_t_a:
+      file: ws-esp32-p4-module-7inch-tab/packages/dsi_models/ws_10_1_t_a.yaml
+      title: "Display WAVESHARE-10.1-DSI-TOUCH-A"
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: true
+      depends: [display_dsi, touch_ws_10_1_t_a]
+    dsi_ws_3_4_t_c:
+      file: ws-esp32-p4-module-7inch-tab/packages/dsi_models/ws_3_4_t_c.yaml
+      title: "Display WAVESHARE-3.4-DSI-TOUCH-C"
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: true
+      depends: [display_dsi, touch_ws_3_4_t_c]
+    dsi_ws_4_t_c:
+      file: ws-esp32-p4-module-7inch-tab/packages/dsi_models/ws_4_t_c.yaml
+      title: "Display WAVESHARE-4-DSI-TOUCH-C"
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: true
+      depends: [display_dsi, touch_ws_4_t_c]
+    dsi_ws_4_3_dsi:
+      file: ws-esp32-p4-module-7inch-tab/packages/dsi_models/ws_4_3_dsi.yaml
+      title: "Display WAVESHARE-4.3-DSI"
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: true
+      depends: [display_dsi, touch_ws_4_3_dsi]
+    dsi_ws_7_t_a:
+      file: ws-esp32-p4-module-7inch-tab/packages/dsi_models/ws_7_t_a.yaml
+      title: "Display WAVESHARE-7-DSI-TOUCH-A"
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: true
+      depends: [display_dsi, touch_ws_7_t_a]
+    dsi_ws_8_t_a:
+      file: ws-esp32-p4-module-7inch-tab/packages/dsi_models/ws_8_t_a.yaml
+      title: "Display WAVESHARE-8-DSI-TOUCH-A"
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: true
+      depends: [display_dsi, touch_ws_8_t_a]
+    dsi_ws_p4lcd_3_4c:
+      file: ws-esp32-p4-module-7inch-tab/packages/dsi_models/ws_p4lcd_3_4c.yaml
+      title: "Display WAVESHARE-ESP32-P4-WIFI6-TOUCH-LCD-3.4C"
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: true
+      depends: [display_dsi, touch_ws_p4lcd_3_4c]
+    dsi_ws_p4lcd_4c:
+      file: ws-esp32-p4-module-7inch-tab/packages/dsi_models/ws_p4lcd_4c.yaml
+      title: "Display WAVESHARE-ESP32-P4-WIFI6-TOUCH-LCD-4C"
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: true
+      depends: [display_dsi, touch_ws_p4lcd_4c]
+    dsi_ws_p4lcd_7b:
+      file: ws-esp32-p4-module-7inch-tab/packages/dsi_models/ws_p4lcd_7b.yaml
+      title: "Display WAVESHARE-ESP32-P4-WIFI6-TOUCH-LCD-7B"
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: true
+      depends: [display_dsi, touch_ws_p4lcd_7b]
+    dsi_ws_p4_86_panel:
+      file: ws-esp32-p4-module-7inch-tab/packages/dsi_models/ws_p4_86_panel.yaml
+      title: "Display WAVESHARE-P4-86-PANEL"
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: true
+      depends: [display_dsi, touch_ws_p4_86_panel]
+    dsi_ws_p4_nano_10_1:
+      file: ws-esp32-p4-module-7inch-tab/packages/dsi_models/ws_p4_nano_10_1.yaml
+      title: "Display WAVESHARE-P4-NANO-10.1"
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: true
+      depends: [display_dsi, touch_ws_p4_nano_10_1]
+    touch_dfr0550:
+      file: ws-esp32-p4-module-7inch-tab/packages/touch_models/dfr0550.yaml
+      title: "Touch DFR0550"
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: true
+      depends: [display_dsi]
+    touch_jc1060p470:
+      file: ws-esp32-p4-module-7inch-tab/packages/touch_models/jc1060p470.yaml
+      title: "Touch JC1060P470"
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: true
+      depends: [display_dsi]
+    touch_jc1060p470_v2:
+      file: ws-esp32-p4-module-7inch-tab/packages/touch_models/jc1060p470_v2.yaml
+      title: "Touch JC1060P470-V2"
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: true
+      depends: [display_dsi]
+    touch_jc4880p443:
+      file: ws-esp32-p4-module-7inch-tab/packages/touch_models/jc4880p443.yaml
+      title: "Touch JC4880P443"
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: true
+      depends: [display_dsi]
+    touch_jc8012p4a1:
+      file: ws-esp32-p4-module-7inch-tab/packages/touch_models/jc8012p4a1.yaml
+      title: "Touch JC8012P4A1"
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: true
+      depends: [display_dsi]
+    touch_jc8012p4a1_v2:
+      file: ws-esp32-p4-module-7inch-tab/packages/touch_models/jc8012p4a1_v2.yaml
+      title: "Touch JC8012P4A1-V2"
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: true
+      depends: [display_dsi]
+    touch_rpi_7inch_v1:
+      file: ws-esp32-p4-module-7inch-tab/packages/touch_models/rpi_7inch_v1.yaml
+      title: "Touch RPI-7INCH-V1"
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: true
+      depends: [display_dsi]
+    touch_ws_10_1_t_a:
+      file: ws-esp32-p4-module-7inch-tab/packages/touch_models/ws_10_1_t_a.yaml
+      title: "Touch WAVESHARE-10.1-DSI-TOUCH-A"
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: true
+      depends: [display_dsi]
+    touch_ws_3_4_t_c:
+      file: ws-esp32-p4-module-7inch-tab/packages/touch_models/ws_3_4_t_c.yaml
+      title: "Touch WAVESHARE-3.4-DSI-TOUCH-C"
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: true
+      depends: [display_dsi]
+    touch_ws_4_t_c:
+      file: ws-esp32-p4-module-7inch-tab/packages/touch_models/ws_4_t_c.yaml
+      title: "Touch WAVESHARE-4-DSI-TOUCH-C"
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: true
+      depends: [display_dsi]
+    touch_ws_4_3_dsi:
+      file: ws-esp32-p4-module-7inch-tab/packages/touch_models/ws_4_3_dsi.yaml
+      title: "Touch WAVESHARE-4.3-DSI"
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: true
+      depends: [display_dsi]
+    touch_ws_7_t_a:
+      file: ws-esp32-p4-module-7inch-tab/packages/touch_models/ws_7_t_a.yaml
+      title: "Touch WAVESHARE-7-DSI-TOUCH-A"
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: true
+      depends: [display_dsi]
+    touch_ws_8_t_a:
+      file: ws-esp32-p4-module-7inch-tab/packages/touch_models/ws_8_t_a.yaml
+      title: "Touch WAVESHARE-8-DSI-TOUCH-A"
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: true
+      depends: [display_dsi]
+    touch_ws_p4lcd_3_4c:
+      file: ws-esp32-p4-module-7inch-tab/packages/touch_models/ws_p4lcd_3_4c.yaml
+      title: "Touch WAVESHARE-ESP32-P4-WIFI6-TOUCH-LCD-3.4C"
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: true
+      depends: [display_dsi]
+    touch_ws_p4lcd_4c:
+      file: ws-esp32-p4-module-7inch-tab/packages/touch_models/ws_p4lcd_4c.yaml
+      title: "Touch WAVESHARE-ESP32-P4-WIFI6-TOUCH-LCD-4C"
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: true
+      depends: [display_dsi]
+    touch_ws_p4lcd_7b:
+      file: ws-esp32-p4-module-7inch-tab/packages/touch_models/ws_p4lcd_7b.yaml
+      title: "Touch WAVESHARE-ESP32-P4-WIFI6-TOUCH-LCD-7B"
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: true
+      depends: [display_dsi]
+    touch_ws_p4_86_panel:
+      file: ws-esp32-p4-module-7inch-tab/packages/touch_models/ws_p4_86_panel.yaml
+      title: "Touch WAVESHARE-P4-86-PANEL"
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: true
+      depends: [display_dsi]
+    touch_ws_p4_nano_10_1:
+      file: ws-esp32-p4-module-7inch-tab/packages/touch_models/ws_p4_nano_10_1.yaml
+      title: "Touch WAVESHARE-P4-NANO-10.1"
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: true
+      depends: [display_dsi]
+    display_backlight:
+      file: ws-esp32-p4-module-7inch-tab/packages/display_backlight.yaml
+      start: driver
+      title: Display backlight light
+      section: Drivers
+      depends: [display_dsi]
+    lvgl:
+      file: ws-esp32-p4-module-7inch-tab/packages/lvgl.yaml
+      title: LVGL
+      section: Libraries
+      keep_in_safe_mode: true
+      corepackage: true
+      depends: [display_dsi]
+      features:
+        touch:
+          title: Touch
+          default: true
+          depends: [display_dsi]
+    ui_layout_small:
+      file: ws-esp32-p4-module-7inch-tab/packages/ui_layouts/small.yaml
+      title: "UI layout small"
+      section: Libraries
+      keep_in_safe_mode: true
+      corepackage: true
+      depends: [lvgl]
+    ui_layout_medium:
+      file: ws-esp32-p4-module-7inch-tab/packages/ui_layouts/medium.yaml
+      title: "UI layout medium"
+      section: Libraries
+      keep_in_safe_mode: true
+      corepackage: true
+      depends: [lvgl]
+    ui_layout_big:
+      file: ws-esp32-p4-module-7inch-tab/packages/ui_layouts/big.yaml
+      title: "UI layout big"
+      section: Libraries
+      keep_in_safe_mode: true
+      corepackage: true
+      depends: [lvgl]
+    ui:
+      file: ws-esp32-p4-module-7inch-tab/ui/lvgl_media.yaml
+      title: User interface
+      section: Libraries
+      keep_in_safe_mode: true
+      corepackage: true
+      depends:
+        - lvgl
+        - any: [ui_layout_small, ui_layout_medium, ui_layout_big]
+      features:
+        c6:
+          title: Coprocessor firmware
+          default: true
+          depends: [esp32_hosted]
+    nfs_client:
+      file: ws-esp32-p4-module-7inch-tab/packages/nfs_client.yaml
+      start: driver
+      basic_options: [nfs_client.0.server, nfs_client.0.export]
+      title: NFS client
+      section: Libraries
+      keep_in_safe_mode: true
+    usb_uvc:
+      file: ws-esp32-p4-module-7inch-tab/packages/usb_uvc.yaml
+      start: driver
+      title: USB camera
+      section: Drivers
+      depends: [usb_host]
+      features:
+        lvgl:
+          title: Preview on the screen
+          default: true
+          depends: [lvgl]
+    usb_hid:
+      file: ws-esp32-p4-module-7inch-tab/packages/usb_hid.yaml
+      start: driver
+      title: USB keyboards and gamepads
+      section: Drivers
+      depends: [usb_host]
+      features:
+        keyboard_layouts:
+          title: Keyboard layouts
+          default: true
+          depends: [keyboard_layouts]
+    gamepad_dualsense:
+      file: ws-esp32-p4-module-7inch-tab/packages/gamepad_dualsense.yaml
+      start: ui
+      title: DualSense gamepad
+      section: Libraries
+      depends:
+        - ui
+        - any: [usb_hid, bluetooth]
+    gamepad_dualshock4:
+      file: ws-esp32-p4-module-7inch-tab/packages/gamepad_dualshock4.yaml
+      start: ui
+      title: DualShock 4 gamepad
+      credits: "Drawing based on Dualshock 4 Layout.svg by Tokyoship (Wikimedia Commons), CC BY 3.0, modified"
+      section: Libraries
+      depends:
+        - ui
+        - any: [usb_hid, bluetooth]
+    gamepad_dualshock3:
+      file: ws-esp32-p4-module-7inch-tab/packages/gamepad_dualshock3.yaml
+      start: ui
+      title: DualShock 3 gamepad
+      credits: "Drawing based on Dualshock 4 Layout.svg by Tokyoship (Wikimedia Commons), CC BY 3.0, modified"
+      section: Libraries
+      depends:
+        - ui
+        - any: [usb_hid, bluetooth]
+    gamepad_xbox:
+      file: ws-esp32-p4-module-7inch-tab/packages/gamepad_xbox.yaml
+      start: ui
+      title: Xbox gamepad
+      credits: "Drawing based on Gamepad Line Art Pack by gidedin (OpenGameArt), CC0, modified"
+      section: Libraries
+      depends:
+        - ui
+        - any: [usb_hid, bluetooth]
+    gamepad_xbox_one:
+      file: ws-esp32-p4-module-7inch-tab/packages/gamepad_xbox_one.yaml
+      start: ui
+      title: Xbox One gamepad
+      credits: "Drawing based on Gamepad Line Art Pack by gidedin (OpenGameArt), CC0, modified"
+      section: Libraries
+      depends:
+        - ui
+        - any: [usb_hid, bluetooth]
+    gamepad_generic:
+      file: ws-esp32-p4-module-7inch-tab/packages/gamepad_generic.yaml
+      start: ui
+      title: Generic gamepad
+      credits: "Shape based on Generic Gamepad Template by nicefrog (OpenGameArt), CC0, redrawn"
+      section: Libraries
+      depends:
+        - ui
+        - any: [usb_hid, bluetooth]
+    gamepad_switch_pro:
+      file: ws-esp32-p4-module-7inch-tab/packages/gamepad_switch_pro.yaml
+      start: ui
+      title: Switch Pro gamepad
+      credits: "Drawing based on Gamepad Line Art Pack by gidedin (OpenGameArt), CC0, modified"
+      section: Libraries
+      depends:
+        - ui
+        - any: [usb_hid, bluetooth]
+    usb_audio:
+      file: ws-esp32-p4-module-7inch-tab/packages/usb_audio.yaml
+      start: driver
+      title: USB audio
+      section: Drivers
+      depends: [usb_host, audio]
+    usb_uart:
+      file: ws-esp32-p4-module-7inch-tab/packages/usb_uart.yaml
+      start: driver
+      title: USB serial
+      section: Drivers
+      depends: [usb_host]
+    usb_uart_ch34x:
+      file: ws-esp32-p4-module-7inch-tab/packages/usb_uart_ch34x.yaml
+      start: driver
+      title: USB serial CH34x
+      section: Drivers
+      depends: [usb_uart]
+    usb_uart_ch934x:
+      file: ws-esp32-p4-module-7inch-tab/packages/usb_uart_ch934x.yaml
+      start: driver
+      title: USB serial CH934x
+      section: Drivers
+      depends: [usb_uart]
+    usb_uart_cp210x:
+      file: ws-esp32-p4-module-7inch-tab/packages/usb_uart_cp210x.yaml
+      start: driver
+      title: USB serial CP210x
+      section: Drivers
+      depends: [usb_uart]
+    usb_uart_ft23xx:
+      file: ws-esp32-p4-module-7inch-tab/packages/usb_uart_ft23xx.yaml
+      start: driver
+      title: USB serial FTDI
+      section: Drivers
+      depends: [usb_uart]
+    usb_uart_pl2303:
+      file: ws-esp32-p4-module-7inch-tab/packages/usb_uart_pl2303.yaml
+      start: driver
+      title: USB serial PL2303
+      section: Drivers
+      depends: [usb_uart]
+    irtoy:
+      file: ws-esp32-p4-module-7inch-tab/packages/irtoy.yaml
+      start: driver
+      title: IR Toy
+      section: Drivers
+      depends: [usb_uart]
+    ir_remotes:
+      settings_slot: [6]
+      file: ws-esp32-p4-module-7inch-tab/packages/ir_remotes.yaml
+      start: ui
+      title: IR remotes
+      depends: [irtoy]
+      features:
+        ui:
+          title: Settings page
+          default: true
+          depends: [ui]
+    bme280:
+      file: ws-esp32-p4-module-7inch-tab/packages/bme280.yaml
+      start: driver
+      basic_options: [sensor.bme280_i2c.0.address]
+      title: BME280
+      section: Sensors
+    debug:
+      file: ws-esp32-p4-module-7inch-tab/packages/debug.yaml
+      start: service
+      title: Debug sensors
+      section: Developer
+    internal_temperature:
+      file: ws-esp32-p4-module-7inch-tab/packages/internal_temperature.yaml
+      start: driver
+      title: Chip temperature
+      section: Sensors
+    web_server:
+      file: ws-esp32-p4-module-7inch-tab/packages/web_server.yaml
+      start: api
+      basic_options: [web_server.0.auth.username, web_server.0.auth.password, web_server.0.publish_all_entities]
+      title: Web server
+      section: Libraries
+      depends: [api_core]
+      keep_in_safe_mode: true
+    web_file_api:
+      file: ws-esp32-p4-module-7inch-tab/packages/web_file_api.yaml
+      start: api
+      title: Web file API
+      section: Libraries
+      depends: [web_server]
+      keep_in_safe_mode: true
+    web_file_browser:
+      file: ws-esp32-p4-module-7inch-tab/packages/web_file_browser.yaml
+      start: api
+      title: Web file browser
+      section: Libraries
+      depends: [web_file_api, web_server]
+      keep_in_safe_mode: true
+    web_packages:
+      file: ws-esp32-p4-module-7inch-tab/packages/web_packages.yaml
+      start: api
+      title: Web package manager
+      section: Libraries
+      depends: [web_server]
+      keep_in_safe_mode: true
+      features:
+        upload:
+          title: Upload packages (.ipk)
+          default: true
+          depends: [web_file_api]
+    web_publishing:
+      file: ws-esp32-p4-module-7inch-tab/packages/web_publishing.yaml
+      start: api
+      title: Web publishing settings
+      section: Libraries
+      depends:
+        - web_server
+        - any: [ha_api, mqtt]
+      keep_in_safe_mode: true
+    web_settings:
+      file: ws-esp32-p4-module-7inch-tab/packages/web_settings.yaml
+      start: api
+      title: Web settings
+      section: Libraries
+      depends: [web_server, api_core]
+      keep_in_safe_mode: true
+    mqtt:
+      file: ws-esp32-p4-module-7inch-tab/packages/mqtt.yaml
+      start: api
+      basic_options: [mqtt.0.broker, mqtt.0.username, mqtt.0.password, mqtt.0.publish_all_entities]
+      title: MQTT
+      section: Libraries
+      depends: [api_core]
+    voice:
+      file: ws-esp32-p4-module-7inch-tab/packages/voice.yaml
+      start: service
+      title: Voice assistant
+      depends: [ha_api, codec_flac, audio]
+    dashboard:
+      settings_slot: [9]
+      file: ws-esp32-p4-module-7inch-tab/packages/dashboard.yaml
+      start: ui
+      title: Dashboard
+      icon: "\U000F056E"
+      category: Smart home
+      icon_color: 0x2979FF
+      tile_image: ws-esp32-p4-module-7inch-tab/tiles/dashboard.jpg
+      depends: [stream_receiver, ha_api, ui, relay]
+    ha_api:
+      file: ws-esp32-p4-module-7inch-tab/packages/ha_api.yaml
+      start: api
+      basic_options: [api.0.publish_all_entities]
+      title: Home Assistant API
+      section: Libraries
+      depends: [api_core]
+      keep_in_safe_mode: true
+    api_core:
+      settings_slot: [7]
+      file: ws-esp32-p4-module-7inch-tab/packages/api_core.yaml
+      start: api
+      title: API core
+      section: Libraries
+      features:
+        ui:
+          title: Publishing settings page
+          default: true
+          depends: [ui]
+    bluetooth:
+      settings_slot: [2]
+      file: ws-esp32-p4-module-7inch-tab/packages/bluetooth.yaml
+      start: driver
+      title: Bluetooth
+      section: Libraries
+      components: [bt_host]
+      depends: [esp32_hosted]
+      features:
+        ui:
+          title: Settings page
+          default: true
+          depends: [ui]
+        keyboard_layouts:
+          title: Keyboard layouts
+          default: true
+          depends: [keyboard_layouts]
+    bluetooth_ui:
+      file: ws-esp32-p4-module-7inch-tab/packages/bluetooth_ui.yaml
+      start: ui
+      title: Bluetooth pairing dialog
+      section: Libraries
+      depends: [bluetooth, ui]
+    key_binding_commands:
+      file: ws-esp32-p4-module-7inch-tab/packages/key_binding_commands.yaml
+      start: api
+      title: Key binding commands
+      section: Developer
+      depends: [lvgl]
+    serial_forwards:
+      file: ws-esp32-p4-module-7inch-tab/packages/serial_forwards.yaml
+      start: service
+      title: Serial port forwards
+      section: Developer
+      features:
+        ui:
+          title: Serial ports settings page
+          default: true
+          depends: [ui]
+    serial_forward_commands:
+      file: ws-esp32-p4-module-7inch-tab/packages/serial_forward_commands.yaml
+      start: api
+      title: Serial port commands
+      section: Developer
+    kbd_layout_commands:
+      file: ws-esp32-p4-module-7inch-tab/packages/kbd_layout_commands.yaml
+      start: api
+      title: Keyboard layout commands
+      section: Developer
+      depends: [keyboard_layouts]
+    keyboard_layouts:
+      settings_slot: [16]
+      file: ws-esp32-p4-module-7inch-tab/packages/keyboard_layouts.yaml
+      start: driver
+      title: Keyboard layouts
+      section: Libraries
+      features:
+        ui:
+          title: Settings page
+          default: true
+          depends: [ui]
+    board_audio:
+      file: ws-esp32-p4-module-7inch-tab/packages/board_audio.yaml
+      start: driver
+      title: Board audio
+      section: Drivers
+      depends: [audio]
+      features:
+        ui:
+          title: Settings page
+          default: true
+          depends: [ui]
+    bt_audio:
+      file: ws-esp32-p4-module-7inch-tab/packages/bt_audio.yaml
+      start: driver
+      title: Bluetooth audio
+      section: Libraries
+      depends: [audio, bluetooth, usb_bluetooth]
+      features:
+        ui:
+          title: Settings page
+          default: true
+          depends: [ui]
+    audio:
+      settings_slot: [10, 11]
+      file: ws-esp32-p4-module-7inch-tab/packages/audio.yaml
+      start: service
+      title: Audio
+      section: Libraries
+      features:
+        ui:
+          title: Settings page and volume
+          default: true
+          depends: [ui]
+    call_audio:
+      file: ws-esp32-p4-module-7inch-tab/packages/call_audio.yaml
+      start: service
+      title: Call audio
+      section: Libraries
+      depends: [audio]
+      features:
+        ring_tone:
+          title: Ring tone
+          default: true
+          depends: [codec_flac]
+    codec_wav:
+      file: ws-esp32-p4-module-7inch-tab/packages/codec_wav.yaml
+      start: service
+      title: WAV audio
+      on_demand: true
+      section: Libraries
+    codec_flac:
+      file: ws-esp32-p4-module-7inch-tab/packages/codec_flac.yaml
+      start: service
+      title: FLAC audio
+      section: Libraries
+    codec_mp3:
+      file: ws-esp32-p4-module-7inch-tab/packages/codec_mp3.yaml
+      start: service
+      title: MP3 audio
+      on_demand: true
+      section: Libraries
+    codec_opus:
+      file: ws-esp32-p4-module-7inch-tab/packages/codec_opus.yaml
+      start: service
+      title: Opus audio
+      section: Libraries
+    video_player:
+      file: ws-esp32-p4-module-7inch-tab/packages/video_player.yaml
+      start: service
+      title: Video player (AVI)
+      section: Libraries
+      depends: [lvgl]
+    stream_receiver:
+      file: ws-esp32-p4-module-7inch-tab/packages/stream_receiver.yaml
+      start: service
+      title: Stream receiver
+      section: Libraries
+      depends: [lvgl]
+      features:
+        touch:
+          title: Touch
+          default: true
+          depends: [display_dsi]
+        avi:
+          title: AVI streams (videos, TV channels)
+          default: true
+          depends: [video_player]
+    relay:
+      settings_slot: [8, 3]
+      file: ws-esp32-p4-module-7inch-tab/packages/relay.yaml
+      start: service
+      title: Media Relay
+      section: Libraries
+      depends: [ha_api]
+      components: [relay_link]
+      features:
+        ui:
+          title: Settings page and tests
+          default: true
+          depends: [ui]
+    media:
+      settings_slot: [14]
+      file: ws-esp32-p4-module-7inch-tab/packages/media.yaml
+      start: ui
+      title: Media player
+      icon: "\U000F107F"
+      category: Media
+      icon_color: 0x1DE9B6
+      tile_image: ws-esp32-p4-module-7inch-tab/tiles/media.jpg
+      section: Apps
+      depends: [audio, ui]
+      features:
+        touch:
+          title: Touch controls
+          default: true
+          depends: [display_dsi]
+        wav:
+          title: WAV files
+          default: true
+          depends: [codec_wav]
+        flac:
+          title: FLAC
+          default: true
+          depends: [codec_flac]
+        mp3:
+          title: MP3
+          default: true
+          depends: [codec_mp3]
+        opus:
+          title: Opus
+          default: true
+          depends: [codec_opus]
+        video:
+          title: Video
+          default: true
+          depends: [video_player]
+        pictures:
+          title: Pictures
+          default: true
+        tv:
+          title: TV and live streams
+          default: true
+          depends: [stream_receiver, relay]
+          requires: [video]
+        relay:
+          title: Home Assistant media
+          default: true
+          depends: [relay]
+
+storage:
+  on_registered:
+    - if:
+        condition:
+          lambda: return App.is_setup_complete();
+        then:
+          - package_manager.load: {}

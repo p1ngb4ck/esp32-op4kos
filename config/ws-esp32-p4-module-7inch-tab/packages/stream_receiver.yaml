@@ -1,0 +1,21 @@
+media_player:
+  - platform: stream_receiver
+    id: tv_stream
+    internal: true
+    port: 5000
+    lvgl_id: lvgl_ui
+    on_state:
+      - package_manager.call:
+          name: video_full_apply
+
+package_handler:
+  - name: stop_running
+    lambda: |-
+      id(tv_stream).make_call().set_command(media_player::MEDIA_PLAYER_COMMAND_STOP).perform();
+      return false;
+  - name: fullscreen
+    lambda: |-
+      return id(tv_stream).shows_page_stream_fullscreen();
+  - name: stream_playing
+    lambda: |-
+      return id(tv_stream).state == media_player::MEDIA_PLAYER_STATE_PLAYING;

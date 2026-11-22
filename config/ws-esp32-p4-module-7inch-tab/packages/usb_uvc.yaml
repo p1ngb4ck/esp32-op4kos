@@ -1,0 +1,8 @@
+usb_uvc:
+  id: usb_cam
+  lvgl_id: lvgl_ui
+
+package_handler:
+  - name: usb_camera_connected
+    lambda: |-
+      return id(usb_cam).is_connected();
