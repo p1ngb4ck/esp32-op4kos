@@ -36,6 +36,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CONFIGS = ["esp32-p4-max-rev3", "esp32-p4-max-rev1", "esp32-p4-max-rev0"]
 PREFIX = "esp32-p4-max-"
+RANGES = {"esp32-p4-max-rev0": (0, 99), "esp32-p4-max-rev1": (100, 299), "esp32-p4-max-rev3": (300, None)}
 HOME = Path.home()
 BUILDER_URL = os.environ.get("BUILDER_URL") or "http://127.0.0.1:6052"
 CONFIG_DIR = Path(os.environ.get("ESPHOME_CONFIG") or HOME / ".espconfig")
@@ -220,12 +221,17 @@ def newest_packages(folder: Path, names: set[str]) -> list[str]:
     return [f"{PACKAGES}/{files[name].name}" for name in sorted(names) if name in files]
 
 
-def revisions(firmware: Path) -> dict:
+def revisions(firmware: Path, config: str) -> dict:
     header = firmware.read_bytes()[:24]
     if len(header) < 24 or header[0] != APP_MAGIC:
         raise RuntimeError(f"{firmware}: not an app image")
     low, high = struct.unpack_from("<HH", header, 15)
-    return {"min": low, "max": high}
+    if config not in RANGES:
+        return {"min": low, "max": high}
+    first, last = RANGES[config]
+    if low != first:
+        raise RuntimeError(f"{firmware}: image minimum chip revision {low}, {config} is for {first} and up")
+    return {"min": first, "max": high if last is None else last}
 
 
 def collect_one(config: str, source: dict) -> dict:
@@ -243,7 +249,7 @@ def collect_one(config: str, source: dict) -> dict:
     info = {
         "config": config,
         "fork": source,
-        "chip_revision": revisions(dest / "build/firmware.ota.bin"),
+        "chip_revision": revisions(dest / "build/firmware.ota.bin", config),
         "packages": sum(1 for rel in wanted if rel.endswith(".ipk")),
         "files": {rel: {"size": (dest / rel).stat().st_size,
                         "sha256": hashlib.sha256((dest / rel).read_bytes()).hexdigest()} for rel in wanted},
