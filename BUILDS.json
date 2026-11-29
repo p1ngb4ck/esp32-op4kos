@@ -1,31 +1,34 @@
 {
  "fork": {
-  "commit": "ee2fcf41e7b10b4bb72e5f347b646c03244d0324",
-  "date": "2026-11-22T16:40:15+01:00",
-  "subject": "stream_receiver, relay_link, lvgl video_output, avi, media_player_controls: every stream request carries size and rotation"
+  "commit": "8b4a263f6367915ce1e5fd4a45ccc866b32a0ac5",
+  "date": "2026-11-29T17:40:00+01:00",
+  "subject": "package_manager, esp32: a package whose settings cannot be stored is not installed, store failures name the IDF error - build 178: board_audio_es8311 was installed although nothing could be written into its settings namespace (the sync store path files_save_ returned silently), so it had no option / feature list and every value was refused ('has no option', 'not saved'). commit_install_ opens the package's settings namespace for writing before the entry is committed; on failure the install fails with the IDF error. files_save_ returns its error, install_tail_ and name_setting_ log it. The NVS usage text (system info, nvs-list) shows the namespace count"
  },
- "collected": "2026-11-22T18:02:40+01:00",
+ "built": "2026-11-29T17:54:10+01:00",
  "builds": {
-  "esp32-p4-max-rev0": {
+  "esp32-p4-max-rev3": {
    "chip_revision": {
-    "min": 0,
-    "max": 199
+    "min": 300,
+    "max": 399
    },
-   "packages": 254
+   "packages": 254,
+   "fork": "ee2fcf41e7b10b4bb72e5f347b646c03244d0324"
   },
   "esp32-p4-max-rev1": {
    "chip_revision": {
     "min": 100,
     "max": 199
    },
-   "packages": 254
+   "packages": 355,
+   "fork": "8b4a263f6367915ce1e5fd4a45ccc866b32a0ac5"
   },
-  "esp32-p4-max-rev3": {
+  "esp32-p4-max-rev0": {
    "chip_revision": {
-    "min": 300,
-    "max": 399
+    "min": 0,
+    "max": 199
    },
-   "packages": 254
+   "packages": 254,
+   "fork": "ee2fcf41e7b10b4bb72e5f347b646c03244d0324"
   }
  }
 }
