@@ -235,7 +235,7 @@ def revisions(firmware: Path, config: str) -> dict:
 
 
 def collect_one(config: str, source: dict) -> dict:
-    build = CONFIG_DIR / STAGE / "build" / config
+    build = CONFIG_DIR / STAGE / ".esphome" / "build" / config
     tree = (build / PACKAGES / "packages.tree").read_text(encoding="utf-8")
     names = {line.split("\t", 1)[0].strip() for line in tree.splitlines() if line.strip()}
     wanted = FILES + newest_packages(build / PACKAGES, names)
