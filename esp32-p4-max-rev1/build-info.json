@@ -1,9 +1,9 @@
 {
  "config": "esp32-p4-max-rev1",
  "fork": {
-  "commit": "8b4a263f6367915ce1e5fd4a45ccc866b32a0ac5",
-  "date": "2026-11-29T17:40:00+01:00",
-  "subject": "package_manager, esp32: a package whose settings cannot be stored is not installed, store failures name the IDF error - build 178: board_audio_es8311 was installed although nothing could be written into its settings namespace (the sync store path files_save_ returned silently), so it had no option / feature list and every value was refused ('has no option', 'not saved'). commit_install_ opens the package's settings namespace for writing before the entry is committed; on failure the install fails with the IDF error. files_save_ returns its error, install_tail_ and name_setting_ log it. The NVS usage text (system info, nvs-list) shows the namespace count"
+  "commit": "827ea3af8ca980013107825a6a51f8b597ece56a",
+  "date": "2026-11-29T16:43:18+01:00",
+  "subject": "binary_storage: USE_BINARY_STORAGE_I2C_EEPROM / _I2C_FRAM / _ONEWIRE_EEPROM are package core defines - the storage packages use classes the core's headers hold only under these defines (build 178: storage_i2c_eeprom.lib.cpp 'I2CEeprom' is not a member of 'esphome::binary_storage')"
  },
  "chip_revision": {
   "min": 100,
