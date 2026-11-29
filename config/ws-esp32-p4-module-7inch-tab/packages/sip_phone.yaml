@@ -16,22 +16,29 @@ sip_phone:
   on_state:
     - script.execute: phone_ui_update
     - script.execute: phone_lists_fill
-    - lambda: |-
-        if (id(ui_ready) && !id(lvgl_ui).is_paused() && id(settings_page)->is_showing() && id(settings_section) == id(phone_settings_slot))
-          id(settings_fill)->execute(false);
+    - lvgl.settings_page.changed: 26
+  on_settings:
+    - lvgl.settings_page.changed: 26
   on_incoming_call:
     - media_player.speaker.play_on_device_media_file:
         id: call_player
         media_file: ring_sound_file
         announcement: true
   on_call_established:
-    - lambda: package_manager::call("call_active", "", 1);
+    - package_manager.call:
+        name: call_active
+        number: 1
   on_call_ended:
-    - lambda: package_manager::call("call_active", "", 0);
+    - package_manager.call:
+        name: call_active
+        number: 0
 globals:
-  - id: phone_settings_slot
+  - id: phone_out_first
     type: int
-    initial_value: '-1'
+    initial_value: '0'
+  - id: phone_mic_first
+    type: int
+    initial_value: '0'
 lvgl:
   pages:
     - id: phone_page
@@ -56,7 +63,7 @@ lvgl:
         - script.execute: phone_ui_update
         - script.execute: phone_lists_fill
       on_unload:
-        - lambda: 'id(osk_set)(false);'
+        - lvgl.keyboard.close: spice_kb
         - script.execute: phone_ui_update
       widgets:
         - obj:
@@ -98,9 +105,7 @@ lvgl:
                         placeholder_text: "Number or sip:user@host"
                         text: ""
                         on_click:
-                          - script.execute:
-                              id: phone_kb_show
-                              which: 0
+                          - lvgl.keyboard.open: {id: spice_kb, textarea: phone_number, mode: NUMBER, backdrops: [folder_backdrop, wifi_edit_backdrop]}
                     - button:
                         styles: button_style
                         width: 56
@@ -511,9 +516,7 @@ lvgl:
                       placeholder_text: "e.g. fritz.box"
                       text: ""
                       on_click:
-                        - script.execute:
-                            id: phone_kb_show
-                            which: 1
+                        - lvgl.keyboard.open: {id: spice_kb, textarea: phone_acc_server, mode: TEXT_LOWER, backdrops: [phone_acc_backdrop, folder_backdrop, wifi_edit_backdrop]}
                   - label:
                       styles: caption_style
                       text: "User name"
@@ -527,9 +530,7 @@ lvgl:
                       max_length: 63
                       text: ""
                       on_click:
-                        - script.execute:
-                            id: phone_kb_show
-                            which: 2
+                        - lvgl.keyboard.open: {id: spice_kb, textarea: phone_acc_user, mode: TEXT_LOWER, backdrops: [phone_acc_backdrop, folder_backdrop, wifi_edit_backdrop]}
                   - label:
                       styles: caption_style
                       text: "Password (empty: the saved one stays)"
@@ -544,9 +545,7 @@ lvgl:
                       max_length: 63
                       text: ""
                       on_click:
-                        - script.execute:
-                            id: phone_kb_show
-                            which: 3
+                        - lvgl.keyboard.open: {id: spice_kb, textarea: phone_acc_password, mode: TEXT_LOWER, backdrops: [phone_acc_backdrop, folder_backdrop, wifi_edit_backdrop]}
                   - label:
                       styles: caption_style
                       text: "Authentication user (empty: the user name)"
@@ -560,9 +559,7 @@ lvgl:
                       max_length: 63
                       text: ""
                       on_click:
-                        - script.execute:
-                            id: phone_kb_show
-                            which: 4
+                        - lvgl.keyboard.open: {id: spice_kb, textarea: phone_acc_auth, mode: TEXT_LOWER, backdrops: [phone_acc_backdrop, folder_backdrop, wifi_edit_backdrop]}
                   - label:
                       styles: caption_style
                       text: "Domain (empty: the registrar)"
@@ -576,9 +573,7 @@ lvgl:
                       max_length: 63
                       text: ""
                       on_click:
-                        - script.execute:
-                            id: phone_kb_show
-                            which: 5
+                        - lvgl.keyboard.open: {id: spice_kb, textarea: phone_acc_domain, mode: TEXT_LOWER, backdrops: [phone_acc_backdrop, folder_backdrop, wifi_edit_backdrop]}
                   - label:
                       styles: caption_style
                       text: "Display name"
@@ -592,9 +587,7 @@ lvgl:
                       max_length: 47
                       text: ""
                       on_click:
-                        - script.execute:
-                            id: phone_kb_show
-                            which: 6
+                        - lvgl.keyboard.open: {id: spice_kb, textarea: phone_acc_display, mode: TEXT_LOWER, backdrops: [phone_acc_backdrop, folder_backdrop, wifi_edit_backdrop]}
                   - obj:
                       styles: plain_style
                       width: 100%
@@ -646,7 +639,7 @@ lvgl:
             - lvgl.widget.show: settings_body
             - script.execute:
                 id: settings_show
-                section: !lambda return id(phone_settings_slot);
+                section: 50
           widgets:
             - label:
                 styles: dim_icon_style
@@ -656,6 +649,443 @@ lvgl:
                 text: "\U000F03F2"
             - label:
                 text: "Phone"
+      - obj:
+          id: set_phone_page
+          styles: plain_style
+          width: 100%
+          pad_all: 20
+          scroll_dir: VER
+          hidden: true
+          layout:
+            type: flex
+            flex_flow: column
+            pad_row: 12
+          widgets:
+            - obj:
+                styles: plain_style
+                width: 100%
+                height: size_content
+                scrollable: false
+                clickable: false
+                layout:
+                  type: flex
+                  flex_flow: row
+                  flex_align_main: end
+                  flex_align_cross: center
+                  flex_align_track: center
+                  pad_column: 12
+                widgets:
+                  - obj:
+                      styles: chip_style
+                      width: size_content
+                      height: size_content
+                      scrollable: false
+                      clickable: false
+                      layout:
+                        type: flex
+                        flex_flow: row
+                        flex_align_cross: center
+                        flex_align_track: center
+                      widgets:
+                        - label:
+                            id: set_phone_no_account
+                            hidden: true
+                            text: "No account"
+                        - label:
+                            id: set_phone_registered
+                            styles: ok_text_style
+                            hidden: true
+                            text: "Registered"
+                        - label:
+                            id: set_phone_not_registered
+                            styles: warn_text_style
+                            hidden: true
+                            text: "Not registered"
+                        - label:
+                            id: set_phone_error
+                            styles: warn_text_style
+                            hidden: true
+                            text: ""
+                        - label:
+                            id: set_phone_registering
+                            styles: warn_text_style
+                            hidden: true
+                            text: "Registering..."
+                  - button:
+                      styles: button_style
+                      checked:
+                        styles: checked_style
+                      pressed:
+                        styles: pressed_style
+                      focus_key:
+                        styles: focus_style
+                      width: size_content
+                      height: 48
+                      layout:
+                        type: flex
+                        flex_flow: row
+                        flex_align_main: center
+                        flex_align_cross: center
+                        flex_align_track: center
+                      on_click:
+                        - script.execute: phone_acc_open
+                      widgets:
+                        - label:
+                            checked:
+                              styles: checked_icon_style
+                            text: ""
+                        - label:
+                            text: "Account"
+            - label:
+                styles: caption_style
+                width: 100%
+                long_mode: wrap
+                text: "The panel as a SIP phone: registered at the Fritz!Box (an IP phone there) or any SIP registrar; without an account it calls and is called peer to peer (sip:user@address)."
+            - obj:
+                <<: &phone_list
+                  styles: list_style
+                  width: 100%
+                  height: size_content
+                  scrollable: false
+                  clickable: false
+                  layout:
+                    type: flex
+                    flex_flow: column
+                widgets:
+                  - obj:
+                      <<: &phone_line64_shown
+                        styles: row_style
+                        width: 100%
+                        height: size_content
+                        min_height: 64
+                        pad_left: 16
+                        pad_right: 12
+                        pad_top: 8
+                        pad_bottom: 8
+                        scrollable: false
+                        clickable: false
+                        layout:
+                          type: flex
+                          flex_flow: row
+                          flex_align_cross: center
+                          flex_align_track: center
+                      widgets:
+                        - obj:
+                            <<: &phone_two_lines
+                              styles: plain_style
+                              width: 1
+                              flex_grow: 1
+                              height: size_content
+                              scrollable: false
+                              clickable: false
+                              layout:
+                                type: flex
+                                flex_flow: column
+                                pad_row: 4
+                            widgets:
+                              - label:
+                                  id: set_phone_no_registrar
+                                  hidden: true
+                                  width: 100%
+                                  long_mode: dot
+                                  text: "No registrar"
+                              - label:
+                                  id: set_phone_server
+                                  <<: &phone_line1
+                                    width: 100%
+                                    long_mode: dot
+                                    text: ""
+                              - label:
+                                  id: set_phone_who
+                                  <<: &phone_line2
+                                    styles: caption_style
+                                    width: 100%
+                                    long_mode: dot
+                                    text: ""
+            - obj:
+                <<: *phone_list
+                widgets:
+                  - button:
+                      id: set_phone_dnd
+                      <<: &phone_choice_row_shown
+                        styles: row_style
+                        checked:
+                          styles: row_checked_style
+                        pressed:
+                          styles: pressed_style
+                        focus_key:
+                          styles: row_focus_style
+                        width: 100%
+                        height: !lambda 'return esphome::lvgl_layout::value("button_height");'
+                        layout:
+                          type: flex
+                          flex_flow: row
+                          flex_align_main: start
+                          flex_align_cross: center
+                          flex_align_track: center
+                      on_click:
+                        - script.execute: phone_dnd_toggle
+                      widgets:
+                        - label:
+                            id: set_phone_dnd_icon
+                            <<: &phone_row_icon
+                              styles: dim_icon_style
+                              checked:
+                                styles: checked_icon_style
+                              width: 24
+                              text_align: CENTER
+                              text: " "
+                        - label:
+                            flex_grow: 1
+                            long_mode: dot
+                            text: "Do not disturb"
+                  - button:
+                      id: set_phone_auto
+                      <<: *phone_choice_row_shown
+                      on_click:
+                        - script.execute: phone_auto_toggle
+                      widgets:
+                        - label:
+                            id: set_phone_auto_icon
+                            <<: *phone_row_icon
+                        - label:
+                            flex_grow: 1
+                            long_mode: dot
+                            text: "Answer automatically"
+            - label:
+                <<: &phone_caption
+                  styles: caption_style
+                  width: 100%
+                  long_mode: wrap
+                text: "Call output"
+            - obj:
+                <<: *phone_list
+                widgets:
+                  - button: {id: set_phone_out_0, <<: &phone_choice_row {<<: *phone_choice_row_shown, hidden: true}, on_click: [{script.execute: {id: phone_output_pick, index: 0}}], widgets: [{label: {id: set_phone_out_0_icon, <<: *phone_row_icon}}, {label: {id: set_phone_out_0_text, <<: &phone_row_text {flex_grow: 1, long_mode: dot, text: ""}}}]}
+                  - button: {id: set_phone_out_1, <<: *phone_choice_row, on_click: [{script.execute: {id: phone_output_pick, index: 1}}], widgets: [{label: {id: set_phone_out_1_icon, <<: *phone_row_icon}}, {label: {id: set_phone_out_1_text, <<: *phone_row_text}}]}
+                  - button: {id: set_phone_out_2, <<: *phone_choice_row, on_click: [{script.execute: {id: phone_output_pick, index: 2}}], widgets: [{label: {id: set_phone_out_2_icon, <<: *phone_row_icon}}, {label: {id: set_phone_out_2_text, <<: *phone_row_text}}]}
+                  - button: {id: set_phone_out_3, <<: *phone_choice_row, on_click: [{script.execute: {id: phone_output_pick, index: 3}}], widgets: [{label: {id: set_phone_out_3_icon, <<: *phone_row_icon}}, {label: {id: set_phone_out_3_text, <<: *phone_row_text}}]}
+                  - button: {id: set_phone_out_4, <<: *phone_choice_row, on_click: [{script.execute: {id: phone_output_pick, index: 4}}], widgets: [{label: {id: set_phone_out_4_icon, <<: *phone_row_icon}}, {label: {id: set_phone_out_4_text, <<: *phone_row_text}}]}
+                  - button: {id: set_phone_out_5, <<: *phone_choice_row, on_click: [{script.execute: {id: phone_output_pick, index: 5}}], widgets: [{label: {id: set_phone_out_5_icon, <<: *phone_row_icon}}, {label: {id: set_phone_out_5_text, <<: *phone_row_text}}]}
+                  - button: {id: set_phone_out_6, <<: *phone_choice_row, on_click: [{script.execute: {id: phone_output_pick, index: 6}}], widgets: [{label: {id: set_phone_out_6_icon, <<: *phone_row_icon}}, {label: {id: set_phone_out_6_text, <<: *phone_row_text}}]}
+                  - button: {id: set_phone_out_7, <<: *phone_choice_row, on_click: [{script.execute: {id: phone_output_pick, index: 7}}], widgets: [{label: {id: set_phone_out_7_icon, <<: *phone_row_icon}}, {label: {id: set_phone_out_7_text, <<: *phone_row_text}}]}
+                  - obj:
+                      id: set_phone_out_pager
+                      <<: &phone_pager
+                        styles: plain_style
+                        hidden: true
+                        width: 100%
+                        height: size_content
+                        pad_all: 8
+                        scrollable: false
+                        clickable: false
+                        layout:
+                          type: flex
+                          flex_flow: row
+                          flex_align_main: end
+                          flex_align_cross: center
+                          flex_align_track: center
+                          pad_column: 12
+                      widgets:
+                        - button:
+                            id: set_phone_out_prev
+                            <<: &phone_page_button
+                              styles: [button_style, ghost_button_style]
+                              checked:
+                                styles: checked_style
+                              pressed:
+                                styles: pressed_style
+                              focus_key:
+                                styles: focus_style
+                              width: size_content
+                              height: 48
+                              layout:
+                                type: flex
+                                flex_flow: row
+                                flex_align_main: center
+                                flex_align_cross: center
+                                flex_align_track: center
+                            on_click:
+                              - script.execute: phone_output_prev
+                            widgets: &phone_prev_widgets
+                              - label:
+                                  text: ""
+                              - label:
+                                  text: "Previous"
+                        - button:
+                            id: set_phone_out_next
+                            <<: *phone_page_button
+                            on_click:
+                              - script.execute: phone_output_next
+                            widgets: &phone_next_widgets
+                              - label:
+                                  text: "Next"
+                              - label:
+                                  text: ""
+            - label:
+                <<: *phone_caption
+                text: "Call microphone"
+            - obj:
+                <<: *phone_list
+                widgets:
+                  - button: {id: set_phone_mic_0, <<: *phone_choice_row, on_click: [{script.execute: {id: phone_mic_pick, index: 0}}], widgets: [{label: {id: set_phone_mic_0_icon, <<: *phone_row_icon}}, {label: {id: set_phone_mic_0_text, <<: *phone_row_text}}]}
+                  - button: {id: set_phone_mic_1, <<: *phone_choice_row, on_click: [{script.execute: {id: phone_mic_pick, index: 1}}], widgets: [{label: {id: set_phone_mic_1_icon, <<: *phone_row_icon}}, {label: {id: set_phone_mic_1_text, <<: *phone_row_text}}]}
+                  - button: {id: set_phone_mic_2, <<: *phone_choice_row, on_click: [{script.execute: {id: phone_mic_pick, index: 2}}], widgets: [{label: {id: set_phone_mic_2_icon, <<: *phone_row_icon}}, {label: {id: set_phone_mic_2_text, <<: *phone_row_text}}]}
+                  - button: {id: set_phone_mic_3, <<: *phone_choice_row, on_click: [{script.execute: {id: phone_mic_pick, index: 3}}], widgets: [{label: {id: set_phone_mic_3_icon, <<: *phone_row_icon}}, {label: {id: set_phone_mic_3_text, <<: *phone_row_text}}]}
+                  - button: {id: set_phone_mic_4, <<: *phone_choice_row, on_click: [{script.execute: {id: phone_mic_pick, index: 4}}], widgets: [{label: {id: set_phone_mic_4_icon, <<: *phone_row_icon}}, {label: {id: set_phone_mic_4_text, <<: *phone_row_text}}]}
+                  - button: {id: set_phone_mic_5, <<: *phone_choice_row, on_click: [{script.execute: {id: phone_mic_pick, index: 5}}], widgets: [{label: {id: set_phone_mic_5_icon, <<: *phone_row_icon}}, {label: {id: set_phone_mic_5_text, <<: *phone_row_text}}]}
+                  - button: {id: set_phone_mic_6, <<: *phone_choice_row, on_click: [{script.execute: {id: phone_mic_pick, index: 6}}], widgets: [{label: {id: set_phone_mic_6_icon, <<: *phone_row_icon}}, {label: {id: set_phone_mic_6_text, <<: *phone_row_text}}]}
+                  - button: {id: set_phone_mic_7, <<: *phone_choice_row, on_click: [{script.execute: {id: phone_mic_pick, index: 7}}], widgets: [{label: {id: set_phone_mic_7_icon, <<: *phone_row_icon}}, {label: {id: set_phone_mic_7_text, <<: *phone_row_text}}]}
+                  - obj:
+                      id: set_phone_mic_pager
+                      <<: *phone_pager
+                      widgets:
+                        - button:
+                            id: set_phone_mic_prev
+                            <<: *phone_page_button
+                            on_click:
+                              - script.execute: phone_mic_prev
+                            widgets: *phone_prev_widgets
+                        - button:
+                            id: set_phone_mic_next
+                            <<: *phone_page_button
+                            on_click:
+                              - script.execute: phone_mic_next
+                            widgets: *phone_next_widgets
+            - label:
+                <<: *phone_caption
+                text: "Contacts - from the YAML and from Home Assistant (sip_phone_set_contacts)"
+            - obj:
+                <<: *phone_list
+                widgets:
+                  - obj:
+                      id: set_phone_contact_0
+                      <<: &phone_line64
+                        <<: *phone_line64_shown
+                        hidden: true
+                      widgets:
+                        - obj:
+                            <<: *phone_two_lines
+                            widgets:
+                              - label:
+                                  id: set_phone_contact_0_name
+                                  <<: *phone_line1
+                              - label:
+                                  id: set_phone_contact_0_uri
+                                  <<: *phone_line2
+                        - button:
+                            <<: &phone_call_button
+                              styles: [button_style, accent_button_style]
+                              checked:
+                                styles: checked_style
+                              pressed:
+                                styles: pressed_style
+                              focus_key:
+                                styles: focus_style
+                              width: size_content
+                              height: 48
+                              layout:
+                                type: flex
+                                flex_flow: row
+                                flex_align_main: center
+                                flex_align_cross: center
+                                flex_align_track: center
+                            on_click:
+                              - script.execute:
+                                  id: phone_contact_call
+                                  index: 0
+                            widgets: &phone_call_widgets
+                              - label:
+                                  checked:
+                                    styles: checked_icon_style
+                                  text_font: font_mdi_22
+                                  text: "\U000F03F2"
+                              - label:
+                                  text: "Call"
+                  - obj: {id: set_phone_contact_1, <<: *phone_line64, widgets: [{obj: {<<: *phone_two_lines, widgets: [{label: {id: set_phone_contact_1_name, <<: *phone_line1}}, {label: {id: set_phone_contact_1_uri, <<: *phone_line2}}]}}, {button: {<<: *phone_call_button, on_click: [{script.execute: {id: phone_contact_call, index: 1}}], widgets: *phone_call_widgets}}]}
+                  - obj: {id: set_phone_contact_2, <<: *phone_line64, widgets: [{obj: {<<: *phone_two_lines, widgets: [{label: {id: set_phone_contact_2_name, <<: *phone_line1}}, {label: {id: set_phone_contact_2_uri, <<: *phone_line2}}]}}, {button: {<<: *phone_call_button, on_click: [{script.execute: {id: phone_contact_call, index: 2}}], widgets: *phone_call_widgets}}]}
+                  - obj: {id: set_phone_contact_3, <<: *phone_line64, widgets: [{obj: {<<: *phone_two_lines, widgets: [{label: {id: set_phone_contact_3_name, <<: *phone_line1}}, {label: {id: set_phone_contact_3_uri, <<: *phone_line2}}]}}, {button: {<<: *phone_call_button, on_click: [{script.execute: {id: phone_contact_call, index: 3}}], widgets: *phone_call_widgets}}]}
+                  - obj: {id: set_phone_contact_4, <<: *phone_line64, widgets: [{obj: {<<: *phone_two_lines, widgets: [{label: {id: set_phone_contact_4_name, <<: *phone_line1}}, {label: {id: set_phone_contact_4_uri, <<: *phone_line2}}]}}, {button: {<<: *phone_call_button, on_click: [{script.execute: {id: phone_contact_call, index: 4}}], widgets: *phone_call_widgets}}]}
+                  - obj: {id: set_phone_contact_5, <<: *phone_line64, widgets: [{obj: {<<: *phone_two_lines, widgets: [{label: {id: set_phone_contact_5_name, <<: *phone_line1}}, {label: {id: set_phone_contact_5_uri, <<: *phone_line2}}]}}, {button: {<<: *phone_call_button, on_click: [{script.execute: {id: phone_contact_call, index: 5}}], widgets: *phone_call_widgets}}]}
+                  - obj: {id: set_phone_contact_6, <<: *phone_line64, widgets: [{obj: {<<: *phone_two_lines, widgets: [{label: {id: set_phone_contact_6_name, <<: *phone_line1}}, {label: {id: set_phone_contact_6_uri, <<: *phone_line2}}]}}, {button: {<<: *phone_call_button, on_click: [{script.execute: {id: phone_contact_call, index: 6}}], widgets: *phone_call_widgets}}]}
+                  - obj: {id: set_phone_contact_7, <<: *phone_line64, widgets: [{obj: {<<: *phone_two_lines, widgets: [{label: {id: set_phone_contact_7_name, <<: *phone_line1}}, {label: {id: set_phone_contact_7_uri, <<: *phone_line2}}]}}, {button: {<<: *phone_call_button, on_click: [{script.execute: {id: phone_contact_call, index: 7}}], widgets: *phone_call_widgets}}]}
+                  - obj: {id: set_phone_contact_8, <<: *phone_line64, widgets: [{obj: {<<: *phone_two_lines, widgets: [{label: {id: set_phone_contact_8_name, <<: *phone_line1}}, {label: {id: set_phone_contact_8_uri, <<: *phone_line2}}]}}, {button: {<<: *phone_call_button, on_click: [{script.execute: {id: phone_contact_call, index: 8}}], widgets: *phone_call_widgets}}]}
+                  - obj: {id: set_phone_contact_9, <<: *phone_line64, widgets: [{obj: {<<: *phone_two_lines, widgets: [{label: {id: set_phone_contact_9_name, <<: *phone_line1}}, {label: {id: set_phone_contact_9_uri, <<: *phone_line2}}]}}, {button: {<<: *phone_call_button, on_click: [{script.execute: {id: phone_contact_call, index: 9}}], widgets: *phone_call_widgets}}]}
+                  - obj: {id: set_phone_contact_10, <<: *phone_line64, widgets: [{obj: {<<: *phone_two_lines, widgets: [{label: {id: set_phone_contact_10_name, <<: *phone_line1}}, {label: {id: set_phone_contact_10_uri, <<: *phone_line2}}]}}, {button: {<<: *phone_call_button, on_click: [{script.execute: {id: phone_contact_call, index: 10}}], widgets: *phone_call_widgets}}]}
+                  - obj: {id: set_phone_contact_11, <<: *phone_line64, widgets: [{obj: {<<: *phone_two_lines, widgets: [{label: {id: set_phone_contact_11_name, <<: *phone_line1}}, {label: {id: set_phone_contact_11_uri, <<: *phone_line2}}]}}, {button: {<<: *phone_call_button, on_click: [{script.execute: {id: phone_contact_call, index: 11}}], widgets: *phone_call_widgets}}]}
+                  - obj: {id: set_phone_contact_12, <<: *phone_line64, widgets: [{obj: {<<: *phone_two_lines, widgets: [{label: {id: set_phone_contact_12_name, <<: *phone_line1}}, {label: {id: set_phone_contact_12_uri, <<: *phone_line2}}]}}, {button: {<<: *phone_call_button, on_click: [{script.execute: {id: phone_contact_call, index: 12}}], widgets: *phone_call_widgets}}]}
+                  - obj: {id: set_phone_contact_13, <<: *phone_line64, widgets: [{obj: {<<: *phone_two_lines, widgets: [{label: {id: set_phone_contact_13_name, <<: *phone_line1}}, {label: {id: set_phone_contact_13_uri, <<: *phone_line2}}]}}, {button: {<<: *phone_call_button, on_click: [{script.execute: {id: phone_contact_call, index: 13}}], widgets: *phone_call_widgets}}]}
+                  - obj: {id: set_phone_contact_14, <<: *phone_line64, widgets: [{obj: {<<: *phone_two_lines, widgets: [{label: {id: set_phone_contact_14_name, <<: *phone_line1}}, {label: {id: set_phone_contact_14_uri, <<: *phone_line2}}]}}, {button: {<<: *phone_call_button, on_click: [{script.execute: {id: phone_contact_call, index: 14}}], widgets: *phone_call_widgets}}]}
+                  - obj: {id: set_phone_contact_15, <<: *phone_line64, widgets: [{obj: {<<: *phone_two_lines, widgets: [{label: {id: set_phone_contact_15_name, <<: *phone_line1}}, {label: {id: set_phone_contact_15_uri, <<: *phone_line2}}]}}, {button: {<<: *phone_call_button, on_click: [{script.execute: {id: phone_contact_call, index: 15}}], widgets: *phone_call_widgets}}]}
+                  - obj: {id: set_phone_contact_16, <<: *phone_line64, widgets: [{obj: {<<: *phone_two_lines, widgets: [{label: {id: set_phone_contact_16_name, <<: *phone_line1}}, {label: {id: set_phone_contact_16_uri, <<: *phone_line2}}]}}, {button: {<<: *phone_call_button, on_click: [{script.execute: {id: phone_contact_call, index: 16}}], widgets: *phone_call_widgets}}]}
+                  - obj: {id: set_phone_contact_17, <<: *phone_line64, widgets: [{obj: {<<: *phone_two_lines, widgets: [{label: {id: set_phone_contact_17_name, <<: *phone_line1}}, {label: {id: set_phone_contact_17_uri, <<: *phone_line2}}]}}, {button: {<<: *phone_call_button, on_click: [{script.execute: {id: phone_contact_call, index: 17}}], widgets: *phone_call_widgets}}]}
+                  - obj: {id: set_phone_contact_18, <<: *phone_line64, widgets: [{obj: {<<: *phone_two_lines, widgets: [{label: {id: set_phone_contact_18_name, <<: *phone_line1}}, {label: {id: set_phone_contact_18_uri, <<: *phone_line2}}]}}, {button: {<<: *phone_call_button, on_click: [{script.execute: {id: phone_contact_call, index: 18}}], widgets: *phone_call_widgets}}]}
+                  - obj: {id: set_phone_contact_19, <<: *phone_line64, widgets: [{obj: {<<: *phone_two_lines, widgets: [{label: {id: set_phone_contact_19_name, <<: *phone_line1}}, {label: {id: set_phone_contact_19_uri, <<: *phone_line2}}]}}, {button: {<<: *phone_call_button, on_click: [{script.execute: {id: phone_contact_call, index: 19}}], widgets: *phone_call_widgets}}]}
+                  - obj: {id: set_phone_contact_20, <<: *phone_line64, widgets: [{obj: {<<: *phone_two_lines, widgets: [{label: {id: set_phone_contact_20_name, <<: *phone_line1}}, {label: {id: set_phone_contact_20_uri, <<: *phone_line2}}]}}, {button: {<<: *phone_call_button, on_click: [{script.execute: {id: phone_contact_call, index: 20}}], widgets: *phone_call_widgets}}]}
+                  - obj: {id: set_phone_contact_21, <<: *phone_line64, widgets: [{obj: {<<: *phone_two_lines, widgets: [{label: {id: set_phone_contact_21_name, <<: *phone_line1}}, {label: {id: set_phone_contact_21_uri, <<: *phone_line2}}]}}, {button: {<<: *phone_call_button, on_click: [{script.execute: {id: phone_contact_call, index: 21}}], widgets: *phone_call_widgets}}]}
+                  - obj: {id: set_phone_contact_22, <<: *phone_line64, widgets: [{obj: {<<: *phone_two_lines, widgets: [{label: {id: set_phone_contact_22_name, <<: *phone_line1}}, {label: {id: set_phone_contact_22_uri, <<: *phone_line2}}]}}, {button: {<<: *phone_call_button, on_click: [{script.execute: {id: phone_contact_call, index: 22}}], widgets: *phone_call_widgets}}]}
+                  - obj: {id: set_phone_contact_23, <<: *phone_line64, widgets: [{obj: {<<: *phone_two_lines, widgets: [{label: {id: set_phone_contact_23_name, <<: *phone_line1}}, {label: {id: set_phone_contact_23_uri, <<: *phone_line2}}]}}, {button: {<<: *phone_call_button, on_click: [{script.execute: {id: phone_contact_call, index: 23}}], widgets: *phone_call_widgets}}]}
+                  - label:
+                      id: set_phone_no_contacts
+                      <<: &phone_list_text
+                        styles: text_row_style
+                        hidden: true
+                        width: 100%
+                        long_mode: wrap
+                      text: "No contacts yet."
+            - label:
+                <<: *phone_caption
+                text: "Recent calls"
+            - obj:
+                <<: *phone_list
+                widgets:
+                  - obj:
+                      id: set_phone_recent_0
+                      <<: *phone_line64
+                      widgets:
+                        - obj:
+                            <<: *phone_two_lines
+                            widgets:
+                              - label:
+                                  id: set_phone_recent_0_name
+                                  <<: *phone_line1
+                              - obj:
+                                  <<: &phone_sub_row
+                                    styles: plain_style
+                                    width: 100%
+                                    height: size_content
+                                    scrollable: false
+                                    clickable: false
+                                    layout:
+                                      type: flex
+                                      flex_flow: row
+                                      flex_align_cross: center
+                                  widgets:
+                                    - label: {id: set_phone_recent_0_out, <<: &phone_kind {styles: caption_style, hidden: true}, text: "Outgoing"}
+                                    - label: {id: set_phone_recent_0_in, <<: *phone_kind, text: "Incoming"}
+                                    - label: {id: set_phone_recent_0_missed, <<: *phone_kind, text: "Missed"}
+                                    - label: {id: set_phone_recent_0_time, <<: *phone_kind, text: ""}
+                                    - label: {id: set_phone_recent_0_reason, <<: &phone_reason {styles: caption_style, width: 1, flex_grow: 1, long_mode: dot, text: ""}}
+                        - button:
+                            <<: *phone_call_button
+                            on_click:
+                              - script.execute:
+                                  id: phone_recent_call
+                                  index: 0
+                            widgets: *phone_call_widgets
+                  - obj: {id: set_phone_recent_1, <<: *phone_line64, widgets: [{obj: {<<: *phone_two_lines, widgets: [{label: {id: set_phone_recent_1_name, <<: *phone_line1}}, {obj: {<<: *phone_sub_row, widgets: [{label: {id: set_phone_recent_1_out, <<: *phone_kind, text: "Outgoing"}}, {label: {id: set_phone_recent_1_in, <<: *phone_kind, text: "Incoming"}}, {label: {id: set_phone_recent_1_missed, <<: *phone_kind, text: "Missed"}}, {label: {id: set_phone_recent_1_time, <<: *phone_kind, text: ""}}, {label: {id: set_phone_recent_1_reason, <<: *phone_reason}}]}}]}}, {button: {<<: *phone_call_button, on_click: [{script.execute: {id: phone_recent_call, index: 1}}], widgets: *phone_call_widgets}}]}
+                  - obj: {id: set_phone_recent_2, <<: *phone_line64, widgets: [{obj: {<<: *phone_two_lines, widgets: [{label: {id: set_phone_recent_2_name, <<: *phone_line1}}, {obj: {<<: *phone_sub_row, widgets: [{label: {id: set_phone_recent_2_out, <<: *phone_kind, text: "Outgoing"}}, {label: {id: set_phone_recent_2_in, <<: *phone_kind, text: "Incoming"}}, {label: {id: set_phone_recent_2_missed, <<: *phone_kind, text: "Missed"}}, {label: {id: set_phone_recent_2_time, <<: *phone_kind, text: ""}}, {label: {id: set_phone_recent_2_reason, <<: *phone_reason}}]}}]}}, {button: {<<: *phone_call_button, on_click: [{script.execute: {id: phone_recent_call, index: 2}}], widgets: *phone_call_widgets}}]}
+                  - obj: {id: set_phone_recent_3, <<: *phone_line64, widgets: [{obj: {<<: *phone_two_lines, widgets: [{label: {id: set_phone_recent_3_name, <<: *phone_line1}}, {obj: {<<: *phone_sub_row, widgets: [{label: {id: set_phone_recent_3_out, <<: *phone_kind, text: "Outgoing"}}, {label: {id: set_phone_recent_3_in, <<: *phone_kind, text: "Incoming"}}, {label: {id: set_phone_recent_3_missed, <<: *phone_kind, text: "Missed"}}, {label: {id: set_phone_recent_3_time, <<: *phone_kind, text: ""}}, {label: {id: set_phone_recent_3_reason, <<: *phone_reason}}]}}]}}, {button: {<<: *phone_call_button, on_click: [{script.execute: {id: phone_recent_call, index: 3}}], widgets: *phone_call_widgets}}]}
+                  - obj: {id: set_phone_recent_4, <<: *phone_line64, widgets: [{obj: {<<: *phone_two_lines, widgets: [{label: {id: set_phone_recent_4_name, <<: *phone_line1}}, {obj: {<<: *phone_sub_row, widgets: [{label: {id: set_phone_recent_4_out, <<: *phone_kind, text: "Outgoing"}}, {label: {id: set_phone_recent_4_in, <<: *phone_kind, text: "Incoming"}}, {label: {id: set_phone_recent_4_missed, <<: *phone_kind, text: "Missed"}}, {label: {id: set_phone_recent_4_time, <<: *phone_kind, text: ""}}, {label: {id: set_phone_recent_4_reason, <<: *phone_reason}}]}}]}}, {button: {<<: *phone_call_button, on_click: [{script.execute: {id: phone_recent_call, index: 4}}], widgets: *phone_call_widgets}}]}
+                  - obj: {id: set_phone_recent_5, <<: *phone_line64, widgets: [{obj: {<<: *phone_two_lines, widgets: [{label: {id: set_phone_recent_5_name, <<: *phone_line1}}, {obj: {<<: *phone_sub_row, widgets: [{label: {id: set_phone_recent_5_out, <<: *phone_kind, text: "Outgoing"}}, {label: {id: set_phone_recent_5_in, <<: *phone_kind, text: "Incoming"}}, {label: {id: set_phone_recent_5_missed, <<: *phone_kind, text: "Missed"}}, {label: {id: set_phone_recent_5_time, <<: *phone_kind, text: ""}}, {label: {id: set_phone_recent_5_reason, <<: *phone_reason}}]}}]}}, {button: {<<: *phone_call_button, on_click: [{script.execute: {id: phone_recent_call, index: 5}}], widgets: *phone_call_widgets}}]}
+                  - obj: {id: set_phone_recent_6, <<: *phone_line64, widgets: [{obj: {<<: *phone_two_lines, widgets: [{label: {id: set_phone_recent_6_name, <<: *phone_line1}}, {obj: {<<: *phone_sub_row, widgets: [{label: {id: set_phone_recent_6_out, <<: *phone_kind, text: "Outgoing"}}, {label: {id: set_phone_recent_6_in, <<: *phone_kind, text: "Incoming"}}, {label: {id: set_phone_recent_6_missed, <<: *phone_kind, text: "Missed"}}, {label: {id: set_phone_recent_6_time, <<: *phone_kind, text: ""}}, {label: {id: set_phone_recent_6_reason, <<: *phone_reason}}]}}]}}, {button: {<<: *phone_call_button, on_click: [{script.execute: {id: phone_recent_call, index: 6}}], widgets: *phone_call_widgets}}]}
+                  - obj: {id: set_phone_recent_7, <<: *phone_line64, widgets: [{obj: {<<: *phone_two_lines, widgets: [{label: {id: set_phone_recent_7_name, <<: *phone_line1}}, {obj: {<<: *phone_sub_row, widgets: [{label: {id: set_phone_recent_7_out, <<: *phone_kind, text: "Outgoing"}}, {label: {id: set_phone_recent_7_in, <<: *phone_kind, text: "Incoming"}}, {label: {id: set_phone_recent_7_missed, <<: *phone_kind, text: "Missed"}}, {label: {id: set_phone_recent_7_time, <<: *phone_kind, text: ""}}, {label: {id: set_phone_recent_7_reason, <<: *phone_reason}}]}}]}}, {button: {<<: *phone_call_button, on_click: [{script.execute: {id: phone_recent_call, index: 7}}], widgets: *phone_call_widgets}}]}
+                  - obj: {id: set_phone_recent_8, <<: *phone_line64, widgets: [{obj: {<<: *phone_two_lines, widgets: [{label: {id: set_phone_recent_8_name, <<: *phone_line1}}, {obj: {<<: *phone_sub_row, widgets: [{label: {id: set_phone_recent_8_out, <<: *phone_kind, text: "Outgoing"}}, {label: {id: set_phone_recent_8_in, <<: *phone_kind, text: "Incoming"}}, {label: {id: set_phone_recent_8_missed, <<: *phone_kind, text: "Missed"}}, {label: {id: set_phone_recent_8_time, <<: *phone_kind, text: ""}}, {label: {id: set_phone_recent_8_reason, <<: *phone_reason}}]}}]}}, {button: {<<: *phone_call_button, on_click: [{script.execute: {id: phone_recent_call, index: 8}}], widgets: *phone_call_widgets}}]}
+                  - obj: {id: set_phone_recent_9, <<: *phone_line64, widgets: [{obj: {<<: *phone_two_lines, widgets: [{label: {id: set_phone_recent_9_name, <<: *phone_line1}}, {obj: {<<: *phone_sub_row, widgets: [{label: {id: set_phone_recent_9_out, <<: *phone_kind, text: "Outgoing"}}, {label: {id: set_phone_recent_9_in, <<: *phone_kind, text: "Incoming"}}, {label: {id: set_phone_recent_9_missed, <<: *phone_kind, text: "Missed"}}, {label: {id: set_phone_recent_9_time, <<: *phone_kind, text: ""}}, {label: {id: set_phone_recent_9_reason, <<: *phone_reason}}]}}]}}, {button: {<<: *phone_call_button, on_click: [{script.execute: {id: phone_recent_call, index: 9}}], widgets: *phone_call_widgets}}]}
+                  - label:
+                      id: set_phone_no_recent
+                      <<: *phone_list_text
+                      text: "No calls yet."
 script:
   - id: phone_key
     parameters:
@@ -679,8 +1109,8 @@ script:
           const char *number = lv_textarea_get_text(id(phone_number));
           if (number == nullptr || number[0] == '\0')
             return;
-          id(osk_set)(false);
           id(phone).call(number);
+      - lvgl.keyboard.close: spice_kb
   - id: phone_answer
     then:
       - delay: 0ms
@@ -806,19 +1236,6 @@ script:
             return;
           lv_textarea_set_text(id(phone_number), target.c_str());
           id(phone).call(target);
-  - id: phone_kb_show
-    parameters:
-      which: int
-    then:
-      - lambda: |-
-          lv_obj_t *const fields[] = {id(phone_number), id(phone_acc_server), id(phone_acc_user), id(phone_acc_password),
-                                      id(phone_acc_auth), id(phone_acc_domain), id(phone_acc_display)};
-          if (which < 0 || which > 6)
-            return;
-          lv_obj_t *kb = id(spice_kb)->obj;
-          lv_keyboard_set_textarea(kb, fields[which]);
-          lv_keyboard_set_mode(kb, which == 0 ? LV_KEYBOARD_MODE_NUMBER : LV_KEYBOARD_MODE_TEXT_LOWER);
-          id(osk_set)(true);
   - id: phone_acc_open
     then:
       - lambda: |-
@@ -835,9 +1252,8 @@ script:
           lv_obj_move_foreground(id(phone_acc_backdrop));
   - id: phone_acc_close
     then:
-      - lambda: |-
-          id(osk_set)(false);
-          lv_obj_set_hidden(id(phone_acc_backdrop), true);
+      - lvgl.keyboard.close: spice_kb
+      - lvgl.widget.hide: phone_acc_backdrop
   - id: phone_acc_save
     then:
       - delay: 0ms
@@ -848,189 +1264,225 @@ script:
           lv_textarea_set_text(id(phone_acc_password), "");
       - script.execute: phone_acc_close
       - script.execute: phone_ui_update
+  - id: phone_settings_show
+    mode: restart
+    then:
+      - delay: 0ms
+      - if:
+          condition:
+            not:
+              - lvgl.is_paused:
+          then:
+            - sip_phone.status_read:
+                id: phone
+                on_read:
+                  - lvgl.widget.update: {id: set_phone_no_account, hidden: !lambda 'return !registrar.empty();'}
+                  - lvgl.widget.update: {id: set_phone_registered, hidden: !lambda 'return registrar.empty() || !registered;'}
+                  - lvgl.widget.update: {id: set_phone_not_registered, hidden: !lambda 'return registrar.empty() || registered || error.empty();'}
+                  - lvgl.widget.update: {id: set_phone_error, hidden: !lambda 'return registrar.empty() || registered || error.empty();'}
+                  - lvgl.label.update: {id: set_phone_error, text: {format: ": %s", args: [error.c_str()]}}
+                  - lvgl.widget.update: {id: set_phone_registering, hidden: !lambda 'return registrar.empty() || registered || !error.empty();'}
+                  - lvgl.widget.update: {id: set_phone_no_registrar, hidden: !lambda 'return !registrar.empty();'}
+                  - lvgl.widget.update: {id: set_phone_server, hidden: !lambda 'return registrar.empty();'}
+                  - lvgl.label.update: {id: set_phone_server, text: !lambda 'return registrar;'}
+                  - lvgl.label.update: {id: set_phone_who, text: !lambda 'return display_name.empty() ? username : username + " - " + display_name;'}
+                  - lvgl.widget.update: {id: set_phone_dnd, state: {checked: !lambda 'return dnd;'}}
+                  - lvgl.widget.update: {id: set_phone_dnd_icon, state: {checked: !lambda 'return dnd;'}}
+                  - lvgl.label.update: {id: set_phone_dnd_icon, text: !lambda 'return dnd ? LV_SYMBOL_OK : " ";'}
+                  - lvgl.widget.update: {id: set_phone_auto, state: {checked: !lambda 'return auto_answer;'}}
+                  - lvgl.widget.update: {id: set_phone_auto_icon, state: {checked: !lambda 'return auto_answer;'}}
+                  - lvgl.label.update: {id: set_phone_auto_icon, text: !lambda 'return auto_answer ? LV_SYMBOL_OK : " ";'}
+                  - lvgl.widget.update: {id: set_phone_no_contacts, hidden: !lambda 'return contacts != 0;'}
+                  - lvgl.widget.update: {id: set_phone_no_recent, hidden: !lambda 'return recent != 0;'}
+            - script.execute: phone_output_fill
+            - script.execute: phone_mic_fill
+            - sip_phone.contact_read: {id: phone, index: 0, on_read: [{lvgl.widget.show: set_phone_contact_0}, {lvgl.label.update: {id: set_phone_contact_0_name, text: !lambda 'return name;'}}, {lvgl.label.update: {id: set_phone_contact_0_uri, text: !lambda 'return uri;'}}], on_missing: [{lvgl.widget.hide: set_phone_contact_0}]}
+            - sip_phone.contact_read: {id: phone, index: 1, on_read: [{lvgl.widget.show: set_phone_contact_1}, {lvgl.label.update: {id: set_phone_contact_1_name, text: !lambda 'return name;'}}, {lvgl.label.update: {id: set_phone_contact_1_uri, text: !lambda 'return uri;'}}], on_missing: [{lvgl.widget.hide: set_phone_contact_1}]}
+            - sip_phone.contact_read: {id: phone, index: 2, on_read: [{lvgl.widget.show: set_phone_contact_2}, {lvgl.label.update: {id: set_phone_contact_2_name, text: !lambda 'return name;'}}, {lvgl.label.update: {id: set_phone_contact_2_uri, text: !lambda 'return uri;'}}], on_missing: [{lvgl.widget.hide: set_phone_contact_2}]}
+            - sip_phone.contact_read: {id: phone, index: 3, on_read: [{lvgl.widget.show: set_phone_contact_3}, {lvgl.label.update: {id: set_phone_contact_3_name, text: !lambda 'return name;'}}, {lvgl.label.update: {id: set_phone_contact_3_uri, text: !lambda 'return uri;'}}], on_missing: [{lvgl.widget.hide: set_phone_contact_3}]}
+            - sip_phone.contact_read: {id: phone, index: 4, on_read: [{lvgl.widget.show: set_phone_contact_4}, {lvgl.label.update: {id: set_phone_contact_4_name, text: !lambda 'return name;'}}, {lvgl.label.update: {id: set_phone_contact_4_uri, text: !lambda 'return uri;'}}], on_missing: [{lvgl.widget.hide: set_phone_contact_4}]}
+            - sip_phone.contact_read: {id: phone, index: 5, on_read: [{lvgl.widget.show: set_phone_contact_5}, {lvgl.label.update: {id: set_phone_contact_5_name, text: !lambda 'return name;'}}, {lvgl.label.update: {id: set_phone_contact_5_uri, text: !lambda 'return uri;'}}], on_missing: [{lvgl.widget.hide: set_phone_contact_5}]}
+            - sip_phone.contact_read: {id: phone, index: 6, on_read: [{lvgl.widget.show: set_phone_contact_6}, {lvgl.label.update: {id: set_phone_contact_6_name, text: !lambda 'return name;'}}, {lvgl.label.update: {id: set_phone_contact_6_uri, text: !lambda 'return uri;'}}], on_missing: [{lvgl.widget.hide: set_phone_contact_6}]}
+            - sip_phone.contact_read: {id: phone, index: 7, on_read: [{lvgl.widget.show: set_phone_contact_7}, {lvgl.label.update: {id: set_phone_contact_7_name, text: !lambda 'return name;'}}, {lvgl.label.update: {id: set_phone_contact_7_uri, text: !lambda 'return uri;'}}], on_missing: [{lvgl.widget.hide: set_phone_contact_7}]}
+            - sip_phone.contact_read: {id: phone, index: 8, on_read: [{lvgl.widget.show: set_phone_contact_8}, {lvgl.label.update: {id: set_phone_contact_8_name, text: !lambda 'return name;'}}, {lvgl.label.update: {id: set_phone_contact_8_uri, text: !lambda 'return uri;'}}], on_missing: [{lvgl.widget.hide: set_phone_contact_8}]}
+            - sip_phone.contact_read: {id: phone, index: 9, on_read: [{lvgl.widget.show: set_phone_contact_9}, {lvgl.label.update: {id: set_phone_contact_9_name, text: !lambda 'return name;'}}, {lvgl.label.update: {id: set_phone_contact_9_uri, text: !lambda 'return uri;'}}], on_missing: [{lvgl.widget.hide: set_phone_contact_9}]}
+            - sip_phone.contact_read: {id: phone, index: 10, on_read: [{lvgl.widget.show: set_phone_contact_10}, {lvgl.label.update: {id: set_phone_contact_10_name, text: !lambda 'return name;'}}, {lvgl.label.update: {id: set_phone_contact_10_uri, text: !lambda 'return uri;'}}], on_missing: [{lvgl.widget.hide: set_phone_contact_10}]}
+            - sip_phone.contact_read: {id: phone, index: 11, on_read: [{lvgl.widget.show: set_phone_contact_11}, {lvgl.label.update: {id: set_phone_contact_11_name, text: !lambda 'return name;'}}, {lvgl.label.update: {id: set_phone_contact_11_uri, text: !lambda 'return uri;'}}], on_missing: [{lvgl.widget.hide: set_phone_contact_11}]}
+            - sip_phone.contact_read: {id: phone, index: 12, on_read: [{lvgl.widget.show: set_phone_contact_12}, {lvgl.label.update: {id: set_phone_contact_12_name, text: !lambda 'return name;'}}, {lvgl.label.update: {id: set_phone_contact_12_uri, text: !lambda 'return uri;'}}], on_missing: [{lvgl.widget.hide: set_phone_contact_12}]}
+            - sip_phone.contact_read: {id: phone, index: 13, on_read: [{lvgl.widget.show: set_phone_contact_13}, {lvgl.label.update: {id: set_phone_contact_13_name, text: !lambda 'return name;'}}, {lvgl.label.update: {id: set_phone_contact_13_uri, text: !lambda 'return uri;'}}], on_missing: [{lvgl.widget.hide: set_phone_contact_13}]}
+            - sip_phone.contact_read: {id: phone, index: 14, on_read: [{lvgl.widget.show: set_phone_contact_14}, {lvgl.label.update: {id: set_phone_contact_14_name, text: !lambda 'return name;'}}, {lvgl.label.update: {id: set_phone_contact_14_uri, text: !lambda 'return uri;'}}], on_missing: [{lvgl.widget.hide: set_phone_contact_14}]}
+            - sip_phone.contact_read: {id: phone, index: 15, on_read: [{lvgl.widget.show: set_phone_contact_15}, {lvgl.label.update: {id: set_phone_contact_15_name, text: !lambda 'return name;'}}, {lvgl.label.update: {id: set_phone_contact_15_uri, text: !lambda 'return uri;'}}], on_missing: [{lvgl.widget.hide: set_phone_contact_15}]}
+            - sip_phone.contact_read: {id: phone, index: 16, on_read: [{lvgl.widget.show: set_phone_contact_16}, {lvgl.label.update: {id: set_phone_contact_16_name, text: !lambda 'return name;'}}, {lvgl.label.update: {id: set_phone_contact_16_uri, text: !lambda 'return uri;'}}], on_missing: [{lvgl.widget.hide: set_phone_contact_16}]}
+            - sip_phone.contact_read: {id: phone, index: 17, on_read: [{lvgl.widget.show: set_phone_contact_17}, {lvgl.label.update: {id: set_phone_contact_17_name, text: !lambda 'return name;'}}, {lvgl.label.update: {id: set_phone_contact_17_uri, text: !lambda 'return uri;'}}], on_missing: [{lvgl.widget.hide: set_phone_contact_17}]}
+            - sip_phone.contact_read: {id: phone, index: 18, on_read: [{lvgl.widget.show: set_phone_contact_18}, {lvgl.label.update: {id: set_phone_contact_18_name, text: !lambda 'return name;'}}, {lvgl.label.update: {id: set_phone_contact_18_uri, text: !lambda 'return uri;'}}], on_missing: [{lvgl.widget.hide: set_phone_contact_18}]}
+            - sip_phone.contact_read: {id: phone, index: 19, on_read: [{lvgl.widget.show: set_phone_contact_19}, {lvgl.label.update: {id: set_phone_contact_19_name, text: !lambda 'return name;'}}, {lvgl.label.update: {id: set_phone_contact_19_uri, text: !lambda 'return uri;'}}], on_missing: [{lvgl.widget.hide: set_phone_contact_19}]}
+            - sip_phone.contact_read: {id: phone, index: 20, on_read: [{lvgl.widget.show: set_phone_contact_20}, {lvgl.label.update: {id: set_phone_contact_20_name, text: !lambda 'return name;'}}, {lvgl.label.update: {id: set_phone_contact_20_uri, text: !lambda 'return uri;'}}], on_missing: [{lvgl.widget.hide: set_phone_contact_20}]}
+            - sip_phone.contact_read: {id: phone, index: 21, on_read: [{lvgl.widget.show: set_phone_contact_21}, {lvgl.label.update: {id: set_phone_contact_21_name, text: !lambda 'return name;'}}, {lvgl.label.update: {id: set_phone_contact_21_uri, text: !lambda 'return uri;'}}], on_missing: [{lvgl.widget.hide: set_phone_contact_21}]}
+            - sip_phone.contact_read: {id: phone, index: 22, on_read: [{lvgl.widget.show: set_phone_contact_22}, {lvgl.label.update: {id: set_phone_contact_22_name, text: !lambda 'return name;'}}, {lvgl.label.update: {id: set_phone_contact_22_uri, text: !lambda 'return uri;'}}], on_missing: [{lvgl.widget.hide: set_phone_contact_22}]}
+            - sip_phone.contact_read: {id: phone, index: 23, on_read: [{lvgl.widget.show: set_phone_contact_23}, {lvgl.label.update: {id: set_phone_contact_23_name, text: !lambda 'return name;'}}, {lvgl.label.update: {id: set_phone_contact_23_uri, text: !lambda 'return uri;'}}], on_missing: [{lvgl.widget.hide: set_phone_contact_23}]}
+            - sip_phone.recent_read: {id: phone, index: 0, on_read: [{lvgl.widget.show: set_phone_recent_0}, {lvgl.label.update: {id: set_phone_recent_0_name, text: !lambda 'return name.empty() ? uri : name;'}}, {lvgl.widget.update: {id: set_phone_recent_0_out, hidden: !lambda 'return !outgoing;'}}, {lvgl.widget.update: {id: set_phone_recent_0_in, hidden: !lambda 'return outgoing || !answered;'}}, {lvgl.widget.update: {id: set_phone_recent_0_missed, hidden: !lambda 'return outgoing || answered;'}}, {lvgl.widget.update: {id: set_phone_recent_0_time, hidden: !lambda 'return !answered;'}}, {lvgl.label.update: {id: set_phone_recent_0_time, text: {format: " %d:%02d", args: [duration / 60, duration % 60]}}}, {lvgl.label.update: {id: set_phone_recent_0_reason, text: {format: " - %s", args: [reason.c_str()]}}}], on_missing: [{lvgl.widget.hide: set_phone_recent_0}]}
+            - sip_phone.recent_read: {id: phone, index: 1, on_read: [{lvgl.widget.show: set_phone_recent_1}, {lvgl.label.update: {id: set_phone_recent_1_name, text: !lambda 'return name.empty() ? uri : name;'}}, {lvgl.widget.update: {id: set_phone_recent_1_out, hidden: !lambda 'return !outgoing;'}}, {lvgl.widget.update: {id: set_phone_recent_1_in, hidden: !lambda 'return outgoing || !answered;'}}, {lvgl.widget.update: {id: set_phone_recent_1_missed, hidden: !lambda 'return outgoing || answered;'}}, {lvgl.widget.update: {id: set_phone_recent_1_time, hidden: !lambda 'return !answered;'}}, {lvgl.label.update: {id: set_phone_recent_1_time, text: {format: " %d:%02d", args: [duration / 60, duration % 60]}}}, {lvgl.label.update: {id: set_phone_recent_1_reason, text: {format: " - %s", args: [reason.c_str()]}}}], on_missing: [{lvgl.widget.hide: set_phone_recent_1}]}
+            - sip_phone.recent_read: {id: phone, index: 2, on_read: [{lvgl.widget.show: set_phone_recent_2}, {lvgl.label.update: {id: set_phone_recent_2_name, text: !lambda 'return name.empty() ? uri : name;'}}, {lvgl.widget.update: {id: set_phone_recent_2_out, hidden: !lambda 'return !outgoing;'}}, {lvgl.widget.update: {id: set_phone_recent_2_in, hidden: !lambda 'return outgoing || !answered;'}}, {lvgl.widget.update: {id: set_phone_recent_2_missed, hidden: !lambda 'return outgoing || answered;'}}, {lvgl.widget.update: {id: set_phone_recent_2_time, hidden: !lambda 'return !answered;'}}, {lvgl.label.update: {id: set_phone_recent_2_time, text: {format: " %d:%02d", args: [duration / 60, duration % 60]}}}, {lvgl.label.update: {id: set_phone_recent_2_reason, text: {format: " - %s", args: [reason.c_str()]}}}], on_missing: [{lvgl.widget.hide: set_phone_recent_2}]}
+            - sip_phone.recent_read: {id: phone, index: 3, on_read: [{lvgl.widget.show: set_phone_recent_3}, {lvgl.label.update: {id: set_phone_recent_3_name, text: !lambda 'return name.empty() ? uri : name;'}}, {lvgl.widget.update: {id: set_phone_recent_3_out, hidden: !lambda 'return !outgoing;'}}, {lvgl.widget.update: {id: set_phone_recent_3_in, hidden: !lambda 'return outgoing || !answered;'}}, {lvgl.widget.update: {id: set_phone_recent_3_missed, hidden: !lambda 'return outgoing || answered;'}}, {lvgl.widget.update: {id: set_phone_recent_3_time, hidden: !lambda 'return !answered;'}}, {lvgl.label.update: {id: set_phone_recent_3_time, text: {format: " %d:%02d", args: [duration / 60, duration % 60]}}}, {lvgl.label.update: {id: set_phone_recent_3_reason, text: {format: " - %s", args: [reason.c_str()]}}}], on_missing: [{lvgl.widget.hide: set_phone_recent_3}]}
+            - sip_phone.recent_read: {id: phone, index: 4, on_read: [{lvgl.widget.show: set_phone_recent_4}, {lvgl.label.update: {id: set_phone_recent_4_name, text: !lambda 'return name.empty() ? uri : name;'}}, {lvgl.widget.update: {id: set_phone_recent_4_out, hidden: !lambda 'return !outgoing;'}}, {lvgl.widget.update: {id: set_phone_recent_4_in, hidden: !lambda 'return outgoing || !answered;'}}, {lvgl.widget.update: {id: set_phone_recent_4_missed, hidden: !lambda 'return outgoing || answered;'}}, {lvgl.widget.update: {id: set_phone_recent_4_time, hidden: !lambda 'return !answered;'}}, {lvgl.label.update: {id: set_phone_recent_4_time, text: {format: " %d:%02d", args: [duration / 60, duration % 60]}}}, {lvgl.label.update: {id: set_phone_recent_4_reason, text: {format: " - %s", args: [reason.c_str()]}}}], on_missing: [{lvgl.widget.hide: set_phone_recent_4}]}
+            - sip_phone.recent_read: {id: phone, index: 5, on_read: [{lvgl.widget.show: set_phone_recent_5}, {lvgl.label.update: {id: set_phone_recent_5_name, text: !lambda 'return name.empty() ? uri : name;'}}, {lvgl.widget.update: {id: set_phone_recent_5_out, hidden: !lambda 'return !outgoing;'}}, {lvgl.widget.update: {id: set_phone_recent_5_in, hidden: !lambda 'return outgoing || !answered;'}}, {lvgl.widget.update: {id: set_phone_recent_5_missed, hidden: !lambda 'return outgoing || answered;'}}, {lvgl.widget.update: {id: set_phone_recent_5_time, hidden: !lambda 'return !answered;'}}, {lvgl.label.update: {id: set_phone_recent_5_time, text: {format: " %d:%02d", args: [duration / 60, duration % 60]}}}, {lvgl.label.update: {id: set_phone_recent_5_reason, text: {format: " - %s", args: [reason.c_str()]}}}], on_missing: [{lvgl.widget.hide: set_phone_recent_5}]}
+            - sip_phone.recent_read: {id: phone, index: 6, on_read: [{lvgl.widget.show: set_phone_recent_6}, {lvgl.label.update: {id: set_phone_recent_6_name, text: !lambda 'return name.empty() ? uri : name;'}}, {lvgl.widget.update: {id: set_phone_recent_6_out, hidden: !lambda 'return !outgoing;'}}, {lvgl.widget.update: {id: set_phone_recent_6_in, hidden: !lambda 'return outgoing || !answered;'}}, {lvgl.widget.update: {id: set_phone_recent_6_missed, hidden: !lambda 'return outgoing || answered;'}}, {lvgl.widget.update: {id: set_phone_recent_6_time, hidden: !lambda 'return !answered;'}}, {lvgl.label.update: {id: set_phone_recent_6_time, text: {format: " %d:%02d", args: [duration / 60, duration % 60]}}}, {lvgl.label.update: {id: set_phone_recent_6_reason, text: {format: " - %s", args: [reason.c_str()]}}}], on_missing: [{lvgl.widget.hide: set_phone_recent_6}]}
+            - sip_phone.recent_read: {id: phone, index: 7, on_read: [{lvgl.widget.show: set_phone_recent_7}, {lvgl.label.update: {id: set_phone_recent_7_name, text: !lambda 'return name.empty() ? uri : name;'}}, {lvgl.widget.update: {id: set_phone_recent_7_out, hidden: !lambda 'return !outgoing;'}}, {lvgl.widget.update: {id: set_phone_recent_7_in, hidden: !lambda 'return outgoing || !answered;'}}, {lvgl.widget.update: {id: set_phone_recent_7_missed, hidden: !lambda 'return outgoing || answered;'}}, {lvgl.widget.update: {id: set_phone_recent_7_time, hidden: !lambda 'return !answered;'}}, {lvgl.label.update: {id: set_phone_recent_7_time, text: {format: " %d:%02d", args: [duration / 60, duration % 60]}}}, {lvgl.label.update: {id: set_phone_recent_7_reason, text: {format: " - %s", args: [reason.c_str()]}}}], on_missing: [{lvgl.widget.hide: set_phone_recent_7}]}
+            - sip_phone.recent_read: {id: phone, index: 8, on_read: [{lvgl.widget.show: set_phone_recent_8}, {lvgl.label.update: {id: set_phone_recent_8_name, text: !lambda 'return name.empty() ? uri : name;'}}, {lvgl.widget.update: {id: set_phone_recent_8_out, hidden: !lambda 'return !outgoing;'}}, {lvgl.widget.update: {id: set_phone_recent_8_in, hidden: !lambda 'return outgoing || !answered;'}}, {lvgl.widget.update: {id: set_phone_recent_8_missed, hidden: !lambda 'return outgoing || answered;'}}, {lvgl.widget.update: {id: set_phone_recent_8_time, hidden: !lambda 'return !answered;'}}, {lvgl.label.update: {id: set_phone_recent_8_time, text: {format: " %d:%02d", args: [duration / 60, duration % 60]}}}, {lvgl.label.update: {id: set_phone_recent_8_reason, text: {format: " - %s", args: [reason.c_str()]}}}], on_missing: [{lvgl.widget.hide: set_phone_recent_8}]}
+            - sip_phone.recent_read: {id: phone, index: 9, on_read: [{lvgl.widget.show: set_phone_recent_9}, {lvgl.label.update: {id: set_phone_recent_9_name, text: !lambda 'return name.empty() ? uri : name;'}}, {lvgl.widget.update: {id: set_phone_recent_9_out, hidden: !lambda 'return !outgoing;'}}, {lvgl.widget.update: {id: set_phone_recent_9_in, hidden: !lambda 'return outgoing || !answered;'}}, {lvgl.widget.update: {id: set_phone_recent_9_missed, hidden: !lambda 'return outgoing || answered;'}}, {lvgl.widget.update: {id: set_phone_recent_9_time, hidden: !lambda 'return !answered;'}}, {lvgl.label.update: {id: set_phone_recent_9_time, text: {format: " %d:%02d", args: [duration / 60, duration % 60]}}}, {lvgl.label.update: {id: set_phone_recent_9_reason, text: {format: " - %s", args: [reason.c_str()]}}}], on_missing: [{lvgl.widget.hide: set_phone_recent_9}]}
+  - id: phone_output_fill
+    then:
+      - if:
+          condition:
+            not:
+              - lvgl.is_paused:
+          then:
+            - select.option_read: {id: call_output_select, index: !lambda 'return id(phone_out_first) + 0;', on_read: [{lvgl.widget.show: set_phone_out_0}, {lvgl.widget.update: {id: set_phone_out_0, state: {checked: !lambda 'return selected;'}}}, {lvgl.widget.update: {id: set_phone_out_0_icon, state: {checked: !lambda 'return selected;'}}}, {lvgl.label.update: {id: set_phone_out_0_icon, text: !lambda 'return selected ? LV_SYMBOL_OK : " ";'}}, {lvgl.label.update: {id: set_phone_out_0_text, text: !lambda 'return option;'}}], on_missing: [{lvgl.widget.hide: set_phone_out_0}]}
+            - select.option_read: {id: call_output_select, index: !lambda 'return id(phone_out_first) + 1;', on_read: [{lvgl.widget.show: set_phone_out_1}, {lvgl.widget.update: {id: set_phone_out_1, state: {checked: !lambda 'return selected;'}}}, {lvgl.widget.update: {id: set_phone_out_1_icon, state: {checked: !lambda 'return selected;'}}}, {lvgl.label.update: {id: set_phone_out_1_icon, text: !lambda 'return selected ? LV_SYMBOL_OK : " ";'}}, {lvgl.label.update: {id: set_phone_out_1_text, text: !lambda 'return option;'}}], on_missing: [{lvgl.widget.hide: set_phone_out_1}]}
+            - select.option_read: {id: call_output_select, index: !lambda 'return id(phone_out_first) + 2;', on_read: [{lvgl.widget.show: set_phone_out_2}, {lvgl.widget.update: {id: set_phone_out_2, state: {checked: !lambda 'return selected;'}}}, {lvgl.widget.update: {id: set_phone_out_2_icon, state: {checked: !lambda 'return selected;'}}}, {lvgl.label.update: {id: set_phone_out_2_icon, text: !lambda 'return selected ? LV_SYMBOL_OK : " ";'}}, {lvgl.label.update: {id: set_phone_out_2_text, text: !lambda 'return option;'}}], on_missing: [{lvgl.widget.hide: set_phone_out_2}]}
+            - select.option_read: {id: call_output_select, index: !lambda 'return id(phone_out_first) + 3;', on_read: [{lvgl.widget.show: set_phone_out_3}, {lvgl.widget.update: {id: set_phone_out_3, state: {checked: !lambda 'return selected;'}}}, {lvgl.widget.update: {id: set_phone_out_3_icon, state: {checked: !lambda 'return selected;'}}}, {lvgl.label.update: {id: set_phone_out_3_icon, text: !lambda 'return selected ? LV_SYMBOL_OK : " ";'}}, {lvgl.label.update: {id: set_phone_out_3_text, text: !lambda 'return option;'}}], on_missing: [{lvgl.widget.hide: set_phone_out_3}]}
+            - select.option_read: {id: call_output_select, index: !lambda 'return id(phone_out_first) + 4;', on_read: [{lvgl.widget.show: set_phone_out_4}, {lvgl.widget.update: {id: set_phone_out_4, state: {checked: !lambda 'return selected;'}}}, {lvgl.widget.update: {id: set_phone_out_4_icon, state: {checked: !lambda 'return selected;'}}}, {lvgl.label.update: {id: set_phone_out_4_icon, text: !lambda 'return selected ? LV_SYMBOL_OK : " ";'}}, {lvgl.label.update: {id: set_phone_out_4_text, text: !lambda 'return option;'}}], on_missing: [{lvgl.widget.hide: set_phone_out_4}]}
+            - select.option_read: {id: call_output_select, index: !lambda 'return id(phone_out_first) + 5;', on_read: [{lvgl.widget.show: set_phone_out_5}, {lvgl.widget.update: {id: set_phone_out_5, state: {checked: !lambda 'return selected;'}}}, {lvgl.widget.update: {id: set_phone_out_5_icon, state: {checked: !lambda 'return selected;'}}}, {lvgl.label.update: {id: set_phone_out_5_icon, text: !lambda 'return selected ? LV_SYMBOL_OK : " ";'}}, {lvgl.label.update: {id: set_phone_out_5_text, text: !lambda 'return option;'}}], on_missing: [{lvgl.widget.hide: set_phone_out_5}]}
+            - select.option_read: {id: call_output_select, index: !lambda 'return id(phone_out_first) + 6;', on_read: [{lvgl.widget.show: set_phone_out_6}, {lvgl.widget.update: {id: set_phone_out_6, state: {checked: !lambda 'return selected;'}}}, {lvgl.widget.update: {id: set_phone_out_6_icon, state: {checked: !lambda 'return selected;'}}}, {lvgl.label.update: {id: set_phone_out_6_icon, text: !lambda 'return selected ? LV_SYMBOL_OK : " ";'}}, {lvgl.label.update: {id: set_phone_out_6_text, text: !lambda 'return option;'}}], on_missing: [{lvgl.widget.hide: set_phone_out_6}]}
+            - select.option_read: {id: call_output_select, index: !lambda 'return id(phone_out_first) + 7;', on_read: [{lvgl.widget.show: set_phone_out_7}, {lvgl.widget.update: {id: set_phone_out_7, state: {checked: !lambda 'return selected;'}}}, {lvgl.widget.update: {id: set_phone_out_7_icon, state: {checked: !lambda 'return selected;'}}}, {lvgl.label.update: {id: set_phone_out_7_icon, text: !lambda 'return selected ? LV_SYMBOL_OK : " ";'}}, {lvgl.label.update: {id: set_phone_out_7_text, text: !lambda 'return option;'}}], on_missing: [{lvgl.widget.hide: set_phone_out_7}]}
+            - lvgl.widget.update: {id: set_phone_out_prev, hidden: !lambda 'return id(phone_out_first) == 0;'}
+            - select.option_read: {id: call_output_select, index: !lambda 'return id(phone_out_first) + 8;', on_read: [{lvgl.widget.show: set_phone_out_next}, {lvgl.widget.show: set_phone_out_pager}], on_missing: [{lvgl.widget.hide: set_phone_out_next}, {lvgl.widget.update: {id: set_phone_out_pager, hidden: !lambda 'return id(phone_out_first) == 0;'}}]}
+  - id: phone_output_prev
+    then:
+      - delay: 0ms
+      - globals.set:
+          id: phone_out_first
+          value: !lambda 'return id(phone_out_first) >= 8 ? id(phone_out_first) - 8 : 0;'
+      - script.execute: phone_output_fill
+  - id: phone_output_next
+    then:
+      - delay: 0ms
+      - globals.set:
+          id: phone_out_first
+          value: !lambda 'return id(phone_out_first) + 8;'
+      - script.execute: phone_output_fill
+  - id: phone_mic_fill
+    then:
+      - if:
+          condition:
+            not:
+              - lvgl.is_paused:
+          then:
+            - select.option_read: {id: call_mic_select, index: !lambda 'return id(phone_mic_first) + 0;', on_read: [{lvgl.widget.show: set_phone_mic_0}, {lvgl.widget.update: {id: set_phone_mic_0, state: {checked: !lambda 'return selected;'}}}, {lvgl.widget.update: {id: set_phone_mic_0_icon, state: {checked: !lambda 'return selected;'}}}, {lvgl.label.update: {id: set_phone_mic_0_icon, text: !lambda 'return selected ? LV_SYMBOL_OK : " ";'}}, {lvgl.label.update: {id: set_phone_mic_0_text, text: !lambda 'return option;'}}], on_missing: [{lvgl.widget.hide: set_phone_mic_0}]}
+            - select.option_read: {id: call_mic_select, index: !lambda 'return id(phone_mic_first) + 1;', on_read: [{lvgl.widget.show: set_phone_mic_1}, {lvgl.widget.update: {id: set_phone_mic_1, state: {checked: !lambda 'return selected;'}}}, {lvgl.widget.update: {id: set_phone_mic_1_icon, state: {checked: !lambda 'return selected;'}}}, {lvgl.label.update: {id: set_phone_mic_1_icon, text: !lambda 'return selected ? LV_SYMBOL_OK : " ";'}}, {lvgl.label.update: {id: set_phone_mic_1_text, text: !lambda 'return option;'}}], on_missing: [{lvgl.widget.hide: set_phone_mic_1}]}
+            - select.option_read: {id: call_mic_select, index: !lambda 'return id(phone_mic_first) + 2;', on_read: [{lvgl.widget.show: set_phone_mic_2}, {lvgl.widget.update: {id: set_phone_mic_2, state: {checked: !lambda 'return selected;'}}}, {lvgl.widget.update: {id: set_phone_mic_2_icon, state: {checked: !lambda 'return selected;'}}}, {lvgl.label.update: {id: set_phone_mic_2_icon, text: !lambda 'return selected ? LV_SYMBOL_OK : " ";'}}, {lvgl.label.update: {id: set_phone_mic_2_text, text: !lambda 'return option;'}}], on_missing: [{lvgl.widget.hide: set_phone_mic_2}]}
+            - select.option_read: {id: call_mic_select, index: !lambda 'return id(phone_mic_first) + 3;', on_read: [{lvgl.widget.show: set_phone_mic_3}, {lvgl.widget.update: {id: set_phone_mic_3, state: {checked: !lambda 'return selected;'}}}, {lvgl.widget.update: {id: set_phone_mic_3_icon, state: {checked: !lambda 'return selected;'}}}, {lvgl.label.update: {id: set_phone_mic_3_icon, text: !lambda 'return selected ? LV_SYMBOL_OK : " ";'}}, {lvgl.label.update: {id: set_phone_mic_3_text, text: !lambda 'return option;'}}], on_missing: [{lvgl.widget.hide: set_phone_mic_3}]}
+            - select.option_read: {id: call_mic_select, index: !lambda 'return id(phone_mic_first) + 4;', on_read: [{lvgl.widget.show: set_phone_mic_4}, {lvgl.widget.update: {id: set_phone_mic_4, state: {checked: !lambda 'return selected;'}}}, {lvgl.widget.update: {id: set_phone_mic_4_icon, state: {checked: !lambda 'return selected;'}}}, {lvgl.label.update: {id: set_phone_mic_4_icon, text: !lambda 'return selected ? LV_SYMBOL_OK : " ";'}}, {lvgl.label.update: {id: set_phone_mic_4_text, text: !lambda 'return option;'}}], on_missing: [{lvgl.widget.hide: set_phone_mic_4}]}
+            - select.option_read: {id: call_mic_select, index: !lambda 'return id(phone_mic_first) + 5;', on_read: [{lvgl.widget.show: set_phone_mic_5}, {lvgl.widget.update: {id: set_phone_mic_5, state: {checked: !lambda 'return selected;'}}}, {lvgl.widget.update: {id: set_phone_mic_5_icon, state: {checked: !lambda 'return selected;'}}}, {lvgl.label.update: {id: set_phone_mic_5_icon, text: !lambda 'return selected ? LV_SYMBOL_OK : " ";'}}, {lvgl.label.update: {id: set_phone_mic_5_text, text: !lambda 'return option;'}}], on_missing: [{lvgl.widget.hide: set_phone_mic_5}]}
+            - select.option_read: {id: call_mic_select, index: !lambda 'return id(phone_mic_first) + 6;', on_read: [{lvgl.widget.show: set_phone_mic_6}, {lvgl.widget.update: {id: set_phone_mic_6, state: {checked: !lambda 'return selected;'}}}, {lvgl.widget.update: {id: set_phone_mic_6_icon, state: {checked: !lambda 'return selected;'}}}, {lvgl.label.update: {id: set_phone_mic_6_icon, text: !lambda 'return selected ? LV_SYMBOL_OK : " ";'}}, {lvgl.label.update: {id: set_phone_mic_6_text, text: !lambda 'return option;'}}], on_missing: [{lvgl.widget.hide: set_phone_mic_6}]}
+            - select.option_read: {id: call_mic_select, index: !lambda 'return id(phone_mic_first) + 7;', on_read: [{lvgl.widget.show: set_phone_mic_7}, {lvgl.widget.update: {id: set_phone_mic_7, state: {checked: !lambda 'return selected;'}}}, {lvgl.widget.update: {id: set_phone_mic_7_icon, state: {checked: !lambda 'return selected;'}}}, {lvgl.label.update: {id: set_phone_mic_7_icon, text: !lambda 'return selected ? LV_SYMBOL_OK : " ";'}}, {lvgl.label.update: {id: set_phone_mic_7_text, text: !lambda 'return option;'}}], on_missing: [{lvgl.widget.hide: set_phone_mic_7}]}
+            - lvgl.widget.update: {id: set_phone_mic_prev, hidden: !lambda 'return id(phone_mic_first) == 0;'}
+            - select.option_read: {id: call_mic_select, index: !lambda 'return id(phone_mic_first) + 8;', on_read: [{lvgl.widget.show: set_phone_mic_next}, {lvgl.widget.show: set_phone_mic_pager}], on_missing: [{lvgl.widget.hide: set_phone_mic_next}, {lvgl.widget.update: {id: set_phone_mic_pager, hidden: !lambda 'return id(phone_mic_first) == 0;'}}]}
+  - id: phone_mic_prev
+    then:
+      - delay: 0ms
+      - globals.set:
+          id: phone_mic_first
+          value: !lambda 'return id(phone_mic_first) >= 8 ? id(phone_mic_first) - 8 : 0;'
+      - script.execute: phone_mic_fill
+  - id: phone_mic_next
+    then:
+      - delay: 0ms
+      - globals.set:
+          id: phone_mic_first
+          value: !lambda 'return id(phone_mic_first) + 8;'
+      - script.execute: phone_mic_fill
+  - id: phone_dnd_toggle
+    then:
+      - delay: 0ms
+      - sip_phone.status_read:
+          id: phone
+          on_read:
+            - sip_phone.set_dnd:
+                id: phone
+                value: !lambda 'return !dnd;'
+      - script.execute: phone_settings_show
+  - id: phone_auto_toggle
+    then:
+      - delay: 0ms
+      - sip_phone.status_read:
+          id: phone
+          on_read:
+            - sip_phone.set_auto_answer:
+                id: phone
+                value: !lambda 'return !auto_answer;'
+      - script.execute: phone_settings_show
+  - id: phone_output_pick
+    parameters:
+      index: int
+    then:
+      - delay: 0ms
+      - select.set_index:
+          id: call_output_select
+          index: !lambda 'return id(phone_out_first) + index;'
+      - script.execute: phone_settings_show
+  - id: phone_mic_pick
+    parameters:
+      index: int
+    then:
+      - delay: 0ms
+      - select.set_index:
+          id: call_mic_select
+          index: !lambda 'return id(phone_mic_first) + index;'
+      - script.execute: phone_settings_show
+  - id: phone_contact_call
+    parameters:
+      index: int
+    then:
+      - delay: 0ms
+      - sip_phone.contact_read:
+          id: phone
+          index: !lambda 'return index;'
+          on_read:
+            - sip_phone.call:
+                id: phone
+                destination: !lambda 'return uri;'
+  - id: phone_recent_call
+    parameters:
+      index: int
+    then:
+      - delay: 0ms
+      - sip_phone.recent_read:
+          id: phone
+          index: !lambda 'return index;'
+          on_read:
+            - sip_phone.call:
+                id: phone
+                destination: !lambda 'return uri;'
 esphome:
   on_boot:
     - priority: -100
       then:
-        - lambda: |-
-            auto ext = [](int phase, int code, lv_obj_t *body, uint32_t *signature_out) -> bool {
-              if (phase == 0) {
-                uint32_t &signature = *signature_out;
-                signature = signature * 31 + static_cast<uint32_t>(id(phone).get_state()) * 2 + (id(phone).is_registered() ? 1 : 0);
-                signature = signature * 31 + fnv1_hash(id(phone).get_last_error()) + fnv1_hash(id(phone).get_registrar()) * 3;
-                signature = signature * 31 + fnv1_hash(id(phone).get_account().username) + (id(phone).get_dnd() ? 1 : 0) +
-                            (id(phone).get_auto_answer() ? 2 : 0);
-                signature = signature * 31 + id(phone).contact_count() + id(phone).recent_count() * 37;
-                for (select::Select *choice : {static_cast<select::Select *>(id(call_output_select)),
-                                               static_cast<select::Select *>(id(call_mic_select))}) {
-                  signature = signature * 31 + choice->active_index().value_or(0);
-                  for (const auto &option : choice->traits.get_options())
-                    signature = signature * 31 + fnv1_hash(option);
-                }
-                return false;
-              }
-              if (phase == 1) {
-                lv_obj_t *const actions = id(settings_actions);
-                auto caption = [](lv_obj_t *parent, const std::string &text) {
-                  lv_obj_t *label = id(kit_label)(parent, text, id(caption_style));
-                  lv_obj_set_width(label, lv_pct(100));
-                  lv_label_set_long_mode(label, LV_LABEL_LONG_MODE_WRAP);
-                  return label;
-                };
-                auto list = [](lv_obj_t *parent) { return id(kit_box)(parent, id(list_style), false); };
-                auto list_text = [](lv_obj_t *parent, const std::string &text) {
-                  lv_obj_t *label = id(kit_label)(parent, text, id(text_row_style));
-                  lv_obj_set_width(label, lv_pct(100));
-                  lv_label_set_long_mode(label, LV_LABEL_LONG_MODE_WRAP);
-                };
-                // A row of a list that is not tapped itself: its parts and buttons are.
-                auto line = [](lv_obj_t *parent, int32_t height) {
-                  lv_obj_t *row = id(kit_box)(parent, id(row_style), true);
-                  lv_obj_set_style_min_height(row, height, LV_PART_MAIN);
-                  lv_obj_set_style_pad_right(row, 12, LV_PART_MAIN);
-                  lv_obj_set_style_pad_ver(row, 8, LV_PART_MAIN);
-                  return row;
-                };
-                // Two lines of text that take the room left in a row: a name, a dim line under it.
-                auto two_lines = [](lv_obj_t *row, const std::string &name, const std::string &sub, lv_style_t *sub_style) {
-                  lv_obj_t *column = id(kit_box)(row, nullptr, false);
-                  lv_obj_set_width(column, 1);
-                  lv_obj_set_flex_grow(column, 1);
-                  lv_obj_set_style_pad_row(column, 4, LV_PART_MAIN);
-                  lv_obj_t *first = id(kit_label)(column, name, nullptr);
-                  lv_obj_set_width(first, lv_pct(100));
-                  lv_label_set_long_mode(first, LV_LABEL_LONG_MODE_DOTS);
-                  lv_obj_t *second = id(kit_label)(column, sub, id(caption_style));
-                  if (sub_style != nullptr)
-                    lv_obj_add_style(second, sub_style, LV_PART_MAIN);
-                  lv_obj_set_width(second, lv_pct(100));
-                  lv_label_set_long_mode(second, LV_LABEL_LONG_MODE_DOTS);
-                  return column;
-                };
-                const std::string server = id(phone).get_registrar();
-                const bool registered = id(phone).is_registered();
-                std::string state;
-                if (server.empty()) {
-                  state = runtime_language::tr("No account");
-                } else if (registered) {
-                  state = runtime_language::tr("Registered");
-                } else if (id(phone).get_last_error()[0] != '\0') {
-                  state = std::string(runtime_language::tr("Not registered")) + ": " + id(phone).get_last_error();
-                } else {
-                  state = runtime_language::tr("Registering...");
-                }
-                lv_obj_t *chip = id(kit_label)(actions, state, id(chip_style));
-                if (registered)
-                  lv_obj_add_style(chip, id(ok_text_style), LV_PART_MAIN);
-                else if (!server.empty())
-                  lv_obj_add_style(chip, id(warn_text_style), LV_PART_MAIN);
-                id(kit_button)(actions, LV_SYMBOL_EDIT, runtime_language::tr("Account"), 24000, 0);
-                caption(body, "The panel as a SIP phone: registered at the Fritz!Box (an IP phone there) or any SIP "
-                              "registrar; without an account it calls and is called peer to peer (sip:user@address).");
-                lv_obj_t *facts = list(body);
-                {
-                  const sip_phone::Account &account = id(phone).get_account();
-                  lv_obj_t *row = line(facts, 64);
-                  lv_obj_set_style_pad_left(row, 16, LV_PART_MAIN);
-                  std::string who = account.username;
-                  if (account.display_name[0] != '\0')
-                    who += std::string(" - ") + account.display_name;
-                  two_lines(row, server.empty() ? std::string(runtime_language::tr("No registrar")) : server, who, nullptr);
-                }
-                lv_obj_t *options = list(body);
-                id(kit_row)(options, id(phone).get_dnd() ? LV_SYMBOL_OK : " ", runtime_language::tr("Do not disturb"), 24001,
-                            id(phone).get_dnd(), id(kit_settings_cb));
-                id(kit_row)(options, id(phone).get_auto_answer() ? LV_SYMBOL_OK : " ", runtime_language::tr("Answer automatically"),
-                            24002, id(phone).get_auto_answer(), id(kit_settings_cb));
-                select::Select *const choices[] = {id(call_output_select), id(call_mic_select)};
-                const char *const choice_titles[] = {"Call output", "Call microphone"};
-                for (int c = 0; c < 2; c++) {
-                  caption(body, choice_titles[c]);
-                  lv_obj_t *rows = list(body);
-                  const size_t chosen = choices[c]->active_index().value_or(0);
-                  const auto &opts = choices[c]->traits.get_options();
-                  for (size_t n = 0; n < opts.size(); n++)
-                    id(kit_row)(rows, n == chosen ? LV_SYMBOL_OK : " ", opts[n], 24100 + c * 100 + static_cast<intptr_t>(n),
-                                n == chosen, id(kit_settings_cb));
-                }
-                caption(body, "Contacts - from the YAML and from Home Assistant (sip_phone_set_contacts)");
-                lv_obj_t *contacts = list(body);
-                for (size_t i = 0; i < id(phone).contact_count(); i++) {
-                  lv_obj_t *row = line(contacts, 64);
-                  lv_obj_set_style_pad_left(row, 16, LV_PART_MAIN);
-                  two_lines(row, id(phone).contact_name(i), id(phone).contact_uri(i), nullptr);
-                  id(kit_button)(row, "\U000F03F2", runtime_language::tr("Call"), 24300 + static_cast<intptr_t>(i), 3);
-                }
-                if (id(phone).contact_count() == 0)
-                  list_text(contacts, "No contacts yet.");
-                caption(body, "Recent calls");
-                lv_obj_t *recent = list(body);
-                for (size_t i = 0; i < id(phone).recent_count(); i++) {
-                  const sip_phone::CallRecord *call = id(phone).recent(i);
-                  lv_obj_t *row = line(recent, 64);
-                  lv_obj_set_style_pad_left(row, 16, LV_PART_MAIN);
-                  std::string what = call->outgoing ? runtime_language::tr("Outgoing") : call->answered ? runtime_language::tr("Incoming") : runtime_language::tr("Missed");
-                  if (call->answered) {
-                    char duration[16];
-                    snprintf(duration, sizeof(duration), " %u:%02u", static_cast<unsigned>(call->duration_s / 60),
-                             static_cast<unsigned>(call->duration_s % 60));
-                    what += duration;
-                  }
-                  what += std::string(" - ") + call->reason;
-                  two_lines(row, call->peer_name[0] != '\0' ? call->peer_name : call->peer_uri, what, nullptr);
-                  id(kit_button)(row, "\U000F03F2", runtime_language::tr("Call"), 24400 + static_cast<intptr_t>(i), 3);
-                }
-                if (id(phone).recent_count() == 0)
-                  list_text(recent, "No calls yet.");
-                return false;
-              }
-              if (code == 24000) {
-                id(phone_acc_open)->execute();
-                return true;
-              } else if (code == 24001) {
-                id(phone).set_dnd(!id(phone).get_dnd());
-              } else if (code == 24002) {
-                id(phone).set_auto_answer(!id(phone).get_auto_answer());
-              } else if (code >= 24100 && code < 24300) {
-                select::Select *choice = code < 24200 ? static_cast<select::Select *>(id(call_output_select))
-                                                      : static_cast<select::Select *>(id(call_mic_select));
-                const size_t index = static_cast<size_t>(code % 100);
-                if (index < choice->size())
-                  choice->make_call().set_index(index).perform();
-              } else if (code >= 24300 && code < 24400) {
-                const size_t index = static_cast<size_t>(code - 24300);
-                if (index < id(phone).contact_count())
-                  id(phone).call(id(phone).contact_uri(index));
-              } else if (code >= 24400 && code < 24500) {
-                const sip_phone::CallRecord *call = id(phone).recent(static_cast<size_t>(code - 24400));
-                if (call != nullptr)
-                  id(phone).call(call->peer_uri);
-              }
-              return false;
-            };
-            for (int i = 2; i < 4; i++) {
-              if (id(settings_ext_fn)[i] != nullptr)
-                continue;
-              id(settings_ext_fn)[i] = ext;
-              id(settings_ext_nav)[i] = id(set_nav_phone);
-              id(settings_ext_title)[i] = "Phone";
-              id(settings_ext_group)[i] = 3;
-              id(phone_settings_slot) = 24 + i;
-              break;
-            }
-            lv_obj_set_parent(id(set_nav_phone), id(set_group_3));
-            lv_obj_set_user_flag(id(phone_acc_backdrop), 0, true);
-            id(lvgl_ui)->add_on_resume_callback([]() { id(phone_ui_update)->execute(); });
+        - lvgl.widget.embed:
+            id: set_nav_phone
+            into: set_group_3
+        - lvgl.settings_page.attach:
+            page: set_phone_page
+            beside: settings_body
+            nav: set_nav_phone
+            slot: 26
+            title: "Phone"
+            group: 3
+            tables: &phone_settings_tables
+              fn: settings_ext_fn
+              nav: settings_ext_nav
+              title: settings_ext_title
+              group: settings_ext_group
+              page: settings_ext_page
+            on_fill:
+              - script.execute: phone_settings_show
   on_shutdown:
     - then:
-        - lambda: |-
-            const int slot = id(phone_settings_slot) - 24;
-            if (slot >= 0 && slot < 4) {
-              id(settings_ext_fn)[slot] = nullptr;
-              id(settings_ext_nav)[slot] = nullptr;
-              id(settings_ext_title)[slot] = nullptr;
-            }
-            id(phone_settings_slot) = -1;
+        - lvgl.settings_page.detach:
+            page: set_phone_page
+            slot: 26
+            tables: *phone_settings_tables
+        - lvgl.widget.release: set_nav_phone
 commands:
   - command: sip_phone_status
     then:
@@ -1038,6 +1490,12 @@ commands:
           data: !lambda 'id(phone).status_json(root);'
 
 package_handler:
+  - name: call_audio_changed
+    on_call:
+      - lvgl.settings_page.changed: 26
+  - name: resume
+    on_call:
+      - script.execute: phone_ui_update
   - name: app_open_sip_phone
     lambda: |-
       id(lvgl_ui).show_page(id(phone_page)->index, LV_SCREEN_LOAD_ANIM_NONE, 0);

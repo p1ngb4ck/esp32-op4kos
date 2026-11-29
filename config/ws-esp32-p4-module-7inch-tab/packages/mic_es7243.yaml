@@ -1,0 +1,41 @@
+audio_adc:
+  - platform: es7243
+    id: es7243_adc
+    i2s_audio_id: i2s_es7243
+    i2c_id: i2c_bus_a
+
+i2s_audio:
+  - id: i2s_es7243
+    i2s_lrclk_pin:
+      number: GPIO10
+      allow_other_uses: true
+    i2s_bclk_pin:
+      number: GPIO12
+      allow_other_uses: true
+    i2s_mclk_pin:
+      number: GPIO13
+      allow_other_uses: true
+    nvs:
+      namespace: i2s_es7243
+
+microphone:
+  - platform: i2s_audio
+    id: es7243_mic
+    i2s_audio_id: i2s_es7243
+    i2s_mode: primary
+    adc_type: external
+    i2s_din_pin:
+      number: GPIO11
+      allow_other_uses: true
+    sample_rate: 16000
+    bits_per_sample: 16bit
+    channel: stereo
+
+audio_port:
+  - id: es7243_mic_port
+    audio_devices_id: audio_register
+    microphone: es7243_mic
+    name: "ES7243"
+    type: i2s
+    bits_per_sample: 16
+    channels: [0]

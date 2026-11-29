@@ -1,0 +1,28 @@
+i2s_audio:
+  - id: i2s_pdm
+    i2s_lrclk_pin: GPIO47
+    nvs:
+      namespace: i2s_pdm
+
+microphone:
+  - platform: i2s_audio
+    id: pdm_mic
+    i2s_audio_id: i2s_pdm
+    i2s_mode: primary
+    adc_type: external
+    pdm: true
+    i2s_din_pin:
+      number: GPIO11
+      allow_other_uses: true
+    sample_rate: 16000
+    bits_per_sample: 16bit
+    channel: left
+
+audio_port:
+  - id: pdm_mic_port
+    audio_devices_id: audio_register
+    microphone: pdm_mic
+    name: "PDM"
+    type: i2s
+    bits_per_sample: 16
+    channels: [0]

@@ -1,0 +1,615 @@
+image:
+  - platform: file
+    id: lt_wheel_img
+    file: images/color_wheel.png
+    type: RGB565
+    transparency: alpha_channel
+globals:
+  - id: lt_rgb
+    type: int
+    initial_value: '0'
+number:
+  - platform: template
+    id: lt_target
+    internal: true
+    optimistic: true
+    min_value: 0
+    max_value: 3
+    step: 1
+    initial_value: 0
+lvgl:
+  pages:
+    - id: lights_page
+      styles: screen_style
+      pad_top: !lambda 'return esphome::lvgl_layout::value("header_height") + esphome::lvgl_layout::value("gap");'
+      pad_bottom: !lambda 'return esphome::lvgl_layout::value("gap");'
+      pad_left: !lambda 'return esphome::lvgl_layout::value("gap");'
+      pad_right: !lambda 'return esphome::lvgl_layout::value("gap");'
+      scrollable: false
+      layout:
+        type: flex
+        flex_flow: column
+        pad_row: 8
+      on_load:
+        - globals.set:
+            id: hdr_page_icon
+            value: '"\U000F0335"'
+        - globals.set:
+            id: hdr_page_title
+            value: '"Lights"'
+        - script.execute: header_update
+        - script.execute: lt_refresh
+      on_unload:
+        - script.execute: lt_pop_hide
+      widgets:
+        - obj:
+            styles: plain_style
+            width: 100%
+            height: size_content
+            scrollable: false
+            layout:
+              type: flex
+              flex_flow: row
+              flex_align_main: end
+            widgets:
+              - button:
+                  styles: [button_style, flat_button_style]
+                  width: 44
+                  height: 36
+                  pad_all: 0
+                  on_click:
+                    - script.execute: home_show
+                  widgets:
+                    - label:
+                        align: center
+                        text_font: font_mdi_26
+                        text: "\U000F0156"
+        - obj:
+            id: lt_row0
+            styles: card_style
+            width: 100%
+            height: 64
+            hidden: true
+            scrollable: false
+            layout:
+              type: flex
+              flex_flow: row
+              flex_align_cross: center
+              pad_column: 12
+            widgets:
+              - label:
+                  text_font: font_mdi_26
+                  text: "\U000F0335"
+              - obj:
+                  styles: plain_style
+                  width: 170
+                  height: size_content
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: column
+                  widgets:
+                    - label:
+                        id: lt_name0
+                        text: "LED"
+                    - label:
+                        styles: caption_style
+                        text: "LED (dimmable)"
+              - slider:
+                  id: lt_bri0
+                  flex_grow: 1
+                  min_value: 0
+                  max_value: 100
+                  on_release:
+                    - light.control:
+                        id: light_mono
+                        state: !lambda 'return x > 0;'
+                        brightness: !lambda 'return std::max(x, 1.0f) / 100.0f;'
+                    - script.execute: lt_refresh
+              - label:
+                  id: lt_pct0
+                  width: 46
+                  text: ""
+              - switch:
+                  id: lt_sw0
+                  on_change:
+                    - light.control:
+                        id: light_mono
+                        state: !lambda 'return x;'
+                    - script.execute: lt_refresh
+        - obj:
+            id: lt_row1
+            styles: card_style
+            width: 100%
+            height: 64
+            hidden: true
+            scrollable: false
+            layout:
+              type: flex
+              flex_flow: row
+              flex_align_cross: center
+              pad_column: 12
+            widgets:
+              - label:
+                  text_font: font_mdi_26
+                  text: "\U000F0335"
+              - obj:
+                  styles: plain_style
+                  width: 170
+                  height: size_content
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: column
+                  widgets:
+                    - label:
+                        id: lt_name1
+                        text: "RGB LED"
+                    - label:
+                        styles: caption_style
+                        text: "RGB LED"
+              - slider:
+                  id: lt_bri1
+                  flex_grow: 1
+                  min_value: 0
+                  max_value: 100
+                  on_release:
+                    - light.control:
+                        id: light_rgb
+                        state: !lambda 'return x > 0;'
+                        brightness: !lambda 'return std::max(x, 1.0f) / 100.0f;'
+                    - script.execute: lt_refresh
+              - label:
+                  id: lt_pct1
+                  width: 46
+                  text: ""
+              - button:
+                  id: lt_col1
+                  width: 48
+                  height: 40
+                  on_click:
+                    - number.set:
+                        id: lt_target
+                        value: 1
+                    - lvgl.label.update:
+                        id: lt_pop_title
+                        text: "RGB LED: colour"
+                    - lvgl.widget.show: lt_pop
+              - switch:
+                  id: lt_sw1
+                  on_change:
+                    - light.control:
+                        id: light_rgb
+                        state: !lambda 'return x;'
+                    - script.execute: lt_refresh
+        - obj:
+            id: lt_row2
+            styles: card_style
+            width: 100%
+            height: 64
+            hidden: true
+            scrollable: false
+            layout:
+              type: flex
+              flex_flow: row
+              flex_align_cross: center
+              pad_column: 12
+            widgets:
+              - label:
+                  text_font: font_mdi_26
+                  text: "\U000F0335"
+              - obj:
+                  styles: plain_style
+                  width: 170
+                  height: size_content
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: column
+                  widgets:
+                    - label:
+                        id: lt_name2
+                        text: "RGBW LED"
+                    - label:
+                        styles: caption_style
+                        text: "RGBW LED"
+              - slider:
+                  id: lt_bri2
+                  flex_grow: 1
+                  min_value: 0
+                  max_value: 100
+                  on_release:
+                    - light.control:
+                        id: light_rgbw
+                        state: !lambda 'return x > 0;'
+                        brightness: !lambda 'return std::max(x, 1.0f) / 100.0f;'
+                    - script.execute: lt_refresh
+              - label:
+                  id: lt_pct2
+                  width: 46
+                  text: ""
+              - button:
+                  id: lt_col2
+                  width: 48
+                  height: 40
+                  on_click:
+                    - number.set:
+                        id: lt_target
+                        value: 2
+                    - lvgl.label.update:
+                        id: lt_pop_title
+                        text: "RGBW LED: colour"
+                    - lvgl.widget.show: lt_pop
+              - switch:
+                  id: lt_sw2
+                  on_change:
+                    - light.control:
+                        id: light_rgbw
+                        state: !lambda 'return x;'
+                    - script.execute: lt_refresh
+        - obj:
+            id: lt_row3
+            styles: card_style
+            width: 100%
+            height: 64
+            hidden: true
+            scrollable: false
+            layout:
+              type: flex
+              flex_flow: row
+              flex_align_cross: center
+              pad_column: 12
+            widgets:
+              - label:
+                  text_font: font_mdi_26
+                  text: "\U000F0335"
+              - obj:
+                  styles: plain_style
+                  width: 170
+                  height: size_content
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: column
+                  widgets:
+                    - label:
+                        id: lt_name3
+                        text: "LED strip"
+                    - label:
+                        styles: caption_style
+                        text: "WS2812"
+              - slider:
+                  id: lt_bri3
+                  flex_grow: 1
+                  min_value: 0
+                  max_value: 100
+                  on_release:
+                    - light.control:
+                        id: light_ws2812
+                        state: !lambda 'return x > 0;'
+                        brightness: !lambda 'return std::max(x, 1.0f) / 100.0f;'
+                    - script.execute: lt_refresh
+              - label:
+                  id: lt_pct3
+                  width: 46
+                  text: ""
+              - button:
+                  id: lt_col3
+                  width: 48
+                  height: 40
+                  on_click:
+                    - number.set:
+                        id: lt_target
+                        value: 3
+                    - lvgl.label.update:
+                        id: lt_pop_title
+                        text: "LED strip: colour"
+                    - lvgl.widget.show: lt_pop
+              - switch:
+                  id: lt_sw3
+                  on_change:
+                    - light.control:
+                        id: light_ws2812
+                        state: !lambda 'return x;'
+                    - script.execute: lt_refresh
+        - obj:
+            id: lt_pop
+            styles: card_style
+            floating: true
+            align: center
+            width: 400
+            height: 300
+            hidden: true
+            scrollable: false
+            widgets:
+              - label:
+                  id: lt_pop_title
+                  align: top_left
+                  text: ""
+              - button:
+                  styles: [button_style, flat_button_style]
+                  align: top_right
+                  width: 44
+                  height: 36
+                  pad_all: 0
+                  on_click:
+                    - script.execute: lt_pop_hide
+                  widgets:
+                    - label:
+                        align: center
+                        text_font: font_mdi_26
+                        text: "\U000F0156"
+              - image:
+                  id: lt_wheel
+                  src: lt_wheel_img
+                  align: center
+                  y: -6
+                  clickable: true
+                  on_click:
+                    - globals.set:
+                        id: lt_rgb
+                        value: !lambda |-
+                          lv_point_t p{0, 0};
+                          lv_indev_t *indev = lv_indev_active();
+                          if (indev != nullptr)
+                            lv_indev_get_point(indev, &p);
+                          lv_area_t a;
+                          lv_obj_get_coords(id(lt_wheel), &a);
+                          float dx = p.x - (a.x1 + a.x2) / 2.0f;
+                          float dy = p.y - (a.y1 + a.y2) / 2.0f;
+                          float rmax = (a.x2 - a.x1 + 1) / 2.0f;
+                          float s = std::min(1.0f, hypotf(dx, dy) / rmax);
+                          int hue = ((int) lroundf(atan2f(dy, dx) * 180.0f / (float) M_PI) + 360) % 360;
+                          float r, g, b;
+                          hsv_to_rgb(hue, s, 1.0f, r, g, b);
+                          return ((int) lroundf(r * 255) << 16) | ((int) lroundf(g * 255) << 8) | (int) lroundf(b * 255);
+                    - script.execute:
+                        id: lt_color
+                        val: !lambda 'return id(lt_rgb);'
+              - obj:
+                  styles: plain_style
+                  align: bottom_mid
+                  width: size_content
+                  height: size_content
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: row
+                    pad_column: 8
+                  widgets:
+                    - button:
+                        width: 36
+                        height: 36
+                        bg_color: 0xFFFFFF
+                        on_click:
+                          - script.execute: lt_white
+                    - button:
+                        width: 36
+                        height: 36
+                        bg_color: 0xFFD180
+                        on_click:
+                          - script.execute: {id: lt_color, val: 0xFFD180}
+                    - button:
+                        width: 36
+                        height: 36
+                        bg_color: 0xFF1744
+                        on_click:
+                          - script.execute: {id: lt_color, val: 0xFF1744}
+                    - button:
+                        width: 36
+                        height: 36
+                        bg_color: 0x00E676
+                        on_click:
+                          - script.execute: {id: lt_color, val: 0x00E676}
+                    - button:
+                        width: 36
+                        height: 36
+                        bg_color: 0x2979FF
+                        on_click:
+                          - script.execute: {id: lt_color, val: 0x2979FF}
+                    - button:
+                        width: 36
+                        height: 36
+                        bg_color: 0xD500F9
+                        on_click:
+                          - script.execute: {id: lt_color, val: 0xD500F9}
+script:
+  - id: lt_refresh
+    then:
+      - if:
+          condition:
+            and:
+              - not:
+                  lvgl.is_paused:
+              - lvgl.page.is_showing: lights_page
+          then:
+            - if:
+                condition:
+                  package_manager.running: light_mono
+                then:
+                  - lvgl.widget.show: lt_row0
+                  - lvgl.label.update:
+                      id: lt_name0
+                      text: !lambda 'return std::string(id(light_mono)->get_name().c_str());'
+                  - lvgl.slider.update:
+                      id: lt_bri0
+                      value: !lambda 'return id(light_mono)->remote_values.is_on() ? id(light_mono)->remote_values.get_brightness() * 100.0f : 0.0f;'
+                  - lvgl.label.update:
+                      id: lt_pct0
+                      text: !lambda 'return id(light_mono)->remote_values.is_on() ? str_sprintf("%d%%", (int) lroundf(id(light_mono)->remote_values.get_brightness() * 100.0f)) : std::string("off");'
+                  - lvgl.widget.update:
+                      id: lt_sw0
+                      state:
+                        checked: !lambda 'return id(light_mono)->remote_values.is_on();'
+                else:
+                  - lvgl.widget.hide: lt_row0
+            - if:
+                condition:
+                  package_manager.running: light_rgb
+                then:
+                  - lvgl.widget.show: lt_row1
+                  - lvgl.label.update:
+                      id: lt_name1
+                      text: !lambda 'return std::string(id(light_rgb)->get_name().c_str());'
+                  - lvgl.slider.update:
+                      id: lt_bri1
+                      value: !lambda 'return id(light_rgb)->remote_values.is_on() ? id(light_rgb)->remote_values.get_brightness() * 100.0f : 0.0f;'
+                  - lvgl.label.update:
+                      id: lt_pct1
+                      text: !lambda 'return id(light_rgb)->remote_values.is_on() ? str_sprintf("%d%%", (int) lroundf(id(light_rgb)->remote_values.get_brightness() * 100.0f)) : std::string("off");'
+                  - lvgl.widget.update:
+                      id: lt_sw1
+                      state:
+                        checked: !lambda 'return id(light_rgb)->remote_values.is_on();'
+                  - lvgl.button.update:
+                      id: lt_col1
+                      bg_color: !lambda 'return lv_color_make(id(light_rgb)->remote_values.get_red() * 255, id(light_rgb)->remote_values.get_green() * 255, id(light_rgb)->remote_values.get_blue() * 255);'
+                else:
+                  - lvgl.widget.hide: lt_row1
+            - if:
+                condition:
+                  package_manager.running: light_rgbw
+                then:
+                  - lvgl.widget.show: lt_row2
+                  - lvgl.label.update:
+                      id: lt_name2
+                      text: !lambda 'return std::string(id(light_rgbw)->get_name().c_str());'
+                  - lvgl.slider.update:
+                      id: lt_bri2
+                      value: !lambda 'return id(light_rgbw)->remote_values.is_on() ? id(light_rgbw)->remote_values.get_brightness() * 100.0f : 0.0f;'
+                  - lvgl.label.update:
+                      id: lt_pct2
+                      text: !lambda 'return id(light_rgbw)->remote_values.is_on() ? str_sprintf("%d%%", (int) lroundf(id(light_rgbw)->remote_values.get_brightness() * 100.0f)) : std::string("off");'
+                  - lvgl.widget.update:
+                      id: lt_sw2
+                      state:
+                        checked: !lambda 'return id(light_rgbw)->remote_values.is_on();'
+                  - lvgl.button.update:
+                      id: lt_col2
+                      bg_color: !lambda 'return lv_color_make(id(light_rgbw)->remote_values.get_red() * 255, id(light_rgbw)->remote_values.get_green() * 255, id(light_rgbw)->remote_values.get_blue() * 255);'
+                else:
+                  - lvgl.widget.hide: lt_row2
+            - if:
+                condition:
+                  package_manager.running: light_ws2812
+                then:
+                  - lvgl.widget.show: lt_row3
+                  - lvgl.label.update:
+                      id: lt_name3
+                      text: !lambda 'return std::string(id(light_ws2812)->get_name().c_str());'
+                  - lvgl.slider.update:
+                      id: lt_bri3
+                      value: !lambda 'return id(light_ws2812)->remote_values.is_on() ? id(light_ws2812)->remote_values.get_brightness() * 100.0f : 0.0f;'
+                  - lvgl.label.update:
+                      id: lt_pct3
+                      text: !lambda 'return id(light_ws2812)->remote_values.is_on() ? str_sprintf("%d%%", (int) lroundf(id(light_ws2812)->remote_values.get_brightness() * 100.0f)) : std::string("off");'
+                  - lvgl.widget.update:
+                      id: lt_sw3
+                      state:
+                        checked: !lambda 'return id(light_ws2812)->remote_values.is_on();'
+                  - lvgl.button.update:
+                      id: lt_col3
+                      bg_color: !lambda 'return lv_color_make(id(light_ws2812)->remote_values.get_red() * 255, id(light_ws2812)->remote_values.get_green() * 255, id(light_ws2812)->remote_values.get_blue() * 255);'
+                else:
+                  - lvgl.widget.hide: lt_row3
+  - id: lt_color
+    parameters:
+      val: int
+    then:
+      - if:
+          condition:
+            and:
+              - number.in_range:
+                  id: lt_target
+                  above: 0.5
+                  below: 1.5
+              - package_manager.running: light_rgb
+          then:
+            - light.control:
+                id: light_rgb
+                state: true
+                red: !lambda 'return ((val >> 16) & 0xFF) / 255.0f;'
+                green: !lambda 'return ((val >> 8) & 0xFF) / 255.0f;'
+                blue: !lambda 'return (val & 0xFF) / 255.0f;'
+      - if:
+          condition:
+            and:
+              - number.in_range:
+                  id: lt_target
+                  above: 1.5
+                  below: 2.5
+              - package_manager.running: light_rgbw
+          then:
+            - light.control:
+                id: light_rgbw
+                state: true
+                color_brightness: 100%
+                white: 0%
+                red: !lambda 'return ((val >> 16) & 0xFF) / 255.0f;'
+                green: !lambda 'return ((val >> 8) & 0xFF) / 255.0f;'
+                blue: !lambda 'return (val & 0xFF) / 255.0f;'
+      - if:
+          condition:
+            and:
+              - number.in_range:
+                  id: lt_target
+                  above: 2.5
+              - package_manager.running: light_ws2812
+          then:
+            - light.control:
+                id: light_ws2812
+                state: true
+                red: !lambda 'return ((val >> 16) & 0xFF) / 255.0f;'
+                green: !lambda 'return ((val >> 8) & 0xFF) / 255.0f;'
+                blue: !lambda 'return (val & 0xFF) / 255.0f;'
+      - script.execute: lt_refresh
+  - id: lt_white
+    then:
+      - if:
+          condition:
+            and:
+              - number.in_range:
+                  id: lt_target
+                  above: 1.5
+                  below: 2.5
+              - package_manager.running: light_rgbw
+          then:
+            - light.control:
+                id: light_rgbw
+                state: true
+                color_brightness: 0%
+                white: 100%
+            - script.execute: lt_refresh
+          else:
+            - script.execute:
+                id: lt_color
+                val: 0xFFFFFF
+  - id: lt_pop_hide
+    then:
+      - number.set:
+          id: lt_target
+          value: 0
+      - lvgl.widget.hide: lt_pop
+  - id: lt_back
+    then:
+      - if:
+          condition:
+            number.in_range:
+              id: lt_target
+              above: 0.5
+          then:
+            - script.execute: lt_pop_hide
+          else:
+            - script.execute: home_show
+package_handler:
+  - name: app_open_lights
+    on_call:
+      - lvgl.page.show: lights_page
+  - name: back
+    condition:
+      and:
+        - not:
+            lvgl.is_paused:
+        - lvgl.page.is_showing: lights_page
+    on_call:
+      - script.execute: lt_back

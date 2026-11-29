@@ -23,3 +23,19 @@ output:
     write_action:
       - lambda: |-
           id(display_i2c).write_byte(0x86, static_cast<uint8_t>(state * 255.0f));
+
+touchscreen:
+  - platform: ft5x06
+    i2c_id: i2c_bus_a
+    address: 0x38
+    id: touchscreen_id
+    display: main_display
+    transform:
+      mirror_x: false
+      mirror_y: false
+    update_interval: 100ms
+    on_touch:
+      - logger.log:
+          tag: touch
+          format: "touch x=%d y=%d"
+          args: [touch.x, touch.y]

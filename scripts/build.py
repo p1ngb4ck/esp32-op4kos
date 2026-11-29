@@ -2,11 +2,15 @@
 """build.py: the P4 max builds on the build server (run by the GitHub workflow on the self-hosted runner).
 
   python scripts/build.py stage            copy config/ into the device builder's config folder (max-builds/)
-  python scripts/build.py compile CONFIG   queue the compile of CONFIG in this machine's device builder (one
-                                           compile at a time: it waits behind every running or queued job, the
-                                           Pi's included) and print its output
-  python scripts/build.py collect          copy firmware + that build's packages of every config into CONFIG/,
-                                           write build-info.json, BUILDS.json and the commit message
+  python scripts/build.py compile BUILDS   queue the compiles of BUILDS one after the other in this machine's
+                                           device builder (one compile at a time: each waits behind every running
+                                           or queued job, the Pi's included), print their output, stop at the
+                                           first failed one
+  python scripts/build.py collect [BUILDS] copy firmware + that build's packages of every config in BUILDS into
+                                           CONFIG/, write build-info.json, BUILDS.json and the commit message
+
+BUILDS: the builds and their order, comma separated, rev3 / rev1 / rev0 or the config names (esp32-p4-max-rev3 ...),
+any subset in any order; default rev3,rev1,rev0.
   python scripts/build.py progress STEP STATE   one progress line (for the workflow's own steps)
 
 Progress lines (JSON, one per change) go to ~/max-builds/progress-<GITHUB_RUN_ID>.jsonl; tools/max_builds.py
@@ -30,7 +34,8 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-CONFIGS = ["esp32-p4-max-rev0", "esp32-p4-max-rev1", "esp32-p4-max-rev3"]
+CONFIGS = ["esp32-p4-max-rev3", "esp32-p4-max-rev1", "esp32-p4-max-rev0"]
+PREFIX = "esp32-p4-max-"
 HOME = Path.home()
 BUILDER_URL = os.environ.get("BUILDER_URL") or "http://127.0.0.1:6052"
 CONFIG_DIR = Path(os.environ.get("ESPHOME_CONFIG") or HOME / ".espconfig")
@@ -70,6 +75,18 @@ def progress(step: str, state: str, phase: str = "", done: int = 0, total: int =
             "total": total, "text": text}
     with (PROGRESS_DIR / f"progress-{run_id}.jsonl").open("a", encoding="utf-8") as out:
         out.write(json.dumps(line) + "\n")
+
+
+def selected(text: str) -> list[str]:
+    builds: list[str] = []
+    for item in text.replace(" ", "").split(","):
+        name = item if item.startswith(PREFIX) else PREFIX + item
+        if name not in CONFIGS:
+            raise RuntimeError(f"unknown build '{item}' in '{text}': rev3, rev1, rev0 (comma separated)")
+        if name in builds:
+            raise RuntimeError(f"build '{item}' twice in '{text}'")
+        builds.append(name)
+    return builds
 
 
 def cmd_stage() -> int:
@@ -162,7 +179,19 @@ async def compile_job(config: str) -> bool:
                         return False
 
 
-def cmd_compile(config: str) -> int:
+def cmd_compile(builds: list[str]) -> int:
+    say(f"compiles in this order: {', '.join(builds)}")
+    for config in builds:
+        progress(config, "waiting")
+    for number, config in enumerate(builds):
+        if compile_one(config) != 0:
+            for rest in builds[number + 1:]:
+                progress(rest, "skipped")
+            return 1
+    return 0
+
+
+def compile_one(config: str) -> int:
     say(f"compile {config} (ESPHome checkout {fork()['commit'][:10]}) through the device builder at {BUILDER_URL}")
     try:
         ok = asyncio.run(asyncio.wait_for(compile_job(config), JOB_TIMEOUT))
@@ -223,16 +252,30 @@ def collect_one(config: str, source: dict) -> dict:
     return info
 
 
-def cmd_collect() -> int:
+def kept_build(config: str) -> dict | None:
+    path = ROOT / config / "build-info.json"
+    if not path.is_file():
+        return None
+    info = json.loads(path.read_text(encoding="utf-8"))
+    return {"chip_revision": info["chip_revision"], "packages": info["packages"], "fork": info["fork"]["commit"]}
+
+
+def cmd_collect(builds: list[str]) -> int:
     progress("copy", "running")
     source = fork()
     summary = {"fork": source, "built": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
                "builds": {}}
-    for number, config in enumerate(CONFIGS, 1):
+    done: dict[str, dict] = {}
+    for number, config in enumerate(builds, 1):
         info = collect_one(config, source)
-        summary["builds"][config] = {"chip_revision": info["chip_revision"], "packages": info["packages"]}
+        done[config] = {"chip_revision": info["chip_revision"], "packages": info["packages"],
+                        "fork": source["commit"]}
         say(f"{config}: {info['packages']} packages, chip revision {info['chip_revision']}")
-        progress("copy", "running", "configs", number, len(CONFIGS))
+        progress("copy", "running", "configs", number, len(builds))
+    for config in CONFIGS:
+        entry = done.get(config) or kept_build(config)
+        if entry:
+            summary["builds"][config] = entry
     (ROOT / "BUILDS.json").write_text(json.dumps(summary, indent=1) + "\n", encoding="utf-8", newline="\n")
     temp = os.environ.get("RUNNER_TEMP")
     if temp:
@@ -249,10 +292,10 @@ def main(argv: list[str]) -> int:
     try:
         if argv[:1] == ["stage"]:
             return cmd_stage()
-        if argv[:1] == ["compile"] and len(argv) == 2 and argv[1] in CONFIGS:
-            return cmd_compile(argv[1])
-        if argv[:1] == ["collect"]:
-            return cmd_collect()
+        if argv[:1] == ["compile"] and len(argv) == 2:
+            return cmd_compile(selected(argv[1]))
+        if argv[:1] == ["collect"] and len(argv) in (1, 2):
+            return cmd_collect(selected(argv[1] if len(argv) == 2 else ",".join(CONFIGS)))
         if argv[:1] == ["progress"] and len(argv) in (3, 4):
             progress(argv[1], argv[2], text=argv[3] if len(argv) == 4 else "")
             return 0

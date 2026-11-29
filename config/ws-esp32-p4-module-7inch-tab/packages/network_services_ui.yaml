@@ -1,0 +1,1884 @@
+text:
+  - platform: template
+    id: nvu_root
+    internal: true
+    optimistic: true
+    mode: text
+    max_length: 255
+    on_value:
+      - script.execute: nvu_folders
+  - platform: template
+    id: nvu_user_root
+    internal: true
+    optimistic: true
+    mode: text
+    max_length: 255
+    on_value:
+      - script.execute: nvu_folders
+
+package_handler:
+  - name: services_cert_picked
+    on_call:
+      - globals.set:
+          id: nvu_ca
+          value: !lambda 'return text;'
+
+globals:
+  - id: nvu_card
+    type: int
+    initial_value: '-1'
+  - id: nvu_found
+    type: int
+    initial_value: '0'
+  - id: nvu_sessions
+    type: std::string
+  - id: nvu_tftp
+    type: int
+    initial_value: '0'
+  - id: nvu_tftp_access
+    type: std::string
+  - id: nvu_user_edit
+    type: std::string
+  - id: nvu_user_open
+    type: bool
+    initial_value: 'false'
+  - id: nvu_access
+    type: std::string
+  - id: nvu_ca
+    type: std::string
+  - id: nvu_offset
+    type: int
+    initial_value: '0'
+  - id: nvu_n0
+    type: std::string
+  - id: nvu_n1
+    type: std::string
+  - id: nvu_n2
+    type: std::string
+  - id: nvu_n3
+    type: std::string
+  - id: nvu_n4
+    type: std::string
+  - id: nvu_n5
+    type: std::string
+
+lvgl:
+  top_layer:
+    widgets:
+              - obj:
+                  id: nvu_pko_web_page
+                  <<: &nvu_pko_page
+                    styles: plain_style
+                    width: 100%
+                    pad_all: 20
+                    scroll_dir: VER
+                    hidden: true
+                    layout:
+                      type: flex
+                      flex_flow: column
+                      pad_row: 12
+                  widgets: []
+              - obj:
+                  id: nvu_pko_mqtt_page
+                  <<: *nvu_pko_page
+                  widgets: []
+              - obj:
+                  id: nvu_pko_api_page
+                  <<: *nvu_pko_page
+                  widgets: []
+              - obj:
+                  id: nvu_pko_rtsp_page
+                  <<: *nvu_pko_page
+                  widgets: []
+              - obj:
+                  id: set_services_page
+                  styles: plain_style
+                  width: 100%
+                  pad_all: 20
+                  scroll_dir: VER
+                  hidden: true
+                  layout:
+                    type: flex
+                    flex_flow: column
+                    pad_row: 12
+                  widgets:
+                    - label:
+                        styles: caption_style
+                        text: "Network services"
+                    - obj:
+                        styles: list_style
+                        width: 100%
+                        height: size_content
+                        scrollable: false
+                        clickable: false
+                        layout:
+                          type: flex
+                          flex_flow: column
+                        widgets:
+                          - label:
+                              id: nvu_none
+                              styles: caption_style
+                              hidden: true
+                              text: "No network service installed"
+                          - obj:
+                              id: nvu_s0
+                              <<: &nvu_row
+                                styles: row_style
+                                hidden: true
+                                width: 100%
+                                height: size_content
+                                min_height: 56
+                                pad_left: 12
+                                pad_right: 12
+                                scrollable: false
+                                clickable: false
+                                layout:
+                                  type: flex
+                                  flex_flow: row
+                                  flex_align_cross: center
+                                  flex_align_track: center
+                                  pad_column: 10
+                              widgets:
+                                - obj:
+                                    id: nvu_s0_ok
+                                    <<: &nvu_dot_ok
+                                      styles: ok_dot_style
+                                      hidden: true
+                                      width: 8
+                                      height: 8
+                                      scrollable: false
+                                      clickable: false
+                                - obj:
+                                    id: nvu_s0_idle
+                                    <<: &nvu_dot_idle
+                                      styles: idle_dot_style
+                                      width: 8
+                                      height: 8
+                                      scrollable: false
+                                      clickable: false
+                                - label:
+                                    width: 110
+                                    text: "FTP"
+                                - obj:
+                                    <<: &nvu_what
+                                      styles: plain_style
+                                      width: 1
+                                      flex_grow: 1
+                                      height: size_content
+                                      scrollable: false
+                                      clickable: false
+                                      layout:
+                                        type: flex
+                                        flex_flow: row
+                                        flex_align_cross: center
+                                        flex_align_track: center
+                                    widgets:
+                                      - label:
+                                          styles: caption_style
+                                          text: "port"
+                                      - label:
+                                          id: nvu_s0_port
+                                          styles: caption_style
+                                          text: ""
+                                      - label:
+                                          id: nvu_s0_ftps
+                                          styles: caption_style
+                                          hidden: true
+                                          text: ""
+                                      - label:
+                                          id: nvu_s0_count
+                                          styles: caption_style
+                                          text: ""
+                                      - label:
+                                          id: nvu_s0_user
+                                          styles: caption_style
+                                          hidden: true
+                                          text: "user"
+                                      - label:
+                                          id: nvu_s0_users
+                                          styles: caption_style
+                                          text: "users"
+                                      - label:
+                                          styles: caption_style
+                                          text: "  -  TFTP "
+                                      - label:
+                                          id: nvu_s0_tftp_on
+                                          styles: caption_style
+                                          hidden: true
+                                          text: "on"
+                                      - label:
+                                          id: nvu_s0_tftp_off
+                                          styles: caption_style
+                                          text: "off"
+                                - button:
+                                    id: nvu_s0_on
+                                    <<: &nvu_ghost
+                                      <<: &nvu_ghost_base
+                                        styles: [button_style, ghost_button_style]
+                                        checked: &nvu_checked
+                                          styles: checked_style
+                                        pressed: &nvu_pressed
+                                          styles: pressed_style
+                                        focus_key: &nvu_focus
+                                          styles: focus_style
+                                        height: 48
+                                        layout: &nvu_button_layout
+                                          type: flex
+                                          flex_flow: row
+                                          flex_align_main: center
+                                          flex_align_cross: center
+                                          flex_align_track: center
+                                      width: size_content
+                                    on_click:
+                                      - delay: 0ms
+                                      - package_manager.enable:
+                                          name: ftp_server
+                                    widgets:
+                                      - label:
+                                          text: "On"
+                                - button:
+                                    id: nvu_s0_off
+                                    <<: *nvu_ghost
+                                    on_click:
+                                      - delay: 0ms
+                                      - package_manager.disable:
+                                          name: ftp_server
+                                    widgets:
+                                      - label:
+                                          text: "Off"
+                                - button:
+                                    <<: *nvu_ghost
+                                    on_click:
+                                      - script.execute: nvu_edit_ftp
+                                    widgets:
+                                      - label:
+                                          text: "Edit"
+                          - obj:
+                              id: nvu_s1
+                              <<: *nvu_row
+                              widgets:
+                                - obj:
+                                    id: nvu_s1_ok
+                                    <<: *nvu_dot_ok
+                                - obj:
+                                    id: nvu_s1_idle
+                                    <<: *nvu_dot_idle
+                                - label:
+                                    width: 110
+                                    text: "WebDAV"
+                                - obj:
+                                    <<: *nvu_what
+                                    widgets:
+                                      - label:
+                                          id: nvu_s1_prefix
+                                          styles: caption_style
+                                          text: ""
+                                      - label:
+                                          styles: caption_style
+                                          text: "on the web server"
+                                      - label:
+                                          styles: caption_style
+                                          text: "  -  "
+                                      - label:
+                                          styles: caption_style
+                                          text: "root"
+                                      - label:
+                                          id: nvu_s1_root
+                                          styles: caption_style
+                                          text: ""
+                                - button:
+                                    id: nvu_s1_on
+                                    <<: *nvu_ghost
+                                    on_click:
+                                      - delay: 0ms
+                                      - package_manager.enable:
+                                          name: webdav
+                                    widgets:
+                                      - label:
+                                          text: "On"
+                                - button:
+                                    id: nvu_s1_off
+                                    <<: *nvu_ghost
+                                    on_click:
+                                      - delay: 0ms
+                                      - package_manager.disable:
+                                          name: webdav
+                                    widgets:
+                                      - label:
+                                          text: "Off"
+                                - button:
+                                    <<: *nvu_ghost
+                                    on_click:
+                                      - script.execute: nvu_edit_dav
+                                    widgets:
+                                      - label:
+                                          text: "Edit"
+                    - obj:
+                        id: nvu_card_box
+                        styles: box_style
+                        hidden: true
+                        width: 100%
+                        height: size_content
+                        scrollable: false
+                        clickable: false
+                        layout:
+                          type: flex
+                          flex_flow: column
+                          pad_row: 8
+                        widgets:
+                          - obj:
+                              id: nvu_ftp_part
+                              <<: &nvu_part
+                                styles: plain_style
+                                hidden: true
+                                width: 100%
+                                height: size_content
+                                scrollable: false
+                                clickable: false
+                                layout:
+                                  type: flex
+                                  flex_flow: column
+                                  pad_row: 8
+                              widgets:
+                                - obj:
+                                    <<: &nvu_line
+                                      styles: plain_style
+                                      width: 100%
+                                      height: size_content
+                                      min_height: 48
+                                      scrollable: false
+                                      clickable: false
+                                      layout:
+                                        type: flex
+                                        flex_flow: row
+                                        flex_align_cross: center
+                                        flex_align_track: center
+                                        pad_column: 10
+                                    widgets:
+                                      - label:
+                                          width: 120
+                                          text: "Port"
+                                      - textarea:
+                                          id: nvu_f_port
+                                          <<: &nvu_ta
+                                            styles: button_style
+                                            focus_key: *nvu_focus
+                                            one_line: true
+                                            width: 1
+                                            flex_grow: 1
+                                            text: ""
+                                          max_length: 5
+                                          placeholder_text: "21"
+                                          on_click:
+                                            - lvgl.keyboard.open:
+                                                id: spice_kb
+                                                backdrops: [folder_backdrop, wifi_edit_backdrop]
+                                                textarea: nvu_f_port
+                                - obj:
+                                    <<: *nvu_line
+                                    widgets:
+                                      - label:
+                                          width: 120
+                                          text: "Sessions"
+                                      - button:
+                                          id: nvu_ses_1
+                                          <<: *nvu_ghost
+                                          on_click:
+                                            - script.execute:
+                                                id: nvu_pick_sessions
+                                                sessions: "1"
+                                          widgets:
+                                            - label:
+                                                text: "1"
+                                      - button:
+                                          id: nvu_ses_2
+                                          <<: *nvu_ghost
+                                          on_click:
+                                            - script.execute:
+                                                id: nvu_pick_sessions
+                                                sessions: "2"
+                                          widgets:
+                                            - label:
+                                                text: "2"
+                                      - button:
+                                          id: nvu_ses_3
+                                          <<: *nvu_ghost
+                                          on_click:
+                                            - script.execute:
+                                                id: nvu_pick_sessions
+                                                sessions: "3"
+                                          widgets:
+                                            - label:
+                                                text: "3"
+                                      - button:
+                                          id: nvu_ses_4
+                                          <<: *nvu_ghost
+                                          on_click:
+                                            - script.execute:
+                                                id: nvu_pick_sessions
+                                                sessions: "4"
+                                          widgets:
+                                            - label:
+                                                text: "4"
+                                - obj:
+                                    <<: *nvu_line
+                                    widgets:
+                                      - label:
+                                          width: 120
+                                          text: "Root folder"
+                                      - button:
+                                          <<: *nvu_ghost_base
+                                          width: 1
+                                          flex_grow: 1
+                                          on_click:
+                                            - script.execute:
+                                                id: nvu_pick_folder
+                                                user: false
+                                          widgets:
+                                            - label:
+                                                id: nvu_root_label
+                                                text: "/"
+                                - obj:
+                                    <<: *nvu_line
+                                    widgets:
+                                      - label:
+                                          width: 120
+                                          text: "FTPS"
+                                      - switch:
+                                          id: nvu_f_tls
+                                          on_value:
+                                            - script.execute: nvu_tls_changed
+                                - obj:
+                                    id: nvu_cert_line
+                                    <<: *nvu_line
+                                    hidden: true
+                                    widgets:
+                                      - label:
+                                          width: 120
+                                          text: "Certificate"
+                                      - label:
+                                          id: nvu_f_cert_none
+                                          styles: caption_style
+                                          text: "Install the certificate store (FTPS feature)"
+                                      - obj:
+                                          id: nvu_cert_box
+                                          styles: plain_style
+                                          hidden: true
+                                          width: 1
+                                          flex_grow: 1
+                                          height: size_content
+                                          scrollable: false
+                                          clickable: false
+                                - obj:
+                                    styles: plain_style
+                                    width: 100%
+                                    height: size_content
+                                    scrollable: false
+                                    clickable: false
+                                    layout:
+                                      type: flex
+                                      flex_flow: row
+                                      flex_align_cross: center
+                                      flex_align_track: center
+                                    widgets:
+                                      - label:
+                                          styles: accent_icon_style
+                                          flex_grow: 1
+                                          text: "Users"
+                                      - button:
+                                          <<: &nvu_primary
+                                            styles: [button_style, accent_button_style]
+                                            checked: *nvu_checked
+                                            pressed: *nvu_pressed
+                                            focus_key: *nvu_focus
+                                            width: size_content
+                                            height: 48
+                                            layout: *nvu_button_layout
+                                          on_click:
+                                            - script.execute: nvu_user_new
+                                          widgets:
+                                            - label:
+                                                text: "Add user"
+                                - obj:
+                                    id: nvu_u0
+                                    <<: &nvu_user_row
+                                      styles: row_style
+                                      hidden: true
+                                      width: 100%
+                                      height: size_content
+                                      min_height: 48
+                                      pad_left: 12
+                                      pad_right: 12
+                                      scrollable: false
+                                      clickable: false
+                                      layout:
+                                        type: flex
+                                        flex_flow: row
+                                        flex_align_cross: center
+                                        flex_align_track: center
+                                        pad_column: 10
+                                    widgets:
+                                      - label:
+                                          id: nvu_u0_name
+                                          <<: &nvu_user_name
+                                            width: 120
+                                            long_mode: dot
+                                            text: ""
+                                      - label:
+                                          id: nvu_u0_rw
+                                          <<: &nvu_user_state
+                                            styles: caption_style
+                                            hidden: true
+                                          text: "read / write"
+                                      - label:
+                                          id: nvu_u0_ro
+                                          <<: *nvu_user_state
+                                          text: "read only"
+                                      - label:
+                                          id: nvu_u0_root
+                                          <<: &nvu_user_root_label
+                                            styles: caption_style
+                                            width: 1
+                                            flex_grow: 1
+                                            long_mode: dot
+                                            text: ""
+                                      - button:
+                                          <<: *nvu_ghost
+                                          on_click:
+                                            - script.execute:
+                                                id: nvu_user_edit_open
+                                                user: !lambda 'return id(nvu_n0);'
+                                          widgets:
+                                            - label:
+                                                text: "Edit"
+                                      - button:
+                                          <<: &nvu_danger
+                                            styles: [button_style, ghost_button_style, danger_text_style]
+                                            checked: *nvu_checked
+                                            pressed: *nvu_pressed
+                                            focus_key: *nvu_focus
+                                            width: size_content
+                                            height: 48
+                                            layout: *nvu_button_layout
+                                          on_click:
+                                            - script.execute:
+                                                id: nvu_user_remove
+                                                user: !lambda 'return id(nvu_n0);'
+                                          widgets:
+                                            - label:
+                                                text: "Remove"
+                                - obj:
+                                    id: nvu_u1
+                                    <<: *nvu_user_row
+                                    widgets:
+                                      - label:
+                                          id: nvu_u1_name
+                                          <<: *nvu_user_name
+                                      - label:
+                                          id: nvu_u1_rw
+                                          <<: *nvu_user_state
+                                          text: "read / write"
+                                      - label:
+                                          id: nvu_u1_ro
+                                          <<: *nvu_user_state
+                                          text: "read only"
+                                      - label:
+                                          id: nvu_u1_root
+                                          <<: *nvu_user_root_label
+                                      - button:
+                                          <<: *nvu_ghost
+                                          on_click:
+                                            - script.execute:
+                                                id: nvu_user_edit_open
+                                                user: !lambda 'return id(nvu_n1);'
+                                          widgets:
+                                            - label:
+                                                text: "Edit"
+                                      - button:
+                                          <<: *nvu_danger
+                                          on_click:
+                                            - script.execute:
+                                                id: nvu_user_remove
+                                                user: !lambda 'return id(nvu_n1);'
+                                          widgets:
+                                            - label:
+                                                text: "Remove"
+                                - obj:
+                                    id: nvu_u2
+                                    <<: *nvu_user_row
+                                    widgets:
+                                      - label:
+                                          id: nvu_u2_name
+                                          <<: *nvu_user_name
+                                      - label:
+                                          id: nvu_u2_rw
+                                          <<: *nvu_user_state
+                                          text: "read / write"
+                                      - label:
+                                          id: nvu_u2_ro
+                                          <<: *nvu_user_state
+                                          text: "read only"
+                                      - label:
+                                          id: nvu_u2_root
+                                          <<: *nvu_user_root_label
+                                      - button:
+                                          <<: *nvu_ghost
+                                          on_click:
+                                            - script.execute:
+                                                id: nvu_user_edit_open
+                                                user: !lambda 'return id(nvu_n2);'
+                                          widgets:
+                                            - label:
+                                                text: "Edit"
+                                      - button:
+                                          <<: *nvu_danger
+                                          on_click:
+                                            - script.execute:
+                                                id: nvu_user_remove
+                                                user: !lambda 'return id(nvu_n2);'
+                                          widgets:
+                                            - label:
+                                                text: "Remove"
+                                - obj:
+                                    id: nvu_u3
+                                    <<: *nvu_user_row
+                                    widgets:
+                                      - label:
+                                          id: nvu_u3_name
+                                          <<: *nvu_user_name
+                                      - label:
+                                          id: nvu_u3_rw
+                                          <<: *nvu_user_state
+                                          text: "read / write"
+                                      - label:
+                                          id: nvu_u3_ro
+                                          <<: *nvu_user_state
+                                          text: "read only"
+                                      - label:
+                                          id: nvu_u3_root
+                                          <<: *nvu_user_root_label
+                                      - button:
+                                          <<: *nvu_ghost
+                                          on_click:
+                                            - script.execute:
+                                                id: nvu_user_edit_open
+                                                user: !lambda 'return id(nvu_n3);'
+                                          widgets:
+                                            - label:
+                                                text: "Edit"
+                                      - button:
+                                          <<: *nvu_danger
+                                          on_click:
+                                            - script.execute:
+                                                id: nvu_user_remove
+                                                user: !lambda 'return id(nvu_n3);'
+                                          widgets:
+                                            - label:
+                                                text: "Remove"
+                                - obj:
+                                    id: nvu_u4
+                                    <<: *nvu_user_row
+                                    widgets:
+                                      - label:
+                                          id: nvu_u4_name
+                                          <<: *nvu_user_name
+                                      - label:
+                                          id: nvu_u4_rw
+                                          <<: *nvu_user_state
+                                          text: "read / write"
+                                      - label:
+                                          id: nvu_u4_ro
+                                          <<: *nvu_user_state
+                                          text: "read only"
+                                      - label:
+                                          id: nvu_u4_root
+                                          <<: *nvu_user_root_label
+                                      - button:
+                                          <<: *nvu_ghost
+                                          on_click:
+                                            - script.execute:
+                                                id: nvu_user_edit_open
+                                                user: !lambda 'return id(nvu_n4);'
+                                          widgets:
+                                            - label:
+                                                text: "Edit"
+                                      - button:
+                                          <<: *nvu_danger
+                                          on_click:
+                                            - script.execute:
+                                                id: nvu_user_remove
+                                                user: !lambda 'return id(nvu_n4);'
+                                          widgets:
+                                            - label:
+                                                text: "Remove"
+                                - obj:
+                                    id: nvu_u5
+                                    <<: *nvu_user_row
+                                    widgets:
+                                      - label:
+                                          id: nvu_u5_name
+                                          <<: *nvu_user_name
+                                      - label:
+                                          id: nvu_u5_rw
+                                          <<: *nvu_user_state
+                                          text: "read / write"
+                                      - label:
+                                          id: nvu_u5_ro
+                                          <<: *nvu_user_state
+                                          text: "read only"
+                                      - label:
+                                          id: nvu_u5_root
+                                          <<: *nvu_user_root_label
+                                      - button:
+                                          <<: *nvu_ghost
+                                          on_click:
+                                            - script.execute:
+                                                id: nvu_user_edit_open
+                                                user: !lambda 'return id(nvu_n5);'
+                                          widgets:
+                                            - label:
+                                                text: "Edit"
+                                      - button:
+                                          <<: *nvu_danger
+                                          on_click:
+                                            - script.execute:
+                                                id: nvu_user_remove
+                                                user: !lambda 'return id(nvu_n5);'
+                                          widgets:
+                                            - label:
+                                                text: "Remove"
+                                - obj:
+                                    id: nvu_pager
+                                    styles: plain_style
+                                    hidden: true
+                                    width: 100%
+                                    height: size_content
+                                    scrollable: false
+                                    clickable: false
+                                    layout:
+                                      type: flex
+                                      flex_flow: row
+                                      flex_align_main: end
+                                      flex_align_cross: center
+                                      flex_align_track: center
+                                      pad_column: 8
+                                    widgets:
+                                      - button:
+                                          id: nvu_prev
+                                          <<: *nvu_ghost
+                                          on_click:
+                                            - script.execute:
+                                                id: nvu_page_step
+                                                by: -6
+                                          widgets:
+                                            - label:
+                                                text: "Previous"
+                                      - button:
+                                          id: nvu_next
+                                          <<: *nvu_ghost
+                                          on_click:
+                                            - script.execute:
+                                                id: nvu_page_step
+                                                by: 6
+                                          widgets:
+                                            - label:
+                                                text: "Next"
+                                - obj:
+                                    id: nvu_user_part
+                                    <<: *nvu_part
+                                    widgets:
+                                      - obj:
+                                          <<: *nvu_line
+                                          widgets:
+                                            - label:
+                                                width: 120
+                                                text: "User"
+                                            - textarea:
+                                                id: nvu_f_user
+                                                <<: *nvu_ta
+                                                max_length: 31
+                                                placeholder_text: ""
+                                                on_click:
+                                                  - lvgl.keyboard.open:
+                                                      id: spice_kb
+                                                      backdrops: [folder_backdrop, wifi_edit_backdrop]
+                                                      textarea: nvu_f_user
+                                      - obj:
+                                          <<: *nvu_line
+                                          widgets:
+                                            - label:
+                                                width: 120
+                                                text: "Password"
+                                            - textarea:
+                                                id: nvu_f_pass
+                                                <<: *nvu_ta
+                                                max_length: 63
+                                                password_mode: true
+                                                placeholder_text: ""
+                                                on_click:
+                                                  - lvgl.keyboard.open:
+                                                      id: spice_kb
+                                                      backdrops: [folder_backdrop, wifi_edit_backdrop]
+                                                      textarea: nvu_f_pass
+                                      - obj:
+                                          <<: *nvu_line
+                                          widgets:
+                                            - label:
+                                                width: 120
+                                                text: "Access"
+                                            - button:
+                                                id: nvu_acc_ro
+                                                <<: *nvu_ghost
+                                                on_click:
+                                                  - script.execute:
+                                                      id: nvu_pick_access
+                                                      access: "read_only"
+                                                widgets:
+                                                  - label:
+                                                      text: "Read only"
+                                            - button:
+                                                id: nvu_acc_rw
+                                                <<: *nvu_ghost
+                                                on_click:
+                                                  - script.execute:
+                                                      id: nvu_pick_access
+                                                      access: "read_write"
+                                                widgets:
+                                                  - label:
+                                                      text: "Read and write"
+                                      - obj:
+                                          <<: *nvu_line
+                                          widgets:
+                                            - label:
+                                                width: 120
+                                                text: "Folder"
+                                            - button:
+                                                <<: *nvu_ghost_base
+                                                width: 1
+                                                flex_grow: 1
+                                                on_click:
+                                                  - script.execute:
+                                                      id: nvu_pick_folder
+                                                      user: true
+                                                widgets:
+                                                  - label:
+                                                      id: nvu_uroot_label
+                                                      text: "/"
+                                      - obj:
+                                          <<: &nvu_bar
+                                            styles: plain_style
+                                            width: 100%
+                                            height: size_content
+                                            scrollable: false
+                                            clickable: false
+                                            layout:
+                                              type: flex
+                                              flex_flow: row
+                                              flex_align_main: end
+                                              flex_align_cross: center
+                                              flex_align_track: center
+                                              pad_column: 8
+                                          widgets:
+                                            - button:
+                                                <<: *nvu_ghost
+                                                on_click:
+                                                  - script.execute: nvu_user_close
+                                                widgets:
+                                                  - label:
+                                                      text: "Cancel"
+                                            - button:
+                                                <<: *nvu_primary
+                                                on_click:
+                                                  - script.execute: nvu_user_save
+                                                widgets:
+                                                  - label:
+                                                      text: "Save user"
+                                - obj:
+                                    <<: *nvu_line
+                                    widgets:
+                                      - label:
+                                          width: 120
+                                          text: "TFTP"
+                                      - button:
+                                          id: nvu_tftp_off
+                                          <<: *nvu_ghost
+                                          on_click:
+                                            - script.execute:
+                                                id: nvu_pick_tftp
+                                                mode: 0
+                                          widgets:
+                                            - label:
+                                                text: "Off"
+                                      - button:
+                                          id: nvu_tftp_ro
+                                          <<: *nvu_ghost
+                                          on_click:
+                                            - script.execute:
+                                                id: nvu_pick_tftp
+                                                mode: 1
+                                          widgets:
+                                            - label:
+                                                text: "Read only"
+                                      - button:
+                                          id: nvu_tftp_rw
+                                          <<: *nvu_ghost
+                                          on_click:
+                                            - script.execute:
+                                                id: nvu_pick_tftp
+                                                mode: 2
+                                          widgets:
+                                            - label:
+                                                text: "Read and write"
+                                - obj:
+                                    <<: *nvu_line
+                                    widgets:
+                                      - label:
+                                          width: 120
+                                          text: "TFTP port"
+                                      - textarea:
+                                          id: nvu_f_tport
+                                          <<: *nvu_ta
+                                          max_length: 5
+                                          placeholder_text: "69"
+                                          on_click:
+                                            - lvgl.keyboard.open:
+                                                id: spice_kb
+                                                backdrops: [folder_backdrop, wifi_edit_backdrop]
+                                                textarea: nvu_f_tport
+                          - obj:
+                              id: nvu_dav_part
+                              <<: *nvu_part
+                              widgets:
+                                - obj:
+                                    <<: *nvu_line
+                                    widgets:
+                                      - label:
+                                          width: 120
+                                          text: "Path"
+                                      - textarea:
+                                          id: nvu_f_path
+                                          <<: *nvu_ta
+                                          max_length: 63
+                                          placeholder_text: "/webdav"
+                                          on_click:
+                                            - lvgl.keyboard.open:
+                                                id: spice_kb
+                                                backdrops: [folder_backdrop, wifi_edit_backdrop]
+                                                textarea: nvu_f_path
+                                - obj:
+                                    <<: *nvu_line
+                                    widgets:
+                                      - label:
+                                          width: 120
+                                          text: "Root folder"
+                                      - button:
+                                          <<: *nvu_ghost_base
+                                          width: 1
+                                          flex_grow: 1
+                                          on_click:
+                                            - script.execute:
+                                                id: nvu_pick_folder
+                                                user: false
+                                          widgets:
+                                            - label:
+                                                id: nvu_droot_label
+                                                text: "/"
+                                - obj:
+                                    <<: *nvu_line
+                                    widgets:
+                                      - label:
+                                          width: 120
+                                          text: "Login"
+                                      - label:
+                                          styles: caption_style
+                                          text: "the web server's login"
+                          - obj:
+                              <<: *nvu_bar
+                              widgets:
+                                - button:
+                                    <<: *nvu_ghost
+                                    on_click:
+                                      - script.execute: nvu_close
+                                    widgets:
+                                      - label:
+                                          text: "Cancel"
+                                - button:
+                                    id: nvu_save_ftp
+                                    <<: *nvu_primary
+                                    hidden: true
+                                    on_click:
+                                      - script.execute: nvu_save_ftp_options
+                                    widgets:
+                                      - label:
+                                          text: "Save"
+                                - button:
+                                    id: nvu_save_dav
+                                    <<: *nvu_primary
+                                    hidden: true
+                                    on_click:
+                                      - script.execute: nvu_save_dav_options
+                                    widgets:
+                                      - label:
+                                          text: "Save"
+                    - obj:
+                        id: nvu_add_box
+                        styles: plain_style
+                        width: 100%
+                        height: size_content
+                        scrollable: false
+                        clickable: false
+
+script:
+  - id: nvu_pko_web_embed
+    then:
+      - if:
+          condition:
+            not:
+              - lvgl.is_paused:
+          then:
+            - lvgl.widget.embed:
+                id: pko_form
+                into: nvu_pko_web_page
+            - lvgl.widget.show: pko_form
+  - id: nvu_pko_mqtt_embed
+    then:
+      - if:
+          condition:
+            not:
+              - lvgl.is_paused:
+          then:
+            - lvgl.widget.embed:
+                id: pko_form
+                into: nvu_pko_mqtt_page
+            - lvgl.widget.show: pko_form
+  - id: nvu_pko_api_embed
+    then:
+      - if:
+          condition:
+            not:
+              - lvgl.is_paused:
+          then:
+            - lvgl.widget.embed:
+                id: pko_form
+                into: nvu_pko_api_page
+            - lvgl.widget.show: pko_form
+  - id: nvu_pko_rtsp_embed
+    then:
+      - if:
+          condition:
+            not:
+              - lvgl.is_paused:
+          then:
+            - lvgl.widget.embed:
+                id: pko_form
+                into: nvu_pko_rtsp_page
+            - lvgl.widget.show: pko_form
+  - id: nvu_pko_release
+    then:
+      - lvgl.widget.release:
+          id: pko_form
+          from: [nvu_pko_web_page, nvu_pko_mqtt_page, nvu_pko_api_page, nvu_pko_rtsp_page]
+
+  - id: nvu_show
+    then:
+      - delay: 0ms
+      - if:
+          condition:
+            lvgl.is_paused:
+          else:
+            - package_manager.package_read:
+                name: ftp_server
+                on_read:
+                  - globals.set:
+                      id: nvu_found
+                      value: !lambda 'return installed ? (id(nvu_found) | 1) : (id(nvu_found) & ~1);'
+                  - lvgl.widget.update:
+                      id: nvu_s0
+                      hidden: !lambda 'return !installed;'
+                  - lvgl.widget.update:
+                      id: nvu_s0_ok
+                      hidden: !lambda 'return !running;'
+                  - lvgl.widget.update:
+                      id: nvu_s0_idle
+                      hidden: !lambda 'return running;'
+                  - lvgl.widget.update:
+                      id: nvu_s0_on
+                      state:
+                        checked: !lambda 'return enabled;'
+                  - lvgl.widget.update:
+                      id: nvu_s0_off
+                      state:
+                        checked: !lambda 'return !enabled;'
+            - package_manager.options_read:
+                name: ftp_server
+                paths: [ftp_server.0.port, ftp_server.0.tls, ftp_server.0.tls_certificate, ftp_server.0.tftp.enabled]
+                on_read:
+                  - lvgl.label.update:
+                      id: nvu_s0_port
+                      text: !lambda 'return " " + values[0];'
+                  - lvgl.widget.update:
+                      id: nvu_s0_ftps
+                      hidden: !lambda 'return !(values[1] == "true" || values[1] == "1" || values[1] == "on");'
+                  - lvgl.label.update:
+                      id: nvu_s0_ftps
+                      text: !lambda 'return "  -  FTPS  -  " + values[2];'
+                  - lvgl.widget.update:
+                      id: nvu_s0_tftp_on
+                      hidden: !lambda 'return !(values[3] == "true" || values[3] == "1" || values[3] == "on");'
+                  - lvgl.widget.update:
+                      id: nvu_s0_tftp_off
+                      hidden: !lambda 'return values[3] == "true" || values[3] == "1" || values[3] == "on";'
+            - package_manager.package_read:
+                name: webdav
+                on_read:
+                  - globals.set:
+                      id: nvu_found
+                      value: !lambda 'return installed ? (id(nvu_found) | 2) : (id(nvu_found) & ~2);'
+                  - lvgl.widget.update:
+                      id: nvu_s1
+                      hidden: !lambda 'return !installed;'
+                  - lvgl.widget.update:
+                      id: nvu_s1_ok
+                      hidden: !lambda 'return !running;'
+                  - lvgl.widget.update:
+                      id: nvu_s1_idle
+                      hidden: !lambda 'return running;'
+                  - lvgl.widget.update:
+                      id: nvu_s1_on
+                      state:
+                        checked: !lambda 'return enabled;'
+                  - lvgl.widget.update:
+                      id: nvu_s1_off
+                      state:
+                        checked: !lambda 'return !enabled;'
+            - package_manager.options_read:
+                name: webdav
+                paths: [webdav_server.0.url_prefix, webdav_server.0.root]
+                on_read:
+                  - lvgl.label.update:
+                      id: nvu_s1_prefix
+                      text: !lambda 'return values[0] + " ";'
+                  - lvgl.label.update:
+                      id: nvu_s1_root
+                      text: !lambda 'return " " + values[1];'
+            - lvgl.widget.update:
+                id: nvu_none
+                hidden: !lambda 'return id(nvu_found) != 0;'
+            - script.execute: nvu_users
+            - script.execute: nvu_view
+
+  - id: nvu_users
+    then:
+      - if:
+          condition:
+            lvgl.is_paused:
+          else:
+            - lvgl.widget.hide: [nvu_u0, nvu_u1, nvu_u2, nvu_u3, nvu_u4, nvu_u5]
+            - package_manager.records:
+                name: ftp_server
+                list: user
+                fields: [access, root]
+                offset: !lambda 'return id(nvu_offset);'
+                rows:
+                  - - globals.set:
+                        id: nvu_n0
+                        value: !lambda 'return record;'
+                    - lvgl.label.update:
+                        id: nvu_u0_name
+                        text: !lambda 'return record;'
+                    - lvgl.widget.update:
+                        id: nvu_u0_rw
+                        hidden: !lambda 'return values[0] != "read_write";'
+                    - lvgl.widget.update:
+                        id: nvu_u0_ro
+                        hidden: !lambda 'return values[0] == "read_write";'
+                    - lvgl.label.update:
+                        id: nvu_u0_root
+                        text: &nvu_root_text !lambda 'return values[1].empty() ? std::string() : "  -  " + values[1];'
+                    - lvgl.widget.show: nvu_u0
+                  - - globals.set:
+                        id: nvu_n1
+                        value: !lambda 'return record;'
+                    - lvgl.label.update:
+                        id: nvu_u1_name
+                        text: !lambda 'return record;'
+                    - lvgl.widget.update:
+                        id: nvu_u1_rw
+                        hidden: !lambda 'return values[0] != "read_write";'
+                    - lvgl.widget.update:
+                        id: nvu_u1_ro
+                        hidden: !lambda 'return values[0] == "read_write";'
+                    - lvgl.label.update:
+                        id: nvu_u1_root
+                        text: *nvu_root_text
+                    - lvgl.widget.show: nvu_u1
+                  - - globals.set:
+                        id: nvu_n2
+                        value: !lambda 'return record;'
+                    - lvgl.label.update:
+                        id: nvu_u2_name
+                        text: !lambda 'return record;'
+                    - lvgl.widget.update:
+                        id: nvu_u2_rw
+                        hidden: !lambda 'return values[0] != "read_write";'
+                    - lvgl.widget.update:
+                        id: nvu_u2_ro
+                        hidden: !lambda 'return values[0] == "read_write";'
+                    - lvgl.label.update:
+                        id: nvu_u2_root
+                        text: *nvu_root_text
+                    - lvgl.widget.show: nvu_u2
+                  - - globals.set:
+                        id: nvu_n3
+                        value: !lambda 'return record;'
+                    - lvgl.label.update:
+                        id: nvu_u3_name
+                        text: !lambda 'return record;'
+                    - lvgl.widget.update:
+                        id: nvu_u3_rw
+                        hidden: !lambda 'return values[0] != "read_write";'
+                    - lvgl.widget.update:
+                        id: nvu_u3_ro
+                        hidden: !lambda 'return values[0] == "read_write";'
+                    - lvgl.label.update:
+                        id: nvu_u3_root
+                        text: *nvu_root_text
+                    - lvgl.widget.show: nvu_u3
+                  - - globals.set:
+                        id: nvu_n4
+                        value: !lambda 'return record;'
+                    - lvgl.label.update:
+                        id: nvu_u4_name
+                        text: !lambda 'return record;'
+                    - lvgl.widget.update:
+                        id: nvu_u4_rw
+                        hidden: !lambda 'return values[0] != "read_write";'
+                    - lvgl.widget.update:
+                        id: nvu_u4_ro
+                        hidden: !lambda 'return values[0] == "read_write";'
+                    - lvgl.label.update:
+                        id: nvu_u4_root
+                        text: *nvu_root_text
+                    - lvgl.widget.show: nvu_u4
+                  - - globals.set:
+                        id: nvu_n5
+                        value: !lambda 'return record;'
+                    - lvgl.label.update:
+                        id: nvu_u5_name
+                        text: !lambda 'return record;'
+                    - lvgl.widget.update:
+                        id: nvu_u5_rw
+                        hidden: !lambda 'return values[0] != "read_write";'
+                    - lvgl.widget.update:
+                        id: nvu_u5_ro
+                        hidden: !lambda 'return values[0] == "read_write";'
+                    - lvgl.label.update:
+                        id: nvu_u5_root
+                        text: *nvu_root_text
+                    - lvgl.widget.show: nvu_u5
+                on_done:
+                  - lvgl.label.update:
+                      id: nvu_s0_count
+                      text:
+                        format: "  -  %d "
+                        args: [total]
+                  - lvgl.widget.update:
+                      id: nvu_s0_user
+                      hidden: !lambda 'return total != 1;'
+                  - lvgl.widget.update:
+                      id: nvu_s0_users
+                      hidden: !lambda 'return total == 1;'
+                  - lvgl.widget.update:
+                      id: nvu_pager
+                      hidden: !lambda 'return total <= 6;'
+                  - lvgl.widget.update:
+                      id: nvu_prev
+                      hidden: !lambda 'return id(nvu_offset) == 0;'
+                  - lvgl.widget.update:
+                      id: nvu_next
+                      hidden: !lambda 'return id(nvu_offset) + shown >= total;'
+
+  - id: nvu_view
+    then:
+      - if:
+          condition:
+            lvgl.is_paused:
+          else:
+            - lvgl.widget.update:
+                id: nvu_card_box
+                hidden: !lambda 'return id(nvu_card) < 0;'
+            - lvgl.widget.update:
+                id: [nvu_ftp_part, nvu_save_ftp]
+                hidden: !lambda 'return id(nvu_card) != 0;'
+            - lvgl.widget.update:
+                id: [nvu_dav_part, nvu_save_dav]
+                hidden: !lambda 'return id(nvu_card) != 1;'
+            - lvgl.widget.update:
+                id: nvu_add_box
+                hidden: !lambda 'return id(nvu_card) != 0;'
+            - lvgl.widget.update:
+                id: nvu_ses_1
+                state:
+                  checked: !lambda 'return id(nvu_sessions) == "1";'
+            - lvgl.widget.update:
+                id: nvu_ses_2
+                state:
+                  checked: !lambda 'return id(nvu_sessions) == "2";'
+            - lvgl.widget.update:
+                id: nvu_ses_3
+                state:
+                  checked: !lambda 'return id(nvu_sessions) == "3";'
+            - lvgl.widget.update:
+                id: nvu_ses_4
+                state:
+                  checked: !lambda 'return id(nvu_sessions) == "4";'
+            - lvgl.widget.update:
+                id: nvu_tftp_off
+                state:
+                  checked: !lambda 'return id(nvu_tftp) == 0;'
+            - lvgl.widget.update:
+                id: nvu_tftp_ro
+                state:
+                  checked: !lambda 'return id(nvu_tftp) == 1;'
+            - lvgl.widget.update:
+                id: nvu_tftp_rw
+                state:
+                  checked: !lambda 'return id(nvu_tftp) == 2;'
+            - lvgl.widget.update:
+                id: nvu_user_part
+                hidden: !lambda 'return !id(nvu_user_open);'
+            - lvgl.widget.update:
+                id: nvu_acc_ro
+                state:
+                  checked: !lambda 'return id(nvu_access) != "read_write";'
+            - lvgl.widget.update:
+                id: nvu_acc_rw
+                state:
+                  checked: !lambda 'return id(nvu_access) == "read_write";'
+            - lvgl.widget.update:
+                id: nvu_cert_line
+                hidden: !lambda 'return !lv_obj_has_state(id(nvu_f_tls), LV_STATE_CHECKED);'
+            - if:
+                condition:
+                  package_manager.running: cert_store_ui
+                then:
+                  - lvgl.widget.hide: nvu_f_cert_none
+                  - lvgl.widget.show: nvu_cert_box
+                else:
+                  - lvgl.widget.hide: nvu_cert_box
+                  - lvgl.widget.show: nvu_f_cert_none
+      - script.execute: nvu_folders
+      - package_manager.call:
+          name: cert_picker_services
+          text: !lambda 'return id(nvu_ca);'
+
+  - id: nvu_folders
+    then:
+      - if:
+          condition:
+            lvgl.is_paused:
+          else:
+            - lvgl.label.update:
+                id: [nvu_root_label, nvu_droot_label]
+                text: !lambda 'return id(nvu_root).state.empty() ? std::string("/") : id(nvu_root).state;'
+            - lvgl.label.update:
+                id: nvu_uroot_label
+                text: !lambda 'return id(nvu_user_root).state.empty() ? std::string("/") : id(nvu_user_root).state;'
+
+  - id: nvu_reset
+    then:
+      - globals.set:
+          id: nvu_card
+          value: '-1'
+      - globals.set:
+          id: nvu_user_open
+          value: 'false'
+      - globals.set:
+          id: nvu_user_edit
+          value: '""'
+      - package_manager.call:
+          name: cert_card_close_services
+
+  - id: nvu_close
+    then:
+      - delay: 0ms
+      - script.execute: nvu_reset
+      - script.execute: nvu_view
+
+  - id: nvu_edit_ftp
+    then:
+      - delay: 0ms
+      - script.execute: nvu_reset
+      - globals.set:
+          id: nvu_card
+          value: '0'
+      - package_manager.options_read:
+          name: ftp_server
+          paths: [ftp_server.0.port, ftp_server.0.max_sessions, ftp_server.0.root, ftp_server.0.tls, ftp_server.0.tls_certificate, ftp_server.0.tftp.enabled, ftp_server.0.tftp.port, ftp_server.0.tftp.access]
+          on_read:
+            - globals.set:
+                id: nvu_sessions
+                value: !lambda 'return values[1];'
+            - globals.set:
+                id: nvu_ca
+                value: !lambda 'return values[4];'
+            - globals.set:
+                id: nvu_tftp_access
+                value: !lambda 'return values[7];'
+            - if:
+                condition:
+                  package_manager.option_is:
+                    name: ftp_server
+                    path: ftp_server.0.tftp.enabled
+                    value: "true"
+                then:
+                  - if:
+                      condition:
+                        package_manager.option_is:
+                          name: ftp_server
+                          path: ftp_server.0.tftp.access
+                          value: read_write
+                      then:
+                        - globals.set:
+                            id: nvu_tftp
+                            value: '2'
+                      else:
+                        - globals.set:
+                            id: nvu_tftp
+                            value: '1'
+                else:
+                  - globals.set:
+                      id: nvu_tftp
+                      value: '0'
+            - text.set:
+                id: nvu_root
+                value: !lambda 'return values[2];'
+            - if:
+                condition:
+                  lvgl.is_paused:
+                else:
+                  - lvgl.textarea.update:
+                      id: nvu_f_port
+                      text: !lambda 'return values[0];'
+                  - lvgl.textarea.update:
+                      id: nvu_f_tport
+                      text: !lambda 'return values[6];'
+                  - lvgl.widget.update:
+                      id: nvu_f_tls
+                      state:
+                        checked: !lambda 'return values[3] == "true" || values[3] == "1";'
+      - script.execute: nvu_view
+
+  - id: nvu_edit_dav
+    then:
+      - delay: 0ms
+      - script.execute: nvu_reset
+      - globals.set:
+          id: nvu_card
+          value: '1'
+      - package_manager.options_read:
+          name: webdav
+          paths: [webdav_server.0.url_prefix, webdav_server.0.root]
+          on_read:
+            - text.set:
+                id: nvu_root
+                value: !lambda 'return values[1];'
+            - if:
+                condition:
+                  lvgl.is_paused:
+                else:
+                  - lvgl.textarea.update:
+                      id: nvu_f_path
+                      text: !lambda 'return values[0];'
+      - script.execute: nvu_view
+
+  - id: nvu_tls_changed
+    then:
+      - delay: 0ms
+      - script.execute: nvu_view
+
+  - id: nvu_page_step
+    parameters:
+      by: int
+    then:
+      - delay: 0ms
+      - globals.set:
+          id: nvu_offset
+          value: !lambda 'return std::max(0, id(nvu_offset) + by);'
+      - script.execute: nvu_users
+
+  - id: nvu_pick_sessions
+    parameters:
+      sessions: string
+    then:
+      - delay: 0ms
+      - globals.set:
+          id: nvu_sessions
+          value: !lambda 'return sessions;'
+      - script.execute: nvu_view
+
+  - id: nvu_pick_tftp
+    parameters:
+      mode: int
+    then:
+      - delay: 0ms
+      - globals.set:
+          id: nvu_tftp
+          value: !lambda 'return mode;'
+      - globals.set:
+          id: nvu_tftp_access
+          value: !lambda 'return mode == 0 ? id(nvu_tftp_access) : std::string(mode == 2 ? "read_write" : "read_only");'
+      - script.execute: nvu_view
+
+  - id: nvu_pick_access
+    parameters:
+      access: string
+    then:
+      - delay: 0ms
+      - globals.set:
+          id: nvu_access
+          value: !lambda 'return access;'
+      - script.execute: nvu_view
+
+  - id: nvu_pick_folder
+    parameters:
+      user: bool
+    then:
+      - delay: 0ms
+      - globals.set:
+          id: folder_pick_ext_target
+          value: !lambda 'return user ? static_cast<text::Text *>(id(nvu_user_root)) : static_cast<text::Text *>(id(nvu_root));'
+      - globals.set:
+          id: folder_pick_ext_default
+          value: !lambda 'return !user || id(nvu_root).state.empty() ? std::string("/") : id(nvu_root).state;'
+      - globals.set:
+          id: folder_pick_ext_title
+          value: !lambda 'return user ? "Folder of this user" : "Root folder";'
+      - globals.set:
+          id: folder_pick_ext_section
+          value: '43'
+      - script.execute:
+          id: folder_pick_open
+          type: 10
+
+  - id: nvu_save_ftp_options
+    then:
+      - delay: 0ms
+      - package_manager.options_save:
+          name: ftp_server
+          options:
+            - path: ftp_server.0.port
+              value: !lambda 'return std::string(lv_textarea_get_text(id(nvu_f_port)));'
+            - path: ftp_server.0.max_sessions
+              value: !lambda 'return id(nvu_sessions);'
+            - path: ftp_server.0.root
+              value: !lambda 'return id(nvu_root).state;'
+            - path: ftp_server.0.tls
+              value: !lambda 'return std::string(lv_obj_has_state(id(nvu_f_tls), LV_STATE_CHECKED) ? "true" : "false");'
+            - path: ftp_server.0.tls_certificate
+              value: !lambda 'return id(nvu_ca);'
+            - path: ftp_server.0.tftp.enabled
+              value: !lambda 'return std::string(id(nvu_tftp) == 0 ? "false" : "true");'
+            - path: ftp_server.0.tftp.port
+              value: !lambda 'return std::string(lv_textarea_get_text(id(nvu_f_tport)));'
+            - path: ftp_server.0.tftp.access
+              value: !lambda 'return id(nvu_tftp_access);'
+          on_saved:
+            - script.execute: nvu_close
+
+  - id: nvu_save_dav_options
+    then:
+      - delay: 0ms
+      - package_manager.options_save:
+          name: webdav
+          options:
+            - path: webdav_server.0.url_prefix
+              value: !lambda 'return std::string(lv_textarea_get_text(id(nvu_f_path)));'
+            - path: webdav_server.0.root
+              value: !lambda 'return id(nvu_root).state;'
+          on_saved:
+            - script.execute: nvu_close
+
+  - id: nvu_user_new
+    then:
+      - delay: 0ms
+      - globals.set:
+          id: nvu_user_edit
+          value: '""'
+      - globals.set:
+          id: nvu_access
+          value: '"read_only"'
+      - globals.set:
+          id: nvu_user_open
+          value: 'true'
+      - text.set:
+          id: nvu_user_root
+          value: ""
+      - if:
+          condition:
+            lvgl.is_paused:
+          else:
+            - lvgl.textarea.update:
+                id: nvu_f_user
+                text: ""
+            - lvgl.textarea.update:
+                id: nvu_f_pass
+                text: ""
+                placeholder_text: ""
+      - script.execute: nvu_view
+
+  - id: nvu_user_edit_open
+    parameters:
+      user: string
+    then:
+      - delay: 0ms
+      - globals.set:
+          id: nvu_user_edit
+          value: !lambda 'return user;'
+      - globals.set:
+          id: nvu_user_open
+          value: 'true'
+      - package_manager.record_read:
+          name: ftp_server
+          list: user
+          record: !lambda 'return user;'
+          fields: [access, root]
+          on_read:
+            - globals.set:
+                id: nvu_access
+                value: !lambda 'return values[0];'
+            - text.set:
+                id: nvu_user_root
+                value: !lambda 'return values[1];'
+      - if:
+          condition:
+            lvgl.is_paused:
+          else:
+            - lvgl.textarea.update:
+                id: nvu_f_user
+                text: !lambda 'return user;'
+            - lvgl.textarea.update:
+                id: nvu_f_pass
+                text: ""
+                placeholder_text: "●●●●●●"
+      - script.execute: nvu_view
+
+  - id: nvu_user_close
+    then:
+      - delay: 0ms
+      - globals.set:
+          id: nvu_user_open
+          value: 'false'
+      - globals.set:
+          id: nvu_user_edit
+          value: '""'
+      - if:
+          condition:
+            lvgl.is_paused:
+          else:
+            - lvgl.textarea.update:
+                id: nvu_f_pass
+                text: ""
+      - script.execute: nvu_view
+
+  - id: nvu_user_remove
+    parameters:
+      user: string
+    then:
+      - delay: 0ms
+      - package_manager.record_remove:
+          name: ftp_server
+          list: user
+          record: !lambda 'return user;'
+
+  - id: nvu_user_save
+    then:
+      - delay: 0ms
+      - package_manager.record_save:
+          name: ftp_server
+          list: user
+          record: !lambda 'return std::string(lv_textarea_get_text(id(nvu_f_user)));'
+          replace: !lambda 'return id(nvu_user_edit);'
+          fields:
+            - field: password
+              value: !lambda 'return std::string(lv_textarea_get_text(id(nvu_f_pass)));'
+              keep: true
+              required: !lambda 'return id(nvu_user_edit).empty();'
+            - field: access
+              value: !lambda 'return id(nvu_access).empty() ? std::string("read_only") : id(nvu_access);'
+            - field: root
+              value: !lambda 'return id(nvu_user_root).state;'
+          on_saved:
+            - script.execute: nvu_user_close
+
+esphome:
+  on_boot:
+    - priority: -100
+      then:
+        - lvgl.settings_page.attach:
+            page: set_services_page
+            beside: settings_body
+            nav: set_nav_services
+            slot: 19
+            title: "Services"
+            group: 4
+            tables: &nvu_settings_tables
+              fn: settings_ext_fn
+              nav: settings_ext_nav
+              title: settings_ext_title
+              group: settings_ext_group
+              page: settings_ext_page
+            on_fill:
+              - script.execute: nvu_show
+            on_open:
+              - globals.set:
+                  id: nvu_card
+                  value: '-1'
+              - globals.set:
+                  id: nvu_user_open
+                  value: 'false'
+              - globals.set:
+                  id: nvu_user_edit
+                  value: '""'
+        - lvgl.widget.host:
+            id: nvu_cert_box
+            name: services_cert_picker
+        - lvgl.widget.host:
+            id: nvu_add_box
+            name: services_cert_card
+        - package_manager.watch:
+            on_change:
+              - lvgl.settings_page.changed: 19
+        - lvgl.settings_page.attach:
+            page: nvu_pko_web_page
+            beside: settings_body
+            nav: set_nav_svc_web
+            slot: 20
+            title: "Web server"
+            group: 4
+            tables: *nvu_settings_tables
+            on_fill:
+              - script.execute:
+                  id: pko_only_show
+                  name: "web_server"
+              - script.execute: nvu_pko_web_embed
+            on_open:
+              - script.execute: pko_open
+            nav_hidden:
+              not:
+                - package_manager.installed: web_server
+        - lvgl.settings_page.attach:
+            page: nvu_pko_mqtt_page
+            beside: settings_body
+            nav: set_nav_svc_mqtt
+            slot: 21
+            title: "MQTT"
+            group: 4
+            tables: *nvu_settings_tables
+            on_fill:
+              - script.execute:
+                  id: pko_only_show
+                  name: "mqtt"
+              - script.execute: nvu_pko_mqtt_embed
+            on_open:
+              - script.execute: pko_open
+            nav_hidden:
+              not:
+                - package_manager.installed: mqtt
+        - lvgl.settings_page.attach:
+            page: nvu_pko_api_page
+            beside: settings_body
+            nav: set_nav_svc_api
+            slot: 22
+            title: "HA API"
+            group: 4
+            tables: *nvu_settings_tables
+            on_fill:
+              - script.execute:
+                  id: pko_only_show
+                  name: "ha_api"
+              - script.execute: nvu_pko_api_embed
+            on_open:
+              - script.execute: pko_open
+            nav_hidden:
+              not:
+                - package_manager.installed: ha_api
+        - lvgl.settings_page.attach:
+            page: nvu_pko_rtsp_page
+            beside: settings_body
+            nav: set_nav_svc_rtsp
+            slot: 23
+            title: "RTSP server"
+            group: 4
+            tables: *nvu_settings_tables
+            on_fill:
+              - script.execute:
+                  id: pko_only_show
+                  name: "rtsp_server"
+              - script.execute: nvu_pko_rtsp_embed
+            on_open:
+              - script.execute: pko_open
+            nav_hidden:
+              not:
+                - package_manager.installed: rtsp_server
+        - package_manager.watch:
+            on_change:
+              - package_manager.options_changed:
+                  name: web_server
+                  on_changed:
+                    - lvgl.settings_page.changed: 20
+              - package_manager.options_changed:
+                  name: mqtt
+                  on_changed:
+                    - lvgl.settings_page.changed: 21
+              - package_manager.options_changed:
+                  name: ha_api
+                  on_changed:
+                    - lvgl.settings_page.changed: 22
+              - package_manager.options_changed:
+                  name: rtsp_server
+                  on_changed:
+                    - lvgl.settings_page.changed: 23
+  on_shutdown:
+    - then:
+        - lvgl.settings_page.detach:
+            page: set_services_page
+            slot: 19
+            tables: *nvu_settings_tables
+        - lvgl.settings_page.detach:
+            page: nvu_pko_web_page
+            slot: 20
+            tables: *nvu_settings_tables
+        - lvgl.settings_page.detach:
+            page: nvu_pko_mqtt_page
+            slot: 21
+            tables: *nvu_settings_tables
+        - lvgl.settings_page.detach:
+            page: nvu_pko_api_page
+            slot: 22
+            tables: *nvu_settings_tables
+        - lvgl.settings_page.detach:
+            page: nvu_pko_rtsp_page
+            slot: 23
+            tables: *nvu_settings_tables
+        - script.execute: nvu_pko_release
+        - lvgl.widget.unhost: services_cert_picker
+        - lvgl.widget.unhost: services_cert_card
+        - globals.set:
+            id: folder_pick_ext_target
+            value: !lambda 'return id(folder_pick_ext_target) == id(nvu_root) || id(folder_pick_ext_target) == id(nvu_user_root) ? nullptr : id(folder_pick_ext_target);'
+        - globals.set:
+            id: nvu_sessions
+            value: '""'
+        - globals.set:
+            id: nvu_tftp_access
+            value: '""'
+        - globals.set:
+            id: nvu_user_edit
+            value: '""'
+        - globals.set:
+            id: nvu_access
+            value: '""'
+        - globals.set:
+            id: nvu_ca
+            value: '""'

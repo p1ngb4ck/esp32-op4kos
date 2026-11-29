@@ -61,6 +61,7 @@ esphome:
     - priority: -100
       then:
         - script.execute: ui_init
+        - script.execute: home_tiles_refresh
 
 package_handler:
   - name: key_learned
@@ -84,22 +85,35 @@ package_handler:
       if (number != 0 && id(boot_held)) {
         id(boot_held) = false;
         id(lvgl_ui).config_state_generate();
-        lv_display_enable_invalidation(id(lvgl_ui).get_disp(), true);
-        lv_obj_invalidate(lv_display_get_screen_active(id(lvgl_ui).get_disp()));
+        id(home_arrange)->execute();
+        id(ui_language).load_saved([]() {
+          lv_display_enable_invalidation(id(lvgl_ui).get_disp(), true);
+          lv_obj_invalidate(lv_display_get_screen_active(id(lvgl_ui).get_disp()));
+        });
       }
       if (id(header_bar) != nullptr && !id(lvgl_ui).is_paused())
         lv_obj_set_hidden(id(header_bar), number != 0);
       return false;
 
+package_manager:
+  on_installed_change:
+    - script.execute: home_tiles_refresh
+
 lvgl:
   # What changed while LVGL was paused (direct video) is shown once it draws again.
   on_resume:
+    - if:
+        condition:
+          package_manager.installed_change_pending:
+        then:
+          - script.execute: home_tiles_refresh
     - lambda: |-
         if (id(header_bar) != nullptr)
           lv_obj_set_hidden(id(header_bar), safe_mode::global_safe_mode_active);
     - script.execute: tp_fill
     - package_manager.call:
         name: resume
+        all: true
     - script.execute: spice_ui_update
     - script.execute: video_full_apply
     # The dashboard's idle time counts from here, not from before the pause.
@@ -178,20 +192,17 @@ lvgl:
         keys: [VOLUME_UP]
         then:
           - package_manager.call:
-              name: volume
-              number: 6
+              name: volume_up
       - name: volume_down
         keys: [VOLUME_DOWN]
         then:
           - package_manager.call:
-              name: volume
-              number: 7
+              name: volume_down
       - name: mute
         keys: [MUTE]
         then:
           - package_manager.call:
-              name: volume
-              number: 8
+              name: volume_mute
       - name: play_pause
         keys: [MEDIA_PLAY_PAUSE]
         then:
@@ -1039,10 +1050,10 @@ lvgl:
                 pad_all: 0
                 on_click:
                   - package_manager.call:
-                      name: volume
-                      number: 1
+                      name: volume_open
                 widgets:
                   - label:
+                      id: hdr_volume_icon
                       align: center
                       text_font: font_mdi_26
                       text: "\U000F057E"
@@ -1318,8 +1329,8 @@ lvgl:
                                         styles: dropdown_pressed_style
                                   on_value:
                                     - script.execute:
-                                        id: pkd_tap
-                                        code: 5
+                                        id: pkd_fill
+                                        step: 0
                         - obj:
                             id: pkd_row_file
                             styles: plain_style
@@ -1357,14 +1368,10 @@ lvgl:
                                   max_length: 40
                                   text: "packages.disk"
                                   on_click:
-                                    - lambda: |-
-                                        lv_indev_t *indev = lv_indev_active();
-                                        if (indev == nullptr || lv_indev_get_type(indev) != LV_INDEV_TYPE_POINTER)
-                                          return;
-                                        lv_obj_t *kb = id(spice_kb)->obj;
-                                        lv_keyboard_set_textarea(kb, id(pkd_file));
-                                        lv_keyboard_set_mode(kb, LV_KEYBOARD_MODE_TEXT_LOWER);
-                                        id(osk_set)(true);
+                                    - lvgl.keyboard.open:
+                                        id: spice_kb
+                                        textarea: pkd_file
+                                        mode: TEXT_LOWER
                         - obj:
                             id: pkd_row_size
                             styles: plain_style
@@ -1400,8 +1407,8 @@ lvgl:
                                   height: 40
                                   on_click:
                                     - script.execute:
-                                        id: pkd_tap
-                                        code: 3
+                                        id: pkd_fill
+                                        step: -1
                                   widgets:
                                     - label:
                                         align: center
@@ -1417,8 +1424,8 @@ lvgl:
                                   height: 40
                                   on_click:
                                     - script.execute:
-                                        id: pkd_tap
-                                        code: 4
+                                        id: pkd_fill
+                                        step: 1
                                   widgets:
                                     - label:
                                         align: center
@@ -1497,23 +1504,20 @@ lvgl:
                             pad_left: 18
                             pad_right: 18
                             on_click:
-                              - script.execute:
-                                  id: pkd_tap
-                                  code: 1
+                              - script.execute: pkd_back
                             widgets:
                               - label:
                                   id: pkd_back_label
                                   align: center
                                   text: "Cancel"
                         - button:
+                            id: pkd_next_button
                             styles: accent_button_style
                             height: 44
                             pad_left: 18
                             pad_right: 18
                             on_click:
-                              - script.execute:
-                                  id: pkd_tap
-                                  code: 2
+                              - script.execute: pkd_next
                             widgets:
                               - label:
                                   id: pkd_next_label
@@ -2229,8 +2233,9 @@ lvgl:
                               args: ['(int) x']
                       # On release only: the media player keeps its volume in flash.
                       on_release:
-                        - lambda: |-
-                            package_manager::call("volume", "", 100 + lv_slider_get_value(id(volume_slider)));
+                        - package_manager.call:
+                            name: volume_set
+                            number: !lambda 'return (int) x;'
                   - button:
                       id: volume_mute
                       styles: button_style
@@ -2239,8 +2244,7 @@ lvgl:
                       pad_all: 0
                       on_click:
                         - package_manager.call:
-                            name: volume
-                            number: 8
+                            name: volume_mute
                       widgets:
                         - label:
                             id: volume_mute_icon
@@ -2293,8 +2297,8 @@ lvgl:
                         pad_column: 10
                       on_click:
                         - package_manager.call:
-                            name: volume
-                            number: 10
+                            name: volume_output
+                            number: 0
                       widgets:
                         - label:
                             id: vol_out_icon_0
@@ -2325,8 +2329,8 @@ lvgl:
                         pad_column: 10
                       on_click:
                         - package_manager.call:
-                            name: volume
-                            number: 11
+                            name: volume_output
+                            number: 1
                       widgets:
                         - label:
                             id: vol_out_icon_1
@@ -2357,8 +2361,8 @@ lvgl:
                         pad_column: 10
                       on_click:
                         - package_manager.call:
-                            name: volume
-                            number: 12
+                            name: volume_output
+                            number: 2
                       widgets:
                         - label:
                             id: vol_out_icon_2
@@ -2389,8 +2393,8 @@ lvgl:
                         pad_column: 10
                       on_click:
                         - package_manager.call:
-                            name: volume
-                            number: 13
+                            name: volume_output
+                            number: 3
                       widgets:
                         - label:
                             id: vol_out_icon_3
@@ -2421,8 +2425,8 @@ lvgl:
                         pad_column: 10
                       on_click:
                         - package_manager.call:
-                            name: volume
-                            number: 14
+                            name: volume_output
+                            number: 4
                       widgets:
                         - label:
                             id: vol_out_icon_4
@@ -2639,6 +2643,8 @@ lvgl:
           widgets:
             - label:
                 id: pkf_title
+                width: 100%
+                long_mode: dot
                 text: ""
             - label:
                 styles: caption_style
@@ -2650,7 +2656,7 @@ lvgl:
                 styles: plain_style
                 width: 100%
                 height: size_content
-                max_height: 270
+                max_height: !lambda 'return std::min<int32_t>(6 * esphome::lvgl_layout::value("button_height"), lv_display_get_vertical_resolution(nullptr) / 2);'
                 scroll_dir: VER
             - obj:
                 styles: plain_style
@@ -2668,6 +2674,7 @@ lvgl:
                   - label:
                       id: pkf_sum
                       styles: caption_style
+                      width: 1
                       flex_grow: 1
                       long_mode: wrap
                       text: ""
@@ -2695,7 +2702,7 @@ lvgl:
           hidden: true
           styles: dialog_style
           align: center
-          width: 560
+          width: !lambda 'return std::min<int32_t>(lv_display_get_horizontal_resolution(nullptr) - 2 * esphome::lvgl_layout::value("gap"), std::max<int32_t>(lv_display_get_horizontal_resolution(nullptr) * 55 / 100, 12 * esphome::lvgl_layout::value("button_height")));'
           height: size_content
           scrollable: false
           layout:
@@ -2718,7 +2725,9 @@ lvgl:
                 widgets:
                   - label:
                       id: restore_progress_name
+                      width: 1
                       flex_grow: 1
+                      long_mode: dot
                       text: ""
                   - label:
                       id: restore_progress_count
@@ -2740,7 +2749,7 @@ lvgl:
           hidden: true
           styles: dialog_style
           align: center
-          width: 560
+          width: !lambda 'return std::min<int32_t>(lv_display_get_horizontal_resolution(nullptr) - 2 * esphome::lvgl_layout::value("gap"), std::max<int32_t>(lv_display_get_horizontal_resolution(nullptr) * 55 / 100, 12 * esphome::lvgl_layout::value("button_height")));'
           height: size_content
           max_height: !lambda 'return lv_display_get_vertical_resolution(nullptr) - 4 * esphome::lvgl_layout::value("gap");'
           scroll_dir: VER
@@ -2759,7 +2768,7 @@ lvgl:
                 styles: plain_style
                 width: 100%
                 height: size_content
-                max_height: 220
+                max_height: !lambda 'return 5 * esphome::lvgl_layout::value("button_height");'
                 scroll_dir: VER
             - obj:
                 styles: plain_style
@@ -3828,6 +3837,18 @@ globals:
     type: std::function<lv_obj_t *(lv_obj_t *, const std::string &, const std::string &, intptr_t, bool, lv_event_cb_t)>
   - id: kit_button              # parent, symbol, text, code, kind (0 plain, 1 outline, 2 danger, 3 primary, 4 on) -> a button
     type: std::function<lv_obj_t *(lv_obj_t *, const std::string &, const std::string &, intptr_t, int)>
+  - id: kit_pkg_row
+    type: std::function<lv_obj_t *(lv_obj_t *, const std::string &, const std::string &, intptr_t, lv_event_cb_t)>
+  - id: kit_row_button
+    type: std::function<lv_obj_t *(lv_obj_t *, const std::string &, const std::string &, intptr_t, int, lv_event_cb_t)>
+  - id: kit_pkg_title
+    type: std::function<std::string(const char *, const char *)>
+  - id: kit_pkg_title_of
+    type: std::function<std::string(const std::string &)>
+  - id: kit_ipk_name
+    type: std::function<std::string(const std::string &)>
+  - id: kit_pkg_core
+    type: std::function<bool(const std::string &)>
   - id: kit_slider              # parent, caption, low, high, value, unit, code, dot style (may be null) -> its box
     type: std::function<lv_obj_t *(lv_obj_t *, const std::string &, int, int, int, const char *, intptr_t, lv_style_t *)>
   - id: kit_dropdown_list       # a dropdown, the style that places its list -> its list styled (checked while open)
@@ -3858,7 +3879,7 @@ script:
   - id: home_arrange
     then:
       - lambda: |-
-          if (!id(ui_ready) || id(lvgl_ui).is_paused() || id(home_app_tile) == nullptr)
+          if (!id(ui_ready) || id(lvgl_ui).is_paused() || id(lvgl_ui).config_held_ || id(home_app_tile) == nullptr)
             return;
           static const char *const GROUPS[] = {"Tools", "Media", "Communication", "Games", "Office",
                                                "Smart home", "Developer", "System", "Other", "More"};
@@ -3914,6 +3935,33 @@ script:
             lv_obj_t *last = count > 0 ? lv_obj_get_child(tile, count - 1) : nullptr;
             return last != nullptr && lv_obj_check_type(last, &lv_label_class) ? last : nullptr;
           };
+          auto stored = [](const std::string &key) {
+            const char *text = id(home_layout).data();
+            const size_t len = strnlen(text, id(home_layout).size());
+            for (size_t pos = 0; pos + key.size() < len;) {
+              if (memcmp(text + pos, key.data(), key.size()) == 0 && text[pos + key.size()] == '\t')
+                return true;
+              const char *nl = static_cast<const char *>(memchr(text + pos, '\n', len - pos));
+              if (nl == nullptr)
+                break;
+              pos = static_cast<size_t>(nl - text) + 1;
+            }
+            return false;
+          };
+          static const char *const FIXED[] = {"#home_packages", "#home_settings"};
+          lv_obj_t *const fixed[] = {id(home_packages), id(home_settings)};
+          auto tile_key = [&fixed](lv_obj_t *tile, lv_obj_t *label) -> std::string {
+            for (size_t f = 0; f < 2; f++) {
+              if (fixed[f] == tile)
+                return FIXED[f];
+            }
+            const auto &app_objs = id(home_app_objs);
+            for (size_t a = 0; a < app_objs.size() && a < id(home_app_names).size(); a++) {
+              if (app_objs[a] == tile)
+                return "@" + id(home_app_names)[a];
+            }
+            return lv_label_get_text(label);
+          };
           for (auto &known_tile : tiles)
             known_tile = nullptr;
           const uint32_t children = lv_obj_get_child_count(home);
@@ -3925,17 +3973,44 @@ script:
             lv_obj_t *label = tile_label(tile);
             if (label == nullptr)
               continue;
-            const std::string key = lv_label_get_text(label);
+            const std::string key = tile_key(tile, label);
             if (key.empty())
               continue;
-            bool known = false;
             for (size_t k = 0; k < keys.size(); k++) {
-              if (keys[k] == key) {
+              if (keys[k] == key)
                 tiles[k] = tile;
-                known = true;
-              }
             }
-            if (!known) {
+          }
+          bool renamed = false;
+          for (uint32_t i = 0; i < children; i++) {
+            lv_obj_t *tile = lv_obj_get_child(home, i);
+            if (!lv_obj_check_type(tile, &lv_button_class) ||
+                std::find(groups.begin(), groups.end(), tile) != groups.end())
+              continue;
+            lv_obj_t *label = tile_label(tile);
+            if (label == nullptr)
+              continue;
+            const std::string key = tile_key(tile, label);
+            if (key.empty())
+              continue;
+            const size_t own = static_cast<size_t>(std::find(tiles.begin(), tiles.end(), tile) - tiles.begin());
+            const std::string text = lv_label_get_text(label);
+            size_t old = keys.size();
+            if (key != text && !text.empty() && text[0] != '@' && text[0] != '#') {
+              old = 0;
+              while (old < keys.size() && (keys[old] != text || tiles[old] != nullptr))
+                old++;
+            }
+            if (old < keys.size() && stored(text) && (own == keys.size() || !stored(key))) {
+              renamed = true;
+              keys[old] = key;
+              tiles[old] = tile;
+              if (own < keys.size()) {
+                keys.erase(keys.begin() + own);
+                tiles.erase(tiles.begin() + own);
+                group_of.erase(group_of.begin() + own);
+              }
+            } else if (own == keys.size()) {
               keys.push_back(key);
               tiles.push_back(tile);
               group_of.push_back(0);
@@ -4051,6 +4126,9 @@ script:
             if (groups[g] != nullptr && placed[g] == 0)
               lv_obj_set_hidden(groups[g], true);
           }
+          if (renamed && id(ui_language).get_path()[0] != '\0' && !id(ui_language).is_busy() &&
+              !id(ui_language).apply_pending())
+            id(home_layout_save)->execute();
 
   - id: home_group_open
     parameters:
@@ -4085,6 +4163,7 @@ script:
             return;
           static const char *const CATEGORIES[] = {"Tools", "Media", "Communication", "Games", "Office",
                                                    "Smart home", "Developer", "System", "Other"};
+          constexpr uint8_t ICON_KNOWN = 2;
           auto *manager = id(package_manager_id);
           auto &names = id(home_app_names);
           auto &objs = id(home_app_objs);
@@ -4100,8 +4179,12 @@ script:
             if (!p.used || !p.enabled)
               return;
             const std::string icon = manager->icon(p);
-            if (icon.empty())
+            if (icon.empty()) {
+              const auto own = std::find(names.begin(), names.end(), p.name);
+              if ((p.meta_known & ICON_KNOWN) == 0 && own != names.end())
+                kept[own - names.begin()] = true;
               return;
+            }
             const std::string title = runtime_language::tr(manager->title(p).c_str());
             const std::string meta = manager->tile(p);
             const size_t comma = meta.find(',');
@@ -4173,6 +4256,18 @@ script:
             pics.erase(pics.begin() + k);
           }
           #endif
+  - id: home_tiles_refresh
+    mode: restart
+    then:
+      - delay: 0ms
+      - if:
+          condition:
+            not:
+              lvgl.is_paused:
+          then:
+            - package_manager.installed_change_seen:
+            - script.execute: app_tiles_update
+            - script.execute: home_arrange
   - id: app_tile_open
     parameters:
       index: int
@@ -4297,16 +4392,18 @@ script:
           #endif
           id(boot_held) = false;
           id(restore_show)->execute();
-          if (id(home_page)->is_showing())
-            id(home_arrange)->execute();
           id(main_display).set_boot_progress(96);
           id(package_manager_id)->blob_load(".lvgl", [](const uint8_t *data, uint32_t len) {
-            if (!id(lvgl_ui).config_state_load(data, len, id(ui_config_fp)())) {
+            const bool stored = id(lvgl_ui).config_state_load(data, len, id(ui_config_fp)());
+            if (!stored)
               id(lvgl_ui).config_state_generate();
+            id(home_arrange)->execute();
+            if (!stored)
               id(ui_config_save)->execute();
-            }
-            lv_display_enable_invalidation(id(lvgl_ui).get_disp(), true);
-            lv_obj_invalidate(lv_display_get_screen_active(id(lvgl_ui).get_disp()));
+            id(ui_language).load_saved([]() {
+              lv_display_enable_invalidation(id(lvgl_ui).get_disp(), true);
+              lv_obj_invalidate(lv_display_get_screen_active(id(lvgl_ui).get_disp()));
+            });
           });
 
   - id: ui_config_save
@@ -4380,10 +4477,15 @@ script:
   - id: ui_init
     then:
       - lambda: |-
+          static bool tile_titles_pending = false;
           id(lvgl_ui)->add_on_resume_callback([]() {
             package_manager::call("emulator_resume");
             if (id(home_group_icon_dirty) != 0)
               id(home_group_icon_changed)->execute(-1);
+            if (tile_titles_pending) {
+              tile_titles_pending = false;
+              id(home_tiles_refresh)->execute();
+            }
           });
           id(home_group_icons) = {id(home_group_icon_tools), id(home_group_icon_media), id(home_group_icon_communication),
                                   id(home_group_icon_games), id(home_group_icon_office), id(home_group_icon_smart_home),
@@ -4405,22 +4507,6 @@ script:
               if (id(settings_pending) >= 24 && id(settings_ext_fn)[id(settings_pending) - 24] != nullptr &&
                   id(settings_page)->is_showing())
                 id(settings_show)->execute(id(settings_pending));
-              static uint32_t arranged = 0;
-              uint32_t running = 0;
-              id(package_manager_id)->for_each([&running](const package_manager::Package &p) {
-                if (!p.used)
-                  return;
-                uint32_t hash = 2166136261U;
-                for (const char *c = p.name; *c != '\0'; c++)
-                  hash = (hash ^ static_cast<uint8_t>(*c)) * 16777619U;
-                running += hash + p.meta_known + (p.enabled ? 1U : 0U);
-              });
-              if (running == arranged)
-                return;
-              arranged = running;
-              id(app_tiles_update)->execute();
-              if (id(ui_ready) && !id(lvgl_ui).is_paused() && id(home_page)->is_showing())
-                id(home_arrange)->execute();
             });
           });
           #endif
@@ -4453,7 +4539,8 @@ script:
           id(home_tile_picture_free) = [](void *picture) { heap_caps_free(picture); };
           id(home_tile_picture) = [](lv_obj_t *tile, const std::string &path) {
             struct Load {
-              lv_obj_t *tile;
+              char name[sizeof(package_manager::StoreEntry::name)];
+              int8_t group;
               uint8_t *data;
               size_t cap;
               size_t len;
@@ -4469,6 +4556,17 @@ script:
                                            : nullptr;
             if (ps == nullptr || rel == nullptr || storage::global_storage_worker == nullptr)
               return;
+            const auto &app_objs = id(home_app_objs);
+            const auto &group_objs = id(home_group_objs);
+            size_t app = 0;
+            while (app < app_objs.size() && app_objs[app] != tile)
+              app++;
+            size_t group_at = 0;
+            while (group_at < group_objs.size() && group_objs[group_at] != tile)
+              group_at++;
+            const bool is_app = app < app_objs.size() && app < id(home_app_names).size();
+            if (tile == nullptr || (!is_app && group_at >= group_objs.size()))
+              return;
             Load *load = RAMAllocator<Load>(RAMAllocator<Load>::ALLOC_EXTERNAL).allocate(1);
             uint8_t *data = RAMAllocator<uint8_t>(RAMAllocator<uint8_t>::ALLOC_EXTERNAL).allocate(CAP);
             if (load == nullptr || data == nullptr) {
@@ -4478,21 +4576,33 @@ script:
                 RAMAllocator<uint8_t>(RAMAllocator<uint8_t>::ALLOC_EXTERNAL).deallocate(data, CAP);
               return;
             }
-            *load = Load{tile, data, CAP, 0, 0, storage::StreamHandle{}, fnv1_hash(path)};
+            *load = Load{{}, static_cast<int8_t>(is_app ? -1 : static_cast<int>(group_at)), data, CAP, 0, 0,
+                         storage::StreamHandle{}, fnv1_hash(path)};
+            if (is_app)
+              strncpy(load->name, id(home_app_names)[app].c_str(), sizeof(load->name) - 1);
             static void (*release)(Load *) = [](Load *l) {
               RAMAllocator<uint8_t>(RAMAllocator<uint8_t>::ALLOC_EXTERNAL).deallocate(l->data, l->cap);
               RAMAllocator<Load>(RAMAllocator<Load>::ALLOC_EXTERNAL).deallocate(l, 1);
             };
             static void (*show)(Load *) = [](Load *l) {
               auto &objs = id(home_app_objs);
-              size_t a = 0;
-              while (a < objs.size() && objs[a] != l->tile)
+              const auto &names = id(home_app_names);
+              size_t a = l->group < 0 && id(home_tile_pictures) ? 0 : objs.size();
+              while (a < objs.size() && (a >= names.size() || names[a] != l->name))
                 a++;
-              void **slot = a < objs.size() ? &id(home_app_pics)[a] : nullptr;
+              bool wanted = false;
+              if (a < objs.size()) {
+                id(package_manager_id)->for_each([&](const package_manager::Package &p) {
+                  wanted = wanted || (p.used && names[a] == p.name &&
+                                      fnv1_hash(id(package_manager_id)->tile_picture(p)) == l->want);
+                });
+              }
+              void **slot = wanted ? &id(home_app_pics)[a] : nullptr;
               int group = -1;
               for (size_t g = 0; slot == nullptr && g < id(home_group_objs).size() && g < id(home_group_pics).size(); g++) {
                 esphome::text::Text *own = g < id(home_group_icons).size() ? id(home_group_icons)[g] : nullptr;
-                if (id(home_group_objs)[g] == l->tile && own != nullptr && fnv1_hash(own->state) == l->want) {
+                if (static_cast<int>(g) == l->group && id(home_group_objs)[g] != nullptr && own != nullptr &&
+                    fnv1_hash(own->state) == l->want) {
                   slot = &id(home_group_pics)[g];
                   group = static_cast<int>(g);
                 }
@@ -4506,7 +4616,7 @@ script:
                 release(l);
                 return;
               }
-              lv_obj_t *const target = l->tile;
+              lv_obj_t *const target = group >= 0 ? id(home_group_objs)[group] : objs[a];
               auto *pic = RAMAllocator<runtime_image::RuntimeImage>(RAMAllocator<runtime_image::RuntimeImage>::ALLOC_EXTERNAL).allocate(1);
               if (pic == nullptr) {
                 release(l);
@@ -4628,16 +4738,22 @@ script:
               const uint32_t colour = id(theme_colors)[r];
               fingerprint = add(fingerprint, &colour, sizeof(colour));
             }
-            const std::string language = id(ui_language).get_path();
+            const std::string language = id(ui_language).get_saved_path();
             return add(fingerprint, language.data(), language.size());
           };
           id(ui_language).add_on_change_callback([]() {
-            id(ui_config_save)->execute();
+            tile_titles_pending = id(lvgl_ui).is_paused();
+            if (!tile_titles_pending)
+              id(app_tiles_update)->execute();
+            if (!id(ui_language).saved_step())
+              id(ui_config_save)->execute();
             id(language_file).publish_state(id(ui_language).get_path());
-            if (id(ui_ready) && !id(lvgl_ui).is_paused() && id(settings_page)->is_showing() && id(settings_section) == 23)
+            if (id(ui_ready) && !id(lvgl_ui).is_paused() && id(settings_page)->is_showing() &&
+                (id(settings_section) == 23 || id(settings_section) == 28))
               id(settings_fill)->execute(true);
           });
           id(language_file).publish_state(id(ui_language).get_path());
+          id(ui_language).hold_saved();
           id(ui_language).set_directory(id(lang_dir).state);
           id(mouse_pointer)->set_cursor_look(id(mouse_cursor_style).active_index().value_or(0),
                                              id(mouse_cursor_size).active_index().value_or(1));
@@ -4911,6 +5027,75 @@ script:
             lv_obj_add_event_cb(button, id(kit_settings_cb), LV_EVENT_CLICKED, nullptr);
             id(kit_checked)(button, kind == 4);
             return button;
+          };
+          id(kit_row_button) = [](lv_obj_t *row, const std::string &symbol, const std::string &text, intptr_t code, int kind,
+                                  lv_event_cb_t on_click) {
+            lv_obj_t *button = id(kit_button)(row, symbol, text, code, kind);
+            if (on_click != nullptr) {
+              lv_obj_remove_event_cb(button, id(kit_settings_cb));
+              lv_obj_add_event_cb(button, on_click, LV_EVENT_CLICKED, nullptr);
+            }
+            lv_obj_set_height(button, lv_pct(90));
+            if (text.empty())
+              lv_obj_set_width(button, esphome::lvgl_layout::value("button_height"));
+            return button;
+          };
+          id(kit_pkg_row) = [](lv_obj_t *list, const std::string &symbol, const std::string &title, intptr_t info,
+                               lv_event_cb_t on_click) {
+            lv_obj_t *row = id(kit_row)(list, symbol, title, -1, false, nullptr);
+            lv_obj_set_style_pad_column(row, esphome::lvgl_layout::value("gap"), LV_PART_MAIN);
+            lv_obj_set_width(lv_obj_get_child(row, symbol.empty() ? 0 : 1), 1);
+            if (info >= 0)
+              id(kit_row_button)(row, "\U000F02FD", "", info, 0, on_click);
+            return row;
+          };
+          id(kit_pkg_title) = [](const char *name, const char *title) {
+            if (title != nullptr && title[0] != '\0')
+              return std::string(title);
+            std::string text = name != nullptr ? name : "";
+            for (char &c : text)
+              c = c == '_' ? ' ' : c;
+            if (!text.empty())
+              text[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(text[0])));
+            return text;
+          };
+          id(kit_pkg_title_of) = [](const std::string &name) {
+            std::string title;
+          #ifdef USE_PACKAGE_MANAGER
+            auto &pm = *id(package_manager_id);
+            pm.for_each([&](const package_manager::Package &p) {
+              if (title.empty() && name == p.name)
+                title = pm.title(p);
+            });
+          #ifdef USE_PACKAGE_MANAGER_HTTP
+            if (title.empty()) {
+              pm.for_each_available([&](const package_manager::AvailablePackage &p, const package_manager::Repository &) {
+                if (title.empty() && name == p.name)
+                  title = id(kit_pkg_title)(p.name, p.description);
+              });
+            }
+          #endif
+          #endif
+            return title.empty() ? id(kit_pkg_title)(name.c_str(), "") : title;
+          };
+          id(kit_ipk_name) = [](const std::string &file) {
+            std::string base = file.size() > 4 ? file.substr(0, file.size() - 4) : file;
+            const size_t first = base.find('_');
+            const size_t last = base.rfind('_');
+            std::string name = first != std::string::npos && last != first ? base.substr(0, first) : base;
+            for (char &c : name)
+              c = c == '-' ? '_' : c;
+            return name;
+          };
+          id(kit_pkg_core) = [](const std::string &name) {
+          #ifdef USE_PACKAGE_MANAGER
+            auto &pm = *id(package_manager_id);
+            if (pm.is_core(name))
+              return true;
+            if (pm.is_corepackage(name.c_str()))
+              return true;
+          #endif
+            return false;
           };
           // A controller as Settings > Gamepads draws it: the layout of its kind (no maker's marks) in a
           // 400 x 260 space, scaled to the width. Its children: the body's three parts, then one object
@@ -5385,7 +5570,8 @@ script:
             const uint32_t shown = lv_obj_get_child_count(rows);
             bool same = shown == count;
             for (size_t i = 0; i < count; i++) {
-              const char *name = runtime_language::tr(manager->restore_name(i));
+              const std::string title = manager->restore_title(i);
+              const char *name = runtime_language::tr(title.c_str());
               uint32_t at = 0;
               while (at < shown &&
                      strcmp(lv_label_get_text(lv_obj_get_child(lv_obj_get_child(rows, at), 1)), name) != 0)
@@ -5402,7 +5588,7 @@ script:
           lv_obj_set_flex_flow(rows, LV_FLEX_FLOW_COLUMN);
           for (size_t i = 0; i < count; i++) {
             const bool picked = (sel >> i) & 1;
-            id(kit_row)(rows, picked ? LV_SYMBOL_OK : " ", manager->restore_name(i), static_cast<intptr_t>(i), picked, [](lv_event_t *e) {
+            id(kit_row)(rows, picked ? LV_SYMBOL_OK : " ", std::string(manager->restore_title(i)), static_cast<intptr_t>(i), picked, [](lv_event_t *e) {
               auto *row = static_cast<lv_obj_t *>(lv_event_get_target(e));
               const auto index = reinterpret_cast<intptr_t>(lv_obj_get_user_data(row));
               id(restore_sel) ^= static_cast<uint64_t>(1) << index;
@@ -5427,16 +5613,8 @@ script:
           const uint16_t total = manager->restore_total();
           const uint16_t done = manager->restore_done();
           const char *name = manager->installing_name();
-          if (name[0] != '\0') {
-            std::string title = name;
-            #ifdef USE_PACKAGE_MANAGER_HTTP
-            manager->for_each_available([&](const package_manager::AvailablePackage &p, const package_manager::Repository &) {
-              if (strcmp(p.name, name) == 0 && p.description[0] != '\0')
-                title = p.description;
-            });
-            #endif
-            lv_label_set_text(id(restore_progress_name), title.c_str());
-          }
+          if (name[0] != '\0')
+            lv_label_set_text(id(restore_progress_name), id(kit_pkg_title_of)(name).c_str());
           lv_label_set_text(id(restore_progress_count),
                             (std::to_string(done) + " " + runtime_language::tr("of") + " " + std::to_string(total)).c_str());
           lv_bar_set_value(id(restore_progress_bar), total > 0 ? done * 100 / total : 0, LV_ANIM_OFF);
@@ -5978,7 +6156,7 @@ script:
             lv_obj_remove_state(id(volume_output), LV_STATE_CHECKED);
             return;
           }
-          package_manager::call("volume", "", 4);
+          package_manager::call("volume_outputs");
           lv_obj_set_hidden(id(volume_outputs_card), false);
           lv_obj_update_layout(id(volume_outputs_card));
           lv_area_t card;
@@ -5997,6 +6175,8 @@ script:
   - id: bk_prefs_export_run
   - id: bk_prefs_import_run
   - id: bk_yaml_export_run
+  - id: bk_yaml_export_raw_run
+  - id: bk_yaml_status_show
   - id: confirm_open
     parameters:
       kind: int

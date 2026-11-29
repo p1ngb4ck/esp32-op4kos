@@ -99,6 +99,7 @@ text:
     max_length: 120
     on_value:
       - lambda: 'id(msg).set_save_dir(x.empty() ? std::string("${video_dir}/Messenger") : x);'
+      - lvgl.settings_page.changed: 25
 mtproto:
   id: tg
   on_state:
@@ -237,9 +238,6 @@ globals:
   - id: msg_pick_fallback
     type: bool
     initial_value: 'false'
-  - id: msg_settings_slot
-    type: int
-    initial_value: '-1'
   - id: msg_channel
     type: int
     initial_value: '-1'
@@ -1526,7 +1524,7 @@ lvgl:
             - lvgl.widget.show: settings_body
             - script.execute:
                 id: settings_show
-                section: !lambda return id(msg_settings_slot);
+                section: 49
           widgets:
             - label:
                 styles: dim_icon_style
@@ -1536,6 +1534,127 @@ lvgl:
                 text: "\U000F0361"
             - label:
                 text: "Messenger"
+      - obj:
+          id: set_msg_page
+          styles: plain_style
+          width: 100%
+          pad_all: 20
+          scroll_dir: VER
+          hidden: true
+          layout:
+            type: flex
+            flex_flow: column
+            pad_row: 12
+          widgets:
+            - label:
+                styles: caption_style
+                width: 100%
+                long_mode: wrap
+                text: "Where the Messenger keeps its files: pictures, voice messages, videos and files, sent and received."
+            - obj:
+                styles: list_style
+                width: 100%
+                height: size_content
+                scrollable: false
+                clickable: false
+                layout:
+                  type: flex
+                  flex_flow: column
+                widgets:
+                  - obj:
+                      styles: row_style
+                      width: 100%
+                      height: size_content
+                      min_height: 72
+                      pad_left: 16
+                      pad_right: 12
+                      pad_top: 8
+                      pad_bottom: 8
+                      scrollable: false
+                      clickable: false
+                      layout:
+                        type: flex
+                        flex_flow: row
+                        flex_align_cross: center
+                        flex_align_track: center
+                        pad_column: 14
+                      widgets:
+                        - label:
+                            styles: accent_icon_style
+                            text_font: font_mdi_22
+                            text: "\U000F0253"
+                        - obj:
+                            styles: plain_style
+                            width: 1
+                            flex_grow: 1
+                            height: size_content
+                            scrollable: false
+                            clickable: false
+                            layout:
+                              type: flex
+                              flex_flow: column
+                              pad_row: 4
+                            widgets:
+                              - label:
+                                  width: 100%
+                                  long_mode: dot
+                                  text: "Files"
+                              - label:
+                                  id: set_msg_dir
+                                  styles: caption_style
+                                  width: 100%
+                                  long_mode: dot
+                                  text: ""
+                        - button:
+                            styles: button_style
+                            checked:
+                              styles: checked_style
+                            pressed:
+                              styles: pressed_style
+                            focus_key:
+                              styles: focus_style
+                            width: size_content
+                            height: 48
+                            layout:
+                              type: flex
+                              flex_flow: row
+                              flex_align_main: center
+                              flex_align_cross: center
+                              flex_align_track: center
+                            on_click:
+                              - script.execute: msg_dir_choose
+                            widgets:
+                              - label:
+                                  checked:
+                                    styles: checked_icon_style
+                                  text: ""
+                              - label:
+                                  text: "Choose..."
+                        - button:
+                            styles: [button_style, ghost_button_style]
+                            checked:
+                              styles: checked_style
+                            pressed:
+                              styles: pressed_style
+                            focus_key:
+                              styles: focus_style
+                            width: size_content
+                            height: 48
+                            layout:
+                              type: flex
+                              flex_flow: row
+                              flex_align_main: center
+                              flex_align_cross: center
+                              flex_align_track: center
+                            on_click:
+                              - script.execute: msg_dir_reset
+                            widgets:
+                              - label:
+                                  checked:
+                                    styles: checked_icon_style
+                                  text: ""
+                              - label:
+                                  text: "Reset"
       - obj:
           id: tg_call_overlay
           hidden: true
@@ -3267,6 +3386,35 @@ script:
           }
           if (account->open_peer_id() == peer)
             id(msg_avatar_put)(id(msg_conv_avatar), peer);
+  - id: msg_settings_show
+    then:
+      - delay: 0ms
+      - if:
+          condition:
+            not:
+              - lvgl.is_paused:
+          then:
+            - lvgl.label.update:
+                id: set_msg_dir
+                text: !lambda 'return id(msg_dir).state;'
+                empty_text: "${video_dir}/Messenger  (default)"
+  - id: msg_dir_choose
+    then:
+      - delay: 0ms
+      - script.execute:
+          id: folder_pick_text
+          target: !lambda 'return id(msg_dir);'
+          start: "${video_dir}/Messenger"
+          title: "Where the Messenger keeps its files"
+          section: 49
+          type: 10
+  - id: msg_dir_reset
+    then:
+      - delay: 0ms
+      - text.set:
+          id: msg_dir
+          value: ""
+      - script.execute: msg_settings_show
 esphome:
   on_boot:
     - priority: -100
@@ -3274,101 +3422,35 @@ esphome:
         - lambda: |-
             lv_obj_set_hidden(id(msg_call_button), !package_feature_("video_call"));
             lv_obj_set_hidden(id(msg_audio_call_button), !package_feature_("audio_call"));
-            auto ext = [](int phase, int code, lv_obj_t *body, uint32_t *signature_out) -> bool {
-              if (phase == 0) {
-                uint32_t &signature = *signature_out;
-                signature = signature * 31 + fnv1_hash(id(msg_dir).state);
-                return false;
-              }
-              if (phase == 1) {
-                auto caption = [](lv_obj_t *parent, const std::string &text) {
-                  lv_obj_t *label = id(kit_label)(parent, text, id(caption_style));
-                  lv_obj_set_width(label, lv_pct(100));
-                  lv_label_set_long_mode(label, LV_LABEL_LONG_MODE_WRAP);
-                  return label;
-                };
-                auto list = [](lv_obj_t *parent) { return id(kit_box)(parent, id(list_style), false); };
-                auto line = [](lv_obj_t *parent, int32_t height) {
-                  lv_obj_t *row = id(kit_box)(parent, id(row_style), true);
-                  lv_obj_set_style_min_height(row, height, LV_PART_MAIN);
-                  lv_obj_set_style_pad_right(row, 12, LV_PART_MAIN);
-                  lv_obj_set_style_pad_ver(row, 8, LV_PART_MAIN);
-                  return row;
-                };
-                // Two lines of text that take the room left in a row: a name, a dim line under it.
-                auto two_lines = [](lv_obj_t *row, const std::string &name, const std::string &sub, lv_style_t *sub_style) {
-                  lv_obj_t *column = id(kit_box)(row, nullptr, false);
-                  lv_obj_set_width(column, 1);
-                  lv_obj_set_flex_grow(column, 1);
-                  lv_obj_set_style_pad_row(column, 4, LV_PART_MAIN);
-                  lv_obj_t *first = id(kit_label)(column, name, nullptr);
-                  lv_obj_set_width(first, lv_pct(100));
-                  lv_label_set_long_mode(first, LV_LABEL_LONG_MODE_DOTS);
-                  lv_obj_t *second = id(kit_label)(column, sub, id(caption_style));
-                  if (sub_style != nullptr)
-                    lv_obj_add_style(second, sub_style, LV_PART_MAIN);
-                  lv_obj_set_width(second, lv_pct(100));
-                  lv_label_set_long_mode(second, LV_LABEL_LONG_MODE_DOTS);
-                  return column;
-                };
-                auto mdi = [](lv_obj_t *parent, const char *symbol, lv_style_t *style, bool large) {
-                  lv_obj_t *icon = id(kit_label)(parent, symbol, style);
-                  lv_obj_set_style_text_font(icon, large ? id(font_mdi_26)->get_lv_font() : id(font_mdi_22)->get_lv_font(),
-                                             LV_PART_MAIN);
-                  return icon;
-                };
-                caption(body, "Where the Messenger keeps its files: pictures, voice messages, videos and files, sent and "
-                              "received.");
-                lv_obj_t *folders = list(body);
-                lv_obj_t *row = line(folders, 72);
-                lv_obj_set_style_pad_left(row, 16, LV_PART_MAIN);
-                lv_obj_set_style_pad_column(row, 14, LV_PART_MAIN);
-                mdi(row, "\U000F0253", id(accent_icon_style), false);
-                const std::string &dir = id(msg_dir).state;
-                two_lines(row, "Files", dir.empty() ? std::string("${video_dir}/Messenger  (default)") : dir, nullptr);
-                id(kit_button)(row, LV_SYMBOL_DIRECTORY, runtime_language::tr("Choose..."), 25000, 0);
-                id(kit_button)(row, LV_SYMBOL_REFRESH, runtime_language::tr("Reset"), 25001, 1);
-                return false;
-              }
-              if (code == 25000) {
-                id(folder_pick_ext_target) = id(msg_dir);
-                id(folder_pick_ext_default) = "${video_dir}/Messenger";
-                id(folder_pick_ext_title) = "Where the Messenger keeps its files";
-                id(folder_pick_ext_section) = id(msg_settings_slot);
-                id(folder_pick_open)->execute(10);
-                return true;
-              }
-              auto call = id(msg_dir).make_call();
-              call.set_value(std::string());
-              call.perform();
-              return false;
-            };
-            for (int i = 2; i < 4; i++) {
-              if (id(settings_ext_fn)[i] != nullptr)
-                continue;
-              id(settings_ext_fn)[i] = ext;
-              id(settings_ext_nav)[i] = id(set_nav_messenger);
-              id(settings_ext_title)[i] = "Messenger";
-              id(settings_ext_group)[i] = 3;
-              id(msg_settings_slot) = 24 + i;
-              break;
-            }
-            lv_obj_set_parent(id(set_nav_messenger), id(set_group_3));
             id(lvgl_ui)->add_on_resume_callback([]() { id(msg_account_state)->execute(); });
+        - lvgl.widget.embed:
+            id: set_nav_messenger
+            into: set_group_3
+        - lvgl.settings_page.attach:
+            page: set_msg_page
+            beside: settings_body
+            nav: set_nav_messenger
+            slot: 25
+            title: "Messenger"
+            group: 3
+            tables: &msg_settings_tables
+              fn: settings_ext_fn
+              nav: settings_ext_nav
+              title: settings_ext_title
+              group: settings_ext_group
+              page: settings_ext_page
+            on_fill:
+              - script.execute: msg_settings_show
   on_shutdown:
     - then:
-        - lambda: |-
-            const int slot = id(msg_settings_slot) - 24;
-            if (slot >= 0 && slot < 4) {
-              id(settings_ext_fn)[slot] = nullptr;
-              id(settings_ext_nav)[slot] = nullptr;
-              id(settings_ext_title)[slot] = nullptr;
-            }
-            id(msg_settings_slot) = -1;
-            if (id(folder_pick_ext_target) == id(msg_dir)) {
-              id(folder_pick_ext_target) = nullptr;
-              id(folder_pick_ext_title) = nullptr;
-            }
+        - lvgl.settings_page.detach:
+            page: set_msg_page
+            slot: 25
+            tables: *msg_settings_tables
+        - script.execute:
+            id: folder_pick_text_drop
+            target: !lambda 'return id(msg_dir);'
+        - lvgl.widget.release: set_nav_messenger
 commands:
   - command: messenger_send
     variables:

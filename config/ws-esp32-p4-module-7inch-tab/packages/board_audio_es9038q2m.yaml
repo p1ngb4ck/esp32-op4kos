@@ -1,0 +1,44 @@
+audio_dac:
+  - platform: es9038q2m_katana
+    id: es9038q2m_dac
+    i2c_id: i2c_bus_a
+    bits_per_sample: 16bit
+    sample_rate: 48000
+
+i2s_audio:
+  - id: i2s_es9038q2m
+    i2s_lrclk_pin:
+      number: GPIO10
+      allow_other_uses: true
+    i2s_bclk_pin:
+      number: GPIO12
+      allow_other_uses: true
+    nvs:
+      namespace: i2s_es9038q2m
+
+speaker:
+  - platform: i2s_audio
+    i2s_audio_id: i2s_es9038q2m
+    id: es9038q2m_speaker
+    i2s_dout_pin:
+      number: GPIO09
+      allow_other_uses: true
+    enable_pin: GPIO45
+    dac_type: external
+    sample_rate: 48000
+    bits_per_sample: 16bit
+    channel: stereo
+    audio_dac: es9038q2m_dac
+    i2s_mode: primary
+
+audio_port:
+  - id: es9038q2m_speaker_port
+    audio_devices_id: audio_register
+    speaker: es9038q2m_speaker
+    name: "I2S ES9038Q2M"
+    type: i2s
+    sample_rate: 48000
+    bits_per_sample: 16
+    num_channels: 2
+    task_stack_in_psram: true
+    default_volume: 0.07

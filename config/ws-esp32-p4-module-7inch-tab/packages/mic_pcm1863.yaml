@@ -1,0 +1,38 @@
+audio_adc:
+  - platform: pcm1863
+    id: pcm1863_adc
+    i2c_id: i2c_bus_a
+    bits_per_sample: 16bit
+
+i2s_audio:
+  - id: i2s_pcm1863
+    i2s_lrclk_pin:
+      number: GPIO10
+      allow_other_uses: true
+    i2s_bclk_pin:
+      number: GPIO12
+      allow_other_uses: true
+    nvs:
+      namespace: i2s_pcm1863
+
+microphone:
+  - platform: i2s_audio
+    id: pcm1863_mic
+    i2s_audio_id: i2s_pcm1863
+    i2s_mode: primary
+    adc_type: external
+    i2s_din_pin:
+      number: GPIO11
+      allow_other_uses: true
+    sample_rate: 16000
+    bits_per_sample: 16bit
+    channel: stereo
+
+audio_port:
+  - id: pcm1863_mic_port
+    audio_devices_id: audio_register
+    microphone: pcm1863_mic
+    name: "PCM1863"
+    type: i2s
+    bits_per_sample: 16
+    channels: [0]

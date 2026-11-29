@@ -957,6 +957,490 @@ lvgl:
                 width: !lambda 'return lv_display_get_vertical_resolution(nullptr);'
                 height: !lambda 'return lv_display_get_vertical_resolution(nullptr);'
                 external_buffer: true
+      - obj:
+          id: set_mf_page
+          styles: plain_style
+          width: 100%
+          pad_all: 20
+          scroll_dir: VER
+          hidden: true
+          layout:
+            type: flex
+            flex_flow: column
+            pad_row: 12
+          widgets:
+            - label:
+                styles: caption_style
+                width: 100%
+                long_mode: wrap
+                text: "Where each tab of the Media browser opens. Choose picks a folder; the button beside the Media browser's path takes the folder open there."
+            - obj:
+                styles: list_style
+                width: 100%
+                height: size_content
+                scrollable: false
+                clickable: false
+                layout:
+                  type: flex
+                  flex_flow: column
+                widgets:
+                  - obj:
+                      styles: row_style
+                      width: 100%
+                      height: size_content
+                      min_height: 72
+                      pad_right: 12
+                      pad_top: 8
+                      pad_bottom: 8
+                      pad_left: 16
+                      scrollable: false
+                      clickable: false
+                      layout: &mf_row_layout
+                        type: flex
+                        flex_flow: row
+                        flex_align_main: start
+                        flex_align_cross: center
+                        flex_align_track: center
+                        pad_column: 14
+                      widgets:
+                        - label:
+                            styles: accent_icon_style
+                            text_font: font_mdi_22
+                            text: "\U000F075A"
+                        - obj:
+                            styles: plain_style
+                            width: 1
+                            flex_grow: 1
+                            height: size_content
+                            scrollable: false
+                            clickable: false
+                            layout: &mf_column_layout
+                              type: flex
+                              flex_flow: column
+                              pad_row: 4
+                            widgets:
+                              - label:
+                                  width: 100%
+                                  long_mode: dot
+                                  text: "Audio"
+                              - label:
+                                  id: set_mf_audio_dir
+                                  styles: caption_style
+                                  width: 100%
+                                  long_mode: dot
+                                  text: ""
+                              - label:
+                                  id: set_mf_audio_none
+                                  styles: caption_style
+                                  width: 100%
+                                  long_mode: dot
+                                  text: "(list of storages)"
+                        - button:
+                            styles: button_style
+                            checked: &mf_button_checked
+                              styles: checked_style
+                            pressed: &mf_button_pressed
+                              styles: pressed_style
+                            focus_key: &mf_button_focus
+                              styles: focus_style
+                            width: size_content
+                            height: 48
+                            layout: &mf_button_layout
+                              type: flex
+                              flex_flow: row
+                              flex_align_main: center
+                              flex_align_cross: center
+                              flex_align_track: center
+                            on_click:
+                              - delay: 0ms
+                              - script.execute:
+                                  id: folder_pick_text
+                                  target: !lambda 'return id(media_dir_audio);'
+                                  start: !lambda 'return id(browser_dirs)[0];'
+                                  title: "Where Audio opens"
+                                  section: 38
+                                  type: 10
+                            widgets: &mf_choose_widgets
+                              - label:
+                                  checked:
+                                    styles: checked_icon_style
+                                  text: ""
+                              - label:
+                                  text: "Choose..."
+                        - button:
+                            styles: [button_style, ghost_button_style]
+                            checked: *mf_button_checked
+                            pressed: *mf_button_pressed
+                            focus_key: *mf_button_focus
+                            width: size_content
+                            height: 48
+                            layout: *mf_button_layout
+                            on_click:
+                              - delay: 0ms
+                              - text.set:
+                                  id: media_dir_audio
+                                  value: ""
+                              - script.execute: media_folders_show
+                            widgets: &mf_reset_widgets
+                              - label:
+                                  checked:
+                                    styles: checked_icon_style
+                                  text: ""
+                              - label:
+                                  text: "Reset"
+                  - obj:
+                      styles: row_style
+                      width: 100%
+                      height: size_content
+                      min_height: 72
+                      pad_right: 12
+                      pad_top: 8
+                      pad_bottom: 8
+                      pad_left: 16
+                      scrollable: false
+                      clickable: false
+                      layout: *mf_row_layout
+                      widgets:
+                        - label:
+                            styles: accent_icon_style
+                            text_font: font_mdi_22
+                            text: "\U000F0230"
+                        - obj:
+                            styles: plain_style
+                            width: 1
+                            flex_grow: 1
+                            height: size_content
+                            scrollable: false
+                            clickable: false
+                            layout: *mf_column_layout
+                            widgets:
+                              - label:
+                                  width: 100%
+                                  long_mode: dot
+                                  text: "Video"
+                              - label:
+                                  id: set_mf_video_dir
+                                  styles: caption_style
+                                  width: 100%
+                                  long_mode: dot
+                                  text: ""
+                              - label:
+                                  id: set_mf_video_none
+                                  styles: caption_style
+                                  width: 100%
+                                  long_mode: dot
+                                  text: "(list of storages)"
+                        - button:
+                            styles: button_style
+                            checked: *mf_button_checked
+                            pressed: *mf_button_pressed
+                            focus_key: *mf_button_focus
+                            width: size_content
+                            height: 48
+                            layout: *mf_button_layout
+                            on_click:
+                              - delay: 0ms
+                              - script.execute:
+                                  id: folder_pick_text
+                                  target: !lambda 'return id(media_dir_video);'
+                                  start: !lambda 'return id(browser_dirs)[1];'
+                                  title: "Where Video opens"
+                                  section: 38
+                                  type: 10
+                            widgets: *mf_choose_widgets
+                        - button:
+                            styles: [button_style, ghost_button_style]
+                            checked: *mf_button_checked
+                            pressed: *mf_button_pressed
+                            focus_key: *mf_button_focus
+                            width: size_content
+                            height: 48
+                            layout: *mf_button_layout
+                            on_click:
+                              - delay: 0ms
+                              - text.set:
+                                  id: media_dir_video
+                                  value: ""
+                              - script.execute: media_folders_show
+                            widgets: *mf_reset_widgets
+                  - obj:
+                      styles: row_style
+                      width: 100%
+                      height: size_content
+                      min_height: 72
+                      pad_right: 12
+                      pad_top: 8
+                      pad_bottom: 8
+                      pad_left: 16
+                      scrollable: false
+                      clickable: false
+                      layout: *mf_row_layout
+                      widgets:
+                        - label:
+                            styles: accent_icon_style
+                            text_font: font_mdi_22
+                            text: "\U000F02E9"
+                        - obj:
+                            styles: plain_style
+                            width: 1
+                            flex_grow: 1
+                            height: size_content
+                            scrollable: false
+                            clickable: false
+                            layout: *mf_column_layout
+                            widgets:
+                              - label:
+                                  width: 100%
+                                  long_mode: dot
+                                  text: "Pictures"
+                              - label:
+                                  id: set_mf_pictures_dir
+                                  styles: caption_style
+                                  width: 100%
+                                  long_mode: dot
+                                  text: ""
+                              - label:
+                                  id: set_mf_pictures_none
+                                  styles: caption_style
+                                  width: 100%
+                                  long_mode: dot
+                                  text: "(list of storages)"
+                        - button:
+                            styles: button_style
+                            checked: *mf_button_checked
+                            pressed: *mf_button_pressed
+                            focus_key: *mf_button_focus
+                            width: size_content
+                            height: 48
+                            layout: *mf_button_layout
+                            on_click:
+                              - delay: 0ms
+                              - script.execute:
+                                  id: folder_pick_text
+                                  target: !lambda 'return id(media_dir_pictures);'
+                                  start: !lambda 'return id(browser_dirs)[2];'
+                                  title: "Where Pictures opens"
+                                  section: 38
+                                  type: 10
+                            widgets: *mf_choose_widgets
+                        - button:
+                            styles: [button_style, ghost_button_style]
+                            checked: *mf_button_checked
+                            pressed: *mf_button_pressed
+                            focus_key: *mf_button_focus
+                            width: size_content
+                            height: 48
+                            layout: *mf_button_layout
+                            on_click:
+                              - delay: 0ms
+                              - text.set:
+                                  id: media_dir_pictures
+                                  value: ""
+                              - script.execute: media_folders_show
+                            widgets: *mf_reset_widgets
+            - label:
+                styles: caption_style
+                width: 100%
+                long_mode: wrap
+                margin_top: 8
+                text: "Slideshow"
+            - obj:
+                styles: box_style
+                width: 100%
+                height: size_content
+                scrollable: false
+                clickable: false
+                layout:
+                  type: flex
+                  flex_flow: column
+                widgets:
+                  - obj:
+                      styles: plain_style
+                      width: 100%
+                      height: size_content
+                      scrollable: false
+                      clickable: false
+                      layout: &mf_slider_head_layout
+                        type: flex
+                        flex_flow: row
+                        flex_align_main: start
+                        flex_align_cross: center
+                        flex_align_track: center
+                        pad_column: 10
+                      widgets:
+                        - label:
+                            long_mode: dot
+                            flex_grow: 1
+                            text: "Time per picture"
+                        - label:
+                            id: set_mf_slideshow_value
+                            styles: caption_style
+                            text: ""
+                  - slider:
+                      id: set_mf_slideshow
+                      styles: slider_style
+                      width: 100%
+                      height: ${ui_slider_track}
+                      ext_click_area: !lambda 'return (esphome::lvgl_layout::value("slider_touch") - ${ui_slider_track}) / 2;'
+                      min_value: 2
+                      max_value: 60
+                      value: 2
+                      indicator: &mf_slider_indicator
+                        styles: slider_indicator_style
+                      knob: &mf_slider_knob
+                        styles: slider_knob_style
+                        focus_key:
+                          styles: focus_style
+                      on_value:
+                        - lvgl.label.update:
+                            id: set_mf_slideshow_value
+                            text:
+                              format: "%d s"
+                              args: ['(int) x']
+                      on_release:
+                        - delay: 0ms
+                        - number.set:
+                            id: slideshow_seconds
+                            value: !lambda 'return x;'
+            - label:
+                styles: caption_style
+                width: 100%
+                long_mode: wrap
+                margin_top: 8
+                text: "Pictures when idle"
+            - obj:
+                styles: list_style
+                width: 100%
+                height: size_content
+                scrollable: false
+                clickable: false
+                layout:
+                  type: flex
+                  flex_flow: column
+                widgets:
+                  - obj:
+                      styles: row_style
+                      width: 100%
+                      height: size_content
+                      min_height: 72
+                      pad_right: 12
+                      pad_top: 8
+                      pad_bottom: 8
+                      pad_left: 16
+                      scrollable: false
+                      clickable: false
+                      layout: *mf_row_layout
+                      widgets:
+                        - label:
+                            styles: accent_icon_style
+                            text_font: font_mdi_22
+                            text: "\U000F02E9"
+                        - obj:
+                            styles: plain_style
+                            width: 1
+                            flex_grow: 1
+                            height: size_content
+                            scrollable: false
+                            clickable: false
+                            layout: *mf_column_layout
+                            widgets:
+                              - label:
+                                  width: 100%
+                                  long_mode: dot
+                                  text: "Pictures folder"
+                              - label:
+                                  id: set_mf_idle_dir
+                                  styles: caption_style
+                                  width: 100%
+                                  long_mode: dot
+                                  text: ""
+                              - label:
+                                  id: set_mf_idle_none
+                                  styles: caption_style
+                                  width: 100%
+                                  long_mode: dot
+                                  text: "(none: choose one)"
+                        - button:
+                            styles: button_style
+                            checked: *mf_button_checked
+                            pressed: *mf_button_pressed
+                            focus_key: *mf_button_focus
+                            width: size_content
+                            height: 48
+                            layout: *mf_button_layout
+                            on_click:
+                              - delay: 0ms
+                              - script.execute:
+                                  id: folder_pick_text
+                                  target: !lambda 'return id(idle_pictures_dir);'
+                                  start: !lambda 'return id(media_dir_pictures)->state;'
+                                  title: "Pictures shown when idle"
+                                  section: 38
+                                  type: 10
+                            widgets: *mf_choose_widgets
+                        - button:
+                            styles: [button_style, ghost_button_style]
+                            checked: *mf_button_checked
+                            pressed: *mf_button_pressed
+                            focus_key: *mf_button_focus
+                            width: size_content
+                            height: 48
+                            layout: *mf_button_layout
+                            on_click:
+                              - delay: 0ms
+                              - text.set:
+                                  id: idle_pictures_dir
+                                  value: ""
+                              - script.execute: media_folders_show
+                            widgets: *mf_reset_widgets
+            - obj:
+                styles: box_style
+                width: 100%
+                height: size_content
+                scrollable: false
+                clickable: false
+                layout:
+                  type: flex
+                  flex_flow: column
+                widgets:
+                  - obj:
+                      styles: plain_style
+                      width: 100%
+                      height: size_content
+                      scrollable: false
+                      clickable: false
+                      layout: *mf_slider_head_layout
+                      widgets:
+                        - label:
+                            long_mode: dot
+                            flex_grow: 1
+                            text: "Picture time"
+                        - label:
+                            id: set_mf_idle_time_value
+                            styles: caption_style
+                            text: ""
+                  - slider:
+                      id: set_mf_idle_time
+                      styles: slider_style
+                      width: 100%
+                      height: ${ui_slider_track}
+                      ext_click_area: !lambda 'return (esphome::lvgl_layout::value("slider_touch") - ${ui_slider_track}) / 2;'
+                      min_value: 2
+                      max_value: 60
+                      value: 2
+                      indicator: *mf_slider_indicator
+                      knob: *mf_slider_knob
+                      on_value:
+                        - lvgl.label.update:
+                            id: set_mf_idle_time_value
+                            text:
+                              format: "%d s"
+                              args: ['(int) x']
+                      on_release:
+                        - delay: 0ms
+                        - number.set:
+                            id: idle_picture_seconds
+                            value: !lambda 'return x;'
 
 image:
   - platform: online_image
@@ -1050,6 +1534,7 @@ switch:
           name: idle_pick
           number: 14
     on_state:
+      - lvgl.settings_page.changed: 14
       - package_manager.call:
           name: settings_refresh
           number: 8
@@ -1070,6 +1555,8 @@ number:
     max_value: 60
     step: 1
     unit_of_measurement: s
+    on_value:
+      - lvgl.settings_page.changed: 14
 
 text:
   - platform: template
@@ -1196,6 +1683,67 @@ globals:
     type: std::array<std::vector<std::array<std::string, 2>>, 3>
 
 script:
+  - id: media_folders_show
+    then:
+      - delay: 0ms
+      - if:
+          condition:
+            not:
+              - lvgl.is_paused:
+          then:
+            - lvgl.label.update:
+                id: set_mf_audio_dir
+                text: !lambda 'return id(media_dir_audio)->state;'
+            - lvgl.widget.update:
+                id: set_mf_audio_dir
+                hidden: !lambda 'return id(media_dir_audio)->state.empty();'
+            - lvgl.widget.update:
+                id: set_mf_audio_none
+                hidden: !lambda 'return !id(media_dir_audio)->state.empty();'
+            - lvgl.label.update:
+                id: set_mf_video_dir
+                text: !lambda 'return id(media_dir_video)->state;'
+            - lvgl.widget.update:
+                id: set_mf_video_dir
+                hidden: !lambda 'return id(media_dir_video)->state.empty();'
+            - lvgl.widget.update:
+                id: set_mf_video_none
+                hidden: !lambda 'return !id(media_dir_video)->state.empty();'
+            - lvgl.label.update:
+                id: set_mf_pictures_dir
+                text: !lambda 'return id(media_dir_pictures)->state;'
+            - lvgl.widget.update:
+                id: set_mf_pictures_dir
+                hidden: !lambda 'return id(media_dir_pictures)->state.empty();'
+            - lvgl.widget.update:
+                id: set_mf_pictures_none
+                hidden: !lambda 'return !id(media_dir_pictures)->state.empty();'
+            - lvgl.label.update:
+                id: set_mf_idle_dir
+                text: !lambda 'return id(idle_pictures_dir).state;'
+            - lvgl.widget.update:
+                id: set_mf_idle_dir
+                hidden: !lambda 'return id(idle_pictures_dir).state.empty();'
+            - lvgl.widget.update:
+                id: set_mf_idle_none
+                hidden: !lambda 'return !id(idle_pictures_dir).state.empty();'
+            - lvgl.slider.update:
+                id: set_mf_slideshow
+                value: !lambda 'return id(slideshow_seconds).state;'
+            - lvgl.label.update:
+                id: set_mf_slideshow_value
+                text:
+                  format: "%d s"
+                  args: ['static_cast<int>(id(slideshow_seconds).state)']
+            - lvgl.slider.update:
+                id: set_mf_idle_time
+                value: !lambda 'return id(idle_picture_seconds).state;'
+            - lvgl.label.update:
+                id: set_mf_idle_time_value
+                text:
+                  format: "%d s"
+                  args: ['static_cast<int>(id(idle_picture_seconds).state)']
+
   # The back key: the topmost popup closes, else a picture leaves full screen, else a full-screen
   # video or channel stops, else a page goes back to Home.
   # ============================================================== picture screensaver ======
@@ -2486,6 +3034,7 @@ script:
   # Settings > Media folders, once LVGL draws.
   - id: slideshow_time_show
     then:
+      - lvgl.settings_page.changed: 14
       - lambda: |-
           if (!id(ui_ready) || id(lvgl_ui).is_paused())
             return;
@@ -2496,8 +3045,6 @@ script:
           lv_obj_t *dd = id(picture_time_dd)->obj;
           lv_dropdown_set_text(dd, text);
           lv_dropdown_set_selected(dd, MediaPictures::slideshow_step_index(ms));
-          if (id(settings_page)->is_showing() && id(settings_section) == 38)
-            id(settings_fill)->execute(false);
 
   # Caption, browser selection and slideshow button follow what the player shows.
   - id: picture_sync
@@ -2771,19 +3318,6 @@ package_handler:
       id(hdr_now_track) = id(audio_queue).active() && track >= 0 ? id(audio_queue).title(track) : std::string();
       id(hdr_now_file) = id(avi_video) != nullptr ? id(avi_video).current_file() : std::string();
       return true;
-  - name: media_folder_pick
-    lambda: |-
-      text::Text *const dirs[] = {id(media_dir_audio), id(media_dir_video), id(media_dir_pictures), id(idle_pictures_dir)};
-      static const char *const TITLES[] = {"Where Audio opens", "Where Video opens", "Where Pictures opens",
-                                           "Pictures shown when idle"};
-      if (number < 0 || number > 3)
-        return false;
-      id(folder_pick_ext_target) = dirs[number];
-      id(folder_pick_ext_default) = number == 3 ? id(media_dir_pictures)->state : id(browser_dirs)[number];
-      id(folder_pick_ext_title) = TITLES[number];
-      id(folder_pick_ext_section) = 38;
-      id(folder_pick_open)->execute(10);
-      return true;
   - name: back
     lambda: |-
       if (id(picture_fullscreen_on)) {
@@ -2953,130 +3487,46 @@ esphome:
               if (id(ss_page) != static_cast<int>(id(media_page)->index) && !id(lvgl_ui).is_paused())
                 id(lvgl_ui).show_page(id(ss_page), LV_SCREEN_LOAD_ANIM_NONE, 0);
             }
-            id(settings_ext_fn)[14] = nullptr;
-            id(settings_ext_nav)[14] = nullptr;
-            id(settings_ext_title)[14] = nullptr;
-            id(idle_ext_title)[14] = nullptr;
-            if (id(folder_pick_ext_target) == id(media_dir_audio) || id(folder_pick_ext_target) == id(media_dir_video) ||
-                id(folder_pick_ext_target) == id(media_dir_pictures) || id(folder_pick_ext_target) == id(idle_pictures_dir)) {
-              id(folder_pick_ext_target) = nullptr;
-              id(folder_pick_ext_title) = nullptr;
-            }
+        - script.execute:
+            id: folder_pick_text_drop
+            target: !lambda 'return id(media_dir_audio);'
+        - script.execute:
+            id: folder_pick_text_drop
+            target: !lambda 'return id(media_dir_video);'
+        - script.execute:
+            id: folder_pick_text_drop
+            target: !lambda 'return id(media_dir_pictures);'
+        - script.execute:
+            id: folder_pick_text_drop
+            target: !lambda 'return id(idle_pictures_dir);'
+        - lvgl.settings_page.detach:
+            page: set_mf_page
+            slot: 14
+            idle_table: idle_ext_title
+            tables: &mf_settings_tables
+              fn: settings_ext_fn
+              nav: settings_ext_nav
+              title: settings_ext_title
+              group: settings_ext_group
+              page: settings_ext_page
   on_boot:
     - priority: -100
       then:
+        - lvgl.settings_page.attach:
+            page: set_mf_page
+            beside: settings_body
+            nav: set_nav_folders
+            slot: 14
+            title: "Media folders"
+            group: 2
+            tables: *mf_settings_tables
+            idle:
+              title: "Pictures"
+              table: idle_ext_title
+              switch: idle_pictures
+            on_fill:
+              - script.execute: media_folders_show
         - lambda: |-
-            id(settings_ext_nav)[14] = id(set_nav_folders);
-            id(settings_ext_title)[14] = "Media folders";
-            id(settings_ext_group)[14] = 2;
-            id(idle_ext_title)[14] = "Pictures";
-            id(settings_ext_fn)[14] = [](int mode, int code, lv_obj_t *body, uint32_t *signature) -> bool {
-              text::Text *const dirs[] = {id(media_dir_audio), id(media_dir_video), id(media_dir_pictures), id(idle_pictures_dir)};
-              if (mode == 20)
-                return id(idle_pictures).state;
-              if (mode == 21) {
-                if (code != 0)
-                  id(idle_pictures).turn_on();
-                else if (id(idle_pictures).state)
-                  id(idle_pictures).turn_off();
-                return false;
-              }
-              if (mode == 0) {
-                *signature = *signature * 31 + static_cast<uint32_t>(id(slideshow_seconds).state);
-                *signature = *signature * 31 + static_cast<uint32_t>(id(idle_picture_seconds).state) + (id(idle_pictures).state ? 1000 : 0);
-                return false;
-              }
-              if (mode == 3) {
-                if (code == 5000)
-                  id(slideshow_seconds).make_call().set_value(static_cast<int>(*signature)).perform();
-                else if (code == 5001)
-                  id(idle_picture_seconds).make_call().set_value(static_cast<int>(*signature)).perform();
-                return false;
-              }
-              if (mode == 2) {
-                const int index = code / 2;
-                if (code < 0 || index > 3)
-                  return true;
-                if (code % 2 == 0) {
-                  package_manager::call("media_folder_pick", "", index);
-                  return true;
-                }
-                auto call = dirs[index]->make_call();
-                call.set_value(std::string());
-                call.perform();
-                return false;
-              }
-              if (mode != 1)
-                return false;
-              auto caption = [](lv_obj_t *parent, const char *text) {
-                lv_obj_t *label = id(kit_label)(parent, text, id(caption_style));
-                lv_obj_set_width(label, lv_pct(100));
-                lv_label_set_long_mode(label, LV_LABEL_LONG_MODE_WRAP);
-                return label;
-              };
-              caption(body, "Where each tab of the Media browser opens. Choose picks a folder; the button beside "
-                            "the Media browser's path takes the folder open there.");
-              static const char *const NAMES[] = {"Audio", "Video", "Pictures"};
-              static const char *const ICONS[] = {"\U000F075A", "\U000F0230", "\U000F02E9"};
-              lv_obj_t *folders = id(kit_box)(body, id(list_style), false);
-              for (int i = 0; i < 3; i++) {
-                lv_obj_t *row = id(kit_box)(folders, id(row_style), true);
-                lv_obj_set_style_min_height(row, 72, LV_PART_MAIN);
-                lv_obj_set_style_pad_right(row, 12, LV_PART_MAIN);
-                lv_obj_set_style_pad_ver(row, 8, LV_PART_MAIN);
-                lv_obj_set_style_pad_left(row, 16, LV_PART_MAIN);
-                lv_obj_set_style_pad_column(row, 14, LV_PART_MAIN);
-                lv_obj_t *icon = id(kit_label)(row, ICONS[i], id(accent_icon_style));
-                lv_obj_set_style_text_font(icon, id(font_mdi_22)->get_lv_font(), LV_PART_MAIN);
-                const std::string &dir = dirs[i]->state;
-                lv_obj_t *column = id(kit_box)(row, nullptr, false);
-                lv_obj_set_width(column, 1);
-                lv_obj_set_flex_grow(column, 1);
-                lv_obj_set_style_pad_row(column, 4, LV_PART_MAIN);
-                lv_obj_t *first = id(kit_label)(column, NAMES[i], nullptr);
-                lv_obj_set_width(first, lv_pct(100));
-                lv_label_set_long_mode(first, LV_LABEL_LONG_MODE_DOTS);
-                lv_obj_t *second = id(kit_label)(column, !dir.empty() ? dir : std::string("(list of storages)"), id(caption_style));
-                lv_obj_set_width(second, lv_pct(100));
-                lv_label_set_long_mode(second, LV_LABEL_LONG_MODE_DOTS);
-                id(kit_button)(row, LV_SYMBOL_DIRECTORY, runtime_language::tr("Choose..."), i * 2, 0);
-                id(kit_button)(row, LV_SYMBOL_REFRESH, runtime_language::tr("Reset"), i * 2 + 1, 1);
-              }
-              lv_obj_set_style_margin_top(caption(body, runtime_language::tr("Slideshow")), 8, LV_PART_MAIN);
-              id(kit_slider)(body, runtime_language::tr("Time per picture"), 2, 60, static_cast<int>(id(slideshow_seconds).state), " s", 5000,
-                             nullptr);
-              lv_obj_set_style_margin_top(caption(body, runtime_language::tr("Pictures when idle")), 8, LV_PART_MAIN);
-              {
-                lv_obj_t *row = id(kit_box)(id(kit_box)(body, id(list_style), false), id(row_style), true);
-                lv_obj_set_style_min_height(row, 72, LV_PART_MAIN);
-                lv_obj_set_style_pad_right(row, 12, LV_PART_MAIN);
-                lv_obj_set_style_pad_ver(row, 8, LV_PART_MAIN);
-                lv_obj_set_style_pad_left(row, 16, LV_PART_MAIN);
-                lv_obj_set_style_pad_column(row, 14, LV_PART_MAIN);
-                lv_obj_t *icon = id(kit_label)(row, "\U000F02E9", id(accent_icon_style));
-                lv_obj_set_style_text_font(icon, id(font_mdi_22)->get_lv_font(), LV_PART_MAIN);
-                const std::string &dir = id(idle_pictures_dir).state;
-                lv_obj_t *column = id(kit_box)(row, nullptr, false);
-                lv_obj_set_width(column, 1);
-                lv_obj_set_flex_grow(column, 1);
-                lv_obj_set_style_pad_row(column, 4, LV_PART_MAIN);
-                lv_obj_t *first = id(kit_label)(column, "Pictures folder", nullptr);
-                lv_obj_set_width(first, lv_pct(100));
-                lv_label_set_long_mode(first, LV_LABEL_LONG_MODE_DOTS);
-                lv_obj_t *second = id(kit_label)(column, !dir.empty() ? dir : std::string("(none: choose one)"), id(caption_style));
-                lv_obj_set_width(second, lv_pct(100));
-                lv_label_set_long_mode(second, LV_LABEL_LONG_MODE_DOTS);
-                id(kit_button)(row, LV_SYMBOL_DIRECTORY, runtime_language::tr("Choose..."), 6, 0);
-                id(kit_button)(row, LV_SYMBOL_REFRESH, runtime_language::tr("Reset"), 7, 1);
-              }
-              id(kit_slider)(body, runtime_language::tr("Picture time"), 2, 60, static_cast<int>(id(idle_picture_seconds).state), " s", 5001,
-                             nullptr);
-              return false;
-            };
-            id(media_out)->add_on_outputs_changed_callback([]() {
-              if (id(ui_ready) && !id(lvgl_ui).is_paused() && id(settings_page)->is_showing() && id(settings_section) == 34)
-                id(settings_fill)->execute(false);
-            });
             id(speaker_media_player_id)->add_on_state_callback([](media_player::MediaPlayerState state) {
               package_manager::call("playing_changed");
             });
@@ -3096,9 +3546,9 @@ esphome:
               id(avi_video).set_canvas(id(media_video_canvas), id(media_canvas_w), id(media_canvas_h));
               id(avi_video).set_speaker(id(media_out));
               id(avi_video).set_audio_latency_lambda([]() -> int32_t {
-                if (id(output_latency_fn) == nullptr)
+                if (audio_devices::global_audio_devices == nullptr)
                   return 0;
-                return id(output_latency_fn)(id(media_out).output_name(id(media_out).active_output()));
+                return audio_devices::global_audio_devices->output_latency(id(media_out).output_name(id(media_out).active_output()));
               });
             }
             if (id(tv_stream) != nullptr) {
@@ -3185,6 +3635,8 @@ speaker:
     num_channels: 2
     buffer_duration: 500ms
     task_stack_in_psram: false  # internal: LVGL's copies evict a PSRAM stack (stutter)
+    on_outputs_changed:
+      - lvgl.settings_page.changed: 10
   - platform: resampler            # audio files of the avi media player into media_out
     id: file_resampler
     output_speaker: media_out

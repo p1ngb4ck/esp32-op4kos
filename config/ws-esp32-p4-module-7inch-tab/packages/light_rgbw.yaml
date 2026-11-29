@@ -1,0 +1,26 @@
+output:
+  - platform: ledc
+    id: light_rgbw_r
+    pin:
+      number: GPIO40
+      allow_other_uses: true
+  - platform: ledc
+    id: light_rgbw_g
+    pin:
+      number: GPIO41
+      allow_other_uses: true
+  - platform: ledc
+    id: light_rgbw_b
+    pin: GPIO42
+  - platform: ledc
+    id: light_rgbw_w
+    pin: GPIO43
+
+light:
+  - platform: rgbw
+    id: light_rgbw
+    red: light_rgbw_r
+    green: light_rgbw_g
+    blue: light_rgbw_b
+    white: light_rgbw_w
+    name: "RGBW LED"

@@ -1,0 +1,36 @@
+i2s_audio:
+  - id: i2s_dac
+    i2s_lrclk_pin:
+      number: GPIO10
+      allow_other_uses: true
+    i2s_bclk_pin:
+      number: GPIO12
+      allow_other_uses: true
+    nvs:
+      namespace: i2s_dac
+
+speaker:
+  - platform: i2s_audio
+    i2s_audio_id: i2s_dac
+    id: i2s_dac_speaker
+    i2s_dout_pin:
+      number: GPIO09
+      allow_other_uses: true
+    enable_pin: GPIO46
+    dac_type: external
+    sample_rate: 16000
+    bits_per_sample: 16bit
+    channel: mono
+    i2s_mode: primary
+
+audio_port:
+  - id: i2s_dac_speaker_port
+    audio_devices_id: audio_register
+    speaker: i2s_dac_speaker
+    name: "I2S DAC"
+    type: i2s
+    sample_rate: 16000
+    bits_per_sample: 16
+    num_channels: 1
+    task_stack_in_psram: true
+    default_volume: 0.07

@@ -1,0 +1,74 @@
+audio_dac:
+  - platform: es8388
+    id: es8388_codec
+    i2c_id: i2c_bus_a
+
+select:
+  - platform: es8388
+    es8388_id: es8388_codec
+    dac_output:
+      name: "ES8388 output"
+    adc_input_mic:
+      name: "ES8388 microphone input"
+
+i2s_audio:
+  - id: i2s_es8388
+    i2s_lrclk_pin:
+      number: GPIO10
+      allow_other_uses: true
+    i2s_bclk_pin:
+      number: GPIO12
+      allow_other_uses: true
+    i2s_mclk_pin:
+      number: GPIO13
+      allow_other_uses: true
+    full_duplex: true
+    nvs:
+      namespace: i2s_es8388
+
+microphone:
+  - platform: i2s_audio
+    id: es8388_mic
+    i2s_audio_id: i2s_es8388
+    i2s_mode: primary
+    adc_type: external
+    i2s_din_pin:
+      number: GPIO11
+      allow_other_uses: true
+    sample_rate: 16000
+    bits_per_sample: 16bit
+    channel: stereo
+
+speaker:
+  - platform: i2s_audio
+    i2s_audio_id: i2s_es8388
+    id: es8388_speaker
+    i2s_dout_pin:
+      number: GPIO09
+      allow_other_uses: true
+    enable_pin: GPIO7
+    dac_type: external
+    sample_rate: 16000
+    bits_per_sample: 16bit
+    channel: stereo
+    audio_dac: es8388_codec
+    i2s_mode: primary
+
+audio_port:
+  - id: es8388_speaker_port
+    audio_devices_id: audio_register
+    speaker: es8388_speaker
+    name: "I2S ES8388"
+    type: i2s
+    sample_rate: 16000
+    bits_per_sample: 16
+    num_channels: 2
+    task_stack_in_psram: true
+    default_volume: 0.07
+  - id: es8388_mic_port
+    audio_devices_id: audio_register
+    microphone: es8388_mic
+    name: "ES8388"
+    type: i2s
+    bits_per_sample: 16
+    channels: [0]

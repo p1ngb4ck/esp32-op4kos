@@ -1,0 +1,36 @@
+mipi_dsi_model:
+  - display_id: main_display
+    model: ELECROW-P4-7
+    backlight_id: display_backlight_output_elecrow_p4_7
+    reset_pin: GPIO5
+
+output:
+  - platform: ledc
+    id: display_backlight_output_elecrow_p4_7
+    pin:
+      number: GPIO20
+      allow_other_uses: true
+    frequency: 30000Hz
+
+touchscreen:
+  - platform: gt911
+    i2c_id: i2c_bus_a
+    address: 0x5D
+    id: touch_elecrow_p4_7
+    display: main_display
+    reset_pin:
+      number: GPIO40
+      allow_other_uses: true
+    interrupt_pin:
+      number: GPIO41
+      allow_other_uses: true
+    transform:
+      swap_xy: false
+      mirror_x: false
+      mirror_y: false
+    update_interval: 100ms
+    on_touch:
+      - logger.log:
+          tag: touch
+          format: "touch x=%d y=%d"
+          args: [touch.x, touch.y]

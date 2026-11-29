@@ -12,20 +12,34 @@ audio_port:
     task_stack_in_psram: false
 
 binary_sensor:
-  - platform: template
-    name: "BT audio connected"
-    lambda: 'return id(bt).is_connected();'
-  - platform: template
-    name: "BT audio streaming"
-    lambda: 'return id(bt).is_streaming();'
-  - platform: template
-    name: "BT audio paired"
-    lambda: 'return id(bt).has_stored_device();'
+  - platform: bt_offload
+    bt_offload_id: bt
+    audio_connected:
+      id: bt_audio_connected_state
+      name: "BT audio connected"
+      on_state:
+        - script.execute: bt_audio_output_info
+        - script.execute: bt_audio_out_show
+    audio_streaming:
+      name: "BT audio streaming"
+    audio_paired:
+      name: "BT audio paired"
+      on_state:
+        - script.execute: bt_audio_output_info
+        - script.execute: bt_audio_out_show
+    audio_paging:
+      id: bt_audio_paging_state
+      internal: true
+      on_state:
+        - script.execute: bt_audio_rows_show
 
 number:
   - platform: bt_offload
     bt_offload_id: bt
     name: "BT audio delay"
+    on_value:
+      - script.execute: bt_audio_output_info
+      - script.execute: bt_audio_out_show
   - platform: template
     id: bt_paging_interval
     name: "BT audio paging interval"
@@ -39,9 +53,10 @@ number:
     step: 10
     unit_of_measurement: s
     on_value:
-      - lambda: |-
-          id(bt).set_paging_interval(static_cast<uint32_t>(x));
-          package_manager::call("settings_refresh", "", 26);
+      - bt_offload.set_paging_interval:
+          id: bt
+          seconds: !lambda 'return static_cast<int>(x);'
+      - script.execute: bt_audio_rows_show
 
 select:
   - platform: template
@@ -54,132 +69,421 @@ select:
     optimistic: true
     restore_value: true
     on_value:
-      - lambda: |-
-          id(bt).set_paging(x == "Paging");
-          package_manager::call("settings_refresh", "", 26);
+      - bt_offload.set_paging:
+          id: bt
+          paging: !lambda 'return i;'
+      - script.execute: bt_audio_rows_show
 
 script:
+  - id: bt_audio_rows_show
+    mode: restart
+    then:
+      - delay: 0ms
+      - if:
+          condition:
+            not:
+              - lvgl.is_paused:
+          then:
+            - if:
+                condition:
+                  bt_offload.is_paging: bt
+                then:
+                  - lvgl.widget.update:
+                      id: set_bt_audio_listen
+                      state:
+                        checked: false
+                  - lvgl.widget.update:
+                      id: set_bt_audio_paging
+                      state:
+                        checked: true
+                  - lvgl.widget.show: set_bt_audio_interval
+                else:
+                  - lvgl.widget.update:
+                      id: set_bt_audio_listen
+                      state:
+                        checked: true
+                  - lvgl.widget.update:
+                      id: set_bt_audio_paging
+                      state:
+                        checked: false
+                  - lvgl.widget.hide: set_bt_audio_interval
+            - lvgl.slider.update:
+                id: set_bt_audio_interval_slider
+                value: !lambda 'return id(bt_paging_interval).state;'
+            - lvgl.label.update:
+                id: set_bt_audio_interval_value
+                text:
+                  format: "%.0f s"
+                  args: ['id(bt_paging_interval).state']
+
+  - id: bt_audio_out_show
+    mode: restart
+    then:
+      - delay: 0ms
+      - if:
+          condition:
+            not:
+              - lvgl.is_paused:
+          then:
+            - bt_offload.audio_read:
+                id: bt
+                on_read:
+                  - if:
+                      condition:
+                        binary_sensor.is_on: bt_audio_connected_state
+                      then:
+                        - lvgl.widget.hide: set_bt_audio_delay_off
+                        - lvgl.widget.show: set_bt_audio_delay_box
+                      else:
+                        - lvgl.widget.show: set_bt_audio_delay_off
+                        - lvgl.widget.hide: set_bt_audio_delay_box
+                  - lvgl.slider.update:
+                      id: set_bt_audio_delay_slider
+                      value: !lambda 'return delay_ms;'
+                  - lvgl.label.update:
+                      id: set_bt_audio_delay_value
+                      text:
+                        format: "%d ms"
+                        args: ['delay_ms']
+                on_none:
+                  - lvgl.widget.show: set_bt_audio_delay_off
+                  - lvgl.widget.hide: set_bt_audio_delay_box
+
+  - id: bt_audio_delay_set
+    parameters:
+      ms: int
+    then:
+      - delay: 0ms
+      - bt_offload.set_output_delay:
+          id: bt
+          delay: !lambda 'return ms;'
+          step: 10
+      - script.execute: bt_audio_out_show
+
+  - id: bt_audio_reconnect_set
+    parameters:
+      index: int
+    then:
+      - delay: 0ms
+      - select.set_index:
+          id: bt_reconnect
+          index: !lambda 'return index;'
+
+  - id: bt_audio_interval_set
+    parameters:
+      seconds: int
+    then:
+      - delay: 0ms
+      - number.set:
+          id: bt_paging_interval
+          value: !lambda 'return (seconds + 5) / 10 * 10;'
+
+  - id: bt_audio_output_info
+    mode: restart
+    then:
+      - bt_offload.audio_read:
+          id: bt
+          on_read:
+            - audio_devices.output_info:
+                id: audio_register
+                output: "Bluetooth"
+                shown: true
+                detail: !lambda 'return name;'
+                latency_ms: !lambda 'return delay_ms;'
+          on_none:
+            - audio_devices.output_info:
+                id: audio_register
+                output: "Bluetooth"
+                shown: false
+                latency_ms: 0
+
   - id: bt_reconnect_hold
     then:
-      - lambda: |-
-          id(bt).set_reconnect_paused(package_manager::call("playing"));
+      - if:
+          condition:
+            package_manager.call: playing
+          then:
+            - bt_offload.set_reconnect_paused:
+                id: bt
+                paused: true
+          else:
+            - bt_offload.set_reconnect_paused:
+                id: bt
+                paused: false
 
 package_handler:
   - name: bt_audio_connected
-    lambda: |-
-      return id(bt).is_connected();
+    condition:
+      binary_sensor.is_on: bt_audio_connected_state
+    on_call: []
   - name: playing_changed
-    lambda: |-
-      id(bt_reconnect_hold)->execute();
-      return false;
+    on_call:
+      - script.execute: bt_reconnect_hold
 
 esphome:
   on_shutdown:
     - then:
-        - lambda: |-
-            id(bt).set_paging(false);
-            id(bt_audio_rows_fn) = nullptr;
-            id(output_detail_fn) = nullptr;
-            id(output_rows_fn) = nullptr;
-            id(output_latency_fn) = nullptr;
+        - audio_devices.output_info_clear:
+            id: audio_register
+            output: "Bluetooth"
+        - bt_offload.set_paging:
+            id: bt
+            paging: false
+    - then:
+        - lvgl.widget.release: set_bt_audio_part
+        - lvgl.widget.release:
+            id: set_bt_audio_delay_part
+            from: [set_aout_extra]
   on_boot:
     - priority: -100
       then:
-        - lambda: |-
-            id(output_detail_fn) = [](const char *name, std::string *detail) -> bool {
-              if (strcmp(name, "Bluetooth") != 0)
-                return true;
-              if (!id(bt).has_stored_device())
-                return false;
-              if (detail != nullptr) {
-                for (const auto &record : id(bt).records()) {
-                  if (record.slot == id(bt).pairing_slot() && record.name[0] != '\0') {
-                    *detail = record.name;
-                    break;
-                  }
-                }
-              }
-              return true;
-            };
-            id(output_latency_fn) = [](const char *name) -> int32_t {
-              if (strcmp(name, "Bluetooth") != 0 || !id(bt).is_connected())
-                return 0;
-              return id(bt).output_delay_ms();
-            };
-            if (package_feature_("ui"))
-            id(output_rows_fn) = [](int mode, int code, lv_obj_t *body, uint32_t *signature) -> bool {
-              if (mode == 0) {
-                *signature = *signature * 31 + (id(bt).has_stored_device() ? 1 : 0) + (id(bt).is_connected() ? 2 : 0);
-                return true;
-              }
-              if (mode == 3) {
-                if (code != 2000)
-                  return false;
-                const int value = static_cast<int>(*signature);
-                id(bt).set_output_delay_ms(static_cast<int32_t>(value >= 0 ? (value + 5) / 10 * 10 : -((-value + 5) / 10 * 10)));
-                return true;
-              }
-              if (mode != 1)
-                return false;
-              auto caption = [](lv_obj_t *parent, const char *text) {
-                lv_obj_t *label = id(kit_label)(parent, text, id(caption_style));
-                lv_obj_set_width(label, lv_pct(100));
-                lv_label_set_long_mode(label, LV_LABEL_LONG_MODE_WRAP);
-                return label;
-              };
-              lv_obj_set_style_margin_top(caption(body, runtime_language::tr("Bluetooth audio delay")), 8, LV_PART_MAIN);
-              if (!id(bt).is_connected()) {
-                lv_obj_t *box = id(kit_box)(body, id(box_style), false);
-                caption(box, runtime_language::tr("Connect the Bluetooth audio device: the delay is kept per device."));
-              } else {
-                lv_obj_t *box = id(kit_slider)(body, runtime_language::tr("Delay"), static_cast<int>(id(bt).min_output_delay_ms()),
-                                               static_cast<int>(id(bt).max_output_delay_ms()),
-                                               static_cast<int>(id(bt).output_delay_ms()), " ms", 2000, nullptr);
-                caption(box, "How late the device plays what it gets. Plus: the picture waits this long (the sound "
-                             "starts ahead). Minus: the sound waits this long (when it comes before the picture). "
-                             "0: the default. Kept per device.");
-              }
-              return true;
-            };
-            if (package_feature_("ui"))
-            id(bt_audio_rows_fn) = [](int mode, int code, lv_obj_t *body, uint32_t *signature) -> bool {
-              if (mode == 0) {
-                *signature = *signature * 31 + (id(bt).is_paging() ? 1 : 0) + id(bt).get_paging_interval() * 2;
-                return true;
-              }
-              if (mode == 2) {
-                if (code != 110 && code != 111)
-                  return false;
-                id(bt_reconnect).make_call().set_option(code == 111 ? "Paging" : "Listen").perform();
-                return true;
-              }
-              if (mode == 3) {
-                if (code != 2100)
-                  return false;
-                const int value = static_cast<int>(*signature);
-                id(bt_paging_interval).make_call().set_value((value + 5) / 10 * 10).perform();
-                return true;
-              }
-              if (mode != 1)
-                return false;
-              auto caption = [](lv_obj_t *parent, const std::string &text) {
-                lv_obj_t *label = id(kit_label)(parent, text, id(caption_style));
-                lv_obj_set_width(label, lv_pct(100));
-                lv_label_set_long_mode(label, LV_LABEL_LONG_MODE_WRAP);
-                return label;
-              };
-              const bool paging = id(bt).is_paging();
-              lv_obj_set_style_margin_top(caption(body, runtime_language::tr("Reconnecting the audio device")), 8, LV_PART_MAIN);
-              lv_obj_t *modes = id(kit_box)(body, nullptr, true);
-              lv_obj_set_style_pad_column(modes, 10, LV_PART_MAIN);
-              lv_obj_set_width(id(kit_button)(modes, "", runtime_language::tr("Listen"), 110, paging ? 0 : 4), 180);
-              lv_obj_set_width(id(kit_button)(modes, "", runtime_language::tr("Paging"), 111, paging ? 4 : 0), 180);
-              caption(body, runtime_language::tr("Listen: the device connects on its own when it is switched on."));
-              caption(body, runtime_language::tr("Paging: the panel calls the device while nothing plays."));
-              if (paging) {
-                lv_obj_t *box = id(kit_slider)(body, runtime_language::tr("Paging interval"), 10, 600,
-                                               static_cast<int>(id(bt).get_paging_interval()), " s", 2100, nullptr);
-                lv_obj_set_width(box, lv_pct(50));
-              }
-              return true;
-            };
+        - script.execute: bt_audio_output_info
+        - if:
+            condition:
+              package_manager.feature: ui
+            then:
+              - lvgl.widget.embed:
+                  id: set_bt_audio_part
+                  host: bluetooth_audio
+              - lvgl.widget.embed:
+                  id: set_bt_audio_delay_part
+                  into: set_aout_extra
+              - lvgl.widget.show: set_bt_audio_delay_part
+              - script.execute: bt_audio_rows_show
+              - script.execute: bt_audio_out_show
+
+lvgl:
+  top_layer:
+    widgets:
+      - obj:
+          id: set_bt_audio_delay_part
+          styles: plain_style
+          hidden: true
+          width: 100%
+          height: size_content
+          scrollable: false
+          clickable: false
+          layout:
+            type: flex
+            flex_flow: column
+            pad_row: 12
+          widgets:
+            - label:
+                styles: caption_style
+                width: 100%
+                long_mode: wrap
+                margin_top: 8
+                text: "Bluetooth audio delay"
+            - obj:
+                id: set_bt_audio_delay_off
+                styles: box_style
+                width: 100%
+                height: size_content
+                scrollable: false
+                clickable: false
+                layout:
+                  type: flex
+                  flex_flow: column
+                widgets:
+                  - label:
+                      styles: caption_style
+                      width: 100%
+                      long_mode: wrap
+                      text: "Connect the Bluetooth audio device: the delay is kept per device."
+            - obj:
+                id: set_bt_audio_delay_box
+                styles: box_style
+                hidden: true
+                width: 100%
+                height: size_content
+                scrollable: false
+                clickable: false
+                layout:
+                  type: flex
+                  flex_flow: column
+                widgets:
+                  - obj:
+                      styles: plain_style
+                      width: 100%
+                      height: size_content
+                      scrollable: false
+                      clickable: false
+                      layout:
+                        type: flex
+                        flex_flow: row
+                        flex_align_cross: center
+                        flex_align_track: center
+                        pad_column: 10
+                      widgets:
+                        - label:
+                            flex_grow: 1
+                            long_mode: dot
+                            text: "Delay"
+                        - label:
+                            id: set_bt_audio_delay_value
+                            styles: caption_style
+                            text: ""
+                  - slider:
+                      id: set_bt_audio_delay_slider
+                      styles: slider_style
+                      width: 100%
+                      height: ${ui_slider_track}
+                      ext_click_area: !lambda 'return (esphome::lvgl_layout::value("slider_touch") - ${ui_slider_track}) / 2;'
+                      min_value: -800
+                      max_value: 1600
+                      indicator:
+                        styles: slider_indicator_style
+                      knob:
+                        styles: slider_knob_style
+                        focus_key:
+                          styles: focus_style
+                      on_value:
+                        - lvgl.label.update:
+                            id: set_bt_audio_delay_value
+                            text:
+                              format: "%.0f ms"
+                              args: ['x']
+                      on_release:
+                        - script.execute:
+                            id: bt_audio_delay_set
+                            ms: !lambda 'return static_cast<int>(x);'
+                  - label:
+                      styles: caption_style
+                      width: 100%
+                      long_mode: wrap
+                      text: "How late the device plays what it gets. Plus: the picture waits this long (the sound starts ahead). Minus: the sound waits this long (when it comes before the picture). 0: the default. Kept per device."
+      - obj:
+          id: set_bt_audio_part
+          styles: plain_style
+          hidden: true
+          width: 100%
+          height: size_content
+          scrollable: false
+          clickable: false
+          layout:
+            type: flex
+            flex_flow: column
+            pad_row: 12
+          widgets:
+            - label:
+                styles: caption_style
+                width: 100%
+                long_mode: wrap
+                margin_top: 8
+                text: "Reconnecting the audio device"
+            - obj:
+                styles: plain_style
+                width: 100%
+                height: size_content
+                scrollable: false
+                clickable: false
+                layout:
+                  type: flex
+                  flex_flow: row
+                  flex_align_cross: center
+                  flex_align_track: center
+                  pad_column: 10
+                widgets:
+                  - button:
+                      id: set_bt_audio_listen
+                      styles: button_style
+                      checked:
+                        styles: checked_style
+                      pressed: &bt_audio_pressed
+                        styles: pressed_style
+                      focus_key: &bt_audio_focus
+                        styles: focus_style
+                      width: 180
+                      height: 48
+                      on_click:
+                        - script.execute:
+                            id: bt_audio_reconnect_set
+                            index: 0
+                      widgets:
+                        - label:
+                            align: center
+                            text: "Listen"
+                  - button:
+                      id: set_bt_audio_paging
+                      styles: button_style
+                      checked:
+                        styles: checked_style
+                      pressed: *bt_audio_pressed
+                      focus_key: *bt_audio_focus
+                      width: 180
+                      height: 48
+                      on_click:
+                        - script.execute:
+                            id: bt_audio_reconnect_set
+                            index: 1
+                      widgets:
+                        - label:
+                            align: center
+                            text: "Paging"
+            - label:
+                styles: caption_style
+                width: 100%
+                long_mode: wrap
+                text: "Listen: the device connects on its own when it is switched on."
+            - label:
+                styles: caption_style
+                width: 100%
+                long_mode: wrap
+                text: "Paging: the panel calls the device while nothing plays."
+            - obj:
+                id: set_bt_audio_interval
+                styles: box_style
+                hidden: true
+                width: 50%
+                height: size_content
+                scrollable: false
+                clickable: false
+                layout:
+                  type: flex
+                  flex_flow: column
+                widgets:
+                  - obj:
+                      styles: plain_style
+                      width: 100%
+                      height: size_content
+                      scrollable: false
+                      clickable: false
+                      layout:
+                        type: flex
+                        flex_flow: row
+                        flex_align_cross: center
+                        flex_align_track: center
+                        pad_column: 10
+                      widgets:
+                        - label:
+                            flex_grow: 1
+                            long_mode: dot
+                            text: "Paging interval"
+                        - label:
+                            id: set_bt_audio_interval_value
+                            styles: caption_style
+                            text: ""
+                  - slider:
+                      id: set_bt_audio_interval_slider
+                      styles: slider_style
+                      width: 100%
+                      height: ${ui_slider_track}
+                      ext_click_area: !lambda 'return (esphome::lvgl_layout::value("slider_touch") - ${ui_slider_track}) / 2;'
+                      min_value: 10
+                      max_value: 600
+                      indicator:
+                        styles: slider_indicator_style
+                      knob:
+                        styles: slider_knob_style
+                        focus_key:
+                          styles: focus_style
+                      on_value:
+                        - lvgl.label.update:
+                            id: set_bt_audio_interval_value
+                            text:
+                              format: "%.0f s"
+                              args: ['x']
+                      on_release:
+                        - script.execute:
+                            id: bt_audio_interval_set
+                            seconds: !lambda 'return static_cast<int>(x);'

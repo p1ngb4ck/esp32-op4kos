@@ -17,7 +17,7 @@ lvgl:
             page: 2
         - script.execute: desk_fill
       on_unload:
-        - lambda: 'id(osk_set)(false);'
+        - lvgl.keyboard.close: spice_kb
       widgets:
         - obj:
             styles: card_style
@@ -161,9 +161,7 @@ lvgl:
                                     max_length: 63
                                     text: ""
                                     on_click:
-                                      - script.execute:
-                                          id: spice_kb_show
-                                          which: 4
+                                      - lvgl.keyboard.open: {id: spice_kb, textarea: desk_host, mode: TEXT_LOWER, backdrops: [folder_backdrop, wifi_edit_backdrop]}
                           - obj:
                               styles: plain_style
                               width: 120
@@ -188,9 +186,7 @@ lvgl:
                                     max_length: 5
                                     text: "5900"
                                     on_click:
-                                      - script.execute:
-                                          id: spice_kb_show
-                                          which: 5
+                                      - lvgl.keyboard.open: {id: spice_kb, textarea: desk_port, mode: NUMBER, backdrops: [folder_backdrop, wifi_edit_backdrop]}
                     - label:
                         styles: caption_style
                         text: "Password (empty if the server has none; never kept)"
@@ -205,9 +201,7 @@ lvgl:
                         max_length: 63
                         text: ""
                         on_click:
-                          - script.execute:
-                              id: spice_kb_show
-                              which: 6
+                          - lvgl.keyboard.open: {id: spice_kb, textarea: desk_password, mode: TEXT_LOWER, backdrops: [folder_backdrop, wifi_edit_backdrop]}
                     - checkbox:
                         id: desk_save
                         height: 48
@@ -232,9 +226,7 @@ lvgl:
                         placeholder_text: "e.g. Living room PC"
                         text: ""
                         on_click:
-                          - script.execute:
-                              id: spice_kb_show
-                              which: 7
+                          - lvgl.keyboard.open: {id: spice_kb, textarea: desk_name, mode: TEXT_LOWER, backdrops: [folder_backdrop, wifi_edit_backdrop]}
                         on_value:
                           - script.execute: desk_name_mark
                     - obj:
@@ -311,9 +303,7 @@ lvgl:
                       max_length: 63
                       text: ""
                       on_click:
-                        - script.execute:
-                            id: spice_kb_show
-                            which: 0
+                        - lvgl.keyboard.open: {id: spice_kb, textarea: spice_pw_text, mode: TEXT_LOWER, backdrops: [folder_backdrop, wifi_edit_backdrop]}
                       on_ready:
                         - script.execute: spice_pw_connect
                   - obj:
@@ -387,9 +377,7 @@ lvgl:
                       max_length: 31
                       text: ""
                       on_click:
-                        - script.execute:
-                            id: spice_kb_show
-                            which: 1
+                        - lvgl.keyboard.open: {id: spice_kb, textarea: spice_edit_name, mode: TEXT_LOWER, backdrops: [folder_backdrop, wifi_edit_backdrop]}
                   - obj:
                       styles: plain_style
                       width: 100%
@@ -423,9 +411,7 @@ lvgl:
                                   max_length: 63
                                   text: ""
                                   on_click:
-                                    - script.execute:
-                                        id: spice_kb_show
-                                        which: 2
+                                    - lvgl.keyboard.open: {id: spice_kb, textarea: spice_edit_host, mode: TEXT_LOWER, backdrops: [folder_backdrop, wifi_edit_backdrop]}
                         - obj:
                             styles: plain_style
                             width: 120
@@ -450,9 +436,7 @@ lvgl:
                                   max_length: 5
                                   text: "5900"
                                   on_click:
-                                    - script.execute:
-                                        id: spice_kb_show
-                                        which: 3
+                                    - lvgl.keyboard.open: {id: spice_kb, textarea: spice_edit_port, mode: NUMBER, backdrops: [folder_backdrop, wifi_edit_backdrop]}
                   - obj:
                       styles: plain_style
                       width: 100%
@@ -485,6 +469,1493 @@ lvgl:
                               - label:
                                   align: center
                                   text: "Save"
+      - obj:
+          id: set_spice_page
+          styles: plain_style
+          width: 100%
+          pad_all: 20
+          scroll_dir: VER
+          hidden: true
+          layout:
+            type: flex
+            flex_flow: column
+            pad_row: 12
+          widgets:
+            - obj:
+                styles: plain_style
+                width: 100%
+                height: size_content
+                scrollable: false
+                clickable: false
+                layout:
+                  type: flex
+                  flex_flow: row
+                  flex_align_main: end
+                  flex_align_cross: center
+                  flex_align_track: center
+                  pad_column: 12
+                widgets:
+                  - label:
+                      id: set_spice_chip
+                      styles: chip_style
+                      text: "Not connected"
+                  - label:
+                      id: set_spice_chip_ok
+                      styles: [chip_style, ok_text_style]
+                      hidden: true
+                      text: "Connected"
+                  - label:
+                      id: set_spice_chip_warn
+                      styles: [chip_style, warn_text_style]
+                      hidden: true
+                      text: "Could not connect"
+                  - button:
+                      id: set_spice_disconnect
+                      styles: button_style
+                      checked:
+                        styles: checked_style
+                      pressed:
+                        styles: pressed_style
+                      focus_key:
+                        styles: focus_style
+                      hidden: true
+                      width: size_content
+                      height: 48
+                      layout:
+                        type: flex
+                        flex_flow: row
+                        flex_align_main: center
+                        flex_align_cross: center
+                        flex_align_track: center
+                      on_click:
+                        - script.execute: spice_set_disconnect
+                      widgets:
+                        - label:
+                            text: ""
+                        - label:
+                            text: "Disconnect"
+                  - button:
+                      styles: button_style
+                      checked:
+                        styles: checked_style
+                      pressed:
+                        styles: pressed_style
+                      focus_key:
+                        styles: focus_style
+                      width: size_content
+                      height: 48
+                      layout:
+                        type: flex
+                        flex_flow: row
+                        flex_align_main: center
+                        flex_align_cross: center
+                        flex_align_track: center
+                      on_click:
+                        - script.execute:
+                            id: spice_set_edit
+                            index: -1
+                      widgets:
+                        - label:
+                            text: ""
+                        - label:
+                            text: "Add connection"
+            - label:
+                styles: caption_style
+                width: 100%
+                long_mode: wrap
+                text: "Saved connections - the password is asked at each connect and never kept. While connected the desktop takes the screen, keys, mouse, touch and the speaker; the close key or two fingers held end it."
+            - obj:
+                styles: list_style
+                width: 100%
+                height: size_content
+                scrollable: false
+                clickable: false
+                layout:
+                  type: flex
+                  flex_flow: column
+                widgets:
+                  - obj:
+                      styles: row_style
+                      width: 100%
+                      height: size_content
+                      min_height: 72
+                      pad_left: 16
+                      pad_right: 12
+                      pad_top: 8
+                      pad_bottom: 8
+                      scrollable: false
+                      clickable: false
+                      layout:
+                        type: flex
+                        flex_flow: row
+                        flex_align_main: start
+                        flex_align_cross: center
+                        flex_align_track: center
+                        pad_column: 12
+                      widgets:
+                        - label:
+                            styles: accent_icon_style
+                            text_font: font_mdi_22
+                            text: "\U000F059F"
+                        - obj:
+                            styles: plain_style
+                            width: 1
+                            flex_grow: 1
+                            height: size_content
+                            scrollable: false
+                            clickable: false
+                            layout:
+                              type: flex
+                              flex_flow: column
+                              pad_row: 4
+                            widgets:
+                              - label:
+                                  width: 100%
+                                  long_mode: dot
+                                  text: "Browser"
+                              - label:
+                                  id: set_spice_browser_sub
+                                  styles: caption_style
+                                  width: 100%
+                                  long_mode: dot
+                                  text: "The first browser found on Media Relay's host"
+                        - button:
+                            styles: [button_style, accent_button_style]
+                            checked:
+                              styles: checked_style
+                            pressed:
+                              styles: pressed_style
+                            focus_key:
+                              styles: focus_style
+                            width: size_content
+                            height: 48
+                            layout:
+                              type: flex
+                              flex_flow: row
+                              flex_align_main: center
+                              flex_align_cross: center
+                              flex_align_track: center
+                            on_click:
+                              - script.execute: desk_browser
+                            widgets:
+                              - label:
+                                  text: ""
+                              - label:
+                                  text: "Connect"
+                  - obj:
+                      id: set_spice_saved_0
+                      styles: row_style
+                      hidden: true
+                      width: 100%
+                      height: size_content
+                      min_height: 72
+                      pad_left: 16
+                      pad_right: 12
+                      pad_top: 8
+                      pad_bottom: 8
+                      scrollable: false
+                      clickable: false
+                      layout:
+                        type: flex
+                        flex_flow: row
+                        flex_align_main: start
+                        flex_align_cross: center
+                        flex_align_track: center
+                        pad_column: 12
+                      widgets:
+                        - label:
+                            styles: accent_icon_style
+                            text_font: font_mdi_22
+                            text: "\U000F0318"
+                        - obj:
+                            styles: plain_style
+                            width: 1
+                            flex_grow: 1
+                            height: size_content
+                            scrollable: false
+                            clickable: false
+                            layout:
+                              type: flex
+                              flex_flow: column
+                              pad_row: 4
+                            widgets:
+                              - label:
+                                  id: set_spice_saved_0_name
+                                  width: 100%
+                                  long_mode: dot
+                                  text: ""
+                              - label:
+                                  id: set_spice_saved_0_host
+                                  styles: caption_style
+                                  width: 100%
+                                  long_mode: dot
+                                  text: ""
+                        - button:
+                            styles: [button_style, accent_button_style]
+                            checked:
+                              styles: checked_style
+                            pressed:
+                              styles: pressed_style
+                            focus_key:
+                              styles: focus_style
+                            width: size_content
+                            height: 48
+                            layout:
+                              type: flex
+                              flex_flow: row
+                              flex_align_main: center
+                              flex_align_cross: center
+                              flex_align_track: center
+                            on_click:
+                              - script.execute:
+                                  id: spice_set_connect
+                                  index: 0
+                            widgets:
+                              - label:
+                                  text: ""
+                              - label:
+                                  text: "Connect"
+                        - button:
+                            styles: button_style
+                            checked:
+                              styles: checked_style
+                            pressed:
+                              styles: pressed_style
+                            focus_key:
+                              styles: focus_style
+                            width: size_content
+                            height: 48
+                            layout:
+                              type: flex
+                              flex_flow: row
+                              flex_align_main: center
+                              flex_align_cross: center
+                              flex_align_track: center
+                            on_click:
+                              - script.execute:
+                                  id: spice_set_edit
+                                  index: 0
+                            widgets:
+                              - label:
+                                  text: ""
+                              - label:
+                                  text: "Edit"
+                        - button:
+                            styles: [button_style, ghost_button_style, danger_text_style]
+                            checked:
+                              styles: checked_style
+                            pressed:
+                              styles: pressed_style
+                            focus_key:
+                              styles: focus_style
+                            width: size_content
+                            height: 48
+                            layout:
+                              type: flex
+                              flex_flow: row
+                              flex_align_main: center
+                              flex_align_cross: center
+                              flex_align_track: center
+                            on_click:
+                              - script.execute:
+                                  id: spice_set_forget
+                                  index: 0
+                            widgets:
+                              - label:
+                                  text: ""
+                              - label:
+                                  text: "Forget"
+                  - obj:
+                      id: set_spice_saved_1
+                      styles: row_style
+                      hidden: true
+                      width: 100%
+                      height: size_content
+                      min_height: 72
+                      pad_left: 16
+                      pad_right: 12
+                      pad_top: 8
+                      pad_bottom: 8
+                      scrollable: false
+                      clickable: false
+                      layout:
+                        type: flex
+                        flex_flow: row
+                        flex_align_main: start
+                        flex_align_cross: center
+                        flex_align_track: center
+                        pad_column: 12
+                      widgets:
+                        - label:
+                            styles: accent_icon_style
+                            text_font: font_mdi_22
+                            text: "\U000F0318"
+                        - obj:
+                            styles: plain_style
+                            width: 1
+                            flex_grow: 1
+                            height: size_content
+                            scrollable: false
+                            clickable: false
+                            layout:
+                              type: flex
+                              flex_flow: column
+                              pad_row: 4
+                            widgets:
+                              - label:
+                                  id: set_spice_saved_1_name
+                                  width: 100%
+                                  long_mode: dot
+                                  text: ""
+                              - label:
+                                  id: set_spice_saved_1_host
+                                  styles: caption_style
+                                  width: 100%
+                                  long_mode: dot
+                                  text: ""
+                        - button:
+                            styles: [button_style, accent_button_style]
+                            checked:
+                              styles: checked_style
+                            pressed:
+                              styles: pressed_style
+                            focus_key:
+                              styles: focus_style
+                            width: size_content
+                            height: 48
+                            layout:
+                              type: flex
+                              flex_flow: row
+                              flex_align_main: center
+                              flex_align_cross: center
+                              flex_align_track: center
+                            on_click:
+                              - script.execute:
+                                  id: spice_set_connect
+                                  index: 1
+                            widgets:
+                              - label:
+                                  text: ""
+                              - label:
+                                  text: "Connect"
+                        - button:
+                            styles: button_style
+                            checked:
+                              styles: checked_style
+                            pressed:
+                              styles: pressed_style
+                            focus_key:
+                              styles: focus_style
+                            width: size_content
+                            height: 48
+                            layout:
+                              type: flex
+                              flex_flow: row
+                              flex_align_main: center
+                              flex_align_cross: center
+                              flex_align_track: center
+                            on_click:
+                              - script.execute:
+                                  id: spice_set_edit
+                                  index: 1
+                            widgets:
+                              - label:
+                                  text: ""
+                              - label:
+                                  text: "Edit"
+                        - button:
+                            styles: [button_style, ghost_button_style, danger_text_style]
+                            checked:
+                              styles: checked_style
+                            pressed:
+                              styles: pressed_style
+                            focus_key:
+                              styles: focus_style
+                            width: size_content
+                            height: 48
+                            layout:
+                              type: flex
+                              flex_flow: row
+                              flex_align_main: center
+                              flex_align_cross: center
+                              flex_align_track: center
+                            on_click:
+                              - script.execute:
+                                  id: spice_set_forget
+                                  index: 1
+                            widgets:
+                              - label:
+                                  text: ""
+                              - label:
+                                  text: "Forget"
+                  - obj:
+                      id: set_spice_saved_2
+                      styles: row_style
+                      hidden: true
+                      width: 100%
+                      height: size_content
+                      min_height: 72
+                      pad_left: 16
+                      pad_right: 12
+                      pad_top: 8
+                      pad_bottom: 8
+                      scrollable: false
+                      clickable: false
+                      layout:
+                        type: flex
+                        flex_flow: row
+                        flex_align_main: start
+                        flex_align_cross: center
+                        flex_align_track: center
+                        pad_column: 12
+                      widgets:
+                        - label:
+                            styles: accent_icon_style
+                            text_font: font_mdi_22
+                            text: "\U000F0318"
+                        - obj:
+                            styles: plain_style
+                            width: 1
+                            flex_grow: 1
+                            height: size_content
+                            scrollable: false
+                            clickable: false
+                            layout:
+                              type: flex
+                              flex_flow: column
+                              pad_row: 4
+                            widgets:
+                              - label:
+                                  id: set_spice_saved_2_name
+                                  width: 100%
+                                  long_mode: dot
+                                  text: ""
+                              - label:
+                                  id: set_spice_saved_2_host
+                                  styles: caption_style
+                                  width: 100%
+                                  long_mode: dot
+                                  text: ""
+                        - button:
+                            styles: [button_style, accent_button_style]
+                            checked:
+                              styles: checked_style
+                            pressed:
+                              styles: pressed_style
+                            focus_key:
+                              styles: focus_style
+                            width: size_content
+                            height: 48
+                            layout:
+                              type: flex
+                              flex_flow: row
+                              flex_align_main: center
+                              flex_align_cross: center
+                              flex_align_track: center
+                            on_click:
+                              - script.execute:
+                                  id: spice_set_connect
+                                  index: 2
+                            widgets:
+                              - label:
+                                  text: ""
+                              - label:
+                                  text: "Connect"
+                        - button:
+                            styles: button_style
+                            checked:
+                              styles: checked_style
+                            pressed:
+                              styles: pressed_style
+                            focus_key:
+                              styles: focus_style
+                            width: size_content
+                            height: 48
+                            layout:
+                              type: flex
+                              flex_flow: row
+                              flex_align_main: center
+                              flex_align_cross: center
+                              flex_align_track: center
+                            on_click:
+                              - script.execute:
+                                  id: spice_set_edit
+                                  index: 2
+                            widgets:
+                              - label:
+                                  text: ""
+                              - label:
+                                  text: "Edit"
+                        - button:
+                            styles: [button_style, ghost_button_style, danger_text_style]
+                            checked:
+                              styles: checked_style
+                            pressed:
+                              styles: pressed_style
+                            focus_key:
+                              styles: focus_style
+                            width: size_content
+                            height: 48
+                            layout:
+                              type: flex
+                              flex_flow: row
+                              flex_align_main: center
+                              flex_align_cross: center
+                              flex_align_track: center
+                            on_click:
+                              - script.execute:
+                                  id: spice_set_forget
+                                  index: 2
+                            widgets:
+                              - label:
+                                  text: ""
+                              - label:
+                                  text: "Forget"
+                  - obj:
+                      id: set_spice_saved_3
+                      styles: row_style
+                      hidden: true
+                      width: 100%
+                      height: size_content
+                      min_height: 72
+                      pad_left: 16
+                      pad_right: 12
+                      pad_top: 8
+                      pad_bottom: 8
+                      scrollable: false
+                      clickable: false
+                      layout:
+                        type: flex
+                        flex_flow: row
+                        flex_align_main: start
+                        flex_align_cross: center
+                        flex_align_track: center
+                        pad_column: 12
+                      widgets:
+                        - label:
+                            styles: accent_icon_style
+                            text_font: font_mdi_22
+                            text: "\U000F0318"
+                        - obj:
+                            styles: plain_style
+                            width: 1
+                            flex_grow: 1
+                            height: size_content
+                            scrollable: false
+                            clickable: false
+                            layout:
+                              type: flex
+                              flex_flow: column
+                              pad_row: 4
+                            widgets:
+                              - label:
+                                  id: set_spice_saved_3_name
+                                  width: 100%
+                                  long_mode: dot
+                                  text: ""
+                              - label:
+                                  id: set_spice_saved_3_host
+                                  styles: caption_style
+                                  width: 100%
+                                  long_mode: dot
+                                  text: ""
+                        - button:
+                            styles: [button_style, accent_button_style]
+                            checked:
+                              styles: checked_style
+                            pressed:
+                              styles: pressed_style
+                            focus_key:
+                              styles: focus_style
+                            width: size_content
+                            height: 48
+                            layout:
+                              type: flex
+                              flex_flow: row
+                              flex_align_main: center
+                              flex_align_cross: center
+                              flex_align_track: center
+                            on_click:
+                              - script.execute:
+                                  id: spice_set_connect
+                                  index: 3
+                            widgets:
+                              - label:
+                                  text: ""
+                              - label:
+                                  text: "Connect"
+                        - button:
+                            styles: button_style
+                            checked:
+                              styles: checked_style
+                            pressed:
+                              styles: pressed_style
+                            focus_key:
+                              styles: focus_style
+                            width: size_content
+                            height: 48
+                            layout:
+                              type: flex
+                              flex_flow: row
+                              flex_align_main: center
+                              flex_align_cross: center
+                              flex_align_track: center
+                            on_click:
+                              - script.execute:
+                                  id: spice_set_edit
+                                  index: 3
+                            widgets:
+                              - label:
+                                  text: ""
+                              - label:
+                                  text: "Edit"
+                        - button:
+                            styles: [button_style, ghost_button_style, danger_text_style]
+                            checked:
+                              styles: checked_style
+                            pressed:
+                              styles: pressed_style
+                            focus_key:
+                              styles: focus_style
+                            width: size_content
+                            height: 48
+                            layout:
+                              type: flex
+                              flex_flow: row
+                              flex_align_main: center
+                              flex_align_cross: center
+                              flex_align_track: center
+                            on_click:
+                              - script.execute:
+                                  id: spice_set_forget
+                                  index: 3
+                            widgets:
+                              - label:
+                                  text: ""
+                              - label:
+                                  text: "Forget"
+                  - obj:
+                      id: set_spice_saved_4
+                      styles: row_style
+                      hidden: true
+                      width: 100%
+                      height: size_content
+                      min_height: 72
+                      pad_left: 16
+                      pad_right: 12
+                      pad_top: 8
+                      pad_bottom: 8
+                      scrollable: false
+                      clickable: false
+                      layout:
+                        type: flex
+                        flex_flow: row
+                        flex_align_main: start
+                        flex_align_cross: center
+                        flex_align_track: center
+                        pad_column: 12
+                      widgets:
+                        - label:
+                            styles: accent_icon_style
+                            text_font: font_mdi_22
+                            text: "\U000F0318"
+                        - obj:
+                            styles: plain_style
+                            width: 1
+                            flex_grow: 1
+                            height: size_content
+                            scrollable: false
+                            clickable: false
+                            layout:
+                              type: flex
+                              flex_flow: column
+                              pad_row: 4
+                            widgets:
+                              - label:
+                                  id: set_spice_saved_4_name
+                                  width: 100%
+                                  long_mode: dot
+                                  text: ""
+                              - label:
+                                  id: set_spice_saved_4_host
+                                  styles: caption_style
+                                  width: 100%
+                                  long_mode: dot
+                                  text: ""
+                        - button:
+                            styles: [button_style, accent_button_style]
+                            checked:
+                              styles: checked_style
+                            pressed:
+                              styles: pressed_style
+                            focus_key:
+                              styles: focus_style
+                            width: size_content
+                            height: 48
+                            layout:
+                              type: flex
+                              flex_flow: row
+                              flex_align_main: center
+                              flex_align_cross: center
+                              flex_align_track: center
+                            on_click:
+                              - script.execute:
+                                  id: spice_set_connect
+                                  index: 4
+                            widgets:
+                              - label:
+                                  text: ""
+                              - label:
+                                  text: "Connect"
+                        - button:
+                            styles: button_style
+                            checked:
+                              styles: checked_style
+                            pressed:
+                              styles: pressed_style
+                            focus_key:
+                              styles: focus_style
+                            width: size_content
+                            height: 48
+                            layout:
+                              type: flex
+                              flex_flow: row
+                              flex_align_main: center
+                              flex_align_cross: center
+                              flex_align_track: center
+                            on_click:
+                              - script.execute:
+                                  id: spice_set_edit
+                                  index: 4
+                            widgets:
+                              - label:
+                                  text: ""
+                              - label:
+                                  text: "Edit"
+                        - button:
+                            styles: [button_style, ghost_button_style, danger_text_style]
+                            checked:
+                              styles: checked_style
+                            pressed:
+                              styles: pressed_style
+                            focus_key:
+                              styles: focus_style
+                            width: size_content
+                            height: 48
+                            layout:
+                              type: flex
+                              flex_flow: row
+                              flex_align_main: center
+                              flex_align_cross: center
+                              flex_align_track: center
+                            on_click:
+                              - script.execute:
+                                  id: spice_set_forget
+                                  index: 4
+                            widgets:
+                              - label:
+                                  text: ""
+                              - label:
+                                  text: "Forget"
+                  - obj:
+                      id: set_spice_saved_5
+                      styles: row_style
+                      hidden: true
+                      width: 100%
+                      height: size_content
+                      min_height: 72
+                      pad_left: 16
+                      pad_right: 12
+                      pad_top: 8
+                      pad_bottom: 8
+                      scrollable: false
+                      clickable: false
+                      layout:
+                        type: flex
+                        flex_flow: row
+                        flex_align_main: start
+                        flex_align_cross: center
+                        flex_align_track: center
+                        pad_column: 12
+                      widgets:
+                        - label:
+                            styles: accent_icon_style
+                            text_font: font_mdi_22
+                            text: "\U000F0318"
+                        - obj:
+                            styles: plain_style
+                            width: 1
+                            flex_grow: 1
+                            height: size_content
+                            scrollable: false
+                            clickable: false
+                            layout:
+                              type: flex
+                              flex_flow: column
+                              pad_row: 4
+                            widgets:
+                              - label:
+                                  id: set_spice_saved_5_name
+                                  width: 100%
+                                  long_mode: dot
+                                  text: ""
+                              - label:
+                                  id: set_spice_saved_5_host
+                                  styles: caption_style
+                                  width: 100%
+                                  long_mode: dot
+                                  text: ""
+                        - button:
+                            styles: [button_style, accent_button_style]
+                            checked:
+                              styles: checked_style
+                            pressed:
+                              styles: pressed_style
+                            focus_key:
+                              styles: focus_style
+                            width: size_content
+                            height: 48
+                            layout:
+                              type: flex
+                              flex_flow: row
+                              flex_align_main: center
+                              flex_align_cross: center
+                              flex_align_track: center
+                            on_click:
+                              - script.execute:
+                                  id: spice_set_connect
+                                  index: 5
+                            widgets:
+                              - label:
+                                  text: ""
+                              - label:
+                                  text: "Connect"
+                        - button:
+                            styles: button_style
+                            checked:
+                              styles: checked_style
+                            pressed:
+                              styles: pressed_style
+                            focus_key:
+                              styles: focus_style
+                            width: size_content
+                            height: 48
+                            layout:
+                              type: flex
+                              flex_flow: row
+                              flex_align_main: center
+                              flex_align_cross: center
+                              flex_align_track: center
+                            on_click:
+                              - script.execute:
+                                  id: spice_set_edit
+                                  index: 5
+                            widgets:
+                              - label:
+                                  text: ""
+                              - label:
+                                  text: "Edit"
+                        - button:
+                            styles: [button_style, ghost_button_style, danger_text_style]
+                            checked:
+                              styles: checked_style
+                            pressed:
+                              styles: pressed_style
+                            focus_key:
+                              styles: focus_style
+                            width: size_content
+                            height: 48
+                            layout:
+                              type: flex
+                              flex_flow: row
+                              flex_align_main: center
+                              flex_align_cross: center
+                              flex_align_track: center
+                            on_click:
+                              - script.execute:
+                                  id: spice_set_forget
+                                  index: 5
+                            widgets:
+                              - label:
+                                  text: ""
+                              - label:
+                                  text: "Forget"
+                  - obj:
+                      id: set_spice_saved_6
+                      styles: row_style
+                      hidden: true
+                      width: 100%
+                      height: size_content
+                      min_height: 72
+                      pad_left: 16
+                      pad_right: 12
+                      pad_top: 8
+                      pad_bottom: 8
+                      scrollable: false
+                      clickable: false
+                      layout:
+                        type: flex
+                        flex_flow: row
+                        flex_align_main: start
+                        flex_align_cross: center
+                        flex_align_track: center
+                        pad_column: 12
+                      widgets:
+                        - label:
+                            styles: accent_icon_style
+                            text_font: font_mdi_22
+                            text: "\U000F0318"
+                        - obj:
+                            styles: plain_style
+                            width: 1
+                            flex_grow: 1
+                            height: size_content
+                            scrollable: false
+                            clickable: false
+                            layout:
+                              type: flex
+                              flex_flow: column
+                              pad_row: 4
+                            widgets:
+                              - label:
+                                  id: set_spice_saved_6_name
+                                  width: 100%
+                                  long_mode: dot
+                                  text: ""
+                              - label:
+                                  id: set_spice_saved_6_host
+                                  styles: caption_style
+                                  width: 100%
+                                  long_mode: dot
+                                  text: ""
+                        - button:
+                            styles: [button_style, accent_button_style]
+                            checked:
+                              styles: checked_style
+                            pressed:
+                              styles: pressed_style
+                            focus_key:
+                              styles: focus_style
+                            width: size_content
+                            height: 48
+                            layout:
+                              type: flex
+                              flex_flow: row
+                              flex_align_main: center
+                              flex_align_cross: center
+                              flex_align_track: center
+                            on_click:
+                              - script.execute:
+                                  id: spice_set_connect
+                                  index: 6
+                            widgets:
+                              - label:
+                                  text: ""
+                              - label:
+                                  text: "Connect"
+                        - button:
+                            styles: button_style
+                            checked:
+                              styles: checked_style
+                            pressed:
+                              styles: pressed_style
+                            focus_key:
+                              styles: focus_style
+                            width: size_content
+                            height: 48
+                            layout:
+                              type: flex
+                              flex_flow: row
+                              flex_align_main: center
+                              flex_align_cross: center
+                              flex_align_track: center
+                            on_click:
+                              - script.execute:
+                                  id: spice_set_edit
+                                  index: 6
+                            widgets:
+                              - label:
+                                  text: ""
+                              - label:
+                                  text: "Edit"
+                        - button:
+                            styles: [button_style, ghost_button_style, danger_text_style]
+                            checked:
+                              styles: checked_style
+                            pressed:
+                              styles: pressed_style
+                            focus_key:
+                              styles: focus_style
+                            width: size_content
+                            height: 48
+                            layout:
+                              type: flex
+                              flex_flow: row
+                              flex_align_main: center
+                              flex_align_cross: center
+                              flex_align_track: center
+                            on_click:
+                              - script.execute:
+                                  id: spice_set_forget
+                                  index: 6
+                            widgets:
+                              - label:
+                                  text: ""
+                              - label:
+                                  text: "Forget"
+                  - obj:
+                      id: set_spice_saved_7
+                      styles: row_style
+                      hidden: true
+                      width: 100%
+                      height: size_content
+                      min_height: 72
+                      pad_left: 16
+                      pad_right: 12
+                      pad_top: 8
+                      pad_bottom: 8
+                      scrollable: false
+                      clickable: false
+                      layout:
+                        type: flex
+                        flex_flow: row
+                        flex_align_main: start
+                        flex_align_cross: center
+                        flex_align_track: center
+                        pad_column: 12
+                      widgets:
+                        - label:
+                            styles: accent_icon_style
+                            text_font: font_mdi_22
+                            text: "\U000F0318"
+                        - obj:
+                            styles: plain_style
+                            width: 1
+                            flex_grow: 1
+                            height: size_content
+                            scrollable: false
+                            clickable: false
+                            layout:
+                              type: flex
+                              flex_flow: column
+                              pad_row: 4
+                            widgets:
+                              - label:
+                                  id: set_spice_saved_7_name
+                                  width: 100%
+                                  long_mode: dot
+                                  text: ""
+                              - label:
+                                  id: set_spice_saved_7_host
+                                  styles: caption_style
+                                  width: 100%
+                                  long_mode: dot
+                                  text: ""
+                        - button:
+                            styles: [button_style, accent_button_style]
+                            checked:
+                              styles: checked_style
+                            pressed:
+                              styles: pressed_style
+                            focus_key:
+                              styles: focus_style
+                            width: size_content
+                            height: 48
+                            layout:
+                              type: flex
+                              flex_flow: row
+                              flex_align_main: center
+                              flex_align_cross: center
+                              flex_align_track: center
+                            on_click:
+                              - script.execute:
+                                  id: spice_set_connect
+                                  index: 7
+                            widgets:
+                              - label:
+                                  text: ""
+                              - label:
+                                  text: "Connect"
+                        - button:
+                            styles: button_style
+                            checked:
+                              styles: checked_style
+                            pressed:
+                              styles: pressed_style
+                            focus_key:
+                              styles: focus_style
+                            width: size_content
+                            height: 48
+                            layout:
+                              type: flex
+                              flex_flow: row
+                              flex_align_main: center
+                              flex_align_cross: center
+                              flex_align_track: center
+                            on_click:
+                              - script.execute:
+                                  id: spice_set_edit
+                                  index: 7
+                            widgets:
+                              - label:
+                                  text: ""
+                              - label:
+                                  text: "Edit"
+                        - button:
+                            styles: [button_style, ghost_button_style, danger_text_style]
+                            checked:
+                              styles: checked_style
+                            pressed:
+                              styles: pressed_style
+                            focus_key:
+                              styles: focus_style
+                            width: size_content
+                            height: 48
+                            layout:
+                              type: flex
+                              flex_flow: row
+                              flex_align_main: center
+                              flex_align_cross: center
+                              flex_align_track: center
+                            on_click:
+                              - script.execute:
+                                  id: spice_set_forget
+                                  index: 7
+                            widgets:
+                              - label:
+                                  text: ""
+                              - label:
+                                  text: "Forget"
+                  - label:
+                      id: set_spice_none
+                      styles: text_row_style
+                      hidden: true
+                      width: 100%
+                      long_mode: wrap
+                      text: "No connection is saved yet."
+            - label:
+                styles: caption_style
+                width: 100%
+                long_mode: wrap
+                margin_top: 8
+                text: "Browser - runs on Media Relay's host only while used (one per panel); picture quality and rate are the remote desktop's (Settings > Media Relay)."
+            - obj:
+                styles: list_style
+                width: 100%
+                height: size_content
+                scrollable: false
+                clickable: false
+                layout:
+                  type: flex
+                  flex_flow: column
+                widgets:
+                  - label:
+                      id: set_spice_relay_none
+                      styles: text_row_style
+                      width: 100%
+                      long_mode: wrap
+                      text: "Media Relay does not answer (or does not know this panel)."
+                  - obj:
+                      id: set_spice_app_row
+                      styles: row_style
+                      hidden: true
+                      width: 100%
+                      height: size_content
+                      min_height: 64
+                      pad_left: 16
+                      pad_right: 12
+                      pad_top: 8
+                      pad_bottom: 8
+                      scrollable: false
+                      clickable: false
+                      layout:
+                        type: flex
+                        flex_flow: row
+                        flex_align_main: start
+                        flex_align_cross: center
+                        flex_align_track: center
+                      widgets:
+                        - label:
+                            flex_grow: 1
+                            text: "Browser"
+                        - dropdown:
+                            id: set_spice_app
+                            styles: button_style
+                            checked:
+                              styles: checked_style
+                            focus_key:
+                              styles: focus_style
+                            width: 320
+                            height: 44
+                            options:
+                              - "The first one found"
+                            dropdown_list: &spice_dropdown_list
+                              styles: [dropdown_list_style, dropdown_rows_style, page_list_style]
+                              selected:
+                                styles: dropdown_rows_style
+                                checked:
+                                  styles: dropdown_selected_style
+                                pressed:
+                                  styles: dropdown_pressed_style
+                            on_change:
+                              - script.execute: spice_set_app
+                  - obj:
+                      id: set_spice_home_box
+                      styles: row_style
+                      hidden: true
+                      width: 100%
+                      height: size_content
+                      pad_left: 16
+                      pad_right: 12
+                      pad_top: 8
+                      pad_bottom: 8
+                      scrollable: false
+                      clickable: false
+                      layout:
+                        type: flex
+                        flex_flow: column
+                        pad_row: 6
+                      widgets:
+                        - label:
+                            text: "Start page"
+                        - textarea:
+                            id: set_spice_home
+                            styles: button_style
+                            focus_key:
+                              styles: focus_style
+                            width: 100%
+                            height: 44
+                            one_line: true
+                            text: ""
+                            on_click:
+                              - lvgl.keyboard.open: {id: spice_kb, textarea: set_spice_home, mode: TEXT_LOWER, backdrops: [folder_backdrop, wifi_edit_backdrop]}
+                            on_ready:
+                              - script.execute: spice_set_home_save
+                            on_defocus:
+                              - script.execute: spice_set_home_save
+                  - obj:
+                      id: set_spice_profile_box
+                      styles: row_style
+                      hidden: true
+                      width: 100%
+                      height: size_content
+                      pad_left: 16
+                      pad_right: 12
+                      pad_top: 8
+                      pad_bottom: 8
+                      scrollable: false
+                      clickable: false
+                      layout:
+                        type: flex
+                        flex_flow: column
+                        pad_row: 6
+                      widgets:
+                        - label:
+                            text: "Profile folder on Media Relay's host (empty: one for this panel, made by Media Relay)"
+                        - textarea:
+                            id: set_spice_profile
+                            styles: button_style
+                            focus_key:
+                              styles: focus_style
+                            width: 100%
+                            height: 44
+                            one_line: true
+                            text: ""
+                            on_click:
+                              - lvgl.keyboard.open: {id: spice_kb, textarea: set_spice_profile, mode: TEXT_LOWER, backdrops: [folder_backdrop, wifi_edit_backdrop]}
+                            on_ready:
+                              - script.execute: spice_set_profile_save
+                            on_defocus:
+                              - script.execute: spice_set_profile_save
+            - obj:
+                id: set_spice_keep_box
+                styles: box_style
+                hidden: true
+                width: 100%
+                height: size_content
+                scrollable: false
+                clickable: false
+                layout:
+                  type: flex
+                  flex_flow: column
+                widgets:
+                  - obj:
+                      styles: plain_style
+                      width: 100%
+                      height: size_content
+                      scrollable: false
+                      clickable: false
+                      layout:
+                        type: flex
+                        flex_flow: row
+                        flex_align_main: start
+                        flex_align_cross: center
+                        flex_align_track: center
+                        pad_column: 10
+                      widgets:
+                        - label:
+                            long_mode: dot
+                            flex_grow: 1
+                            text: "Keep running after closing"
+                        - label:
+                            id: set_spice_keep_value
+                            styles: caption_style
+                            text: ""
+                  - slider:
+                      id: set_spice_keep
+                      styles: slider_style
+                      width: 100%
+                      height: ${ui_slider_track}
+                      ext_click_area: !lambda 'return (esphome::lvgl_layout::value("slider_touch") - ${ui_slider_track}) / 2;'
+                      min_value: 0
+                      max_value: 60
+                      value: 0
+                      indicator:
+                        styles: slider_indicator_style
+                      knob:
+                        styles: slider_knob_style
+                        focus_key:
+                          styles: focus_style
+                      on_value:
+                        - lvgl.label.update:
+                            id: set_spice_keep_value
+                            text:
+                              format: "%d min"
+                              args: ['(int) x']
+                      on_release:
+                        - script.execute: spice_set_keep_save
+            - label:
+                styles: caption_style
+                width: 100%
+                long_mode: wrap
+                margin_top: 8
+                text: "USB redirection - a device picked here goes to the desktop while connected, and back to the panel after."
+            - obj:
+                styles: list_style
+                width: 100%
+                height: size_content
+                scrollable: false
+                clickable: false
+                layout:
+                  type: flex
+                  flex_flow: column
+                widgets:
+                  - obj:
+                      styles: row_style
+                      width: 100%
+                      height: size_content
+                      min_height: 64
+                      pad_left: 16
+                      pad_right: 12
+                      pad_top: 8
+                      pad_bottom: 8
+                      scrollable: false
+                      clickable: false
+                      layout:
+                        type: flex
+                        flex_flow: row
+                        flex_align_main: start
+                        flex_align_cross: center
+                        flex_align_track: center
+                        pad_column: 12
+                      widgets:
+                        - label:
+                            id: set_spice_usb1_on
+                            styles: accent_icon_style
+                            text_font: font_mdi_22
+                            hidden: true
+                            text: "\U000F0553"
+                        - label:
+                            id: set_spice_usb1_off
+                            styles: dim_icon_style
+                            text_font: font_mdi_22
+                            text: "\U000F0553"
+                        - label:
+                            width: 140
+                            text: "Slot 1"
+                        - dropdown:
+                            id: set_spice_usb1_dd
+                            styles: button_style
+                            checked:
+                              styles: checked_style
+                            focus_key:
+                              styles: focus_style
+                            height: 44
+                            flex_grow: 1
+                            options:
+                              - "None"
+                            dropdown_list: *spice_dropdown_list
+                            on_change:
+                              - script.execute: spice_set_usb1
+                  - obj:
+                      styles: row_style
+                      width: 100%
+                      height: size_content
+                      min_height: 64
+                      pad_left: 16
+                      pad_right: 12
+                      pad_top: 8
+                      pad_bottom: 8
+                      scrollable: false
+                      clickable: false
+                      layout:
+                        type: flex
+                        flex_flow: row
+                        flex_align_main: start
+                        flex_align_cross: center
+                        flex_align_track: center
+                        pad_column: 12
+                      widgets:
+                        - label:
+                            id: set_spice_usb2_on
+                            styles: accent_icon_style
+                            text_font: font_mdi_22
+                            hidden: true
+                            text: "\U000F0553"
+                        - label:
+                            id: set_spice_usb2_off
+                            styles: dim_icon_style
+                            text_font: font_mdi_22
+                            text: "\U000F0553"
+                        - label:
+                            width: 140
+                            text: "Slot 2"
+                        - dropdown:
+                            id: set_spice_usb2_dd
+                            styles: button_style
+                            checked:
+                              styles: checked_style
+                            focus_key:
+                              styles: focus_style
+                            height: 44
+                            flex_grow: 1
+                            options:
+                              - "None"
+                            dropdown_list: *spice_dropdown_list
+                            on_change:
+                              - script.execute: spice_set_usb2
+            - obj:
+                styles: plain_style
+                width: 100%
+                height: size_content
+                margin_top: 8
+                scrollable: false
+                clickable: false
+                layout:
+                  type: flex
+                  flex_flow: column
+                widgets:
+                  - label:
+                      styles: caption_style
+                      width: 100%
+                      long_mode: wrap
+                      text: "SPICE: given to the desktop by itself. VNC: on the desktop run"
+                  - label:
+                      id: set_spice_usbip
+                      styles: caption_style
+                      width: 100%
+                      long_mode: wrap
+                      text: ""
 
 binary_sensor:
   - platform: template
@@ -504,19 +1975,6 @@ select:
       - script.execute: spice_ui_update
 
 script:
-  - id: spice_kb_show
-    parameters:
-      which: int
-    then:
-      - lambda: |-
-          if (!id(ui_ready) || id(lvgl_ui).is_paused() || which < 0 || which > 7)
-            return;
-          lv_obj_t *const fields[] = {id(spice_pw_text),  id(spice_edit_name), id(spice_edit_host), id(spice_edit_port),
-                                      id(desk_host),      id(desk_port),       id(desk_password),   id(desk_name)};
-          lv_obj_t *kb = id(spice_kb)->obj;
-          lv_keyboard_set_textarea(kb, fields[which]);
-          lv_keyboard_set_mode(kb, which == 3 || which == 5 ? LV_KEYBOARD_MODE_NUMBER : LV_KEYBOARD_MODE_TEXT_LOWER);
-          id(osk_set)(true);
   - id: desk_fill
     then:
       - lambda: |-
@@ -563,6 +2021,7 @@ script:
           id(kit_swap)(list, old, "", false);
   - id: desk_ui_update
     then:
+      - lvgl.settings_page.changed: 13
       - lambda: |-
           if (!id(ui_ready) || id(lvgl_ui).is_paused())
             return;
@@ -583,8 +2042,6 @@ script:
           }
           if (id(desktop_page)->is_showing())
             id(desk_fill)->execute();
-          if (id(settings_page)->is_showing() && id(settings_section) == 37)
-            id(settings_fill)->execute(false);
   - id: desk_browser
     then:
       - delay: 0ms
@@ -609,10 +2066,11 @@ script:
             lv_group_focus_obj(id(spice_pw_text));
   - id: spice_pw_close
     then:
-      - lambda: |-
-          lv_textarea_set_text(id(spice_pw_text), "");
-          lv_obj_set_hidden(id(spice_pw_backdrop), true);
-          id(osk_set)(false);
+      - lvgl.textarea.update:
+          id: spice_pw_text
+          text: ""
+      - lvgl.widget.hide: spice_pw_backdrop
+      - lvgl.keyboard.close: spice_kb
   - id: spice_pw_connect
     then:
       - lambda: |-
@@ -644,9 +2102,8 @@ script:
             lv_group_focus_obj(id(spice_edit_name));
   - id: spice_edit_close
     then:
-      - lambda: |-
-          lv_obj_set_hidden(id(spice_edit_backdrop), true);
-          id(osk_set)(false);
+      - lvgl.widget.hide: spice_edit_backdrop
+      - lvgl.keyboard.close: spice_kb
   - id: spice_edit_save
     then:
       - lambda: |-
@@ -717,6 +2174,328 @@ script:
     then:
       - lambda: |-
           package_manager::call("close_settings_ask");
+  - id: spice_set_show
+    then:
+      - delay: 0ms
+      - if:
+          condition:
+            not:
+              - lvgl.is_paused:
+          then:
+            - remote_desktop.read_state:
+                id: desktop
+                on_read:
+                  - lvgl.widget.update:
+                      id: set_spice_chip_ok
+                      hidden: !lambda 'return !connected;'
+                  - lvgl.widget.update:
+                      id: set_spice_chip_warn
+                      hidden: !lambda 'return connected || !failed;'
+                  - lvgl.widget.update:
+                      id: set_spice_chip
+                      hidden: !lambda 'return connected || failed;'
+                  - lvgl.widget.update:
+                      id: set_spice_disconnect
+                      hidden: !lambda 'return !connected;'
+                  - lvgl.widget.update:
+                      id: set_spice_none
+                      hidden: !lambda 'return saved != 0;'
+                  - lvgl.label.update:
+                      id: set_spice_usbip
+                      text: !lambda 'return std::string("usbip attach -r ") + address + " -b 1-1   (slot 2: -b 1-2)";'
+            - if:
+                condition:
+                  remote_desktop.is_connecting: desktop
+                then:
+                  - lvgl.label.update:
+                      id: set_spice_chip
+                      text: "Connecting..."
+                  - lvgl.label.update:
+                      id: set_spice_chip_warn
+                      text: "Connecting..."
+                else:
+                  - lvgl.label.update:
+                      id: set_spice_chip
+                      text: "Not connected"
+                  - if:
+                      condition:
+                        browser.is_open: web_browser
+                      then:
+                        - lvgl.label.update:
+                            id: set_spice_chip_warn
+                            text: "The Browser did not start"
+                      else:
+                        - lvgl.label.update:
+                            id: set_spice_chip_warn
+                            text: "Could not connect"
+            - remote_desktop.read_saved:
+                id: desktop
+                index: 0
+                on_read:
+                  - lvgl.widget.update:
+                      id: set_spice_saved_0
+                      hidden: !lambda 'return !used;'
+                  - lvgl.label.update:
+                      id: set_spice_saved_0_name
+                      text: !lambda 'return name;'
+                  - lvgl.label.update:
+                      id: set_spice_saved_0_host
+                      text: !lambda 'return host + ":" + std::to_string(port);'
+            - remote_desktop.read_saved:
+                id: desktop
+                index: 1
+                on_read:
+                  - lvgl.widget.update:
+                      id: set_spice_saved_1
+                      hidden: !lambda 'return !used;'
+                  - lvgl.label.update:
+                      id: set_spice_saved_1_name
+                      text: !lambda 'return name;'
+                  - lvgl.label.update:
+                      id: set_spice_saved_1_host
+                      text: !lambda 'return host + ":" + std::to_string(port);'
+            - remote_desktop.read_saved:
+                id: desktop
+                index: 2
+                on_read:
+                  - lvgl.widget.update:
+                      id: set_spice_saved_2
+                      hidden: !lambda 'return !used;'
+                  - lvgl.label.update:
+                      id: set_spice_saved_2_name
+                      text: !lambda 'return name;'
+                  - lvgl.label.update:
+                      id: set_spice_saved_2_host
+                      text: !lambda 'return host + ":" + std::to_string(port);'
+            - remote_desktop.read_saved:
+                id: desktop
+                index: 3
+                on_read:
+                  - lvgl.widget.update:
+                      id: set_spice_saved_3
+                      hidden: !lambda 'return !used;'
+                  - lvgl.label.update:
+                      id: set_spice_saved_3_name
+                      text: !lambda 'return name;'
+                  - lvgl.label.update:
+                      id: set_spice_saved_3_host
+                      text: !lambda 'return host + ":" + std::to_string(port);'
+            - remote_desktop.read_saved:
+                id: desktop
+                index: 4
+                on_read:
+                  - lvgl.widget.update:
+                      id: set_spice_saved_4
+                      hidden: !lambda 'return !used;'
+                  - lvgl.label.update:
+                      id: set_spice_saved_4_name
+                      text: !lambda 'return name;'
+                  - lvgl.label.update:
+                      id: set_spice_saved_4_host
+                      text: !lambda 'return host + ":" + std::to_string(port);'
+            - remote_desktop.read_saved:
+                id: desktop
+                index: 5
+                on_read:
+                  - lvgl.widget.update:
+                      id: set_spice_saved_5
+                      hidden: !lambda 'return !used;'
+                  - lvgl.label.update:
+                      id: set_spice_saved_5_name
+                      text: !lambda 'return name;'
+                  - lvgl.label.update:
+                      id: set_spice_saved_5_host
+                      text: !lambda 'return host + ":" + std::to_string(port);'
+            - remote_desktop.read_saved:
+                id: desktop
+                index: 6
+                on_read:
+                  - lvgl.widget.update:
+                      id: set_spice_saved_6
+                      hidden: !lambda 'return !used;'
+                  - lvgl.label.update:
+                      id: set_spice_saved_6_name
+                      text: !lambda 'return name;'
+                  - lvgl.label.update:
+                      id: set_spice_saved_6_host
+                      text: !lambda 'return host + ":" + std::to_string(port);'
+            - remote_desktop.read_saved:
+                id: desktop
+                index: 7
+                on_read:
+                  - lvgl.widget.update:
+                      id: set_spice_saved_7
+                      hidden: !lambda 'return !used;'
+                  - lvgl.label.update:
+                      id: set_spice_saved_7_name
+                      text: !lambda 'return name;'
+                  - lvgl.label.update:
+                      id: set_spice_saved_7_host
+                      text: !lambda 'return host + ":" + std::to_string(port);'
+            - relay_link.option.read:
+                key: browser_app
+                empty_text: "The first one found"
+                on_read:
+                  - lvgl.dropdown.update:
+                      id: set_spice_app
+                      options: !lambda 'return options;'
+                      selected_index: !lambda 'return index;'
+                  - lvgl.label.update:
+                      id: set_spice_browser_sub
+                      text: !lambda |-
+                        return value + " on Media Relay's host";
+            - if:
+                condition:
+                  not:
+                    - relay_link.option.is_set: browser_app
+                then:
+                  - lvgl.label.update:
+                      id: set_spice_browser_sub
+                      text: "The first browser found on Media Relay's host"
+            - if:
+                condition:
+                  relay_link.options.known: browser_home
+                then:
+                  - lvgl.widget.update:
+                      id: set_spice_relay_none
+                      hidden: true
+                  - lvgl.widget.update:
+                      id: [set_spice_app_row, set_spice_home_box, set_spice_profile_box, set_spice_keep_box]
+                      hidden: false
+                else:
+                  - lvgl.widget.update:
+                      id: set_spice_relay_none
+                      hidden: false
+                  - lvgl.widget.update:
+                      id: [set_spice_app_row, set_spice_home_box, set_spice_profile_box, set_spice_keep_box]
+                      hidden: true
+            - relay_link.option.read:
+                key: browser_home
+                on_read:
+                  - lvgl.textarea.update:
+                      id: set_spice_home
+                      text: !lambda 'return value;'
+            - relay_link.option.read:
+                key: browser_profile
+                on_read:
+                  - lvgl.textarea.update:
+                      id: set_spice_profile
+                      text: !lambda 'return value;'
+            - relay_link.option.read:
+                key: browser_keep
+                on_read:
+                  - lvgl.slider.update:
+                      id: set_spice_keep
+                      value: !lambda 'return atoi(value.c_str());'
+                  - lvgl.label.update:
+                      id: set_spice_keep_value
+                      text:
+                        format: "%d min"
+                        args: ['(int) lv_slider_get_value(id(set_spice_keep))']
+            - remote_desktop.read_usb_slot:
+                id: spice_usb_1
+                on_read:
+                  - lvgl.dropdown.update:
+                      id: set_spice_usb1_dd
+                      options: !lambda 'return options;'
+                      selected_index: !lambda 'return index;'
+                  - lvgl.widget.update:
+                      id: set_spice_usb1_on
+                      hidden: !lambda 'return !used;'
+                  - lvgl.widget.update:
+                      id: set_spice_usb1_off
+                      hidden: !lambda 'return used;'
+            - remote_desktop.read_usb_slot:
+                id: spice_usb_2
+                on_read:
+                  - lvgl.dropdown.update:
+                      id: set_spice_usb2_dd
+                      options: !lambda 'return options;'
+                      selected_index: !lambda 'return index;'
+                  - lvgl.widget.update:
+                      id: set_spice_usb2_on
+                      hidden: !lambda 'return !used;'
+                  - lvgl.widget.update:
+                      id: set_spice_usb2_off
+                      hidden: !lambda 'return used;'
+  - id: spice_set_disconnect
+    then:
+      - delay: 0ms
+      - remote_desktop.disconnect: desktop
+  - id: spice_set_connect
+    parameters:
+      index: int
+    then:
+      - delay: 0ms
+      - script.execute:
+          id: spice_pw_open
+          index: !lambda 'return index;'
+  - id: spice_set_edit
+    parameters:
+      index: int
+    then:
+      - delay: 0ms
+      - script.execute:
+          id: spice_edit_open
+          index: !lambda 'return index;'
+  - id: spice_set_forget
+    parameters:
+      index: int
+    then:
+      - delay: 0ms
+      - if:
+          condition:
+            remote_desktop.has_saved:
+              id: desktop
+              index: !lambda 'return index;'
+          then:
+            - remote_desktop.read_saved:
+                id: desktop
+                index: !lambda 'return index;'
+                on_read:
+                  - script.execute:
+                      id: confirm_open
+                      kind: 3
+                      target: !lambda 'return std::to_string(index);'
+                      title: !lambda 'return runtime_language::tr("Forget connection");'
+                      text: !lambda 'return std::string("Forget ") + name + "?";'
+                      ok: !lambda 'return runtime_language::tr("Forget");'
+  - id: spice_set_app
+    then:
+      - delay: 0ms
+      - relay_link.option.set_choice:
+          key: browser_app
+          index: !lambda 'return static_cast<int>(lv_dropdown_get_selected(id(set_spice_app)->obj));'
+  - id: spice_set_home_save
+    then:
+      - delay: 0ms
+      - relay_link.option.set:
+          key: browser_home
+          value: !lambda 'return std::string(lv_textarea_get_text(id(set_spice_home)));'
+  - id: spice_set_profile_save
+    then:
+      - delay: 0ms
+      - relay_link.option.set:
+          key: browser_profile
+          value: !lambda 'return std::string(lv_textarea_get_text(id(set_spice_profile)));'
+  - id: spice_set_keep_save
+    then:
+      - delay: 0ms
+      - relay_link.option.set:
+          key: browser_keep
+          value: !lambda 'return std::to_string(lv_slider_get_value(id(set_spice_keep)));'
+  - id: spice_set_usb1
+    then:
+      - delay: 0ms
+      - select.set_index:
+          id: spice_usb_1
+          index: !lambda 'return lv_dropdown_get_selected(id(set_spice_usb1_dd)->obj);'
+  - id: spice_set_usb2
+    then:
+      - delay: 0ms
+      - select.set_index:
+          id: spice_usb_2
+          index: !lambda 'return lv_dropdown_get_selected(id(set_spice_usb2_dd)->obj);'
 
 remote_desktop:
   id: desktop
@@ -765,14 +2544,11 @@ package_handler:
     lambda: |-
       id(desktop).forget(static_cast<uint8_t>(number));
       return true;
+  - name: relay_options
+    on_call:
+      - lvgl.settings_page.changed: 13
 
 esphome:
-  on_shutdown:
-    - then:
-        - lambda: |-
-            id(settings_ext_fn)[13] = nullptr;
-            id(settings_ext_nav)[13] = nullptr;
-            id(settings_ext_title)[13] = nullptr;
   on_boot:
     - priority: -100
       then:
@@ -780,277 +2556,6 @@ esphome:
             id(desktop).set_allowed_protocols(&id(desk_protocols));
             lv_obj_set_user_flag(id(spice_pw_backdrop), 0, true);
             lv_obj_set_user_flag(id(spice_edit_backdrop), 0, true);
-            id(settings_ext_nav)[13] = id(set_nav_spice);
-            id(settings_ext_title)[13] = "SPICE desktop";
-            id(settings_ext_group)[13] = 4;
-            id(settings_ext_fn)[13] = [](int phase, int code, lv_obj_t *body, uint32_t *signature_out) -> bool {
-              if (phase == 9) {
-                if (id(settings_section) != 37 && relay_link::global_relay_link != nullptr)
-                  relay_link::global_relay_link->relay_options_fetch();
-                return false;
-              }
-              if (phase == 0) {
-                uint32_t &signature = *signature_out;
-                signature = signature * 31 + (id(desktop).is_connected() ? 1 : 0) + (id(desktop).is_connecting() ? 2 : 0) +
-                            (id(desktop).failed() ? 4 : 0) + (id(web_browser).is_open() ? 8 : 0) +
-                            (relay_link::global_relay_link != nullptr && relay_link::global_relay_link->relay_options_ok() ? 16 : 0);
-                for (const char *key : {"browser_app", "browser_home", "browser_profile", "browser_keep"})
-                  signature = signature * 31 + (relay_link::global_relay_link != nullptr ? fnv1_hash(relay_link::global_relay_link->relay_option(key) + relay_link::global_relay_link->relay_choices(key)) : 0);
-                for (uint8_t i = 0; i < id(desktop).saved_count(); i++) {
-                  std::string name, host;
-                  uint16_t port = 0;
-                  if (id(desktop).saved(i, name, host, port))
-                    signature = signature * 31 + fnv1_hash(name + host) + port + i;
-                }
-                for (select::Select *slot : {static_cast<select::Select *>(id(spice_usb_1)), static_cast<select::Select *>(id(spice_usb_2))}) {
-                  signature = signature * 31 + fnv1_hash(slot->current_option());
-                  for (const auto &option : slot->traits.get_options())
-                    signature = signature * 31 + fnv1_hash(option);
-                }
-                return false;
-              }
-              if (phase == 1) {
-                lv_obj_t *const actions = id(settings_actions);
-                auto caption = [](lv_obj_t *parent, const std::string &text) {
-                  lv_obj_t *label = id(kit_label)(parent, text, id(caption_style));
-                  lv_obj_set_width(label, lv_pct(100));
-                  lv_label_set_long_mode(label, LV_LABEL_LONG_MODE_WRAP);
-                  return label;
-                };
-                auto list = [](lv_obj_t *parent) { return id(kit_box)(parent, id(list_style), false); };
-                auto list_text = [](lv_obj_t *parent, const std::string &text) {
-                  lv_obj_t *label = id(kit_label)(parent, text, id(text_row_style));
-                  lv_obj_set_width(label, lv_pct(100));
-                  lv_label_set_long_mode(label, LV_LABEL_LONG_MODE_WRAP);
-                };
-                // A row of a list that is not tapped itself: its parts and buttons are.
-                auto line = [](lv_obj_t *parent, int32_t height) {
-                  lv_obj_t *row = id(kit_box)(parent, id(row_style), true);
-                  lv_obj_set_style_min_height(row, height, LV_PART_MAIN);
-                  lv_obj_set_style_pad_right(row, 12, LV_PART_MAIN);
-                  lv_obj_set_style_pad_ver(row, 8, LV_PART_MAIN);
-                  return row;
-                };
-                // Two lines of text that take the room left in a row: a name, a dim line under it.
-                auto two_lines = [](lv_obj_t *row, const std::string &name, const std::string &sub, lv_style_t *sub_style) {
-                  lv_obj_t *column = id(kit_box)(row, nullptr, false);
-                  lv_obj_set_width(column, 1);
-                  lv_obj_set_flex_grow(column, 1);
-                  lv_obj_set_style_pad_row(column, 4, LV_PART_MAIN);
-                  lv_obj_t *first = id(kit_label)(column, name, nullptr);
-                  lv_obj_set_width(first, lv_pct(100));
-                  lv_label_set_long_mode(first, LV_LABEL_LONG_MODE_DOTS);
-                  lv_obj_t *second = id(kit_label)(column, sub, id(caption_style));
-                  if (sub_style != nullptr)
-                    lv_obj_add_style(second, sub_style, LV_PART_MAIN);
-                  lv_obj_set_width(second, lv_pct(100));
-                  lv_label_set_long_mode(second, LV_LABEL_LONG_MODE_DOTS);
-                  return column;
-                };
-                auto mdi = [](lv_obj_t *parent, const char *symbol, lv_style_t *style, bool large) {
-                  lv_obj_t *icon = id(kit_label)(parent, symbol, style);
-                  lv_obj_set_style_text_font(icon, large ? id(font_mdi_26)->get_lv_font() : id(font_mdi_22)->get_lv_font(),
-                                             LV_PART_MAIN);
-                  return icon;
-                };
-                const bool on = id(desktop).is_connected();
-                const bool connecting = id(desktop).is_connecting();
-                const char *state = on ? "Connected" : connecting ? "Connecting..."
-                                    : id(desktop).failed() ? (id(web_browser).is_open() ? "The Browser did not start" : "Could not connect")
-                                    : "Not connected";
-                lv_obj_t *chip = id(kit_label)(actions, state, id(chip_style));
-                if (on)
-                  lv_obj_add_style(chip, id(ok_text_style), LV_PART_MAIN);
-                else if (id(desktop).failed())
-                  lv_obj_add_style(chip, id(warn_text_style), LV_PART_MAIN);
-                if (on)
-                  id(kit_button)(actions, LV_SYMBOL_CLOSE, runtime_language::tr("Disconnect"), 10101, 0);
-                id(kit_button)(actions, LV_SYMBOL_PLUS, runtime_language::tr("Add connection"), 10100, 0);
-                caption(body, "Saved connections - the password is asked at each connect and never kept. While connected the "
-                              "desktop takes the screen, keys, mouse, touch and the speaker; the close key or two fingers held end it.");
-                lv_obj_t *saved = list(body);
-                const std::string browser_app = relay_link::global_relay_link != nullptr ? relay_link::global_relay_link->relay_option("browser_app") : std::string();
-                {
-                  lv_obj_t *row = line(saved, 72);
-                  lv_obj_set_style_pad_left(row, 16, LV_PART_MAIN);
-                  lv_obj_set_style_pad_column(row, 12, LV_PART_MAIN);
-                  mdi(row, "\U000F059F", id(accent_icon_style), false);
-                  two_lines(row, "Browser",
-                            (browser_app.empty() ? std::string("The first browser found") : browser_app) + " on Media Relay's host",
-                            nullptr);
-                  id(kit_button)(row, LV_SYMBOL_PLAY, runtime_language::tr("Connect"), 10102, 3);
-                }
-                bool any = false;
-                for (uint8_t i = 0; i < id(desktop).saved_count(); i++) {
-                  std::string name, host;
-                  uint16_t port = 0;
-                  if (!id(desktop).saved(i, name, host, port))
-                    continue;
-                  any = true;
-                  lv_obj_t *row = line(saved, 72);
-                  lv_obj_set_style_pad_left(row, 16, LV_PART_MAIN);
-                  lv_obj_set_style_pad_column(row, 12, LV_PART_MAIN);
-                  mdi(row, "\U000F0318", id(accent_icon_style), false);
-                  two_lines(row, name, host + ":" + std::to_string(port), nullptr);
-                  const intptr_t code = 10000 + static_cast<intptr_t>(i) * 3;
-                  id(kit_button)(row, LV_SYMBOL_PLAY, runtime_language::tr("Connect"), code, 3);
-                  id(kit_button)(row, LV_SYMBOL_EDIT, runtime_language::tr("Edit"), code + 1, 0);
-                  id(kit_button)(row, LV_SYMBOL_TRASH, runtime_language::tr("Forget"), code + 2, 2);
-                }
-                if (!any)
-                  list_text(saved, "No connection is saved yet.");
-                // The Browser's settings: the media relay's options for this panel (also in Home Assistant).
-                lv_obj_set_style_margin_top(
-                    caption(body, "Browser - runs on Media Relay's host only while used (one per panel); picture quality and "
-                                  "rate are the remote desktop's (Settings > Media Relay)."),
-                    8, LV_PART_MAIN);
-                lv_obj_t *browser = list(body);
-                if (relay_link::global_relay_link == nullptr || (!relay_link::global_relay_link->relay_options_ok() && relay_link::global_relay_link->relay_option("browser_home").empty())) {
-                  list_text(browser, "Media Relay does not answer (or does not know this panel).");
-                } else {
-                  {
-                    lv_obj_t *row = line(browser, 64);
-                    lv_obj_set_style_pad_left(row, 16, LV_PART_MAIN);
-                    lv_obj_t *label = id(kit_label)(row, runtime_language::tr("Browser"), nullptr);
-                    lv_obj_set_flex_grow(label, 1);
-                    const std::string values = relay_link::global_relay_link->relay_choices("browser_app");
-                    std::string options;
-                    uint32_t selected = 0, n = 0;
-                    for (size_t start = 0; start <= values.size(); n++) {
-                      const size_t end = std::min(values.find('\n', start), values.size());
-                      const std::string value = values.substr(start, end - start);
-                      options += (options.empty() ? "" : "\n") + (value.empty() ? std::string("The first one found") : value);
-                      if (value == browser_app)
-                        selected = n;
-                      start = end + 1;
-                    }
-                    lv_obj_t *dd = lv_dropdown_create(row);
-                    lv_obj_add_style(dd, id(button_style), LV_PART_MAIN);
-                    lv_obj_add_style(dd, id(focus_style), LV_STATE_FOCUS_KEY);
-                    id(kit_dropdown_list)(dd, id(page_list_style));
-                    lv_obj_set_size(dd, 320, 44);
-                    lv_dropdown_set_options(dd, options.c_str());
-                    lv_dropdown_set_selected(dd, selected);
-                    lv_obj_add_event_cb(dd, [](lv_event_t *e) {
-                      auto *dd = static_cast<lv_obj_t *>(lv_event_get_target(e));
-                      if (relay_link::global_relay_link == nullptr)
-                        return;
-                      const std::string values = relay_link::global_relay_link->relay_choices("browser_app");
-                      uint32_t index = lv_dropdown_get_selected(dd);
-                      size_t start = 0;
-                      while (index-- > 0 && start != std::string::npos) {
-                        start = values.find('\n', start);
-                        start = start == std::string::npos ? start : start + 1;
-                      }
-                      if (start == std::string::npos)
-                        return;
-                      const size_t end = values.find('\n', start);
-                      relay_link::global_relay_link->relay_option_set("browser_app",
-                                                 values.substr(start, end == std::string::npos ? std::string::npos : end - start));
-                    }, LV_EVENT_VALUE_CHANGED, nullptr);
-                  }
-                  static const char *const TEXT_KEYS[] = {"browser_home", "browser_profile"};
-                  static const char *const TEXT_NAMES[] = {"Start page",
-                                                           "Profile folder on Media Relay's host (empty: one for this panel, made by Media Relay)"};
-                  for (int t = 0; t < 2; t++) {
-                    lv_obj_t *box = id(kit_box)(browser, id(row_style), false);
-                    lv_obj_set_style_pad_left(box, 16, LV_PART_MAIN);
-                    lv_obj_set_style_pad_right(box, 12, LV_PART_MAIN);
-                    lv_obj_set_style_pad_ver(box, 8, LV_PART_MAIN);
-                    lv_obj_set_style_pad_row(box, 6, LV_PART_MAIN);
-                    id(kit_label)(box, TEXT_NAMES[t], nullptr);
-                    lv_obj_t *ta = lv_textarea_create(box);
-                    lv_obj_add_style(ta, id(button_style), LV_PART_MAIN);
-                    lv_obj_add_style(ta, id(focus_style), LV_STATE_FOCUS_KEY);
-                    lv_obj_set_size(ta, lv_pct(100), 44);
-                    lv_textarea_set_one_line(ta, true);
-                    lv_textarea_set_text(ta, relay_link::global_relay_link->relay_option(TEXT_KEYS[t]).c_str());
-                    lv_obj_set_user_data(ta, const_cast<char *>(TEXT_KEYS[t]));
-                    auto changed = [](lv_event_t *e) {
-                      lv_obj_t *ta = lv_event_get_current_target_obj(e);
-                      const char *key = static_cast<const char *>(lv_obj_get_user_data(ta));
-                      const std::string text = lv_textarea_get_text(ta);
-                      if (relay_link::global_relay_link != nullptr && text != relay_link::global_relay_link->relay_option(key))
-                        relay_link::global_relay_link->relay_option_set(key, text);
-                    };
-                    lv_obj_add_event_cb(ta, changed, LV_EVENT_READY, nullptr);
-                    lv_obj_add_event_cb(ta, changed, LV_EVENT_DEFOCUSED, nullptr);
-                    lv_obj_add_event_cb(ta, id(kbd_osk_cb), LV_EVENT_CLICKED, nullptr);
-                    lv_obj_add_event_cb(ta, id(kbd_osk_gone_cb), LV_EVENT_DELETE, nullptr);
-                  }
-                  const int keep = atoi(relay_link::global_relay_link->relay_option("browser_keep").c_str());
-                  id(kit_slider)(body, "Keep running after closing", 0, 60, std::max(0, std::min(60, keep)), " min", 10103, nullptr);
-                }
-                lv_obj_set_style_margin_top(
-                    caption(body, "USB redirection - a device picked here goes to the desktop while connected, and back to "
-                                  "the panel after."),
-                    8, LV_PART_MAIN);
-                lv_obj_t *slots = list(body);
-                select::Select *const slot_selects[] = {id(spice_usb_1), id(spice_usb_2)};
-                for (int n = 0; n < 2; n++) {
-                  select::Select *slot = slot_selects[n];
-                  lv_obj_t *row = line(slots, 64);
-                  lv_obj_set_style_pad_left(row, 16, LV_PART_MAIN);
-                  lv_obj_set_style_pad_column(row, 12, LV_PART_MAIN);
-                  const bool used = slot->active_index().value_or(0) != 0;
-                  mdi(row, "\U000F0553", used ? id(accent_icon_style) : id(dim_icon_style), false);
-                  lv_obj_t *label = id(kit_label)(row, "Slot " + std::to_string(n + 1), nullptr);
-                  lv_obj_set_width(label, 140);
-                  std::string options;
-                  for (const auto &option : slot->traits.get_options())
-                    options += (options.empty() ? "" : "\n") + std::string(option);
-                  lv_obj_t *dd = lv_dropdown_create(row);
-                  lv_obj_add_style(dd, id(button_style), LV_PART_MAIN);
-                  lv_obj_add_style(dd, id(focus_style), LV_STATE_FOCUS_KEY);
-                  id(kit_dropdown_list)(dd, id(page_list_style));
-                  lv_obj_set_height(dd, 44);
-                  lv_obj_set_flex_grow(dd, 1);
-                  lv_dropdown_set_options(dd, options.c_str());
-                  lv_dropdown_set_selected(dd, slot->active_index().value_or(0));
-                  lv_obj_set_user_data(dd, slot);
-                  lv_obj_add_event_cb(dd, [](lv_event_t *e) {
-                    auto *dd = static_cast<lv_obj_t *>(lv_event_get_target(e));
-                    auto *slot = static_cast<select::Select *>(lv_obj_get_user_data(dd));
-                    slot->make_call().set_index(lv_dropdown_get_selected(dd)).perform();
-                  }, LV_EVENT_VALUE_CHANGED, nullptr);
-                }
-                char device_ip[network::IP_ADDRESS_BUFFER_SIZE];
-                network::get_ip_addresses()[0].str_to(device_ip);
-                lv_obj_set_style_margin_top(
-                    caption(body, "SPICE: given to the desktop by itself. VNC: on the desktop run\nusbip attach -r " +
-                                      std::string(device_ip) + " -b 1-1   (slot 2: -b 1-2)"),
-                    8, LV_PART_MAIN);
-                return false;
-              }
-              if (phase == 3) {
-                if (code == 10103 && relay_link::global_relay_link != nullptr)
-                  relay_link::global_relay_link->relay_option_set("browser_keep", std::to_string(*signature_out));
-                return false;
-              }
-              if (code == 10100) {
-                id(spice_edit_open)->execute(-1);
-                return true;
-              } else if (code == 10101) {
-                id(desktop).disconnect();
-              } else if (code == 10102) {
-                id(web_browser).open();
-              } else if (code >= 10000 && code < 10100) {
-                const int index = (code - 10000) / 3;
-                if (code % 3 == 1) {
-                  id(spice_edit_open)->execute(index);
-                } else if (code % 3 == 2) {
-                  std::string name, host;
-                  uint16_t port = 0;
-                  if (!id(desktop).saved(index, name, host, port))
-                    return true;
-                  id(confirm_open)->execute(3, std::to_string(index), runtime_language::tr("Forget connection"), "Forget " + name + "?", runtime_language::tr("Forget"));
-                } else {
-                  id(spice_pw_open)->execute(index);
-                }
-                return true;
-              }
-              return false;
-            };
             id(desktop).add_on_change_callback([]() {
               const bool connected = id(desktop).is_connected();
               if (connected && !id(spice_connected_sensor).state)
@@ -1059,6 +2564,29 @@ esphome:
               id(desk_ui_update)->execute();
             });
             id(desk_close_apply)->execute();
+        - lvgl.settings_page.attach:
+            page: set_spice_page
+            beside: settings_body
+            nav: set_nav_spice
+            slot: 13
+            title: "SPICE desktop"
+            group: 4
+            tables: &spice_settings_tables
+              fn: settings_ext_fn
+              nav: settings_ext_nav
+              title: settings_ext_title
+              group: settings_ext_group
+              page: settings_ext_page
+            on_fill:
+              - script.execute: spice_set_show
+            on_open:
+              - relay_link.options.fetch: {}
+  on_shutdown:
+    - then:
+        - lvgl.settings_page.detach:
+            page: set_spice_page
+            slot: 13
+            tables: *spice_settings_tables
 commands:
   # SPICE desktop (as the Desktop page): connect to a host or a saved connection (index 0..),
   # end the session, save or forget a connection.

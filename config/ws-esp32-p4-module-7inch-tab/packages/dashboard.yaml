@@ -1,3 +1,224 @@
+lvgl:
+  top_layer:
+    widgets:
+              - obj:
+                  id: set_dashboard_page
+                  styles: plain_style
+                  width: 100%
+                  pad_all: 20
+                  scroll_dir: VER
+                  hidden: true
+                  layout:
+                    type: flex
+                    flex_flow: column
+                    pad_row: 12
+                  widgets:
+                    - obj:
+                        styles: list_style
+                        width: 100%
+                        height: size_content
+                        scrollable: false
+                        clickable: false
+                        layout:
+                          type: flex
+                          flex_flow: column
+                        widgets:
+                          - obj:
+                              styles: row_style
+                              width: 100%
+                              height: size_content
+                              min_height: 64
+                              pad_left: 16
+                              pad_right: 12
+                              pad_top: 8
+                              pad_bottom: 8
+                              scrollable: false
+                              clickable: false
+                              layout:
+                                type: flex
+                                flex_flow: row
+                                flex_align_main: start
+                                flex_align_cross: center
+                                flex_align_track: center
+                              widgets:
+                                - label:
+                                    flex_grow: 1
+                                    text: "Color scheme"
+                                - dropdown:
+                                    id: set_dashboard_theme
+                                    styles: button_style
+                                    checked:
+                                      styles: checked_style
+                                    width: 200
+                                    height: 44
+                                    options:
+                                      - "Light"
+                                      - "Dark"
+                                    dropdown_list: &dashboard_dropdown_list
+                                      styles: [dropdown_list_style, dropdown_rows_style, page_list_style]
+                                      selected:
+                                        styles: dropdown_rows_style
+                                        checked:
+                                          styles: dropdown_selected_style
+                                        pressed:
+                                          styles: dropdown_pressed_style
+                                    on_change:
+                                      - script.execute:
+                                          id: dashboard_theme_pick
+                                          index: !lambda 'return lv_dropdown_get_selected(id(set_dashboard_theme)->obj);'
+                          - obj:
+                              styles: row_style
+                              width: 100%
+                              height: size_content
+                              min_height: 64
+                              pad_left: 16
+                              pad_right: 12
+                              pad_top: 8
+                              pad_bottom: 8
+                              scrollable: false
+                              clickable: false
+                              layout:
+                                type: flex
+                                flex_flow: row
+                                flex_align_main: start
+                                flex_align_cross: center
+                                flex_align_track: center
+                              widgets:
+                                - label:
+                                    flex_grow: 1
+                                    text: "Close by holding"
+                                - dropdown:
+                                    id: set_dashboard_close_key
+                                    styles: button_style
+                                    checked:
+                                      styles: checked_style
+                                    width: 200
+                                    height: 44
+                                    options:
+                                      - "Back"
+                                      - "Home"
+                                      - "Back or Home"
+                                      - "Off"
+                                    dropdown_list: *dashboard_dropdown_list
+                                    on_change:
+                                      - script.execute:
+                                          id: dashboard_close_key_pick
+                                          index: !lambda 'return lv_dropdown_get_selected(id(set_dashboard_close_key)->obj);'
+                    - obj:
+                        styles: box_style
+                        width: 50%
+                        height: size_content
+                        scrollable: false
+                        clickable: false
+                        layout:
+                          type: flex
+                          flex_flow: column
+                        widgets:
+                          - obj:
+                              styles: plain_style
+                              width: 100%
+                              height: size_content
+                              scrollable: false
+                              clickable: false
+                              layout:
+                                type: flex
+                                flex_flow: row
+                                flex_align_main: start
+                                flex_align_cross: center
+                                flex_align_track: center
+                                pad_column: 10
+                              widgets:
+                                - label:
+                                    long_mode: dot
+                                    flex_grow: 1
+                                    text: "Key hold"
+                                - label:
+                                    id: set_dashboard_close_hold_value
+                                    styles: caption_style
+                                    text: ""
+                          - slider:
+                              id: set_dashboard_close_hold
+                              styles: slider_style
+                              width: 100%
+                              height: ${ui_slider_track}
+                              ext_click_area: !lambda 'return (esphome::lvgl_layout::value("slider_touch") - ${ui_slider_track}) / 2;'
+                              min_value: 500
+                              max_value: 3000
+                              value: 500
+                              indicator:
+                                styles: slider_indicator_style
+                              knob:
+                                styles: slider_knob_style
+                                focus_key:
+                                  styles: focus_style
+                              on_value:
+                                - lvgl.label.update:
+                                    id: set_dashboard_close_hold_value
+                                    text:
+                                      format: "%d ms"
+                                      args: ['(int) x']
+                              on_release:
+                                - script.execute:
+                                    id: dashboard_close_hold_pick
+                                    ms: !lambda 'return (int) x;'
+                    - obj:
+                        styles: box_style
+                        width: 50%
+                        height: size_content
+                        scrollable: false
+                        clickable: false
+                        layout:
+                          type: flex
+                          flex_flow: column
+                        widgets:
+                          - obj:
+                              styles: plain_style
+                              width: 100%
+                              height: size_content
+                              scrollable: false
+                              clickable: false
+                              layout:
+                                type: flex
+                                flex_flow: row
+                                flex_align_main: start
+                                flex_align_cross: center
+                                flex_align_track: center
+                                pad_column: 10
+                              widgets:
+                                - label:
+                                    long_mode: dot
+                                    flex_grow: 1
+                                    text: "Two-finger hold"
+                                - label:
+                                    id: set_dashboard_touch_hold_value
+                                    styles: caption_style
+                                    text: ""
+                          - slider:
+                              id: set_dashboard_touch_hold
+                              styles: slider_style
+                              width: 100%
+                              height: ${ui_slider_track}
+                              ext_click_area: !lambda 'return (esphome::lvgl_layout::value("slider_touch") - ${ui_slider_track}) / 2;'
+                              min_value: 500
+                              max_value: 3000
+                              value: 500
+                              indicator:
+                                styles: slider_indicator_style
+                              knob:
+                                styles: slider_knob_style
+                                focus_key:
+                                  styles: focus_style
+                              on_value:
+                                - lvgl.label.update:
+                                    id: set_dashboard_touch_hold_value
+                                    text:
+                                      format: "%d ms"
+                                      args: ['(int) x']
+                              on_release:
+                                - script.execute:
+                                    id: dashboard_touch_hold_pick
+                                    ms: !lambda 'return (int) x;'
+
 switch:
   # The dashboard Media Relay shows on the panel: on while it shows (footer, idle, Home Assistant),
   # off closes it (Back/Home key, two fingers held).
@@ -53,6 +274,7 @@ number:
     on_value:
       - package_manager.call:
           name: close_settings_ask
+      - lvgl.settings_page.changed: 9
   - platform: template
     id: dashboard_touch_hold
     name: "Dashboard touch hold"
@@ -67,6 +289,7 @@ number:
     on_value:
       - package_manager.call:
           name: close_settings_ask
+      - lvgl.settings_page.changed: 9
 
 select:
   - platform: template
@@ -76,6 +299,8 @@ select:
     options: ["Light", "Dark"]
     optimistic: true
     restore_value: true
+    on_value:
+      - lvgl.settings_page.changed: 9
   - platform: template
     id: dashboard_close_key
     name: "Dashboard close key"
@@ -87,6 +312,7 @@ select:
     on_value:
       - package_manager.call:
           name: close_settings_ask
+      - lvgl.settings_page.changed: 9
 
 globals:
   - id: dashboard_prev_fullscreen
@@ -109,6 +335,73 @@ script:
             - switch.turn_off: dashboard_on
             - delay: 500ms
       - switch.turn_on: dashboard_on
+
+  - id: dashboard_settings_show
+    then:
+      - delay: 0ms
+      - if:
+          condition:
+            not:
+              - lvgl.is_paused:
+          then:
+            - lvgl.dropdown.update:
+                id: set_dashboard_theme
+                selected_index: !lambda 'return id(dashboard_theme).active_index().value_or(0);'
+            - lvgl.dropdown.update:
+                id: set_dashboard_close_key
+                selected_index: !lambda 'return id(dashboard_close_key).active_index().value_or(0);'
+            - lvgl.slider.update:
+                id: set_dashboard_close_hold
+                value: !lambda 'return static_cast<int>(id(dashboard_close_hold).state * 1000.0f + 0.5f);'
+            - lvgl.slider.update:
+                id: set_dashboard_touch_hold
+                value: !lambda 'return static_cast<int>(id(dashboard_touch_hold).state * 1000.0f + 0.5f);'
+            - lvgl.label.update:
+                id: set_dashboard_close_hold_value
+                text:
+                  format: "%d ms"
+                  args: ['static_cast<int>(id(dashboard_close_hold).state * 1000.0f + 0.5f)']
+            - lvgl.label.update:
+                id: set_dashboard_touch_hold_value
+                text:
+                  format: "%d ms"
+                  args: ['static_cast<int>(id(dashboard_touch_hold).state * 1000.0f + 0.5f)']
+
+  - id: dashboard_theme_pick
+    parameters:
+      index: int
+    then:
+      - delay: 0ms
+      - select.set_index:
+          id: dashboard_theme
+          index: !lambda 'return index;'
+
+  - id: dashboard_close_key_pick
+    parameters:
+      index: int
+    then:
+      - delay: 0ms
+      - select.set_index:
+          id: dashboard_close_key
+          index: !lambda 'return index;'
+
+  - id: dashboard_close_hold_pick
+    parameters:
+      ms: int
+    then:
+      - delay: 0ms
+      - number.set:
+          id: dashboard_close_hold
+          value: !lambda 'return static_cast<float>((ms + 50) / 100) / 10.0f;'
+
+  - id: dashboard_touch_hold_pick
+    parameters:
+      ms: int
+    then:
+      - delay: 0ms
+      - number.set:
+          id: dashboard_touch_hold
+          value: !lambda 'return static_cast<float>((ms + 50) / 100) / 10.0f;'
 
 package_handler:
   - name: app_open_dashboard
@@ -159,83 +452,34 @@ esphome:
   on_boot:
     - priority: -100
       then:
-        - lambda: |-
-            id(settings_ext_nav)[9] = id(set_nav_dashboard);
-            id(settings_ext_title)[9] = "Dashboard";
-            id(settings_ext_group)[9] = 1;
-            id(idle_ext_title)[9] = "Dashboard";
-            package_manager::call("close_settings_ask");
-            id(settings_ext_fn)[9] = [](int phase, int code, lv_obj_t *body, uint32_t *signature) -> bool {
-              if (phase == 20)
-                return id(dashboard_idle).state;
-              if (phase == 21) {
-                if (code != 0)
-                  id(dashboard_idle).turn_on();
-                else if (id(dashboard_idle).state)
-                  id(dashboard_idle).turn_off();
-                return false;
-              }
-              if (phase == 0) {
-                *signature = *signature * 31 + id(dashboard_theme).active_index().value_or(0) * 7 +
-                             id(dashboard_close_key).active_index().value_or(0) +
-                             static_cast<uint32_t>(id(dashboard_close_hold).state * 10.0f + 0.5f) * 13 +
-                             static_cast<uint32_t>(id(dashboard_touch_hold).state * 10.0f + 0.5f) * 17;
-                return false;
-              }
-              if (phase == 3) {
-                if (code == 8001 || code == 8002) {
-                  const float seconds = static_cast<float>((*signature + 50) / 100) / 10.0f;
-                  (code == 8001 ? id(dashboard_close_hold) : id(dashboard_touch_hold))->make_call().set_value(seconds).perform();
-                }
-                return false;
-              }
-              if (phase != 1)
-                return false;
-              lv_obj_t *rows = id(kit_box)(body, id(list_style), false);
-              auto dropdown = [rows](const char *name, const std::string &options, uint32_t selected, lv_event_cb_t changed) {
-                lv_obj_t *row = id(kit_box)(rows, id(row_style), true);
-                lv_obj_set_style_min_height(row, 64, LV_PART_MAIN);
-                lv_obj_set_style_pad_right(row, 12, LV_PART_MAIN);
-                lv_obj_set_style_pad_ver(row, 8, LV_PART_MAIN);
-                lv_obj_set_style_pad_left(row, 16, LV_PART_MAIN);
-                lv_obj_t *label = id(kit_label)(row, name, nullptr);
-                lv_obj_set_flex_grow(label, 1);
-                lv_obj_t *dd = lv_dropdown_create(row);
-                lv_obj_add_style(dd, id(button_style), LV_PART_MAIN);
-                id(kit_dropdown_list)(dd, id(page_list_style));
-                lv_obj_set_size(dd, 200, 44);
-                lv_dropdown_set_options(dd, options.c_str());
-                lv_dropdown_set_selected(dd, selected);
-                lv_obj_add_event_cb(dd, changed, LV_EVENT_VALUE_CHANGED, nullptr);
-              };
-              std::string schemes;
-              for (const auto &option : id(dashboard_theme).traits.get_options())
-                schemes += (schemes.empty() ? "" : "\n") + std::string(option);
-              dropdown("Color scheme", schemes, id(dashboard_theme).active_index().value_or(0), [](lv_event_t *e) {
-                auto *dd = static_cast<lv_obj_t *>(lv_event_get_target(e));
-                id(dashboard_theme).make_call().set_index(lv_dropdown_get_selected(dd)).perform();
-              });
-              std::string keys;
-              for (const auto &option : id(dashboard_close_key).traits.get_options())
-                keys += (keys.empty() ? "" : "\n") + std::string(option);
-              dropdown("Close by holding", keys, id(dashboard_close_key).active_index().value_or(0), [](lv_event_t *e) {
-                auto *dd = static_cast<lv_obj_t *>(lv_event_get_target(e));
-                id(dashboard_close_key).make_call().set_index(lv_dropdown_get_selected(dd)).perform();
-              });
-              lv_obj_t *box = id(kit_slider)(body, runtime_language::tr("Key hold"), 500, 3000,
-                                             static_cast<int>(id(dashboard_close_hold).state * 1000.0f + 0.5f), " ms", 8001, nullptr);
-              lv_obj_set_width(box, lv_pct(50));
-              box = id(kit_slider)(body, runtime_language::tr("Two-finger hold"), 500, 3000,
-                                   static_cast<int>(id(dashboard_touch_hold).state * 1000.0f + 0.5f), " ms", 8002, nullptr);
-              lv_obj_set_width(box, lv_pct(50));
-              return false;
-            };
+        - lvgl.settings_page.attach:
+            page: set_dashboard_page
+            beside: settings_body
+            nav: set_nav_dashboard
+            slot: 9
+            title: "Dashboard"
+            group: 1
+            tables: &dashboard_settings_tables
+              fn: settings_ext_fn
+              nav: settings_ext_nav
+              title: settings_ext_title
+              group: settings_ext_group
+              page: settings_ext_page
+            idle:
+              title: "Dashboard"
+              table: idle_ext_title
+              switch: dashboard_idle
+            on_fill:
+              - script.execute: dashboard_settings_show
+        - package_manager.call:
+            name: close_settings_ask
   on_shutdown:
     - then:
         - script.stop: dashboard_open
+        - script.stop: dashboard_settings_show
         - switch.turn_off: dashboard_on
-        - lambda: |-
-            id(settings_ext_fn)[9] = nullptr;
-            id(settings_ext_nav)[9] = nullptr;
-            id(settings_ext_title)[9] = nullptr;
-            id(idle_ext_title)[9] = nullptr;
+        - lvgl.settings_page.detach:
+            page: set_dashboard_page
+            slot: 9
+            tables: *dashboard_settings_tables
+            idle_table: idle_ext_title

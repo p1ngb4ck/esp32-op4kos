@@ -1,4 +1,1054 @@
 lvgl:
+  top_layer:
+    widgets:
+              - obj:
+                  id: set_cam_page
+                  styles: plain_style
+                  width: 100%
+                  pad_all: 20
+                  scroll_dir: VER
+                  hidden: true
+                  layout:
+                    type: flex
+                    flex_flow: column
+                    pad_row: 12
+                  widgets:
+                    - obj:
+                        styles: list_style
+                        width: 100%
+                        height: size_content
+                        scrollable: false
+                        clickable: false
+                        layout:
+                          type: flex
+                          flex_flow: column
+                        widgets:
+                          - button:
+                              id: set_cam_csi_row
+                              styles: row_style
+                              checked:
+                                styles: row_checked_style
+                              pressed:
+                                styles: pressed_style
+                              focus_key:
+                                styles: row_focus_style
+                              width: 100%
+                              height: !lambda 'return esphome::lvgl_layout::value("button_height");'
+                              layout:
+                                type: flex
+                                flex_flow: row
+                                flex_align_main: start
+                                flex_align_cross: center
+                                flex_align_track: center
+                              on_click:
+                                - delay: 0ms
+                                - globals.set:
+                                    id: cam_set_sel
+                                    value: '0'
+                                - script.execute: cam_set_show
+                                - script.execute: cam_page_show
+                              widgets:
+                                - label:
+                                    id: set_cam_csi_row_icon
+                                    styles: dim_icon_style
+                                    checked:
+                                      styles: checked_icon_style
+                                    width: 24
+                                    text_align: center
+                                    text: " "
+                                - label:
+                                    id: set_cam_csi_row_text
+                                    long_mode: dot
+                                    flex_grow: 1
+                                    text: "OV5647 (MIPI-CSI)"
+                          - button:
+                              id: set_cam_usb_row
+                              styles: row_style
+                              checked:
+                                styles: row_checked_style
+                              pressed:
+                                styles: pressed_style
+                              focus_key:
+                                styles: row_focus_style
+                              width: 100%
+                              height: !lambda 'return esphome::lvgl_layout::value("button_height");'
+                              layout:
+                                type: flex
+                                flex_flow: row
+                                flex_align_main: start
+                                flex_align_cross: center
+                                flex_align_track: center
+                              on_click:
+                                - delay: 0ms
+                                - globals.set:
+                                    id: cam_set_sel
+                                    value: '1'
+                                - script.execute: cam_set_show
+                                - script.execute: cam_page_show
+                              widgets:
+                                - label:
+                                    id: set_cam_usb_row_icon
+                                    styles: dim_icon_style
+                                    checked:
+                                      styles: checked_icon_style
+                                    width: 24
+                                    text_align: center
+                                    text: " "
+                                - label:
+                                    id: set_cam_usb_row_text
+                                    long_mode: dot
+                                    flex_grow: 1
+                                    text: "USB camera: none connected"
+                    - obj:
+                        id: set_cam_csi_facts
+                        styles: plain_style
+                        hidden: true
+                        width: 100%
+                        height: size_content
+                        scrollable: false
+                        clickable: false
+                        layout:
+                          type: flex
+                          flex_flow: row_wrap
+                          pad_column: 0
+                          pad_row: 0
+                        widgets:
+                          - label:
+                              styles: caption_style
+                              text: "OV5647 on MIPI-CSI (J3),"
+                          - label:
+                              id: set_cam_csi_size
+                              styles: caption_style
+                              text: " "
+                          - label:
+                              styles: caption_style
+                              text: "RGB565 through the ISP"
+                    - label:
+                        id: set_cam_csi_picture
+                        styles: caption_style
+                        hidden: true
+                        width: 100%
+                        long_mode: wrap
+                        text: "Picture"
+                    - obj:
+                        id: set_cam_fps_box
+                        styles: box_style
+                        hidden: true
+                        width: 100%
+                        height: size_content
+                        scrollable: false
+                        clickable: false
+                        layout:
+                          type: flex
+                          flex_flow: column
+                        widgets:
+                          - obj:
+                              styles: plain_style
+                              width: 100%
+                              height: size_content
+                              scrollable: false
+                              clickable: false
+                              layout:
+                                type: flex
+                                flex_flow: row
+                                flex_align_main: start
+                                flex_align_cross: center
+                                flex_align_track: center
+                                pad_column: 10
+                              widgets:
+                                - label:
+                                    long_mode: dot
+                                    flex_grow: 1
+                                    text: "Frame rate"
+                                - label:
+                                    id: set_cam_fps_value
+                                    styles: caption_style
+                                    text: ""
+                          - slider:
+                              id: set_cam_fps
+                              styles: slider_style
+                              width: 100%
+                              height: ${ui_slider_track}
+                              ext_click_area: !lambda 'return (esphome::lvgl_layout::value("slider_touch") - ${ui_slider_track}) / 2;'
+                              min_value: 1
+                              max_value: 30
+                              value: 10
+                              indicator:
+                                styles: slider_indicator_style
+                              knob:
+                                styles: slider_knob_style
+                                focus_key:
+                                  styles: focus_style
+                              on_value:
+                                - lvgl.label.update:
+                                    id: set_cam_fps_value
+                                    text:
+                                      format: "%d fps"
+                                      args: ['(int) x']
+                              on_release:
+                                - delay: 0ms
+                                - script.execute:
+                                    id: cam_csi_set
+                                    what: 0
+                                    value: !lambda 'return (int) x;'
+                    - obj:
+                        id: set_cam_flips
+                        styles: list_style
+                        hidden: true
+                        width: 100%
+                        height: size_content
+                        scrollable: false
+                        clickable: false
+                        layout:
+                          type: flex
+                          flex_flow: column
+                        widgets:
+                          - button:
+                              id: set_cam_mirror_row
+                              styles: row_style
+                              checked:
+                                styles: row_checked_style
+                              pressed:
+                                styles: pressed_style
+                              focus_key:
+                                styles: row_focus_style
+                              width: 100%
+                              height: !lambda 'return esphome::lvgl_layout::value("button_height");'
+                              layout:
+                                type: flex
+                                flex_flow: row
+                                flex_align_main: start
+                                flex_align_cross: center
+                                flex_align_track: center
+                              on_click:
+                                - delay: 0ms
+                                - script.execute:
+                                    id: cam_csi_set
+                                    what: 1
+                                    value: !lambda 'return id(csi_mirror) ? 0 : 1;'
+                                - script.execute: cam_set_show
+                                - script.execute: cam_page_show
+                              widgets:
+                                - label:
+                                    id: set_cam_mirror_row_icon
+                                    styles: dim_icon_style
+                                    checked:
+                                      styles: checked_icon_style
+                                    width: 24
+                                    text_align: center
+                                    text: " "
+                                - label:
+                                    id: set_cam_mirror_row_text
+                                    long_mode: dot
+                                    flex_grow: 1
+                                    text: "Mirror (the sensor's horizontal flip)"
+                          - button:
+                              id: set_cam_flip_row
+                              styles: row_style
+                              checked:
+                                styles: row_checked_style
+                              pressed:
+                                styles: pressed_style
+                              focus_key:
+                                styles: row_focus_style
+                              width: 100%
+                              height: !lambda 'return esphome::lvgl_layout::value("button_height");'
+                              layout:
+                                type: flex
+                                flex_flow: row
+                                flex_align_main: start
+                                flex_align_cross: center
+                                flex_align_track: center
+                              on_click:
+                                - delay: 0ms
+                                - script.execute:
+                                    id: cam_csi_set
+                                    what: 2
+                                    value: !lambda 'return id(csi_flip) ? 0 : 1;'
+                                - script.execute: cam_set_show
+                                - script.execute: cam_page_show
+                              widgets:
+                                - label:
+                                    id: set_cam_flip_row_icon
+                                    styles: dim_icon_style
+                                    checked:
+                                      styles: checked_icon_style
+                                    width: 24
+                                    text_align: center
+                                    text: " "
+                                - label:
+                                    id: set_cam_flip_row_text
+                                    long_mode: dot
+                                    flex_grow: 1
+                                    text: "Upside down (the sensor's vertical flip)"
+                    - label:
+                        id: set_cam_csi_ha
+                        styles: caption_style
+                        hidden: true
+                        width: 100%
+                        long_mode: wrap
+                        text: "Home Assistant"
+                    - obj:
+                        id: set_cam_quality_box
+                        styles: box_style
+                        hidden: true
+                        width: 100%
+                        height: size_content
+                        scrollable: false
+                        clickable: false
+                        layout:
+                          type: flex
+                          flex_flow: column
+                        widgets:
+                          - obj:
+                              styles: plain_style
+                              width: 100%
+                              height: size_content
+                              scrollable: false
+                              clickable: false
+                              layout:
+                                type: flex
+                                flex_flow: row
+                                flex_align_main: start
+                                flex_align_cross: center
+                                flex_align_track: center
+                                pad_column: 10
+                              widgets:
+                                - label:
+                                    long_mode: dot
+                                    flex_grow: 1
+                                    text: "JPEG quality"
+                                - label:
+                                    id: set_cam_quality_value
+                                    styles: caption_style
+                                    text: ""
+                          - slider:
+                              id: set_cam_quality
+                              styles: slider_style
+                              width: 100%
+                              height: ${ui_slider_track}
+                              ext_click_area: !lambda 'return (esphome::lvgl_layout::value("slider_touch") - ${ui_slider_track}) / 2;'
+                              min_value: 10
+                              max_value: 100
+                              value: 40
+                              indicator:
+                                styles: slider_indicator_style
+                              knob:
+                                styles: slider_knob_style
+                                focus_key:
+                                  styles: focus_style
+                              on_value:
+                                - lvgl.label.update:
+                                    id: set_cam_quality_value
+                                    text:
+                                      format: "%d"
+                                      args: ['(int) x']
+                              on_release:
+                                - delay: 0ms
+                                - script.execute:
+                                    id: cam_csi_set
+                                    what: 3
+                                    value: !lambda 'return (int) x;'
+                    - label:
+                        id: set_cam_csi_h264
+                        styles: caption_style
+                        hidden: true
+                        width: 100%
+                        long_mode: wrap
+                        text: "H.264"
+                    - obj:
+                        id: set_cam_h264_list
+                        styles: list_style
+                        hidden: true
+                        width: 100%
+                        height: size_content
+                        scrollable: false
+                        clickable: false
+                        layout:
+                          type: flex
+                          flex_flow: column
+                        widgets:
+                          - button:
+                              id: set_cam_stream_row
+                              styles: row_style
+                              checked:
+                                styles: row_checked_style
+                              pressed:
+                                styles: pressed_style
+                              focus_key:
+                                styles: row_focus_style
+                              width: 100%
+                              height: !lambda 'return esphome::lvgl_layout::value("button_height");'
+                              layout:
+                                type: flex
+                                flex_flow: row
+                                flex_align_main: start
+                                flex_align_cross: center
+                                flex_align_track: center
+                              on_click:
+                                - delay: 0ms
+                                - select.next:
+                                    id: cam_stream_format
+                                    cycle: true
+                                - script.execute: cam_set_show
+                                - script.execute: cam_page_show
+                              widgets:
+                                - label:
+                                    id: set_cam_stream_row_icon
+                                    styles: dim_icon_style
+                                    checked:
+                                      styles: checked_icon_style
+                                    width: 24
+                                    text_align: center
+                                    text: " "
+                                - label:
+                                    id: set_cam_stream_row_text
+                                    long_mode: dot
+                                    flex_grow: 1
+                                    text: "Live stream (RTSP) as H.264"
+                          - button:
+                              id: set_cam_record_row
+                              styles: row_style
+                              checked:
+                                styles: row_checked_style
+                              pressed:
+                                styles: pressed_style
+                              focus_key:
+                                styles: row_focus_style
+                              width: 100%
+                              height: !lambda 'return esphome::lvgl_layout::value("button_height");'
+                              layout:
+                                type: flex
+                                flex_flow: row
+                                flex_align_main: start
+                                flex_align_cross: center
+                                flex_align_track: center
+                              on_click:
+                                - delay: 0ms
+                                - select.next:
+                                    id: cam_record_format
+                                    cycle: true
+                                - script.execute: cam_set_show
+                                - script.execute: cam_page_show
+                              widgets:
+                                - label:
+                                    id: set_cam_record_row_icon
+                                    styles: dim_icon_style
+                                    checked:
+                                      styles: checked_icon_style
+                                    width: 24
+                                    text_align: center
+                                    text: " "
+                                - label:
+                                    id: set_cam_record_row_text
+                                    long_mode: dot
+                                    flex_grow: 1
+                                    text: "Camera recordings as H.264"
+                    - obj:
+                        id: set_cam_kbps_box
+                        styles: box_style
+                        hidden: true
+                        width: 100%
+                        height: size_content
+                        scrollable: false
+                        clickable: false
+                        layout:
+                          type: flex
+                          flex_flow: column
+                        widgets:
+                          - obj:
+                              styles: plain_style
+                              width: 100%
+                              height: size_content
+                              scrollable: false
+                              clickable: false
+                              layout:
+                                type: flex
+                                flex_flow: row
+                                flex_align_main: start
+                                flex_align_cross: center
+                                flex_align_track: center
+                                pad_column: 10
+                              widgets:
+                                - label:
+                                    long_mode: dot
+                                    flex_grow: 1
+                                    text: "H.264 bitrate"
+                                - label:
+                                    id: set_cam_kbps_value
+                                    styles: caption_style
+                                    text: ""
+                          - slider:
+                              id: set_cam_kbps
+                              styles: slider_style
+                              width: 100%
+                              height: ${ui_slider_track}
+                              ext_click_area: !lambda 'return (esphome::lvgl_layout::value("slider_touch") - ${ui_slider_track}) / 2;'
+                              min_value: 250
+                              max_value: 8000
+                              value: 2000
+                              indicator:
+                                styles: slider_indicator_style
+                              knob:
+                                styles: slider_knob_style
+                                focus_key:
+                                  styles: focus_style
+                              on_value:
+                                - lvgl.label.update:
+                                    id: set_cam_kbps_value
+                                    text:
+                                      format: "%d kbit/s"
+                                      args: ['(int) x']
+                              on_release:
+                                - delay: 0ms
+                                - number.set:
+                                    id: cam_h264_kbps
+                                    value: !lambda 'return ((int) x + 125) / 250 * 250;'
+                    - label:
+                        id: set_cam_csi_note
+                        styles: caption_style
+                        hidden: true
+                        width: 100%
+                        long_mode: wrap
+                        text: "The camera runs only while something shows it: the camera page or Home Assistant. Its frames come from the player's pool and go back after."
+                    - label:
+                        id: set_cam_plug
+                        styles: caption_style
+                        hidden: true
+                        width: 100%
+                        long_mode: wrap
+                        text: "Plug a USB (UVC) camera into the high-speed hub."
+                    - obj:
+                        id: set_cam_usb_facts
+                        styles: plain_style
+                        hidden: true
+                        width: 100%
+                        height: size_content
+                        scrollable: false
+                        clickable: false
+                        layout:
+                          type: flex
+                          flex_flow: row_wrap
+                          pad_column: 0
+                          pad_row: 0
+                        widgets:
+                          - label:
+                              styles: caption_style
+                              text: "USB camera at address"
+                          - label:
+                              id: set_cam_usb_count
+                              styles: caption_style
+                              text: " "
+                          - label:
+                              styles: caption_style
+                              text: "frame sizes"
+                    - label:
+                        id: set_cam_usb_picture
+                        styles: caption_style
+                        hidden: true
+                        width: 100%
+                        long_mode: wrap
+                        text: "Picture (the camera page and apps start with it)"
+                    - obj:
+                        id: set_cam_frames
+                        styles: list_style
+                        hidden: true
+                        width: 100%
+                        height: size_content
+                        scrollable: false
+                        clickable: false
+                        layout:
+                          type: flex
+                          flex_flow: column
+                        widgets:
+                          - button:
+                              id: set_cam_frame_0
+                              styles: row_style
+                              checked:
+                                styles: row_checked_style
+                              pressed:
+                                styles: pressed_style
+                              focus_key:
+                                styles: row_focus_style
+                              hidden: true
+                              width: 100%
+                              height: !lambda 'return esphome::lvgl_layout::value("button_height");'
+                              layout:
+                                type: flex
+                                flex_flow: row
+                                flex_align_main: start
+                                flex_align_cross: center
+                                flex_align_track: center
+                              on_click:
+                                - delay: 0ms
+                                - script.execute:
+                                    id: cam_set_frame_pick
+                                    row: 0
+                              widgets:
+                                - label:
+                                    id: set_cam_frame_0_icon
+                                    styles: dim_icon_style
+                                    checked:
+                                      styles: checked_icon_style
+                                    width: 24
+                                    text_align: center
+                                    text: " "
+                                - obj:
+                                    styles: plain_style
+                                    flex_grow: 1
+                                    height: size_content
+                                    scrollable: false
+                                    clickable: false
+                                    layout:
+                                      type: flex
+                                      flex_flow: row
+                                      flex_align_cross: center
+                                      pad_column: 0
+                                    widgets:
+                                      - label:
+                                          id: set_cam_frame_0_text
+                                          text: ""
+                                      - label:
+                                          text: "fps"
+                                      - label:
+                                          id: set_cam_frame_0_note
+                                          hidden: true
+                                          flex_grow: 1
+                                          long_mode: dot
+                                          pad_left: 6
+                                          text: "(not shown on the panel)"
+                          - button:
+                              id: set_cam_frame_1
+                              styles: row_style
+                              checked:
+                                styles: row_checked_style
+                              pressed:
+                                styles: pressed_style
+                              focus_key:
+                                styles: row_focus_style
+                              hidden: true
+                              width: 100%
+                              height: !lambda 'return esphome::lvgl_layout::value("button_height");'
+                              layout:
+                                type: flex
+                                flex_flow: row
+                                flex_align_main: start
+                                flex_align_cross: center
+                                flex_align_track: center
+                              on_click:
+                                - delay: 0ms
+                                - script.execute:
+                                    id: cam_set_frame_pick
+                                    row: 1
+                              widgets:
+                                - label:
+                                    id: set_cam_frame_1_icon
+                                    styles: dim_icon_style
+                                    checked:
+                                      styles: checked_icon_style
+                                    width: 24
+                                    text_align: center
+                                    text: " "
+                                - obj:
+                                    styles: plain_style
+                                    flex_grow: 1
+                                    height: size_content
+                                    scrollable: false
+                                    clickable: false
+                                    layout:
+                                      type: flex
+                                      flex_flow: row
+                                      flex_align_cross: center
+                                      pad_column: 0
+                                    widgets:
+                                      - label:
+                                          id: set_cam_frame_1_text
+                                          text: ""
+                                      - label:
+                                          text: "fps"
+                                      - label:
+                                          id: set_cam_frame_1_note
+                                          hidden: true
+                                          flex_grow: 1
+                                          long_mode: dot
+                                          pad_left: 6
+                                          text: "(not shown on the panel)"
+                          - button:
+                              id: set_cam_frame_2
+                              styles: row_style
+                              checked:
+                                styles: row_checked_style
+                              pressed:
+                                styles: pressed_style
+                              focus_key:
+                                styles: row_focus_style
+                              hidden: true
+                              width: 100%
+                              height: !lambda 'return esphome::lvgl_layout::value("button_height");'
+                              layout:
+                                type: flex
+                                flex_flow: row
+                                flex_align_main: start
+                                flex_align_cross: center
+                                flex_align_track: center
+                              on_click:
+                                - delay: 0ms
+                                - script.execute:
+                                    id: cam_set_frame_pick
+                                    row: 2
+                              widgets:
+                                - label:
+                                    id: set_cam_frame_2_icon
+                                    styles: dim_icon_style
+                                    checked:
+                                      styles: checked_icon_style
+                                    width: 24
+                                    text_align: center
+                                    text: " "
+                                - obj:
+                                    styles: plain_style
+                                    flex_grow: 1
+                                    height: size_content
+                                    scrollable: false
+                                    clickable: false
+                                    layout:
+                                      type: flex
+                                      flex_flow: row
+                                      flex_align_cross: center
+                                      pad_column: 0
+                                    widgets:
+                                      - label:
+                                          id: set_cam_frame_2_text
+                                          text: ""
+                                      - label:
+                                          text: "fps"
+                                      - label:
+                                          id: set_cam_frame_2_note
+                                          hidden: true
+                                          flex_grow: 1
+                                          long_mode: dot
+                                          pad_left: 6
+                                          text: "(not shown on the panel)"
+                          - button:
+                              id: set_cam_frame_3
+                              styles: row_style
+                              checked:
+                                styles: row_checked_style
+                              pressed:
+                                styles: pressed_style
+                              focus_key:
+                                styles: row_focus_style
+                              hidden: true
+                              width: 100%
+                              height: !lambda 'return esphome::lvgl_layout::value("button_height");'
+                              layout:
+                                type: flex
+                                flex_flow: row
+                                flex_align_main: start
+                                flex_align_cross: center
+                                flex_align_track: center
+                              on_click:
+                                - delay: 0ms
+                                - script.execute:
+                                    id: cam_set_frame_pick
+                                    row: 3
+                              widgets:
+                                - label:
+                                    id: set_cam_frame_3_icon
+                                    styles: dim_icon_style
+                                    checked:
+                                      styles: checked_icon_style
+                                    width: 24
+                                    text_align: center
+                                    text: " "
+                                - obj:
+                                    styles: plain_style
+                                    flex_grow: 1
+                                    height: size_content
+                                    scrollable: false
+                                    clickable: false
+                                    layout:
+                                      type: flex
+                                      flex_flow: row
+                                      flex_align_cross: center
+                                      pad_column: 0
+                                    widgets:
+                                      - label:
+                                          id: set_cam_frame_3_text
+                                          text: ""
+                                      - label:
+                                          text: "fps"
+                                      - label:
+                                          id: set_cam_frame_3_note
+                                          hidden: true
+                                          flex_grow: 1
+                                          long_mode: dot
+                                          pad_left: 6
+                                          text: "(not shown on the panel)"
+                          - button:
+                              id: set_cam_frame_4
+                              styles: row_style
+                              checked:
+                                styles: row_checked_style
+                              pressed:
+                                styles: pressed_style
+                              focus_key:
+                                styles: row_focus_style
+                              hidden: true
+                              width: 100%
+                              height: !lambda 'return esphome::lvgl_layout::value("button_height");'
+                              layout:
+                                type: flex
+                                flex_flow: row
+                                flex_align_main: start
+                                flex_align_cross: center
+                                flex_align_track: center
+                              on_click:
+                                - delay: 0ms
+                                - script.execute:
+                                    id: cam_set_frame_pick
+                                    row: 4
+                              widgets:
+                                - label:
+                                    id: set_cam_frame_4_icon
+                                    styles: dim_icon_style
+                                    checked:
+                                      styles: checked_icon_style
+                                    width: 24
+                                    text_align: center
+                                    text: " "
+                                - obj:
+                                    styles: plain_style
+                                    flex_grow: 1
+                                    height: size_content
+                                    scrollable: false
+                                    clickable: false
+                                    layout:
+                                      type: flex
+                                      flex_flow: row
+                                      flex_align_cross: center
+                                      pad_column: 0
+                                    widgets:
+                                      - label:
+                                          id: set_cam_frame_4_text
+                                          text: ""
+                                      - label:
+                                          text: "fps"
+                                      - label:
+                                          id: set_cam_frame_4_note
+                                          hidden: true
+                                          flex_grow: 1
+                                          long_mode: dot
+                                          pad_left: 6
+                                          text: "(not shown on the panel)"
+                          - button:
+                              id: set_cam_frame_5
+                              styles: row_style
+                              checked:
+                                styles: row_checked_style
+                              pressed:
+                                styles: pressed_style
+                              focus_key:
+                                styles: row_focus_style
+                              hidden: true
+                              width: 100%
+                              height: !lambda 'return esphome::lvgl_layout::value("button_height");'
+                              layout:
+                                type: flex
+                                flex_flow: row
+                                flex_align_main: start
+                                flex_align_cross: center
+                                flex_align_track: center
+                              on_click:
+                                - delay: 0ms
+                                - script.execute:
+                                    id: cam_set_frame_pick
+                                    row: 5
+                              widgets:
+                                - label:
+                                    id: set_cam_frame_5_icon
+                                    styles: dim_icon_style
+                                    checked:
+                                      styles: checked_icon_style
+                                    width: 24
+                                    text_align: center
+                                    text: " "
+                                - obj:
+                                    styles: plain_style
+                                    flex_grow: 1
+                                    height: size_content
+                                    scrollable: false
+                                    clickable: false
+                                    layout:
+                                      type: flex
+                                      flex_flow: row
+                                      flex_align_cross: center
+                                      pad_column: 0
+                                    widgets:
+                                      - label:
+                                          id: set_cam_frame_5_text
+                                          text: ""
+                                      - label:
+                                          text: "fps"
+                                      - label:
+                                          id: set_cam_frame_5_note
+                                          hidden: true
+                                          flex_grow: 1
+                                          long_mode: dot
+                                          pad_left: 6
+                                          text: "(not shown on the panel)"
+                          - button:
+                              id: set_cam_frame_6
+                              styles: row_style
+                              checked:
+                                styles: row_checked_style
+                              pressed:
+                                styles: pressed_style
+                              focus_key:
+                                styles: row_focus_style
+                              hidden: true
+                              width: 100%
+                              height: !lambda 'return esphome::lvgl_layout::value("button_height");'
+                              layout:
+                                type: flex
+                                flex_flow: row
+                                flex_align_main: start
+                                flex_align_cross: center
+                                flex_align_track: center
+                              on_click:
+                                - delay: 0ms
+                                - script.execute:
+                                    id: cam_set_frame_pick
+                                    row: 6
+                              widgets:
+                                - label:
+                                    id: set_cam_frame_6_icon
+                                    styles: dim_icon_style
+                                    checked:
+                                      styles: checked_icon_style
+                                    width: 24
+                                    text_align: center
+                                    text: " "
+                                - obj:
+                                    styles: plain_style
+                                    flex_grow: 1
+                                    height: size_content
+                                    scrollable: false
+                                    clickable: false
+                                    layout:
+                                      type: flex
+                                      flex_flow: row
+                                      flex_align_cross: center
+                                      pad_column: 0
+                                    widgets:
+                                      - label:
+                                          id: set_cam_frame_6_text
+                                          text: ""
+                                      - label:
+                                          text: "fps"
+                                      - label:
+                                          id: set_cam_frame_6_note
+                                          hidden: true
+                                          flex_grow: 1
+                                          long_mode: dot
+                                          pad_left: 6
+                                          text: "(not shown on the panel)"
+                          - button:
+                              id: set_cam_frame_7
+                              styles: row_style
+                              checked:
+                                styles: row_checked_style
+                              pressed:
+                                styles: pressed_style
+                              focus_key:
+                                styles: row_focus_style
+                              hidden: true
+                              width: 100%
+                              height: !lambda 'return esphome::lvgl_layout::value("button_height");'
+                              layout:
+                                type: flex
+                                flex_flow: row
+                                flex_align_main: start
+                                flex_align_cross: center
+                                flex_align_track: center
+                              on_click:
+                                - delay: 0ms
+                                - script.execute:
+                                    id: cam_set_frame_pick
+                                    row: 7
+                              widgets:
+                                - label:
+                                    id: set_cam_frame_7_icon
+                                    styles: dim_icon_style
+                                    checked:
+                                      styles: checked_icon_style
+                                    width: 24
+                                    text_align: center
+                                    text: " "
+                                - obj:
+                                    styles: plain_style
+                                    flex_grow: 1
+                                    height: size_content
+                                    scrollable: false
+                                    clickable: false
+                                    layout:
+                                      type: flex
+                                      flex_flow: row
+                                      flex_align_cross: center
+                                      pad_column: 0
+                                    widgets:
+                                      - label:
+                                          id: set_cam_frame_7_text
+                                          text: ""
+                                      - label:
+                                          text: "fps"
+                                      - label:
+                                          id: set_cam_frame_7_note
+                                          hidden: true
+                                          flex_grow: 1
+                                          long_mode: dot
+                                          pad_left: 6
+                                          text: "(not shown on the panel)"
+                          - button:
+                              id: set_cam_frame_more
+                              styles: row_style
+                              pressed:
+                                styles: pressed_style
+                              focus_key:
+                                styles: row_focus_style
+                              hidden: true
+                              width: 100%
+                              height: !lambda 'return esphome::lvgl_layout::value("button_height");'
+                              layout:
+                                type: flex
+                                flex_flow: row
+                                flex_align_main: start
+                                flex_align_cross: center
+                                flex_align_track: center
+                              on_click:
+                                - delay: 0ms
+                                - globals.set:
+                                    id: cam_set_frame_page
+                                    value: !lambda 'return id(cam_set_frame_page) + 8 < id(cam_set_count) ? id(cam_set_frame_page) + 8 : 0;'
+                                - script.execute: cam_set_show
+                              widgets:
+                                - label:
+                                    styles: dim_icon_style
+                                    width: 24
+                                    text_align: center
+                                    text: " "
+                                - label:
+                                    id: set_cam_frame_more_text
+                                    long_mode: dot
+                                    flex_grow: 1
+                                    text: "More"
+                    - label:
+                        id: set_cam_usb_note
+                        styles: caption_style
+                        hidden: true
+                        width: 100%
+                        long_mode: wrap
+                        text: "Home Assistant gets the camera's MJPEG frames as they are."
   pages:
     - id: camera_page
       styles: screen_style
@@ -937,8 +1987,7 @@ script:
             App.scheduler.set_timeout(id(lvgl_ui), "cam_restart", 0, []() { id(cam_preview_on)->execute(); });
           }
           id(cam_page_show)->execute();
-          if (id(settings_section) == 36)
-            id(settings_fill)->execute(true);
+      - lvgl.settings_page.changed: 12
   - id: cam_pick
     parameters:
       source: int
@@ -965,8 +2014,7 @@ script:
           const uint8_t addr = id(cam_on) ? id(cam_uvc_addr) : (id(usb_cam) != nullptr ? id(usb_cam).camera_at(0) : 0);
           if (addr != 0)
             id(usb_cam).select(addr, static_cast<size_t>(id(uvc_frame_index)));
-          if (id(settings_section) == 36)
-            id(settings_fill)->execute(true);
+      - lvgl.settings_page.changed: 12
   - id: cam_page_show
     then:
       - lambda: |-
@@ -1032,6 +2080,352 @@ script:
   - id: cam_status_show
     then:
       - script.execute: cam_page_show
+  - id: cam_set_show
+    mode: restart
+    then:
+      - delay: 0ms
+      - usb_uvc.camera_read:
+          id: usb_cam
+          on_read:
+            - globals.set:
+                id: cam_set_addr
+                value: !lambda 'return address;'
+            - globals.set:
+                id: cam_set_count
+                value: !lambda 'return count;'
+            - globals.set:
+                id: cam_set_frame_page
+                value: !lambda 'return id(cam_set_frame_page) < count ? id(cam_set_frame_page) : 0;'
+      - mipi_csi.size_read:
+          id: csi_cam
+          on_read:
+            - script.execute:
+                id: cam_set_view
+                present: !lambda 'return present;'
+                width: !lambda 'return width;'
+                height: !lambda 'return height;'
+  - id: cam_set_view
+    parameters:
+      present: bool
+      width: int
+      height: int
+    then:
+      - if:
+          condition:
+            not:
+              - lvgl.is_paused:
+          then:
+            - lvgl.widget.update:
+                id: [set_cam_csi_row, set_cam_csi_row_icon, set_cam_csi_row_text]
+                state:
+                  checked: !lambda 'return id(cam_set_sel) == 0;'
+            - lvgl.label.update:
+                id: set_cam_csi_row_icon
+                text: !lambda 'return std::string(id(cam_set_sel) == 0 ? LV_SYMBOL_OK : " ");'
+            - lvgl.widget.update:
+                id: [set_cam_usb_row, set_cam_usb_row_icon, set_cam_usb_row_text]
+                state:
+                  checked: !lambda 'return id(cam_set_sel) == 1;'
+            - lvgl.label.update:
+                id: set_cam_usb_row_icon
+                text: !lambda 'return std::string(id(cam_set_sel) == 1 ? LV_SYMBOL_OK : " ");'
+            - if:
+                condition:
+                  usb_uvc.camera_present:
+                    id: usb_cam
+                then:
+                  - lvgl.label.update:
+                      id: set_cam_usb_row_text
+                      text: "USB camera"
+                else:
+                  - lvgl.label.update:
+                      id: set_cam_usb_row_text
+                      text: "USB camera: none connected"
+            - lvgl.widget.update:
+                id: [set_cam_csi_facts, set_cam_csi_picture, set_cam_fps_box, set_cam_flips, set_cam_csi_ha, set_cam_quality_box, set_cam_csi_h264, set_cam_h264_list, set_cam_kbps_box, set_cam_csi_note]
+                hidden: !lambda 'return !(id(cam_set_sel) == 0 && present);'
+            - lvgl.widget.update:
+                id: set_cam_plug
+                hidden: !lambda 'return (id(cam_set_sel) == 0 && present) || id(cam_set_addr) != 0;'
+            - lvgl.widget.update:
+                id: [set_cam_usb_facts, set_cam_usb_picture, set_cam_frames, set_cam_usb_note]
+                hidden: !lambda 'return (id(cam_set_sel) == 0 && present) || id(cam_set_addr) == 0;'
+            - lvgl.label.update:
+                id: set_cam_csi_size
+                text:
+                  format: " %d x %d "
+                  args: ['width', 'height']
+            - lvgl.slider.update:
+                id: set_cam_fps
+                value: !lambda 'return id(csi_fps);'
+            - lvgl.label.update:
+                id: set_cam_fps_value
+                text:
+                  format: "%d fps"
+                  args: ['id(csi_fps)']
+            - lvgl.widget.update:
+                id: [set_cam_mirror_row, set_cam_mirror_row_icon, set_cam_mirror_row_text]
+                state:
+                  checked: !lambda 'return id(csi_mirror);'
+            - lvgl.label.update:
+                id: set_cam_mirror_row_icon
+                text: !lambda 'return std::string(id(csi_mirror) ? LV_SYMBOL_OK : " ");'
+            - lvgl.widget.update:
+                id: [set_cam_flip_row, set_cam_flip_row_icon, set_cam_flip_row_text]
+                state:
+                  checked: !lambda 'return id(csi_flip);'
+            - lvgl.label.update:
+                id: set_cam_flip_row_icon
+                text: !lambda 'return std::string(id(csi_flip) ? LV_SYMBOL_OK : " ");'
+            - lvgl.slider.update:
+                id: set_cam_quality
+                value: !lambda 'return id(csi_quality);'
+            - lvgl.label.update:
+                id: set_cam_quality_value
+                text:
+                  format: "%d"
+                  args: ['id(csi_quality)']
+            - lvgl.widget.update:
+                id: set_cam_stream_row
+                hidden: !lambda 'return id(cam_rtsp) == nullptr;'
+            - lvgl.widget.update:
+                id: [set_cam_stream_row, set_cam_stream_row_icon, set_cam_stream_row_text]
+                state:
+                  checked: !lambda 'return id(cam_rtsp) != nullptr && id(cam_stream_format).active_index().value_or(0) == 1;'
+            - lvgl.label.update:
+                id: set_cam_stream_row_icon
+                text: !lambda 'return std::string(id(cam_rtsp) != nullptr && id(cam_stream_format).active_index().value_or(0) == 1 ? LV_SYMBOL_OK : " ");'
+            - lvgl.widget.update:
+                id: [set_cam_record_row, set_cam_record_row_icon, set_cam_record_row_text]
+                state:
+                  checked: !lambda 'return id(cam_record_format).active_index().value_or(0) == 1;'
+            - lvgl.label.update:
+                id: set_cam_record_row_icon
+                text: !lambda 'return std::string(id(cam_record_format).active_index().value_or(0) == 1 ? LV_SYMBOL_OK : " ");'
+            - lvgl.slider.update:
+                id: set_cam_kbps
+                value: !lambda 'return static_cast<int>(id(cam_h264_kbps).state);'
+            - lvgl.label.update:
+                id: set_cam_kbps_value
+                text:
+                  format: "%d kbit/s"
+                  args: ['static_cast<int>(id(cam_h264_kbps).state)']
+            - lvgl.label.update:
+                id: set_cam_usb_count
+                text:
+                  format: " %d: %d "
+                  args: ['id(cam_set_addr)', 'id(cam_set_count)']
+            - lvgl.widget.update:
+                id: set_cam_frame_more
+                hidden: !lambda 'return id(cam_set_count) <= 8;'
+            - script.execute: cam_set_frames
+  - id: cam_set_frames
+    then:
+      - if:
+          condition:
+            not:
+              - lvgl.is_paused:
+          then:
+            - usb_uvc.frame_read:
+                id: usb_cam
+                frame: !lambda 'return id(cam_set_frame_page) + 0;'
+                on_read:
+                  - lvgl.widget.update:
+                      id: [set_cam_frame_0, set_cam_frame_0_icon, set_cam_frame_0_text]
+                      hidden: false
+                      state:
+                        checked: !lambda 'return selected;'
+                  - lvgl.label.update:
+                      id: set_cam_frame_0_icon
+                      text: !lambda 'return std::string(selected ? LV_SYMBOL_OK : " ");'
+                  - lvgl.label.update:
+                      id: set_cam_frame_0_text
+                      text:
+                        format: "%s %d x %d, %d "
+                        args: ['name.c_str()', 'width', 'height', 'fps']
+                  - lvgl.widget.update:
+                      id: set_cam_frame_0_note
+                      hidden: !lambda 'return shown;'
+                on_none:
+                  - lvgl.widget.hide: set_cam_frame_0
+            - usb_uvc.frame_read:
+                id: usb_cam
+                frame: !lambda 'return id(cam_set_frame_page) + 1;'
+                on_read:
+                  - lvgl.widget.update:
+                      id: [set_cam_frame_1, set_cam_frame_1_icon, set_cam_frame_1_text]
+                      hidden: false
+                      state:
+                        checked: !lambda 'return selected;'
+                  - lvgl.label.update:
+                      id: set_cam_frame_1_icon
+                      text: !lambda 'return std::string(selected ? LV_SYMBOL_OK : " ");'
+                  - lvgl.label.update:
+                      id: set_cam_frame_1_text
+                      text:
+                        format: "%s %d x %d, %d "
+                        args: ['name.c_str()', 'width', 'height', 'fps']
+                  - lvgl.widget.update:
+                      id: set_cam_frame_1_note
+                      hidden: !lambda 'return shown;'
+                on_none:
+                  - lvgl.widget.hide: set_cam_frame_1
+            - usb_uvc.frame_read:
+                id: usb_cam
+                frame: !lambda 'return id(cam_set_frame_page) + 2;'
+                on_read:
+                  - lvgl.widget.update:
+                      id: [set_cam_frame_2, set_cam_frame_2_icon, set_cam_frame_2_text]
+                      hidden: false
+                      state:
+                        checked: !lambda 'return selected;'
+                  - lvgl.label.update:
+                      id: set_cam_frame_2_icon
+                      text: !lambda 'return std::string(selected ? LV_SYMBOL_OK : " ");'
+                  - lvgl.label.update:
+                      id: set_cam_frame_2_text
+                      text:
+                        format: "%s %d x %d, %d "
+                        args: ['name.c_str()', 'width', 'height', 'fps']
+                  - lvgl.widget.update:
+                      id: set_cam_frame_2_note
+                      hidden: !lambda 'return shown;'
+                on_none:
+                  - lvgl.widget.hide: set_cam_frame_2
+            - usb_uvc.frame_read:
+                id: usb_cam
+                frame: !lambda 'return id(cam_set_frame_page) + 3;'
+                on_read:
+                  - lvgl.widget.update:
+                      id: [set_cam_frame_3, set_cam_frame_3_icon, set_cam_frame_3_text]
+                      hidden: false
+                      state:
+                        checked: !lambda 'return selected;'
+                  - lvgl.label.update:
+                      id: set_cam_frame_3_icon
+                      text: !lambda 'return std::string(selected ? LV_SYMBOL_OK : " ");'
+                  - lvgl.label.update:
+                      id: set_cam_frame_3_text
+                      text:
+                        format: "%s %d x %d, %d "
+                        args: ['name.c_str()', 'width', 'height', 'fps']
+                  - lvgl.widget.update:
+                      id: set_cam_frame_3_note
+                      hidden: !lambda 'return shown;'
+                on_none:
+                  - lvgl.widget.hide: set_cam_frame_3
+            - usb_uvc.frame_read:
+                id: usb_cam
+                frame: !lambda 'return id(cam_set_frame_page) + 4;'
+                on_read:
+                  - lvgl.widget.update:
+                      id: [set_cam_frame_4, set_cam_frame_4_icon, set_cam_frame_4_text]
+                      hidden: false
+                      state:
+                        checked: !lambda 'return selected;'
+                  - lvgl.label.update:
+                      id: set_cam_frame_4_icon
+                      text: !lambda 'return std::string(selected ? LV_SYMBOL_OK : " ");'
+                  - lvgl.label.update:
+                      id: set_cam_frame_4_text
+                      text:
+                        format: "%s %d x %d, %d "
+                        args: ['name.c_str()', 'width', 'height', 'fps']
+                  - lvgl.widget.update:
+                      id: set_cam_frame_4_note
+                      hidden: !lambda 'return shown;'
+                on_none:
+                  - lvgl.widget.hide: set_cam_frame_4
+            - usb_uvc.frame_read:
+                id: usb_cam
+                frame: !lambda 'return id(cam_set_frame_page) + 5;'
+                on_read:
+                  - lvgl.widget.update:
+                      id: [set_cam_frame_5, set_cam_frame_5_icon, set_cam_frame_5_text]
+                      hidden: false
+                      state:
+                        checked: !lambda 'return selected;'
+                  - lvgl.label.update:
+                      id: set_cam_frame_5_icon
+                      text: !lambda 'return std::string(selected ? LV_SYMBOL_OK : " ");'
+                  - lvgl.label.update:
+                      id: set_cam_frame_5_text
+                      text:
+                        format: "%s %d x %d, %d "
+                        args: ['name.c_str()', 'width', 'height', 'fps']
+                  - lvgl.widget.update:
+                      id: set_cam_frame_5_note
+                      hidden: !lambda 'return shown;'
+                on_none:
+                  - lvgl.widget.hide: set_cam_frame_5
+            - usb_uvc.frame_read:
+                id: usb_cam
+                frame: !lambda 'return id(cam_set_frame_page) + 6;'
+                on_read:
+                  - lvgl.widget.update:
+                      id: [set_cam_frame_6, set_cam_frame_6_icon, set_cam_frame_6_text]
+                      hidden: false
+                      state:
+                        checked: !lambda 'return selected;'
+                  - lvgl.label.update:
+                      id: set_cam_frame_6_icon
+                      text: !lambda 'return std::string(selected ? LV_SYMBOL_OK : " ");'
+                  - lvgl.label.update:
+                      id: set_cam_frame_6_text
+                      text:
+                        format: "%s %d x %d, %d "
+                        args: ['name.c_str()', 'width', 'height', 'fps']
+                  - lvgl.widget.update:
+                      id: set_cam_frame_6_note
+                      hidden: !lambda 'return shown;'
+                on_none:
+                  - lvgl.widget.hide: set_cam_frame_6
+            - usb_uvc.frame_read:
+                id: usb_cam
+                frame: !lambda 'return id(cam_set_frame_page) + 7;'
+                on_read:
+                  - lvgl.widget.update:
+                      id: [set_cam_frame_7, set_cam_frame_7_icon, set_cam_frame_7_text]
+                      hidden: false
+                      state:
+                        checked: !lambda 'return selected;'
+                  - lvgl.label.update:
+                      id: set_cam_frame_7_icon
+                      text: !lambda 'return std::string(selected ? LV_SYMBOL_OK : " ");'
+                  - lvgl.label.update:
+                      id: set_cam_frame_7_text
+                      text:
+                        format: "%s %d x %d, %d "
+                        args: ['name.c_str()', 'width', 'height', 'fps']
+                  - lvgl.widget.update:
+                      id: set_cam_frame_7_note
+                      hidden: !lambda 'return shown;'
+                on_none:
+                  - lvgl.widget.hide: set_cam_frame_7
+  - id: cam_set_frame_pick
+    parameters:
+      row: int
+    then:
+      - usb_uvc.select:
+          id: usb_cam
+          frame: !lambda 'return id(cam_set_frame_page) + row;'
+          on_selected:
+            - globals.set:
+                id: uvc_frame_index
+                value: !lambda 'return frame;'
+      - script.execute: cam_set_show
+      - script.execute: cam_page_show
+
+globals:
+  - id: cam_set_addr
+    type: int
+    initial_value: '0'
+  - id: cam_set_count
+    type: int
+    initial_value: '0'
+  - id: cam_set_frame_page
+    type: int
+    initial_value: '0'
 
 package_handler:
   - name: app_open_camera
@@ -1058,169 +2452,31 @@ package_handler:
       return true;
 
 esphome:
+  on_boot:
+    - priority: -100
+      then:
+        - script.execute: camera_init
+        - lvgl.settings_page.attach:
+            page: set_cam_page
+            beside: settings_body
+            nav: set_nav_cameras
+            slot: 12
+            title: "Cameras"
+            group: 0
+            tables: &cam_settings_tables
+              fn: settings_ext_fn
+              nav: settings_ext_nav
+              title: settings_ext_title
+              group: settings_ext_group
+              page: settings_ext_page
+            on_fill:
+              - script.execute: cam_set_show
   on_shutdown:
     - then:
         - lambda: |-
             if (id(csi_cam) != nullptr)
               id(cam_frame_fn) = nullptr;
-            id(settings_ext_fn)[12] = nullptr;
-            id(settings_ext_nav)[12] = nullptr;
-            id(settings_ext_title)[12] = nullptr;
-  on_boot:
-    - priority: -100
-      then:
-        - script.execute: camera_init
-        - lambda: |-
-            id(settings_ext_nav)[12] = id(set_nav_cameras);
-            id(settings_ext_title)[12] = "Cameras";
-            id(settings_ext_group)[12] = 0;
-            id(settings_ext_fn)[12] = [](int phase, int code, lv_obj_t *body, uint32_t *signature) -> bool {
-              if (phase == 1) {
-                auto caption = [](lv_obj_t *parent, const std::string &text) {
-                  lv_obj_t *label = id(kit_label)(parent, text, id(caption_style));
-                  lv_obj_set_width(label, lv_pct(100));
-                  lv_label_set_long_mode(label, LV_LABEL_LONG_MODE_WRAP);
-                  return label;
-                };
-                auto list = [](lv_obj_t *parent) { return id(kit_box)(parent, id(list_style), false); };
-                auto list_text = [](lv_obj_t *parent, const std::string &text) {
-                  lv_obj_t *label = id(kit_label)(parent, text, id(text_row_style));
-                  lv_obj_set_width(label, lv_pct(100));
-                  lv_label_set_long_mode(label, LV_LABEL_LONG_MODE_WRAP);
-                };
-                // A row of a list that is not tapped itself: its parts and buttons are.
-                auto line = [](lv_obj_t *parent, int32_t height) {
-                  lv_obj_t *row = id(kit_box)(parent, id(row_style), true);
-                  lv_obj_set_style_min_height(row, height, LV_PART_MAIN);
-                  lv_obj_set_style_pad_right(row, 12, LV_PART_MAIN);
-                  lv_obj_set_style_pad_ver(row, 8, LV_PART_MAIN);
-                  return row;
-                };
-                // Two lines of text that take the room left in a row: a name, a dim line under it.
-                auto two_lines = [](lv_obj_t *row, const std::string &name, const std::string &sub, lv_style_t *sub_style) {
-                  lv_obj_t *column = id(kit_box)(row, nullptr, false);
-                  lv_obj_set_width(column, 1);
-                  lv_obj_set_flex_grow(column, 1);
-                  lv_obj_set_style_pad_row(column, 4, LV_PART_MAIN);
-                  lv_obj_t *first = id(kit_label)(column, name, nullptr);
-                  lv_obj_set_width(first, lv_pct(100));
-                  lv_label_set_long_mode(first, LV_LABEL_LONG_MODE_DOTS);
-                  lv_obj_t *second = id(kit_label)(column, sub, id(caption_style));
-                  if (sub_style != nullptr)
-                    lv_obj_add_style(second, sub_style, LV_PART_MAIN);
-                  lv_obj_set_width(second, lv_pct(100));
-                  lv_label_set_long_mode(second, LV_LABEL_LONG_MODE_DOTS);
-                  return column;
-                };
-                auto mdi = [](lv_obj_t *parent, const char *symbol, lv_style_t *style, bool large) {
-                  lv_obj_t *icon = id(kit_label)(parent, symbol, style);
-                  lv_obj_set_style_text_font(icon, large ? id(font_mdi_26)->get_lv_font() : id(font_mdi_22)->get_lv_font(),
-                                             LV_PART_MAIN);
-                  return icon;
-                };
-                lv_obj_t *rows = list(body);
-                const uint8_t addr = (id(usb_cam) != nullptr ? id(usb_cam).camera_at(0) : 0);
-                id(kit_row)(rows, id(cam_set_sel) == 0 ? LV_SYMBOL_OK : " ", runtime_language::tr("OV5647 (MIPI-CSI)"), 20000,
-                            id(cam_set_sel) == 0, id(kit_settings_cb));
-                id(kit_row)(rows, id(cam_set_sel) == 1 ? LV_SYMBOL_OK : " ",
-                            addr != 0 ? "USB camera" : "USB camera: none connected", 20001, id(cam_set_sel) == 1,
-                            id(kit_settings_cb));
-                if (id(cam_set_sel) == 0 && id(csi_cam) != nullptr) {
-                  char facts[96];
-                  snprintf(facts, sizeof(facts), "OV5647 on MIPI-CSI (J3), %u x %u RGB565 through the ISP",
-                           id(csi_cam).get_width(), id(csi_cam).get_height());
-                  caption(body, facts);
-                  caption(body, "Picture");
-                  id(kit_slider)(body, "Frame rate", 1, 30, id(csi_fps), " fps", 20010, nullptr);
-                  lv_obj_t *flips = list(body);
-                  id(kit_row)(flips, id(csi_mirror) ? LV_SYMBOL_OK : " ", runtime_language::tr("Mirror (the sensor's horizontal flip)"), 20020,
-                              id(csi_mirror), id(kit_settings_cb));
-                  id(kit_row)(flips, id(csi_flip) ? LV_SYMBOL_OK : " ", runtime_language::tr("Upside down (the sensor's vertical flip)"), 20021,
-                              id(csi_flip), id(kit_settings_cb));
-                  caption(body, "Home Assistant");
-                  id(kit_slider)(body, "JPEG quality", 10, 100, id(csi_quality), "", 20011, nullptr);
-                  caption(body, "H.264");
-                  lv_obj_t *h264 = list(body);
-                  const bool stream_h264 = id(cam_stream_format).active_index().value_or(0) == 1;
-                  const bool record_h264 = id(cam_record_format).active_index().value_or(0) == 1;
-                  if (id(cam_rtsp) != nullptr)
-                    id(kit_row)(h264, stream_h264 ? LV_SYMBOL_OK : " ", runtime_language::tr("Live stream (RTSP) as H.264"), 20030,
-                              stream_h264, id(kit_settings_cb));
-                  id(kit_row)(h264, record_h264 ? LV_SYMBOL_OK : " ", runtime_language::tr("Camera recordings as H.264"), 20031,
-                              record_h264, id(kit_settings_cb));
-                  id(kit_slider)(body, runtime_language::tr("H.264 bitrate"), 250, 8000, static_cast<int>(id(cam_h264_kbps).state),
-                                 " kbit/s", 20012, nullptr);
-                  caption(body, "The camera runs only while something shows it: the camera page or Home Assistant. Its "
-                                "frames come from the player's pool and go back after.");
-                } else if (addr == 0) {
-                  caption(body, "Plug a USB (UVC) camera into the high-speed hub.");
-                } else {
-                  const size_t count = id(usb_cam).frame_count(addr);
-                  char facts[96];
-                  snprintf(facts, sizeof(facts), "USB camera at address %u: %u frame sizes", addr,
-                           static_cast<unsigned>(count));
-                  caption(body, facts);
-                  caption(body, "Picture (the camera page and apps start with it)");
-                  lv_obj_t *frames = list(body);
-                  const int current = id(usb_cam).selected(addr);
-                  for (size_t i = 0; i < count; i++) {
-                    const usb_uvc::UvcFrameInfo *f = id(usb_cam).frame_info(addr, i);
-                    if (f == nullptr)
-                      continue;
-                    char name[5] = "MJPG";
-                    if (f->format != usb_uvc::UvcFormat::MJPEG) {
-                      for (int c = 0; c < 4; c++) {
-                        const char ch = static_cast<char>((f->fourcc >> (8 * c)) & 0xFF);
-                        name[c] = ch >= 0x20 && ch < 0x7F ? ch : '?';
-                      }
-                    }
-                    const bool shown = f->format == usb_uvc::UvcFormat::MJPEG || f->fourcc == 0x32595559 ||
-                                       f->fourcc == 0x59565955;
-                    char line[64];
-                    snprintf(line, sizeof(line), "%s %u x %u, %u fps%s", name, f->width, f->height,
-                             f->default_interval != 0 ? static_cast<unsigned>(10000000u / f->default_interval) : 0u,
-                             shown ? "" : " (not shown on the panel)");
-                    const bool on = static_cast<int>(i) == current;
-                    id(kit_row)(frames, on ? LV_SYMBOL_OK : " ", line, 20100 + static_cast<intptr_t>(i), on,
-                                id(kit_settings_cb));
-                  }
-                  caption(body, "Home Assistant gets the camera's MJPEG frames as they are.");
-                }
-                return false;
-              }
-              if (phase == 2) {
-              if (code == 20000 || code == 20001) {
-                id(cam_set_sel) = code - 20000;
-              } else if (code == 20020) {
-                id(cam_csi_set)->execute(1, id(csi_mirror) ? 0 : 1);
-              } else if (code == 20021) {
-                id(cam_csi_set)->execute(2, id(csi_flip) ? 0 : 1);
-              } else if (code == 20030) {
-                id(cam_stream_format).make_call().set_index(id(cam_stream_format).active_index().value_or(0) == 1 ? 0 : 1).perform();
-              } else if (code == 20031) {
-                id(cam_record_format).make_call().set_index(id(cam_record_format).active_index().value_or(0) == 1 ? 0 : 1).perform();
-              } else if (code >= 20100) {
-                const uint8_t addr = (id(usb_cam) != nullptr ? id(usb_cam).camera_at(0) : 0);
-                const size_t index = static_cast<size_t>(code - 20100);
-                if (addr != 0 && index < id(usb_cam).frame_count(addr)) {
-                  id(uvc_frame_index) = static_cast<int>(index);
-                  id(usb_cam).select(addr, index);
-                }
-              }
-              id(settings_fill)->execute(true);
-              id(cam_page_show)->execute();
-                return false;
-              }
-              if (phase == 3) {
-                const int value = static_cast<int>(*signature);
-                if (code == 20010) {
-                  id(cam_csi_set)->execute(0, value);
-                } else if (code == 20011) {
-                  id(cam_csi_set)->execute(3, value);
-                } else if (code == 20012) {
-                  id(cam_h264_kbps).make_call().set_value((value + 125) / 250 * 250).perform();
-                }
-                return false;
-              }
-              return false;
-            };
+        - lvgl.settings_page.detach:
+            page: set_cam_page
+            slot: 12
+            tables: *cam_settings_tables

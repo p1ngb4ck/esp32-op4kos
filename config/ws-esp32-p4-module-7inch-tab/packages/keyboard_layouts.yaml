@@ -12,13 +12,13 @@ keyboard_layouts:
     name: "Keyboard device"
   layout_sensor:
     name: "Keyboard device layout"
-
-text_sensor:
-  - platform: template
+  summary_sensor:
     id: kbd_summary
     name: "Keyboard layouts"
     icon: mdi:keyboard
     entity_category: diagnostic
+  on_change:
+    - lvgl.settings_page.changed: 16
 
 text:
   - platform: template
@@ -32,436 +32,1753 @@ text:
     optimistic: true
     restore_value: true
     on_value:
-      - lambda: id(kbd_layouts).keyboard_set_directory(x);
+      - keyboard_layouts.set_directory:
+          id: kbd_layouts
+          directory: !lambda 'return x;'
+
+switch:
+  - platform: template
+    id: kbd_picking
+    internal: true
+    optimistic: true
+    restore_mode: ALWAYS_OFF
+  - platform: template
+    id: kbd_pick_multi
+    internal: true
+    optimistic: true
+    restore_mode: ALWAYS_OFF
 
 globals:
-  - id: kbd_picking
-    type: bool
-    initial_value: 'false'
   - id: kbd_query
     type: std::string
-  - id: kbd_test_text
-    type: std::string
-  - id: kbd_results_box
-    type: lv_obj_t *
-    initial_value: 'nullptr'
-  - id: kbd_test_field
-    type: lv_obj_t *
-    initial_value: 'nullptr'
-  - id: kbd_focus_test
-    type: bool
-    initial_value: 'false'
   - id: kbd_pick_key
     type: std::string
-  - id: kbd_pick_multi
+  - id: kbd_pick_given
+    type: std::string
+  - id: kbd_pick_own
+    type: std::string
+  - id: kbd_pick_standard
     type: bool
     initial_value: 'false'
-  - id: kbd_marked
-    type: std::vector<std::string>
-  - id: kbd_rows
-    type: std::vector<std::string>
-  - id: kbd_download_button
-    type: lv_obj_t *
-    initial_value: 'nullptr'
+  - id: kbd_directory
+    type: std::string
+  - id: kbd_listed
+    type: bool
+    initial_value: 'false'
+  - id: kbd_dev_offset
+    type: int
+    initial_value: '0'
 
 package_handler:
   - name: back
-    lambda: |-
-      if (!package_feature_("ui") || !id(kbd_picking) || !id(settings_page)->is_showing() || id(settings_section) != 40 ||
-          id(lvgl_ui).is_paused())
-        return false;
-      id(kbd_picking) = false;
-      id(settings_fill)->execute(true);
-      return true;
+    condition:
+      and:
+        - package_manager.feature: ui
+        - switch.is_on: kbd_picking
+        - lvgl.page.is_showing: settings_page
+        - not:
+            - lvgl.widget.is_hidden: set_kbd_page
+        - not:
+            - lvgl.is_paused:
+    on_call:
+      - switch.turn_off: kbd_picking
+      - lvgl.keyboard.close: spice_kb
+      - script.execute: kbd_show
+
+lvgl:
+  top_layer:
+    widgets:
+              - obj:
+                  id: set_kbd_page
+                  styles: plain_style
+                  width: 100%
+                  pad_all: 20
+                  scroll_dir: VER
+                  hidden: true
+                  layout:
+                    type: flex
+                    flex_flow: column
+                    pad_row: 12
+                  widgets:
+                    - obj:
+                        id: kbd_view
+                        styles: plain_style
+                        width: 100%
+                        height: size_content
+                        scrollable: false
+                        clickable: false
+                        layout:
+                          type: flex
+                          flex_flow: column
+                          pad_row: 12
+                        widgets:
+                          - obj:
+                              styles: list_style
+                              width: 100%
+                              height: size_content
+                              scrollable: false
+                              clickable: false
+                              layout:
+                                type: flex
+                                flex_flow: column
+                              widgets:
+                                - obj:
+                                    id: kbd_dev_0
+                                    <<: &kbd_line72
+                                      <<: &kbd_line_base
+                                        styles: row_style
+                                        width: 100%
+                                        height: size_content
+                                        pad_left: 16
+                                        pad_right: 12
+                                        pad_top: 8
+                                        pad_bottom: 8
+                                        scrollable: false
+                                        clickable: false
+                                        layout:
+                                          type: flex
+                                          flex_flow: row
+                                          flex_align_cross: center
+                                          flex_align_track: center
+                                          pad_column: 14
+                                      hidden: true
+                                      min_height: 72
+                                    widgets:
+                                      - label:
+                                          id: kbd_dev_0_icon
+                                          <<: &kbd_dev_icon
+                                            styles: dim_icon_style
+                                            checked:
+                                              styles: accent_icon_style
+                                            text_font: font_mdi_22
+                                            text: "\U000F030C"
+                                      - obj:
+                                          <<: &kbd_two_lines
+                                            styles: plain_style
+                                            width: 1
+                                            flex_grow: 1
+                                            height: size_content
+                                            scrollable: false
+                                            clickable: false
+                                            layout:
+                                              type: flex
+                                              flex_flow: column
+                                              pad_row: 4
+                                          widgets:
+                                            - label:
+                                                id: kbd_dev_0_name
+                                                <<: &kbd_line1
+                                                  width: 100%
+                                                  long_mode: dot
+                                                  text: ""
+                                            - label:
+                                                id: kbd_dev_0_own
+                                                <<: &kbd_own
+                                                  styles: caption_style
+                                                  hidden: true
+                                                  width: 100%
+                                                  long_mode: dot
+                                                  text: "Built in (its own)"
+                                            - label:
+                                                id: kbd_dev_0_sub
+                                                <<: &kbd_line2
+                                                  styles: caption_style
+                                                  checked:
+                                                    styles: warn_text_style
+                                                  width: 100%
+                                                  long_mode: dot
+                                                  text: ""
+                                      - button:
+                                          <<: &kbd_button
+                                            <<: &kbd_button_base
+                                              checked:
+                                                styles: checked_style
+                                              pressed:
+                                                styles: pressed_style
+                                              focus_key:
+                                                styles: focus_style
+                                              width: size_content
+                                              height: 48
+                                              layout:
+                                                type: flex
+                                                flex_flow: row
+                                                flex_align_main: center
+                                                flex_align_cross: center
+                                                flex_align_track: center
+                                            styles: button_style
+                                          on_click:
+                                            - script.execute:
+                                                id: kbd_change
+                                                position: 0
+                                          widgets: &kbd_change_widgets
+                                            - label:
+                                                checked:
+                                                  styles: checked_icon_style
+                                                text: ""
+                                            - label:
+                                                text: "Change"
+                                - obj:
+                                    id: kbd_dev_1
+                                    <<: *kbd_line72
+                                    widgets:
+                                      - label:
+                                          id: kbd_dev_1_icon
+                                          <<: *kbd_dev_icon
+                                      - obj:
+                                          <<: *kbd_two_lines
+                                          widgets:
+                                            - label:
+                                                id: kbd_dev_1_name
+                                                <<: *kbd_line1
+                                            - label:
+                                                id: kbd_dev_1_own
+                                                <<: *kbd_own
+                                            - label:
+                                                id: kbd_dev_1_sub
+                                                <<: *kbd_line2
+                                      - button:
+                                          <<: *kbd_button
+                                          on_click:
+                                            - script.execute:
+                                                id: kbd_change
+                                                position: 1
+                                          widgets: *kbd_change_widgets
+                                - obj:
+                                    id: kbd_dev_2
+                                    <<: *kbd_line72
+                                    widgets:
+                                      - label:
+                                          id: kbd_dev_2_icon
+                                          <<: *kbd_dev_icon
+                                      - obj:
+                                          <<: *kbd_two_lines
+                                          widgets:
+                                            - label:
+                                                id: kbd_dev_2_name
+                                                <<: *kbd_line1
+                                            - label:
+                                                id: kbd_dev_2_own
+                                                <<: *kbd_own
+                                            - label:
+                                                id: kbd_dev_2_sub
+                                                <<: *kbd_line2
+                                      - button:
+                                          <<: *kbd_button
+                                          on_click:
+                                            - script.execute:
+                                                id: kbd_change
+                                                position: 2
+                                          widgets: *kbd_change_widgets
+                                - obj:
+                                    id: kbd_dev_3
+                                    <<: *kbd_line72
+                                    widgets:
+                                      - label:
+                                          id: kbd_dev_3_icon
+                                          <<: *kbd_dev_icon
+                                      - obj:
+                                          <<: *kbd_two_lines
+                                          widgets:
+                                            - label:
+                                                id: kbd_dev_3_name
+                                                <<: *kbd_line1
+                                            - label:
+                                                id: kbd_dev_3_own
+                                                <<: *kbd_own
+                                            - label:
+                                                id: kbd_dev_3_sub
+                                                <<: *kbd_line2
+                                      - button:
+                                          <<: *kbd_button
+                                          on_click:
+                                            - script.execute:
+                                                id: kbd_change
+                                                position: 3
+                                          widgets: *kbd_change_widgets
+                                - obj:
+                                    id: kbd_dev_4
+                                    <<: *kbd_line72
+                                    widgets:
+                                      - label:
+                                          id: kbd_dev_4_icon
+                                          <<: *kbd_dev_icon
+                                      - obj:
+                                          <<: *kbd_two_lines
+                                          widgets:
+                                            - label:
+                                                id: kbd_dev_4_name
+                                                <<: *kbd_line1
+                                            - label:
+                                                id: kbd_dev_4_own
+                                                <<: *kbd_own
+                                            - label:
+                                                id: kbd_dev_4_sub
+                                                <<: *kbd_line2
+                                      - button:
+                                          <<: *kbd_button
+                                          on_click:
+                                            - script.execute:
+                                                id: kbd_change
+                                                position: 4
+                                          widgets: *kbd_change_widgets
+                                - obj:
+                                    id: kbd_dev_5
+                                    <<: *kbd_line72
+                                    widgets:
+                                      - label:
+                                          id: kbd_dev_5_icon
+                                          <<: *kbd_dev_icon
+                                      - obj:
+                                          <<: *kbd_two_lines
+                                          widgets:
+                                            - label:
+                                                id: kbd_dev_5_name
+                                                <<: *kbd_line1
+                                            - label:
+                                                id: kbd_dev_5_own
+                                                <<: *kbd_own
+                                            - label:
+                                                id: kbd_dev_5_sub
+                                                <<: *kbd_line2
+                                      - button:
+                                          <<: *kbd_button
+                                          on_click:
+                                            - script.execute:
+                                                id: kbd_change
+                                                position: 5
+                                          widgets: *kbd_change_widgets
+                                - obj:
+                                    id: kbd_dev_6
+                                    <<: *kbd_line72
+                                    widgets:
+                                      - label:
+                                          id: kbd_dev_6_icon
+                                          <<: *kbd_dev_icon
+                                      - obj:
+                                          <<: *kbd_two_lines
+                                          widgets:
+                                            - label:
+                                                id: kbd_dev_6_name
+                                                <<: *kbd_line1
+                                            - label:
+                                                id: kbd_dev_6_own
+                                                <<: *kbd_own
+                                            - label:
+                                                id: kbd_dev_6_sub
+                                                <<: *kbd_line2
+                                      - button:
+                                          <<: *kbd_button
+                                          on_click:
+                                            - script.execute:
+                                                id: kbd_change
+                                                position: 6
+                                          widgets: *kbd_change_widgets
+                                - obj:
+                                    id: kbd_dev_7
+                                    <<: *kbd_line72
+                                    widgets:
+                                      - label:
+                                          id: kbd_dev_7_icon
+                                          <<: *kbd_dev_icon
+                                      - obj:
+                                          <<: *kbd_two_lines
+                                          widgets:
+                                            - label:
+                                                id: kbd_dev_7_name
+                                                <<: *kbd_line1
+                                            - label:
+                                                id: kbd_dev_7_own
+                                                <<: *kbd_own
+                                            - label:
+                                                id: kbd_dev_7_sub
+                                                <<: *kbd_line2
+                                      - button:
+                                          <<: *kbd_button
+                                          on_click:
+                                            - script.execute:
+                                                id: kbd_change
+                                                position: 7
+                                          widgets: *kbd_change_widgets
+                          - obj:
+                              id: kbd_dev_pager
+                              styles: plain_style
+                              hidden: true
+                              width: 100%
+                              height: size_content
+                              scrollable: false
+                              clickable: false
+                              layout:
+                                type: flex
+                                flex_flow: row
+                                flex_align_main: space_between
+                                flex_align_cross: center
+                                flex_align_track: center
+                              widgets:
+                                - button:
+                                    id: kbd_dev_prev
+                                    styles: button_style
+                                    disabled: &kbd_ghost
+                                      styles: ghost_button_style
+                                    height: 48
+                                    layout: &kbd_pager_button
+                                      type: flex
+                                      flex_flow: row
+                                      flex_align_main: center
+                                      flex_align_cross: center
+                                      flex_align_track: center
+                                    on_click:
+                                      - script.execute: {id: kbd_dev_step, step: -8}
+                                    widgets:
+                                      - label: {text: "\U0000F053"}
+                                      - label: {text: "Previous"}
+                                - label:
+                                    id: kbd_dev_pager_text
+                                    styles: caption_style
+                                    text: ""
+                                - button:
+                                    id: kbd_dev_next
+                                    styles: button_style
+                                    disabled: *kbd_ghost
+                                    height: 48
+                                    layout: *kbd_pager_button
+                                    on_click:
+                                      - script.execute: {id: kbd_dev_step, step: 8}
+                                    widgets:
+                                      - label: {text: "\U0000F054"}
+                                      - label: {text: "Next"}
+                          - textarea:
+                              id: kbd_test_area
+                              styles: button_style
+                              focus_key:
+                                styles: focus_style
+                              width: 100%
+                              height: 120
+                              placeholder_text: "Type here to test"
+                              text: ""
+                              on_click:
+                                - lvgl.keyboard.open:
+                                    id: spice_kb
+                                    textarea: kbd_test_area
+                                    mode: TEXT_LOWER
+                                    backdrops: [folder_backdrop, wifi_edit_backdrop]
+                          - label:
+                              styles: caption_style
+                              width: 100%
+                              long_mode: wrap
+                              text: "USB and Bluetooth keyboards, VNC desktop."
+                          - obj:
+                              styles: list_style
+                              width: 100%
+                              height: size_content
+                              scrollable: false
+                              clickable: false
+                              layout:
+                                type: flex
+                                flex_flow: column
+                              widgets:
+                                - obj:
+                                    <<: *kbd_line_base
+                                    min_height: 72
+                                    widgets:
+                                      - label:
+                                          styles: accent_icon_style
+                                          text_font: font_mdi_22
+                                          text: "\U000F030C"
+                                      - obj:
+                                          <<: *kbd_two_lines
+                                          widgets:
+                                            - label:
+                                                width: 100%
+                                                long_mode: dot
+                                                text: "Keyboard layout folder"
+                                            - label:
+                                                id: kbd_folder
+                                                styles: caption_style
+                                                width: 100%
+                                                long_mode: dot
+                                                text: ""
+                                      - button:
+                                          <<: *kbd_button
+                                          on_click:
+                                            - script.execute: kbd_choose_dir
+                                          widgets:
+                                            - label:
+                                                checked:
+                                                  styles: checked_icon_style
+                                                text: ""
+                                            - label:
+                                                text: "Choose..."
+                                      - button:
+                                          <<: *kbd_button_base
+                                          styles: [button_style, ghost_button_style]
+                                          on_click:
+                                            - script.execute: kbd_dir_reset
+                                          widgets:
+                                            - label:
+                                                checked:
+                                                  styles: checked_icon_style
+                                                text: ""
+                                            - label:
+                                                text: "Reset"
+                          - obj:
+                              styles: list_style
+                              width: 100%
+                              height: size_content
+                              scrollable: false
+                              clickable: false
+                              layout:
+                                type: flex
+                                flex_flow: column
+                              widgets:
+                                - obj:
+                                    <<: *kbd_line_base
+                                    min_height: 64
+                                    widgets:
+                                      - obj:
+                                          styles: plain_style
+                                          width: 1
+                                          flex_grow: 1
+                                          height: size_content
+                                          scrollable: false
+                                          clickable: false
+                                          layout:
+                                            type: flex
+                                            flex_flow: column
+                                          widgets:
+                                            - label:
+                                                id: kbd_status_listing
+                                                styles: caption_style
+                                                hidden: true
+                                                width: 100%
+                                                long_mode: wrap
+                                                text: "Listing the layouts..."
+                                            - label:
+                                                id: kbd_status
+                                                styles: caption_style
+                                                width: 100%
+                                                long_mode: wrap
+                                                text: ""
+                                      - button:
+                                          id: kbd_download_open_button
+                                          <<: *kbd_button
+                                          on_click:
+                                            - script.execute: kbd_download_open
+                                          widgets: &kbd_download_widgets
+                                            - label:
+                                                checked:
+                                                  styles: checked_icon_style
+                                                text: ""
+                                            - label:
+                                                text: "Download..."
+                                      - button:
+                                          id: kbd_download_open_ghost
+                                          <<: *kbd_button_base
+                                          styles: [button_style, ghost_button_style]
+                                          hidden: true
+                                          on_click:
+                                            - script.execute: kbd_download_open
+                                          widgets: *kbd_download_widgets
+                    - obj:
+                        id: kbd_pick_view
+                        styles: plain_style
+                        hidden: true
+                        width: 100%
+                        height: size_content
+                        scrollable: false
+                        clickable: false
+                        layout:
+                          type: flex
+                          flex_flow: column
+                          pad_row: 12
+                        widgets:
+                          - obj:
+                              styles: plain_style
+                              width: 100%
+                              height: size_content
+                              scrollable: false
+                              clickable: false
+                              layout:
+                                type: flex
+                                flex_flow: row
+                                flex_align_main: end
+                                flex_align_cross: center
+                                flex_align_track: center
+                                pad_column: 12
+                              widgets:
+                                - button:
+                                    id: kbd_download_go
+                                    <<: *kbd_button_base
+                                    styles: [button_style, accent_button_style]
+                                    hidden: true
+                                    on_click:
+                                      - script.execute: kbd_download_marked
+                                    widgets:
+                                      - label:
+                                          checked:
+                                            styles: checked_icon_style
+                                          text: ""
+                                      - label:
+                                          id: kbd_download_go_label
+                                          text: ""
+                                - button:
+                                    <<: *kbd_button_base
+                                    styles: [button_style, ghost_button_style]
+                                    on_click:
+                                      - script.execute: kbd_cancel
+                                    widgets:
+                                      - label:
+                                          checked:
+                                            styles: checked_icon_style
+                                          text: ""
+                                      - label:
+                                          text: "Cancel"
+                          - label:
+                              id: kbd_pick_for
+                              styles: caption_style
+                              width: 100%
+                              long_mode: wrap
+                              text: ""
+                          - textarea:
+                              id: kbd_search
+                              styles: button_style
+                              focus_key:
+                                styles: focus_style
+                              width: 100%
+                              height: 48
+                              one_line: true
+                              placeholder_text: "Search: a language, a country or a name (de, fr(bepo), ...)"
+                              text: ""
+                              on_value:
+                                - globals.set:
+                                    id: kbd_query
+                                    value: !lambda 'return text;'
+                                - script.execute: kbd_results
+                              on_click:
+                                - lvgl.keyboard.open:
+                                    id: spice_kb
+                                    textarea: kbd_search
+                                    mode: TEXT_LOWER
+                                    backdrops: [folder_backdrop, wifi_edit_backdrop]
+                              on_ready:
+                                - lvgl.widget.focus: next
+                          - obj:
+                              styles: list_style
+                              width: 100%
+                              height: size_content
+                              scrollable: false
+                              clickable: false
+                              layout:
+                                type: flex
+                                flex_flow: column
+                              widgets:
+                                - button:
+                                    id: kbd_res_std
+                                    <<: &kbd_res_row
+                                      styles: row_style
+                                      checked:
+                                        styles: row_checked_style
+                                      pressed:
+                                        styles: pressed_style
+                                      focus_key:
+                                        styles: row_focus_style
+                                      hidden: true
+                                      width: 100%
+                                      height: !lambda 'return esphome::lvgl_layout::value("button_height");'
+                                      layout:
+                                        type: flex
+                                        flex_flow: row
+                                        flex_align_cross: center
+                                        flex_align_track: center
+                                    on_click:
+                                      - script.execute: kbd_std_pick
+                                    widgets:
+                                      - label:
+                                          styles: dim_icon_style
+                                          checked:
+                                            styles: checked_icon_style
+                                          text_font: font_mdi_22
+                                          width: 24
+                                          text_align: center
+                                          text: "\U000F030C"
+                                      - label:
+                                          id: kbd_res_std_own
+                                          flex_grow: 1
+                                          long_mode: dot
+                                          hidden: true
+                                          text: "Built in (its own)"
+                                      - label:
+                                          id: kbd_res_std_text
+                                          flex_grow: 1
+                                          long_mode: dot
+                                          text: ""
+                                - button:
+                                    id: kbd_res_0
+                                    <<: *kbd_res_row
+                                    on_click:
+                                      - script.execute:
+                                          id: kbd_res_pick
+                                          position: 0
+                                    widgets:
+                                      - label:
+                                          id: kbd_res_0_icon
+                                          <<: &kbd_res_icon
+                                            styles: dim_icon_style
+                                            checked:
+                                              styles: checked_icon_style
+                                            hidden: true
+                                            width: 24
+                                            text_align: center
+                                            text: ""
+                                      - label:
+                                          id: kbd_res_0_text
+                                          <<: &kbd_res_text
+                                            flex_grow: 1
+                                            long_mode: dot
+                                            text: ""
+                                      - label:
+                                          id: kbd_res_0_name
+                                          <<: &kbd_res_name
+                                            styles: caption_style
+                                            pad_right: 12
+                                            text: ""
+                                - button:
+                                    id: kbd_res_1
+                                    <<: *kbd_res_row
+                                    on_click:
+                                      - script.execute:
+                                          id: kbd_res_pick
+                                          position: 1
+                                    widgets:
+                                      - label:
+                                          id: kbd_res_1_icon
+                                          <<: *kbd_res_icon
+                                      - label:
+                                          id: kbd_res_1_text
+                                          <<: *kbd_res_text
+                                      - label:
+                                          id: kbd_res_1_name
+                                          <<: *kbd_res_name
+                                - button:
+                                    id: kbd_res_2
+                                    <<: *kbd_res_row
+                                    on_click:
+                                      - script.execute:
+                                          id: kbd_res_pick
+                                          position: 2
+                                    widgets:
+                                      - label:
+                                          id: kbd_res_2_icon
+                                          <<: *kbd_res_icon
+                                      - label:
+                                          id: kbd_res_2_text
+                                          <<: *kbd_res_text
+                                      - label:
+                                          id: kbd_res_2_name
+                                          <<: *kbd_res_name
+                                - button:
+                                    id: kbd_res_3
+                                    <<: *kbd_res_row
+                                    on_click:
+                                      - script.execute:
+                                          id: kbd_res_pick
+                                          position: 3
+                                    widgets:
+                                      - label:
+                                          id: kbd_res_3_icon
+                                          <<: *kbd_res_icon
+                                      - label:
+                                          id: kbd_res_3_text
+                                          <<: *kbd_res_text
+                                      - label:
+                                          id: kbd_res_3_name
+                                          <<: *kbd_res_name
+                                - button:
+                                    id: kbd_res_4
+                                    <<: *kbd_res_row
+                                    on_click:
+                                      - script.execute:
+                                          id: kbd_res_pick
+                                          position: 4
+                                    widgets:
+                                      - label:
+                                          id: kbd_res_4_icon
+                                          <<: *kbd_res_icon
+                                      - label:
+                                          id: kbd_res_4_text
+                                          <<: *kbd_res_text
+                                      - label:
+                                          id: kbd_res_4_name
+                                          <<: *kbd_res_name
+                                - button:
+                                    id: kbd_res_5
+                                    <<: *kbd_res_row
+                                    on_click:
+                                      - script.execute:
+                                          id: kbd_res_pick
+                                          position: 5
+                                    widgets:
+                                      - label:
+                                          id: kbd_res_5_icon
+                                          <<: *kbd_res_icon
+                                      - label:
+                                          id: kbd_res_5_text
+                                          <<: *kbd_res_text
+                                      - label:
+                                          id: kbd_res_5_name
+                                          <<: *kbd_res_name
+                                - button:
+                                    id: kbd_res_6
+                                    <<: *kbd_res_row
+                                    on_click:
+                                      - script.execute:
+                                          id: kbd_res_pick
+                                          position: 6
+                                    widgets:
+                                      - label:
+                                          id: kbd_res_6_icon
+                                          <<: *kbd_res_icon
+                                      - label:
+                                          id: kbd_res_6_text
+                                          <<: *kbd_res_text
+                                      - label:
+                                          id: kbd_res_6_name
+                                          <<: *kbd_res_name
+                                - button:
+                                    id: kbd_res_7
+                                    <<: *kbd_res_row
+                                    on_click:
+                                      - script.execute:
+                                          id: kbd_res_pick
+                                          position: 7
+                                    widgets:
+                                      - label:
+                                          id: kbd_res_7_icon
+                                          <<: *kbd_res_icon
+                                      - label:
+                                          id: kbd_res_7_text
+                                          <<: *kbd_res_text
+                                      - label:
+                                          id: kbd_res_7_name
+                                          <<: *kbd_res_name
+                                - label:
+                                    id: kbd_note_listing
+                                    <<: &kbd_note
+                                      styles: text_row_style
+                                      hidden: true
+                                      width: 100%
+                                    text: "Listing the layouts..."
+                                - label:
+                                    id: kbd_note_more
+                                    <<: *kbd_note
+                                    text: ""
+                                - label:
+                                    id: kbd_note_none
+                                    <<: *kbd_note
+                                    text: "No layout has that in its name."
+                                - label:
+                                    id: kbd_note_search
+                                    <<: *kbd_note
+                                    text: "Search for the layouts to download."
 
 script:
-  # Settings > Keyboards, Change / Download: the layouts found for what is searched (kbd_query) into
-  # their list, at most 8 (with an empty search the ones kept, and for Change the standard / own one);
-  # checked: the one given (Change), those marked (Download).
-  - id: kbd_results
+  - id: kbd_show
+    mode: queued
     then:
-      - lambda: |-
-          if (!package_feature_("ui"))
-            return;
-          lv_obj_t *const list = id(kbd_results_box);
-          if (!id(ui_ready) || id(lvgl_ui).is_paused() || list == nullptr || id(settings_section) != 40)
-            return;
-          auto *player = id(kbd_layouts);
-          const bool multi = id(kbd_pick_multi);
-          const uint32_t old = lv_obj_get_child_count(list);
-          std::string given;
-          std::string standard_of;
-          bool standard = false;
-          for (const auto &device : player->keyboard_devices()) {
-            if (device.key == id(kbd_pick_key)) {
-              given = device.layout;
-              standard = device.key[0] == '@';
-              if (!standard)
-                standard_of = "@" + player->keyboard_input_name(device.input);
-            }
-          }
-          static constexpr size_t SHOWN = 8;
-          int found[SHOWN];
-          const size_t total = player->keyboard_find(id(kbd_query), found, SHOWN);
-          auto label_right = [](lv_obj_t *row, const std::string &text) {
-            lv_obj_t *label = id(kit_label)(row, text, id(caption_style));
-            lv_obj_set_style_pad_right(label, 12, LV_PART_MAIN);
-          };
-          if (!multi && id(kbd_query).empty()) {
-            std::string text = "Built in (its own)";
-            if (!standard) {
-              std::string own;
-              for (const auto &device : player->keyboard_devices()) {
-                if (device.key == standard_of)
-                  own = device.layout;
-              }
-              text = "The keyboard's standard (" + (own.empty() ? std::string("built in") : player->keyboard_label(own)) + ")";
-            }
-            id(kit_row)(list, "\U000F030C", text, 12001, given.empty(), id(kit_settings_cb));
-          }
-          const auto &marked = id(kbd_marked);
-          for (size_t i = 0; i < std::min(total, SHOWN); i++) {
-            const char *name = player->keyboard_name(found[i]);
-            const char *description = player->keyboard_description(found[i]);
-            const bool checked = multi ? std::find(marked.begin(), marked.end(), std::string(name)) != marked.end()
-                                       : given == name;
-            lv_obj_t *row = id(kit_row)(list, multi && checked ? LV_SYMBOL_OK : "", description[0] != '\0' ? description : name,
-                                        20000 + found[i], checked, id(kit_settings_cb));
-            label_right(row, std::string(name) + (player->keyboard_kept(found[i]) ? "   " LV_SYMBOL_OK " SD" : ""));
-          }
-          std::string note;
-          if (!player->keyboard_listed()) {
-            note = "Listing the layouts...";
-          } else if (total > SHOWN) {
-            note = "... " + std::to_string(total - SHOWN) + " more: search for more of the name";
-          } else if (total == 0 && !id(kbd_query).empty()) {
-            note = "No layout has that in its name.";
-          } else if (total == 0 && multi) {
-            note = "Search for the layouts to download.";
-          }
-          if (!note.empty()) {
-            lv_obj_t *label = id(kit_label)(list, note, id(text_row_style));
-            lv_obj_set_width(label, lv_pct(100));
-          }
-          id(kit_swap)(list, old, "", false);
+      - delay: 0ms
+      - if:
+          condition:
+            not:
+              - lvgl.is_paused:
+          then:
+            - keyboard_layouts.status_read:
+                id: kbd_layouts
+                on_read:
+                  - globals.set:
+                      id: kbd_listed
+                      value: !lambda 'return listed;'
+                  - globals.set:
+                      id: kbd_directory
+                      value: !lambda 'return directory;'
+                  - lvgl.widget.update:
+                      id: kbd_status_listing
+                      hidden: !lambda 'return listed;'
+                  - lvgl.widget.update:
+                      id: kbd_status
+                      hidden: !lambda 'return quiet;'
+                  - lvgl.label.update:
+                      id: kbd_status
+                      text: !lambda 'return status;'
+                  - lvgl.widget.update:
+                      id: kbd_download_open_button
+                      hidden: !lambda 'return !remote;'
+                  - lvgl.widget.update:
+                      id: kbd_download_open_ghost
+                      hidden: !lambda 'return remote;'
+                  - lvgl.label.update:
+                      id: kbd_folder
+                      text: !lambda 'return folder;'
+                  - lvgl.label.update:
+                      id: kbd_download_go_label
+                      text: !lambda 'return marked_text;'
+            - lvgl.widget.update:
+                id: kbd_view
+                hidden: !lambda 'return id(kbd_picking).state;'
+            - lvgl.widget.update:
+                id: kbd_pick_view
+                hidden: !lambda 'return !id(kbd_picking).state;'
+            - if:
+                condition:
+                  switch.is_on: kbd_picking
+                then:
+                  - script.execute: kbd_pick_fill
+                else:
+                  - script.execute: kbd_devices
+
+  - id: kbd_dev_step
+    parameters:
+      step: int
+    then:
+      - delay: 0ms
+      - keyboard_layouts.device_page:
+          id: kbd_layouts
+          offset: !lambda 'return id(kbd_dev_offset);'
+          step: !lambda 'return step;'
+          on_read:
+            - globals.set:
+                id: kbd_dev_offset
+                value: !lambda 'return offset;'
+      - script.execute: kbd_show
+
+  - id: kbd_devices
+    then:
+      - keyboard_layouts.device_page:
+          id: kbd_layouts
+          offset: !lambda 'return id(kbd_dev_offset);'
+          on_read:
+            - globals.set:
+                id: kbd_dev_offset
+                value: !lambda 'return offset;'
+            - lvgl.widget.update:
+                id: kbd_dev_pager
+                hidden: !lambda 'return single;'
+            - lvgl.widget.update:
+                id: kbd_dev_prev
+                state:
+                  disabled: !lambda 'return at_start;'
+            - lvgl.widget.update:
+                id: kbd_dev_next
+                state:
+                  disabled: !lambda 'return at_end;'
+            - lvgl.label.update:
+                id: kbd_dev_pager_text
+                text:
+                  format: "%d - %d / %d"
+                  args: [first_shown, last_shown, total]
+      - keyboard_layouts.device_read:
+          id: kbd_layouts
+          index: 0
+          offset: !lambda 'return id(kbd_dev_offset);'
+          on_read:
+            - script.execute:
+                id: kbd_dev_row_0
+                <<: &kbd_dev_args
+                  name: !lambda 'return title;'
+                  own: !lambda 'return own;'
+                  lit: !lambda 'return lit;'
+                  failed: !lambda 'return failed;'
+                  sub: !lambda 'return sub;'
+          on_none:
+            - lvgl.widget.hide: kbd_dev_0
+      - keyboard_layouts.device_read:
+          id: kbd_layouts
+          index: 1
+          offset: !lambda 'return id(kbd_dev_offset);'
+          on_read:
+            - script.execute:
+                id: kbd_dev_row_1
+                <<: *kbd_dev_args
+          on_none:
+            - lvgl.widget.hide: kbd_dev_1
+      - keyboard_layouts.device_read:
+          id: kbd_layouts
+          index: 2
+          offset: !lambda 'return id(kbd_dev_offset);'
+          on_read:
+            - script.execute:
+                id: kbd_dev_row_2
+                <<: *kbd_dev_args
+          on_none:
+            - lvgl.widget.hide: kbd_dev_2
+      - keyboard_layouts.device_read:
+          id: kbd_layouts
+          index: 3
+          offset: !lambda 'return id(kbd_dev_offset);'
+          on_read:
+            - script.execute:
+                id: kbd_dev_row_3
+                <<: *kbd_dev_args
+          on_none:
+            - lvgl.widget.hide: kbd_dev_3
+      - keyboard_layouts.device_read:
+          id: kbd_layouts
+          index: 4
+          offset: !lambda 'return id(kbd_dev_offset);'
+          on_read:
+            - script.execute:
+                id: kbd_dev_row_4
+                <<: *kbd_dev_args
+          on_none:
+            - lvgl.widget.hide: kbd_dev_4
+      - keyboard_layouts.device_read:
+          id: kbd_layouts
+          index: 5
+          offset: !lambda 'return id(kbd_dev_offset);'
+          on_read:
+            - script.execute:
+                id: kbd_dev_row_5
+                <<: *kbd_dev_args
+          on_none:
+            - lvgl.widget.hide: kbd_dev_5
+      - keyboard_layouts.device_read:
+          id: kbd_layouts
+          index: 6
+          offset: !lambda 'return id(kbd_dev_offset);'
+          on_read:
+            - script.execute:
+                id: kbd_dev_row_6
+                <<: *kbd_dev_args
+          on_none:
+            - lvgl.widget.hide: kbd_dev_6
+      - keyboard_layouts.device_read:
+          id: kbd_layouts
+          index: 7
+          offset: !lambda 'return id(kbd_dev_offset);'
+          on_read:
+            - script.execute:
+                id: kbd_dev_row_7
+                <<: *kbd_dev_args
+          on_none:
+            - lvgl.widget.hide: kbd_dev_7
+
+  - id: kbd_dev_row_0
+    parameters: &kbd_dev_params
+      name: string
+      sub: string
+      own: bool
+      lit: bool
+      failed: bool
+    then:
+      - lvgl.widget.update:
+          id: kbd_dev_0
+          hidden: false
+      - lvgl.widget.update:
+          id: kbd_dev_0_icon
+          state:
+            checked: !lambda 'return lit;'
+      - lvgl.label.update:
+          id: kbd_dev_0_name
+          text: !lambda 'return name;'
+      - lvgl.widget.update:
+          id: kbd_dev_0_own
+          hidden: !lambda 'return !own;'
+      - lvgl.widget.update:
+          id: kbd_dev_0_sub
+          hidden: !lambda 'return own;'
+          state:
+            checked: !lambda 'return failed;'
+      - lvgl.label.update:
+          id: kbd_dev_0_sub
+          text: !lambda 'return sub;'
+  - id: kbd_dev_row_1
+    parameters: *kbd_dev_params
+    then:
+      - lvgl.widget.update:
+          id: kbd_dev_1
+          hidden: false
+      - lvgl.widget.update:
+          id: kbd_dev_1_icon
+          state:
+            checked: !lambda 'return lit;'
+      - lvgl.label.update:
+          id: kbd_dev_1_name
+          text: !lambda 'return name;'
+      - lvgl.widget.update:
+          id: kbd_dev_1_own
+          hidden: !lambda 'return !own;'
+      - lvgl.widget.update:
+          id: kbd_dev_1_sub
+          hidden: !lambda 'return own;'
+          state:
+            checked: !lambda 'return failed;'
+      - lvgl.label.update:
+          id: kbd_dev_1_sub
+          text: !lambda 'return sub;'
+  - id: kbd_dev_row_2
+    parameters: *kbd_dev_params
+    then:
+      - lvgl.widget.update:
+          id: kbd_dev_2
+          hidden: false
+      - lvgl.widget.update:
+          id: kbd_dev_2_icon
+          state:
+            checked: !lambda 'return lit;'
+      - lvgl.label.update:
+          id: kbd_dev_2_name
+          text: !lambda 'return name;'
+      - lvgl.widget.update:
+          id: kbd_dev_2_own
+          hidden: !lambda 'return !own;'
+      - lvgl.widget.update:
+          id: kbd_dev_2_sub
+          hidden: !lambda 'return own;'
+          state:
+            checked: !lambda 'return failed;'
+      - lvgl.label.update:
+          id: kbd_dev_2_sub
+          text: !lambda 'return sub;'
+  - id: kbd_dev_row_3
+    parameters: *kbd_dev_params
+    then:
+      - lvgl.widget.update:
+          id: kbd_dev_3
+          hidden: false
+      - lvgl.widget.update:
+          id: kbd_dev_3_icon
+          state:
+            checked: !lambda 'return lit;'
+      - lvgl.label.update:
+          id: kbd_dev_3_name
+          text: !lambda 'return name;'
+      - lvgl.widget.update:
+          id: kbd_dev_3_own
+          hidden: !lambda 'return !own;'
+      - lvgl.widget.update:
+          id: kbd_dev_3_sub
+          hidden: !lambda 'return own;'
+          state:
+            checked: !lambda 'return failed;'
+      - lvgl.label.update:
+          id: kbd_dev_3_sub
+          text: !lambda 'return sub;'
+  - id: kbd_dev_row_4
+    parameters: *kbd_dev_params
+    then:
+      - lvgl.widget.update:
+          id: kbd_dev_4
+          hidden: false
+      - lvgl.widget.update:
+          id: kbd_dev_4_icon
+          state:
+            checked: !lambda 'return lit;'
+      - lvgl.label.update:
+          id: kbd_dev_4_name
+          text: !lambda 'return name;'
+      - lvgl.widget.update:
+          id: kbd_dev_4_own
+          hidden: !lambda 'return !own;'
+      - lvgl.widget.update:
+          id: kbd_dev_4_sub
+          hidden: !lambda 'return own;'
+          state:
+            checked: !lambda 'return failed;'
+      - lvgl.label.update:
+          id: kbd_dev_4_sub
+          text: !lambda 'return sub;'
+  - id: kbd_dev_row_5
+    parameters: *kbd_dev_params
+    then:
+      - lvgl.widget.update:
+          id: kbd_dev_5
+          hidden: false
+      - lvgl.widget.update:
+          id: kbd_dev_5_icon
+          state:
+            checked: !lambda 'return lit;'
+      - lvgl.label.update:
+          id: kbd_dev_5_name
+          text: !lambda 'return name;'
+      - lvgl.widget.update:
+          id: kbd_dev_5_own
+          hidden: !lambda 'return !own;'
+      - lvgl.widget.update:
+          id: kbd_dev_5_sub
+          hidden: !lambda 'return own;'
+          state:
+            checked: !lambda 'return failed;'
+      - lvgl.label.update:
+          id: kbd_dev_5_sub
+          text: !lambda 'return sub;'
+  - id: kbd_dev_row_6
+    parameters: *kbd_dev_params
+    then:
+      - lvgl.widget.update:
+          id: kbd_dev_6
+          hidden: false
+      - lvgl.widget.update:
+          id: kbd_dev_6_icon
+          state:
+            checked: !lambda 'return lit;'
+      - lvgl.label.update:
+          id: kbd_dev_6_name
+          text: !lambda 'return name;'
+      - lvgl.widget.update:
+          id: kbd_dev_6_own
+          hidden: !lambda 'return !own;'
+      - lvgl.widget.update:
+          id: kbd_dev_6_sub
+          hidden: !lambda 'return own;'
+          state:
+            checked: !lambda 'return failed;'
+      - lvgl.label.update:
+          id: kbd_dev_6_sub
+          text: !lambda 'return sub;'
+  - id: kbd_dev_row_7
+    parameters: *kbd_dev_params
+    then:
+      - lvgl.widget.update:
+          id: kbd_dev_7
+          hidden: false
+      - lvgl.widget.update:
+          id: kbd_dev_7_icon
+          state:
+            checked: !lambda 'return lit;'
+      - lvgl.label.update:
+          id: kbd_dev_7_name
+          text: !lambda 'return name;'
+      - lvgl.widget.update:
+          id: kbd_dev_7_own
+          hidden: !lambda 'return !own;'
+      - lvgl.widget.update:
+          id: kbd_dev_7_sub
+          hidden: !lambda 'return own;'
+          state:
+            checked: !lambda 'return failed;'
+      - lvgl.label.update:
+          id: kbd_dev_7_sub
+          text: !lambda 'return sub;'
+
+  - id: kbd_pick_fill
+    then:
+      - lvgl.widget.update:
+          id: kbd_download_go
+          hidden: !lambda 'return !id(kbd_pick_multi).state;'
+      - if:
+          condition:
+            switch.is_on: kbd_pick_multi
+          then:
+            - globals.set:
+                id: kbd_pick_given
+                value: '""'
+            - lvgl.label.update:
+                id: kbd_pick_for
+                text: !lambda 'return id(kbd_directory);'
+                prefix: "Layouts to keep in "
+                suffix: ": mark them"
+                empty_text: "Layouts to keep in : mark them"
+          else:
+            - keyboard_layouts.device_read:
+                id: kbd_layouts
+                key: !lambda 'return id(kbd_pick_key);'
+                on_read:
+                  - globals.set:
+                      id: kbd_pick_given
+                      value: !lambda 'return layout;'
+                  - globals.set:
+                      id: kbd_pick_own
+                      value: !lambda 'return standard_text;'
+                  - globals.set:
+                      id: kbd_pick_standard
+                      value: !lambda 'return standard;'
+                  - lvgl.label.update:
+                      id: kbd_pick_for
+                      text: !lambda 'return pick_title;'
+      - script.execute: kbd_results
+
+  - id: kbd_results
+    mode: queued
+    then:
+      - delay: 0ms
+      - if:
+          condition:
+            not:
+              - lvgl.is_paused:
+          then:
+            - lvgl.widget.update:
+                id: kbd_res_std
+                hidden: !lambda 'return id(kbd_pick_multi).state || !id(kbd_query).empty();'
+                state:
+                  checked: !lambda 'return id(kbd_pick_given).empty();'
+            - lvgl.widget.update:
+                id: kbd_res_std_own
+                hidden: !lambda 'return !id(kbd_pick_standard);'
+            - lvgl.widget.update:
+                id: kbd_res_std_text
+                hidden: !lambda 'return id(kbd_pick_standard);'
+            - lvgl.label.update:
+                id: kbd_res_std_text
+                text: !lambda 'return id(kbd_pick_own);'
+            - keyboard_layouts.layout_find:
+                id: kbd_layouts
+                query: !lambda 'return id(kbd_query);'
+                multi: !lambda 'return id(kbd_pick_multi).state;'
+                shown: 8
+                on_done:
+                  - lvgl.widget.update:
+                      id: kbd_note_listing
+                      hidden: !lambda 'return listed;'
+                  - lvgl.widget.update:
+                      id: kbd_note_more
+                      hidden: !lambda 'return !more;'
+                  - lvgl.label.update:
+                      id: kbd_note_more
+                      text:
+                        format: "... %d more: search for more of the name"
+                        args: [more_count]
+                  - lvgl.widget.update:
+                      id: kbd_note_none
+                      hidden: !lambda 'return !none_found;'
+                  - lvgl.widget.update:
+                      id: kbd_note_search
+                      hidden: !lambda 'return !search_hint;'
+            - keyboard_layouts.found_read:
+                id: kbd_layouts
+                position: 0
+                <<: &kbd_found_mode
+                  given: !lambda 'return id(kbd_pick_given);'
+                  multi: !lambda 'return id(kbd_pick_multi).state;'
+                on_read:
+                  - script.execute:
+                      id: kbd_res_row_0
+                      <<: &kbd_res_args
+                        text: !lambda 'return text;'
+                        right: !lambda 'return right;'
+                        checked: !lambda 'return checked;'
+                        mark: !lambda 'return mark;'
+                on_none:
+                  - lvgl.widget.hide: kbd_res_0
+            - keyboard_layouts.found_read:
+                id: kbd_layouts
+                position: 1
+                <<: *kbd_found_mode
+                on_read:
+                  - script.execute:
+                      id: kbd_res_row_1
+                      <<: *kbd_res_args
+                on_none:
+                  - lvgl.widget.hide: kbd_res_1
+            - keyboard_layouts.found_read:
+                id: kbd_layouts
+                position: 2
+                <<: *kbd_found_mode
+                on_read:
+                  - script.execute:
+                      id: kbd_res_row_2
+                      <<: *kbd_res_args
+                on_none:
+                  - lvgl.widget.hide: kbd_res_2
+            - keyboard_layouts.found_read:
+                id: kbd_layouts
+                position: 3
+                <<: *kbd_found_mode
+                on_read:
+                  - script.execute:
+                      id: kbd_res_row_3
+                      <<: *kbd_res_args
+                on_none:
+                  - lvgl.widget.hide: kbd_res_3
+            - keyboard_layouts.found_read:
+                id: kbd_layouts
+                position: 4
+                <<: *kbd_found_mode
+                on_read:
+                  - script.execute:
+                      id: kbd_res_row_4
+                      <<: *kbd_res_args
+                on_none:
+                  - lvgl.widget.hide: kbd_res_4
+            - keyboard_layouts.found_read:
+                id: kbd_layouts
+                position: 5
+                <<: *kbd_found_mode
+                on_read:
+                  - script.execute:
+                      id: kbd_res_row_5
+                      <<: *kbd_res_args
+                on_none:
+                  - lvgl.widget.hide: kbd_res_5
+            - keyboard_layouts.found_read:
+                id: kbd_layouts
+                position: 6
+                <<: *kbd_found_mode
+                on_read:
+                  - script.execute:
+                      id: kbd_res_row_6
+                      <<: *kbd_res_args
+                on_none:
+                  - lvgl.widget.hide: kbd_res_6
+            - keyboard_layouts.found_read:
+                id: kbd_layouts
+                position: 7
+                <<: *kbd_found_mode
+                on_read:
+                  - script.execute:
+                      id: kbd_res_row_7
+                      <<: *kbd_res_args
+                on_none:
+                  - lvgl.widget.hide: kbd_res_7
+
+  - id: kbd_res_row_0
+    parameters: &kbd_res_params
+      text: string
+      right: string
+      checked: bool
+      mark: bool
+    then:
+      - lvgl.widget.update:
+          id: kbd_res_0
+          hidden: false
+          state:
+            checked: !lambda 'return checked;'
+      - lvgl.widget.update:
+          id: kbd_res_0_icon
+          hidden: !lambda 'return !mark;'
+          state:
+            checked: !lambda 'return checked;'
+      - lvgl.label.update:
+          id: kbd_res_0_text
+          text: !lambda 'return text;'
+      - lvgl.label.update:
+          id: kbd_res_0_name
+          text: !lambda 'return right;'
+  - id: kbd_res_row_1
+    parameters: *kbd_res_params
+    then:
+      - lvgl.widget.update:
+          id: kbd_res_1
+          hidden: false
+          state:
+            checked: !lambda 'return checked;'
+      - lvgl.widget.update:
+          id: kbd_res_1_icon
+          hidden: !lambda 'return !mark;'
+          state:
+            checked: !lambda 'return checked;'
+      - lvgl.label.update:
+          id: kbd_res_1_text
+          text: !lambda 'return text;'
+      - lvgl.label.update:
+          id: kbd_res_1_name
+          text: !lambda 'return right;'
+  - id: kbd_res_row_2
+    parameters: *kbd_res_params
+    then:
+      - lvgl.widget.update:
+          id: kbd_res_2
+          hidden: false
+          state:
+            checked: !lambda 'return checked;'
+      - lvgl.widget.update:
+          id: kbd_res_2_icon
+          hidden: !lambda 'return !mark;'
+          state:
+            checked: !lambda 'return checked;'
+      - lvgl.label.update:
+          id: kbd_res_2_text
+          text: !lambda 'return text;'
+      - lvgl.label.update:
+          id: kbd_res_2_name
+          text: !lambda 'return right;'
+  - id: kbd_res_row_3
+    parameters: *kbd_res_params
+    then:
+      - lvgl.widget.update:
+          id: kbd_res_3
+          hidden: false
+          state:
+            checked: !lambda 'return checked;'
+      - lvgl.widget.update:
+          id: kbd_res_3_icon
+          hidden: !lambda 'return !mark;'
+          state:
+            checked: !lambda 'return checked;'
+      - lvgl.label.update:
+          id: kbd_res_3_text
+          text: !lambda 'return text;'
+      - lvgl.label.update:
+          id: kbd_res_3_name
+          text: !lambda 'return right;'
+  - id: kbd_res_row_4
+    parameters: *kbd_res_params
+    then:
+      - lvgl.widget.update:
+          id: kbd_res_4
+          hidden: false
+          state:
+            checked: !lambda 'return checked;'
+      - lvgl.widget.update:
+          id: kbd_res_4_icon
+          hidden: !lambda 'return !mark;'
+          state:
+            checked: !lambda 'return checked;'
+      - lvgl.label.update:
+          id: kbd_res_4_text
+          text: !lambda 'return text;'
+      - lvgl.label.update:
+          id: kbd_res_4_name
+          text: !lambda 'return right;'
+  - id: kbd_res_row_5
+    parameters: *kbd_res_params
+    then:
+      - lvgl.widget.update:
+          id: kbd_res_5
+          hidden: false
+          state:
+            checked: !lambda 'return checked;'
+      - lvgl.widget.update:
+          id: kbd_res_5_icon
+          hidden: !lambda 'return !mark;'
+          state:
+            checked: !lambda 'return checked;'
+      - lvgl.label.update:
+          id: kbd_res_5_text
+          text: !lambda 'return text;'
+      - lvgl.label.update:
+          id: kbd_res_5_name
+          text: !lambda 'return right;'
+  - id: kbd_res_row_6
+    parameters: *kbd_res_params
+    then:
+      - lvgl.widget.update:
+          id: kbd_res_6
+          hidden: false
+          state:
+            checked: !lambda 'return checked;'
+      - lvgl.widget.update:
+          id: kbd_res_6_icon
+          hidden: !lambda 'return !mark;'
+          state:
+            checked: !lambda 'return checked;'
+      - lvgl.label.update:
+          id: kbd_res_6_text
+          text: !lambda 'return text;'
+      - lvgl.label.update:
+          id: kbd_res_6_name
+          text: !lambda 'return right;'
+  - id: kbd_res_row_7
+    parameters: *kbd_res_params
+    then:
+      - lvgl.widget.update:
+          id: kbd_res_7
+          hidden: false
+          state:
+            checked: !lambda 'return checked;'
+      - lvgl.widget.update:
+          id: kbd_res_7_icon
+          hidden: !lambda 'return !mark;'
+          state:
+            checked: !lambda 'return checked;'
+      - lvgl.label.update:
+          id: kbd_res_7_text
+          text: !lambda 'return text;'
+      - lvgl.label.update:
+          id: kbd_res_7_name
+          text: !lambda 'return right;'
+
+  - id: kbd_change
+    parameters:
+      position: int
+    then:
+      - delay: 0ms
+      - keyboard_layouts.device_read:
+          id: kbd_layouts
+          index: !lambda 'return position;'
+          offset: !lambda 'return id(kbd_dev_offset);'
+          on_read:
+            - globals.set:
+                id: kbd_pick_key
+                value: !lambda 'return key;'
+            - switch.turn_off: kbd_pick_multi
+            - script.execute: kbd_pick_open
+
+  - id: kbd_download_open
+    then:
+      - delay: 0ms
+      - globals.set:
+          id: kbd_pick_key
+          value: '""'
+      - keyboard_layouts.marks_clear: kbd_layouts
+      - switch.turn_on: kbd_pick_multi
+      - script.execute: kbd_pick_open
+
+  - id: kbd_pick_open
+    then:
+      - globals.set:
+          id: kbd_query
+          value: '""'
+      - switch.turn_on: kbd_picking
+      - if:
+          condition:
+            not:
+              - lvgl.is_paused:
+          then:
+            - lvgl.textarea.update:
+                id: kbd_search
+                text: ""
+      - script.execute: kbd_show
+
+  - id: kbd_pick_close
+    then:
+      - switch.turn_off: kbd_picking
+      - if:
+          condition:
+            not:
+              - lvgl.is_paused:
+          then:
+            - lvgl.keyboard.close: spice_kb
+      - script.execute: kbd_show
+
+  - id: kbd_cancel
+    then:
+      - delay: 0ms
+      - script.execute: kbd_pick_close
+
+  - id: kbd_download_marked
+    then:
+      - delay: 0ms
+      - if:
+          condition:
+            keyboard_layouts.has_marked: kbd_layouts
+          then:
+            - keyboard_layouts.download_marked: kbd_layouts
+            - script.execute: kbd_pick_close
+
+  - id: kbd_std_pick
+    then:
+      - delay: 0ms
+      - keyboard_layouts.assign:
+          id: kbd_layouts
+          key: !lambda 'return id(kbd_pick_key);'
+          layout: ""
+      - script.execute: kbd_pick_close
+      - script.execute: kbd_focus_test
+
+  - id: kbd_res_pick
+    parameters:
+      position: int
+    then:
+      - delay: 0ms
+      - keyboard_layouts.found_read:
+          id: kbd_layouts
+          position: !lambda 'return position;'
+          on_read:
+            - if:
+                condition:
+                  switch.is_on: kbd_pick_multi
+                then:
+                  - keyboard_layouts.mark:
+                      id: kbd_layouts
+                      index: !lambda 'return index;'
+                  - script.execute: kbd_marked_show
+                  - script.execute: kbd_results
+                else:
+                  - keyboard_layouts.assign:
+                      id: kbd_layouts
+                      key: !lambda 'return id(kbd_pick_key);'
+                      layout: !lambda 'return name;'
+                  - script.execute: kbd_pick_close
+                  - script.execute: kbd_focus_test
+
+  - id: kbd_marked_show
+    then:
+      - if:
+          condition:
+            not:
+              - lvgl.is_paused:
+          then:
+            - keyboard_layouts.status_read:
+                id: kbd_layouts
+                on_read:
+                  - lvgl.label.update:
+                      id: kbd_download_go_label
+                      text: !lambda 'return marked_text;'
+
+  - id: kbd_focus_test
+    then:
+      - delay: 0ms
+      - if:
+          condition:
+            not:
+              - lvgl.is_paused:
+          then:
+            - lvgl.widget.focus: kbd_test_area
+
+  - id: kbd_choose_dir
+    then:
+      - delay: 0ms
+      - keyboard_layouts.status_read:
+          id: kbd_layouts
+          on_read:
+            - script.execute:
+                id: folder_pick_text
+                target: !lambda 'return id(kbd_dir);'
+                start: !lambda 'return directory;'
+                title: "Where keyboard layouts are kept"
+                section: 40
+                type: 10
+
+  - id: kbd_open
+    then:
+      - delay: 0ms
+      - keyboard_layouts.list_fetch: kbd_layouts
+
+  - id: kbd_dir_reset
+    then:
+      - delay: 0ms
+      - text.set:
+          id: kbd_dir
+          value: ""
+      - script.execute: kbd_show
 
 esphome:
   on_shutdown:
     - then:
-        - lambda: |-
-            if (package_feature_("ui")) {
-            id(settings_ext_fn)[16] = nullptr;
-            id(settings_ext_nav)[16] = nullptr;
-            id(settings_ext_title)[16] = nullptr;
-            if (id(folder_pick_ext_target) == id(kbd_dir)) {
-              id(folder_pick_ext_target) = nullptr;
-              id(folder_pick_ext_title) = nullptr;
-            }
-            }
+        - if:
+            condition:
+              package_manager.feature: ui
+            then:
+              - lvgl.settings_page.detach:
+                  page: set_kbd_page
+                  slot: 16
+                  tables: &kbd_settings_tables
+                    fn: settings_ext_fn
+                    nav: settings_ext_nav
+                    title: settings_ext_title
+                    group: settings_ext_group
+                    page: settings_ext_page
+              - script.execute:
+                  id: folder_pick_text_drop
+                  target: !lambda 'return id(kbd_dir);'
   on_boot:
     - priority: -100
       then:
-        - lambda: |-
-            id(kbd_layouts).add_on_keyboard_callback([]() {
-              // Home Assistant sees what each device types with.
-              const std::string summary = id(kbd_layouts).keyboard_summary();
-              if (id(kbd_summary).state != summary)
-                id(kbd_summary).publish_state(summary);
-              if (!package_feature_("ui"))
-                return;
-              if (!id(ui_ready) || id(lvgl_ui).is_paused() || !id(settings_page)->is_showing() || id(settings_section) != 40)
-                return;
-              // Searching: only the layouts found again, the search field stays as it is.
-              if (id(kbd_picking)) {
-                id(kbd_results)->execute();
-              } else {
-                id(settings_fill)->execute(false);
-              }
-            });
-            if (!package_feature_("ui"))
-              return;
-            id(settings_ext_nav)[16] = id(set_nav_keyboard);
-            id(settings_ext_title)[16] = "Keyboards";
-            id(settings_ext_group)[16] = 0;
-            // Keyboards: each device behind the keyboards and each keyboard's standard, the layout it
-            // types with (Change: Media Relay's searched for one, kbd_results), a field to type into, the
-            // layouts kept in the folder (Download: several marked, then had). Codes: Download 12003,
-            // Cancel 12002, the standard / own 12001, Download marked 12004, row r Change 12100 + r,
-            // layout i -> 20000 + i.
-            id(settings_ext_fn)[16] = [](int mode, int code, lv_obj_t *body, uint32_t *signature) -> bool {
-              auto *player = id(kbd_layouts);
-              if (mode == 9) {
-                id(kbd_picking) = false;
-                player->keyboard_list_fetch();
-                return true;
-              }
-              if (mode == 0) {
-                uint32_t s = *signature;
-                if (id(kbd_picking)) {
-                  // Searching: the list of what is found changes by itself (kbd_results), not the section.
-                  s = s * 31 + 16 + (id(kbd_pick_multi) ? 1 : 0) + fnv1_hash(id(kbd_pick_key)) * 3;
-                } else {
-                  s = s * 31 + (player->keyboard_listed() ? 1 : 0) + (player->keyboard_list_remote() ? 2 : 0) +
-                      (player->keyboard_loading() ? 4 : 0);
-                  s = s * 31 + player->keyboard_count() + player->keyboard_downloads_left() * 7;
-                  s = s * 31 + fnv1_hash(player->keyboard_directory());
-                  for (const auto &device : player->keyboard_devices())
-                    s = s * 31 + fnv1_hash(device.key + device.name + device.layout) + (device.connected ? 1 : 0) +
-                        (player->keyboard_failed(device.layout) ? 2 : 0);
-                  for (size_t i = 0; i < player->keyboard_count(); i++)
-                    s = s * 31 + (player->keyboard_kept(i) ? i + 1 : 0);
-                }
-                *signature = s;
-                return true;
-              }
-              if (mode == 2) {
-                if (code == 12005) {
-                  id(folder_pick_ext_target) = id(kbd_dir);
-                  id(folder_pick_ext_default) = player->keyboard_directory();
-                  id(folder_pick_ext_title) = "Where keyboard layouts are kept";
-                  id(folder_pick_ext_section) = 40;
-                  id(folder_pick_open)->execute(10);
-                  return true;
-                }
-                if (code == 12006) {
-                  auto call = id(kbd_dir).make_call();
-                  call.set_value(std::string());
-                  call.perform();
-                } else if (code >= 12100 && static_cast<size_t>(code - 12100) < id(kbd_rows).size()) {
-                  id(kbd_picking) = true;
-                  id(kbd_pick_multi) = false;
-                  id(kbd_pick_key) = id(kbd_rows)[code - 12100];
-                  id(kbd_query).clear();
-                } else if (code == 12003) {
-                  id(kbd_picking) = true;
-                  id(kbd_pick_multi) = true;
-                  id(kbd_pick_key).clear();
-                  id(kbd_marked).clear();
-                  id(kbd_query).clear();
-                } else if (code == 12002) {
-                  id(kbd_picking) = false;
-                } else if (code == 12004) {
-                  if (id(kbd_marked).empty())
-                    return true;
-                  player->keyboard_download(id(kbd_marked));
-                  id(kbd_marked).clear();
-                  id(kbd_picking) = false;
-                } else if (code >= 20000 && static_cast<size_t>(code - 20000) < player->keyboard_count()) {
-                  const std::string name = player->keyboard_name(code - 20000);
-                  if (id(kbd_pick_multi)) {
-                    // Marked or not: only the list again, the search stays as it is.
-                    auto &marked = id(kbd_marked);
-                    auto it = std::find(marked.begin(), marked.end(), name);
-                    if (it == marked.end()) {
-                      marked.push_back(name);
-                    } else {
-                      marked.erase(it);
-                    }
-                    id(kbd_results)->execute();
-                    if (id(kbd_download_button) != nullptr) {
-                      const size_t count = marked.size();
-                      lv_label_set_text(lv_obj_get_child_by_type(id(kbd_download_button), -1, &lv_label_class),
-                                        ("Download " + std::to_string(count) + (count == 1 ? " layout" : " layouts")).c_str());
-                    }
-                    return true;
-                  }
-                  player->keyboard_assign(id(kbd_pick_key), name);
-                  id(kbd_picking) = false;
-                  id(kbd_focus_test) = true;
-                } else if (code == 12001) {
-                  player->keyboard_assign(id(kbd_pick_key), "");
-                  id(kbd_picking) = false;
-                  id(kbd_focus_test) = true;
-                }
-                return false;
-              }
-              if (mode != 1)
-                return false;
-              id(kbd_results_box) = nullptr;
-              id(kbd_test_field) = nullptr;
-              id(kbd_download_button) = nullptr;
-              lv_obj_t *const actions = id(settings_actions);
-              auto caption = [](lv_obj_t *parent, const std::string &text) {
-                lv_obj_t *label = id(kit_label)(parent, text, id(caption_style));
-                lv_obj_set_width(label, lv_pct(100));
-                lv_label_set_long_mode(label, LV_LABEL_LONG_MODE_WRAP);
-                return label;
-              };
-              auto list = [](lv_obj_t *parent) { return id(kit_box)(parent, id(list_style), false); };
-              auto line = [](lv_obj_t *parent, int32_t height) {
-                lv_obj_t *row = id(kit_box)(parent, id(row_style), true);
-                lv_obj_set_style_min_height(row, height, LV_PART_MAIN);
-                lv_obj_set_style_pad_right(row, 12, LV_PART_MAIN);
-                lv_obj_set_style_pad_ver(row, 8, LV_PART_MAIN);
-                return row;
-              };
-              auto two_lines = [](lv_obj_t *row, const std::string &name, const std::string &sub, lv_style_t *sub_style) {
-                lv_obj_t *column = id(kit_box)(row, nullptr, false);
-                lv_obj_set_width(column, 1);
-                lv_obj_set_flex_grow(column, 1);
-                lv_obj_set_style_pad_row(column, 4, LV_PART_MAIN);
-                lv_obj_t *first = id(kit_label)(column, name, nullptr);
-                lv_obj_set_width(first, lv_pct(100));
-                lv_label_set_long_mode(first, LV_LABEL_LONG_MODE_DOTS);
-                lv_obj_t *second = id(kit_label)(column, sub, id(caption_style));
-                if (sub_style != nullptr)
-                  lv_obj_add_style(second, sub_style, LV_PART_MAIN);
-                lv_obj_set_width(second, lv_pct(100));
-                lv_label_set_long_mode(second, LV_LABEL_LONG_MODE_DOTS);
-                return column;
-              };
-              auto mdi = [](lv_obj_t *parent, const char *symbol, lv_style_t *style, bool large) {
-                lv_obj_t *icon = id(kit_label)(parent, symbol, style);
-                lv_obj_set_style_text_font(icon, large ? id(font_mdi_26)->get_lv_font() : id(font_mdi_22)->get_lv_font(),
-                                           LV_PART_MAIN);
-                return icon;
-              };
-              if (id(kbd_picking)) {
-                const bool multi = id(kbd_pick_multi);
-                if (multi) {
-                  const size_t marked = id(kbd_marked).size();
-                  id(kbd_download_button) = id(kit_button)(
-                      actions, LV_SYMBOL_DOWNLOAD, "Download " + std::to_string(marked) + (marked == 1 ? " layout" : " layouts"),
-                      12004, 3);
-                }
-                id(kit_button)(actions, LV_SYMBOL_CLOSE, runtime_language::tr("Cancel"), 12002, 1);
-                std::string for_whom = "Layouts to keep in " + player->keyboard_directory() + ": mark them";
-                if (!multi) {
-                  for (const auto &device : player->keyboard_devices()) {
-                    if (device.key == id(kbd_pick_key))
-                      for_whom = device.key[0] == '@' ? "The standard layout of " + device.name
-                                                      : "The layout of " + device.name;
-                  }
-                }
-                caption(body, for_whom);
-                lv_obj_t *search = lv_textarea_create(body);
-                lv_obj_add_style(search, id(button_style), LV_PART_MAIN);
-                lv_obj_add_style(search, id(focus_style), LV_STATE_FOCUS_KEY);
-                lv_obj_set_size(search, lv_pct(100), 48);
-                lv_textarea_set_one_line(search, true);
-                lv_textarea_set_placeholder_text(search, "Search: a language, a country or a name (de, fr(bepo), ...)");
-                lv_textarea_set_text(search, id(kbd_query).c_str());
-                lv_obj_add_event_cb(search, [](lv_event_t *e) {
-                  id(kbd_query) = lv_textarea_get_text(lv_event_get_current_target_obj(e));
-                  id(kbd_results)->execute();
-                }, LV_EVENT_VALUE_CHANGED, nullptr);
-                // Tapped: the on-screen keyboard; gone (the section made again, the search closed): it
-                // lets go of it. Enter: the keys go to the first layout found.
-                lv_obj_add_event_cb(search, id(kbd_osk_cb), LV_EVENT_CLICKED, nullptr);
-                lv_obj_add_event_cb(search, id(kbd_osk_gone_cb), LV_EVENT_DELETE, nullptr);
-                lv_obj_add_event_cb(search, [](lv_event_t *e) {
-                  lv_obj_t *results = id(kbd_results_box);
-                  lv_group_t *group = lv_group_get_default();
-                  if (results != nullptr && group != nullptr && lv_obj_get_child_count(results) > 0 &&
-                      lv_obj_check_type(lv_obj_get_child(results, 0), &lv_button_class))
-                    lv_group_focus_obj(lv_obj_get_child(results, 0));
-                }, LV_EVENT_READY, nullptr);
-                id(kbd_results_box) = list(body);
-                id(kbd_results)->execute();
-                return true;
-              }
-              // The devices first, then each keyboard's standard.
-              const auto &devices = player->keyboard_devices();
-              id(kbd_rows).clear();
-              lv_obj_t *rows = list(body);
-              for (int pass = 0; pass < 2; pass++) {
-                for (const auto &device : devices) {
-                  const bool standard = device.key[0] == '@';
-                  if (standard != (pass == 1))
-                    continue;
-                  const int r = static_cast<int>(id(kbd_rows).size());
-                  id(kbd_rows).push_back(device.key);
-                  lv_obj_t *row = line(rows, 72);
-                  lv_obj_set_style_pad_left(row, 16, LV_PART_MAIN);
-                  lv_obj_set_style_pad_column(row, 14, LV_PART_MAIN);
-                  mdi(row, "\U000F030C", standard || device.connected ? id(accent_icon_style) : id(dim_icon_style), false);
-                  std::string what;
-                  if (standard) {
-                    what = "Standard of " + device.name;
-                  } else {
-                    what = device.name;
-                  }
-                  std::string sub;
-                  if (!device.layout.empty()) {
-                    sub = player->keyboard_label(device.layout);
-                  } else if (standard) {
-                    sub = "Built in (its own)";
-                  } else {
-                    std::string own;
-                    for (const auto &other : devices) {
-                      if (other.key == "@" + player->keyboard_input_name(device.input))
-                        own = other.layout;
-                    }
-                    sub = "Standard: " + (own.empty() ? std::string("built in") : player->keyboard_label(own));
-                  }
-                  if (!standard) {
-                    const std::string where = device.key.substr(0, device.key.find(':'));
-                    sub += "   " + std::string(where == "bt" ? "BT " : "USB ") + device.key.substr(where.size() + 1) +
-                           (device.connected ? "   connected" : "   not connected");
-                  }
-                  lv_style_t *sub_style = nullptr;
-                  if (player->keyboard_failed(device.layout)) {
-                    sub = device.layout + " could not be had: not in " + player->keyboard_directory() + ", no Media Relay";
-                    sub_style = id(warn_text_style);
-                  }
-                  two_lines(row, what, sub, sub_style);
-                  id(kit_button)(row, LV_SYMBOL_EDIT, runtime_language::tr("Change"), 12100 + r, 0);
-                }
-              }
-              lv_obj_t *test = lv_textarea_create(body);
-              lv_obj_add_style(test, id(button_style), LV_PART_MAIN);
-              lv_obj_add_style(test, id(focus_style), LV_STATE_FOCUS_KEY);
-              lv_obj_set_size(test, lv_pct(100), 120);
-              lv_textarea_set_placeholder_text(test, "Type here to test");
-              lv_textarea_set_text(test, id(kbd_test_text).c_str());
-              lv_obj_add_event_cb(test, [](lv_event_t *e) {
-                id(kbd_test_text) = lv_textarea_get_text(lv_event_get_current_target_obj(e));
-              }, LV_EVENT_VALUE_CHANGED, nullptr);
-              // Tapped: the on-screen keyboard types into it too; gone: it lets go of it.
-              lv_obj_add_event_cb(test, id(kbd_osk_cb), LV_EVENT_CLICKED, nullptr);
-              lv_obj_add_event_cb(test, id(kbd_osk_gone_cb), LV_EVENT_DELETE, nullptr);
-              id(kbd_test_field) = test;
-              caption(body, runtime_language::tr("USB and Bluetooth keyboards, VNC desktop."));
-              {
-                lv_obj_t *row = line(list(body), 72);
-                lv_obj_set_style_pad_left(row, 16, LV_PART_MAIN);
-                lv_obj_set_style_pad_column(row, 14, LV_PART_MAIN);
-                mdi(row, "\U000F030C", id(accent_icon_style), false);
-                const std::string &dir = id(kbd_dir).state;
-                two_lines(row, runtime_language::tr("Keyboard layout folder"),
-                          !dir.empty() ? dir : player->keyboard_directory() + "  (configured)", nullptr);
-                id(kit_button)(row, LV_SYMBOL_DIRECTORY, runtime_language::tr("Choose..."), 12005, 0);
-                id(kit_button)(row, LV_SYMBOL_REFRESH, runtime_language::tr("Reset"), 12006, 1);
-              }
-              {
-                lv_obj_t *row = line(list(body), 64);
-                lv_obj_set_style_pad_left(row, 16, LV_PART_MAIN);
-                lv_obj_set_style_pad_column(row, 14, LV_PART_MAIN);
-                size_t kept = 0;
-                for (size_t i = 0; i < player->keyboard_count(); i++)
-                  kept += player->keyboard_kept(i) ? 1 : 0;
-                std::string status;
-                if (!player->keyboard_listed()) {
-                  status = "Listing the layouts...";
-                } else {
-                  status = std::to_string(kept) + " layouts in " + player->keyboard_directory();
-                  if (player->keyboard_list_remote())
-                    status += ", " + std::to_string(player->keyboard_count()) + " at the Media Relay";
-                  else
-                    status += "; no Media Relay";
-                }
-                if (player->keyboard_downloads_left() != 0)
-                  status += "; downloading " + std::to_string(player->keyboard_downloads_left()) + "...";
-                lv_obj_t *label = id(kit_label)(row, status, id(caption_style));
-                lv_obj_set_width(label, 1);
-                lv_obj_set_flex_grow(label, 1);
-                lv_label_set_long_mode(label, LV_LABEL_LONG_MODE_WRAP);
-                id(kit_button)(row, LV_SYMBOL_DOWNLOAD, runtime_language::tr("Download..."), 12003, player->keyboard_list_remote() ? 0 : 1);
-              }
-              if (id(kbd_focus_test) && id(kbd_test_field) != nullptr) {
-                id(kbd_focus_test) = false;
-                if (lv_group_get_default() != nullptr)
-                  lv_group_focus_obj(id(kbd_test_field));
-              }
-              return true;
-            };
+        - if:
+            condition:
+              package_manager.feature: ui
+            then:
+              - lvgl.settings_page.attach:
+                  page: set_kbd_page
+                  beside: settings_body
+                  nav: set_nav_keyboard
+                  slot: 16
+                  title: "Keyboards"
+                  group: 0
+                  tables: *kbd_settings_tables
+                  on_open:
+                    - switch.turn_off: kbd_picking
+                    - globals.set:
+                        id: kbd_dev_offset
+                        value: '0'
+                    - script.execute: kbd_open
+                  on_fill:
+                    - script.execute: kbd_show

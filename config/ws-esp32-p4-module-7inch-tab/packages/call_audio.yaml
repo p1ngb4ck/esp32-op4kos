@@ -21,10 +21,16 @@ select:
     id: call_output_select
     resampler_id: voip_out
     name: "Call output"
+    on_value:
+      - package_manager.call:
+          name: call_audio_changed
   - platform: resampler
     id: call_mic_select
     microphone_id: voip_mic
     name: "Call microphone"
+    on_value:
+      - package_manager.call:
+          name: call_audio_changed
 
 media_player:
   - platform: speaker

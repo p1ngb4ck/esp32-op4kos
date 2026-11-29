@@ -262,8 +262,9 @@ commands:
               a["wake_word"] = package_manager::call("voice", "", 1);
               a["wake_word_running"] = package_manager::call("voice", "", 3);
               if (id(audio_register) != nullptr) {
-                a["mic_peak_dbfs"] = dbfs(id(mic_peak));
-                a["mic_rms_dbfs"] = dbfs(id(mic_rms));
+                a["mic_metering"] = id(audio_register)->meter_running();
+                a["mic_peak_dbfs"] = dbfs(id(audio_register)->meter_peak());
+                a["mic_rms_dbfs"] = dbfs(id(audio_register)->meter_rms());
                 a["mic_gain"] = id(board_mic_gain_fn) != nullptr ? id(board_mic_gain_fn)() : std::string();
                 a["dac_volume"] = id(audio_register)->volume(fnv1_hash("I2S"));
               }

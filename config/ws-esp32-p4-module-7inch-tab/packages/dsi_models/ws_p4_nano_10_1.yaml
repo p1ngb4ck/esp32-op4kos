@@ -1,3 +1,19 @@
 mipi_dsi_model:
   - display_id: main_display
     model: WAVESHARE-P4-NANO-10.1
+
+touchscreen:
+  - platform: gt911
+    i2c_id: i2c_bus_a
+    id: touch_ws_p4_nano_10_1
+    display: main_display
+    transform:
+      swap_xy: false
+      mirror_x: true
+      mirror_y: true
+    update_interval: 100ms
+    on_touch:
+      - logger.log:
+          tag: touch
+          format: "touch x=%d y=%d"
+          args: [touch.x, touch.y]

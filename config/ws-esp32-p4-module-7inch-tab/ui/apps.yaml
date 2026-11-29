@@ -25,12 +25,12 @@ lvgl:
             styles: card_style
             width: !lambda 'return esphome::lvgl_layout::value("settings_nav_width");'
             height: 100%
-            pad_top: 8
+            pad_top: !lambda 'return esphome::lvgl_layout::value("gap");'
             scrollable: false
             layout:
               type: flex
               flex_flow: column
-              pad_row: 2
+              pad_row: !lambda 'return esphome::lvgl_layout::value("gap") / 4;'
             widgets:
               - button:
                   id: pk_nav_0
@@ -38,14 +38,14 @@ lvgl:
                   checked:
                     styles: checked_style
                   width: 100%
-                  height: 48
-                  pad_left: 14
+                  height: !lambda 'return esphome::lvgl_layout::value("control_height");'
+                  pad_left: !lambda 'return esphome::lvgl_layout::value("gap") * 7 / 4;'
                   layout:
                     type: flex
                     flex_flow: row
                     flex_align_cross: center
                     flex_align_track: center
-                    pad_column: 12
+                    pad_column: !lambda 'return esphome::lvgl_layout::value("gap") * 3 / 2;'
                   on_click:
                     - script.execute:
                         id: pk_tab_show
@@ -72,14 +72,14 @@ lvgl:
                   checked:
                     styles: checked_style
                   width: 100%
-                  height: 48
-                  pad_left: 14
+                  height: !lambda 'return esphome::lvgl_layout::value("control_height");'
+                  pad_left: !lambda 'return esphome::lvgl_layout::value("gap") * 7 / 4;'
                   layout:
                     type: flex
                     flex_flow: row
                     flex_align_cross: center
                     flex_align_track: center
-                    pad_column: 12
+                    pad_column: !lambda 'return esphome::lvgl_layout::value("gap") * 3 / 2;'
                   on_click:
                     - script.execute:
                         id: pk_tab_show
@@ -106,14 +106,14 @@ lvgl:
                   checked:
                     styles: checked_style
                   width: 100%
-                  height: 48
-                  pad_left: 14
+                  height: !lambda 'return esphome::lvgl_layout::value("control_height");'
+                  pad_left: !lambda 'return esphome::lvgl_layout::value("gap") * 7 / 4;'
                   layout:
                     type: flex
                     flex_flow: row
                     flex_align_cross: center
                     flex_align_track: center
-                    pad_column: 12
+                    pad_column: !lambda 'return esphome::lvgl_layout::value("gap") * 3 / 2;'
                   on_click:
                     - script.execute:
                         id: pk_tab_show
@@ -136,14 +136,14 @@ lvgl:
                   checked:
                     styles: checked_style
                   width: 100%
-                  height: 48
-                  pad_left: 14
+                  height: !lambda 'return esphome::lvgl_layout::value("control_height");'
+                  pad_left: !lambda 'return esphome::lvgl_layout::value("gap") * 7 / 4;'
                   layout:
                     type: flex
                     flex_flow: row
                     flex_align_cross: center
                     flex_align_track: center
-                    pad_column: 12
+                    pad_column: !lambda 'return esphome::lvgl_layout::value("gap") * 3 / 2;'
                   on_click:
                     - script.execute:
                         id: pk_tab_show
@@ -172,7 +172,7 @@ lvgl:
             layout:
               type: flex
               flex_flow: column
-              pad_row: 8
+              pad_row: !lambda 'return esphome::lvgl_layout::value("gap");'
             widgets:
               - obj:
                   styles: plain_style
@@ -183,14 +183,14 @@ lvgl:
                     type: flex
                     flex_flow: row
                     flex_align_cross: center
-                    pad_column: 6
+                    pad_column: !lambda 'return esphome::lvgl_layout::value("gap") * 3 / 4;'
                   widgets:
                     - dropdown:
                         id: pk_storage
                         styles: [button_style, flat_button_style]
                         hidden: true
-                        width: 170
-                        height: 40
+                        width: !lambda 'return esphome::lvgl_layout::value("settings_nav_width") * 3 / 4;'
+                        height: !lambda 'return esphome::lvgl_layout::value("button_height");'
                         options:
                           - ""
                         dropdown_list:
@@ -217,8 +217,8 @@ lvgl:
                         id: pk_search
                         styles: button_style
                         hidden: true
-                        width: 170
-                        height: 40
+                        width: !lambda 'return esphome::lvgl_layout::value("settings_nav_width") * 3 / 4;'
+                        height: !lambda 'return esphome::lvgl_layout::value("button_height");'
                         one_line: true
                         max_length: 23
                         placeholder_text: "Search"
@@ -238,8 +238,8 @@ lvgl:
                         id: pk_repo_filter
                         styles: [button_style, flat_button_style]
                         hidden: true
-                        width: 170
-                        height: 40
+                        width: !lambda 'return esphome::lvgl_layout::value("settings_nav_width") * 3 / 4;'
+                        height: !lambda 'return esphome::lvgl_layout::value("button_height");'
                         options:
                           - "All repositories"
                         dropdown_list:
@@ -256,8 +256,8 @@ lvgl:
                         id: pk_refresh
                         styles: [button_style, flat_button_style]
                         hidden: true
-                        width: 40
-                        height: 40
+                        width: !lambda 'return esphome::lvgl_layout::value("button_height");'
+                        height: !lambda 'return esphome::lvgl_layout::value("button_height");'
                         pad_all: 0
                         on_click:
                           - script.execute:
@@ -272,8 +272,8 @@ lvgl:
                         id: pk_up
                         styles: [button_style, flat_button_style]
                         hidden: true
-                        width: 40
-                        height: 40
+                        width: !lambda 'return esphome::lvgl_layout::value("button_height");'
+                        height: !lambda 'return esphome::lvgl_layout::value("button_height");'
                         pad_all: 0
                         on_click:
                           - script.execute:
@@ -285,8 +285,8 @@ lvgl:
                               text: ""
                     - button:
                         styles: [button_style, flat_button_style]
-                        width: 40
-                        height: 40
+                        width: !lambda 'return esphome::lvgl_layout::value("button_height");'
+                        height: !lambda 'return esphome::lvgl_layout::value("button_height");'
                         pad_all: 0
                         on_click:
                           - script.execute: home_show
@@ -305,7 +305,7 @@ lvgl:
                     type: flex
                     flex_flow: row
                     flex_align_main: space_between
-                    pad_column: 4
+                    pad_column: !lambda 'return esphome::lvgl_layout::value("gap") / 2;'
                   widgets:
                     - button:
                         id: pk_sec_0
@@ -313,11 +313,12 @@ lvgl:
                         checked:
                           styles: checked_style
                         width: size_content
-                        height: 48
-                        pad_left: 8
-                        pad_right: 8
-                        pad_top: 2
-                        pad_bottom: 2
+                        height: size_content
+                        min_height: !lambda 'return esphome::lvgl_layout::value("control_height");'
+                        pad_left: !lambda 'return esphome::lvgl_layout::value("gap");'
+                        pad_right: !lambda 'return esphome::lvgl_layout::value("gap");'
+                        pad_top: !lambda 'return esphome::lvgl_layout::value("gap") / 4;'
+                        pad_bottom: !lambda 'return esphome::lvgl_layout::value("gap") / 4;'
                         layout:
                           type: flex
                           flex_flow: column
@@ -342,11 +343,12 @@ lvgl:
                         checked:
                           styles: checked_style
                         width: size_content
-                        height: 48
-                        pad_left: 8
-                        pad_right: 8
-                        pad_top: 2
-                        pad_bottom: 2
+                        height: size_content
+                        min_height: !lambda 'return esphome::lvgl_layout::value("control_height");'
+                        pad_left: !lambda 'return esphome::lvgl_layout::value("gap");'
+                        pad_right: !lambda 'return esphome::lvgl_layout::value("gap");'
+                        pad_top: !lambda 'return esphome::lvgl_layout::value("gap") / 4;'
+                        pad_bottom: !lambda 'return esphome::lvgl_layout::value("gap") / 4;'
                         layout:
                           type: flex
                           flex_flow: column
@@ -371,11 +373,12 @@ lvgl:
                         checked:
                           styles: checked_style
                         width: size_content
-                        height: 48
-                        pad_left: 8
-                        pad_right: 8
-                        pad_top: 2
-                        pad_bottom: 2
+                        height: size_content
+                        min_height: !lambda 'return esphome::lvgl_layout::value("control_height");'
+                        pad_left: !lambda 'return esphome::lvgl_layout::value("gap");'
+                        pad_right: !lambda 'return esphome::lvgl_layout::value("gap");'
+                        pad_top: !lambda 'return esphome::lvgl_layout::value("gap") / 4;'
+                        pad_bottom: !lambda 'return esphome::lvgl_layout::value("gap") / 4;'
                         layout:
                           type: flex
                           flex_flow: column
@@ -395,16 +398,47 @@ lvgl:
                               styles: caption_style
                               text: ""
                     - button:
+                        id: pk_sec_5
+                        styles: button_style
+                        checked:
+                          styles: checked_style
+                        width: size_content
+                        height: size_content
+                        min_height: !lambda 'return esphome::lvgl_layout::value("control_height");'
+                        pad_left: !lambda 'return esphome::lvgl_layout::value("gap");'
+                        pad_right: !lambda 'return esphome::lvgl_layout::value("gap");'
+                        pad_top: !lambda 'return esphome::lvgl_layout::value("gap") / 4;'
+                        pad_bottom: !lambda 'return esphome::lvgl_layout::value("gap") / 4;'
+                        layout:
+                          type: flex
+                          flex_flow: column
+                          flex_align_main: center
+                          flex_align_cross: center
+                          flex_align_track: center
+                          pad_row: 0
+                        on_click:
+                          - script.execute:
+                              id: pk_sec_show
+                              section: 5
+                        widgets:
+                          - label:
+                              text: "Services"
+                          - label:
+                              id: pk_sec_n5
+                              styles: caption_style
+                              text: ""
+                    - button:
                         id: pk_sec_3
                         styles: button_style
                         checked:
                           styles: checked_style
                         width: size_content
-                        height: 48
-                        pad_left: 8
-                        pad_right: 8
-                        pad_top: 2
-                        pad_bottom: 2
+                        height: size_content
+                        min_height: !lambda 'return esphome::lvgl_layout::value("control_height");'
+                        pad_left: !lambda 'return esphome::lvgl_layout::value("gap");'
+                        pad_right: !lambda 'return esphome::lvgl_layout::value("gap");'
+                        pad_top: !lambda 'return esphome::lvgl_layout::value("gap") / 4;'
+                        pad_bottom: !lambda 'return esphome::lvgl_layout::value("gap") / 4;'
                         layout:
                           type: flex
                           flex_flow: column
@@ -429,11 +463,12 @@ lvgl:
                         checked:
                           styles: checked_style
                         width: size_content
-                        height: 48
-                        pad_left: 8
-                        pad_right: 8
-                        pad_top: 2
-                        pad_bottom: 2
+                        height: size_content
+                        min_height: !lambda 'return esphome::lvgl_layout::value("control_height");'
+                        pad_left: !lambda 'return esphome::lvgl_layout::value("gap");'
+                        pad_right: !lambda 'return esphome::lvgl_layout::value("gap");'
+                        pad_top: !lambda 'return esphome::lvgl_layout::value("gap") / 4;'
+                        pad_bottom: !lambda 'return esphome::lvgl_layout::value("gap") / 4;'
                         layout:
                           type: flex
                           flex_flow: column
@@ -472,13 +507,13 @@ lvgl:
                     type: flex
                     flex_flow: row
                     flex_align_cross: center
-                    pad_column: 8
+                    pad_column: !lambda 'return esphome::lvgl_layout::value("gap");'
                   widgets:
                     - textarea:
                         id: pk_repo_name
                         styles: button_style
-                        width: 140
-                        height: 44
+                        width: 20%
+                        height: !lambda 'return esphome::lvgl_layout::value("button_height");'
                         one_line: true
                         max_length: 23
                         placeholder_text: "Name"
@@ -497,7 +532,7 @@ lvgl:
                         styles: button_style
                         width: 1
                         flex_grow: 1
-                        height: 44
+                        height: !lambda 'return esphome::lvgl_layout::value("button_height");'
                         one_line: true
                         max_length: 127
                         placeholder_text: "https://... (folder with a Packages index)"
@@ -513,9 +548,9 @@ lvgl:
                               id(osk_set)(true);
                     - button:
                         styles: accent_button_style
-                        height: 44
-                        pad_left: 18
-                        pad_right: 18
+                        height: !lambda 'return esphome::lvgl_layout::value("button_height");'
+                        pad_left: !lambda 'return esphome::lvgl_layout::value("gap") * 9 / 4;'
+                        pad_right: !lambda 'return esphome::lvgl_layout::value("gap") * 9 / 4;'
                         on_click:
                           - script.execute:
                               id: pk_tap
@@ -544,14 +579,14 @@ lvgl:
               - obj:
                   styles: dialog_style
                   align: center
-                  width: !lambda 'return std::min<int32_t>(520, lv_display_get_horizontal_resolution(nullptr) - 2 * esphome::lvgl_layout::value("gap"));'
+                  width: !lambda 'return std::min<int32_t>(65 * esphome::lvgl_layout::value("gap"), lv_display_get_horizontal_resolution(nullptr) - 2 * esphome::lvgl_layout::value("gap"));'
                   height: size_content
                   max_height: !lambda 'return lv_display_get_vertical_resolution(nullptr) - esphome::lvgl_layout::value("header_height") - 2 * esphome::lvgl_layout::value("gap");'
                   scroll_dir: VER
                   layout:
                     type: flex
                     flex_flow: column
-                    pad_row: 12
+                    pad_row: !lambda 'return esphome::lvgl_layout::value("gap") * 3 / 2;'
                   widgets:
                     - label:
                         id: pk_dlg_title
@@ -584,7 +619,7 @@ lvgl:
                           type: flex
                           flex_flow: row
                           flex_align_cross: center
-                          pad_column: 10
+                          pad_column: !lambda 'return esphome::lvgl_layout::value("gap") * 5 / 4;'
                         widgets:
                           - obj:
                               styles: plain_style
@@ -597,16 +632,20 @@ lvgl:
                                 flex_flow: column
                               widgets:
                                 - label:
+                                    width: 100%
+                                    long_mode: dot
                                     text: "Install to"
                                 - label:
                                     id: pk_dlg_space
                                     styles: caption_style
+                                    width: 100%
+                                    long_mode: wrap
                                     text: "available stores  -  preset: the default store"
                                 - bar:
                                     id: pk_dlg_space_bar
                                     hidden: true
                                     width: 100%
-                                    height: 4
+                                    height: !lambda 'return esphome::lvgl_layout::value("gap") / 2;'
                                     min_value: 0
                                     max_value: 100
                                     value: 0
@@ -615,8 +654,8 @@ lvgl:
                               on_change:
                                 - script.execute: pk_space_show
                               styles: button_style
-                              width: 240
-                              height: 40
+                              width: 45%
+                              height: !lambda 'return esphome::lvgl_layout::value("button_height");'
                               options:
                                 - "Internal"
                               dropdown_list:
@@ -630,7 +669,7 @@ lvgl:
                     - bar:
                         id: pk_dlg_bar
                         width: 100%
-                        height: 16
+                        height: !lambda 'return esphome::lvgl_layout::value("gap") * 2;'
                         min_value: 0
                         max_value: 100
                         value: 0
@@ -646,7 +685,7 @@ lvgl:
                         styles: list_style
                         hidden: true
                         width: 100%
-                        height: 300
+                        height: !lambda 'return std::min<int32_t>(7 * esphome::lvgl_layout::value("button_height"), lv_display_get_vertical_resolution(nullptr) / 2);'
                         layout:
                           type: flex
                           flex_flow: column
@@ -662,7 +701,7 @@ lvgl:
                           type: flex
                           flex_flow: row
                           flex_align_cross: center
-                          pad_column: 8
+                          pad_column: !lambda 'return esphome::lvgl_layout::value("gap");'
                         widgets:
                           - label:
                               id: pk_dlg_safe_label
@@ -686,7 +725,7 @@ lvgl:
                           type: flex
                           flex_flow: row
                           flex_align_cross: center
-                          pad_column: 8
+                          pad_column: !lambda 'return esphome::lvgl_layout::value("gap");'
                         widgets:
                           - label:
                               id: pk_dlg_status
@@ -705,9 +744,9 @@ lvgl:
                               id: pk_dlg_cancel
                               styles: button_style
                               hidden: true
-                              height: 44
-                              pad_left: 18
-                              pad_right: 18
+                              height: !lambda 'return esphome::lvgl_layout::value("button_height");'
+                              pad_left: !lambda 'return esphome::lvgl_layout::value("gap") * 9 / 4;'
+                              pad_right: !lambda 'return esphome::lvgl_layout::value("gap") * 9 / 4;'
                               on_click:
                                 - script.execute:
                                     id: pk_tap
@@ -720,9 +759,9 @@ lvgl:
                               id: pk_dlg_features
                               styles: button_style
                               hidden: true
-                              height: 44
-                              pad_left: 18
-                              pad_right: 18
+                              height: !lambda 'return esphome::lvgl_layout::value("button_height");'
+                              pad_left: !lambda 'return esphome::lvgl_layout::value("gap") * 9 / 4;'
+                              pad_right: !lambda 'return esphome::lvgl_layout::value("gap") * 9 / 4;'
                               on_click:
                                 - script.execute:
                                     id: pk_tap
@@ -734,9 +773,9 @@ lvgl:
                           - button:
                               id: pk_dlg_button
                               styles: button_style
-                              height: 44
-                              pad_left: 18
-                              pad_right: 18
+                              height: !lambda 'return esphome::lvgl_layout::value("button_height");'
+                              pad_left: !lambda 'return esphome::lvgl_layout::value("gap") * 9 / 4;'
+                              pad_right: !lambda 'return esphome::lvgl_layout::value("gap") * 9 / 4;'
                               on_click:
                                 - script.execute:
                                     id: pk_tap
@@ -758,25 +797,6 @@ globals:
   - id: restore_asked
     type: bool
     initial_value: 'false'
-  - id: pk_steps
-    type: std::vector<std::string>
-  - id: pk_final
-    type: std::string
-  - id: pk_step_shown
-    type: std::function<bool(const std::string &, bool)>
-    initial_value: |-
-      [](const std::string &name, bool shown) {
-        json::JsonBuilder doc;
-        JsonObject root = doc.root();
-        package_manager_id->dump_options(name, root);
-        const bool expert = lv_obj_has_state(pk_dlg_expert, LV_STATE_CHECKED);
-        JsonArray options = root["options"].as<JsonArray>();
-        for (JsonVariant v : options) {
-          if ((v["editable"] | false) && (!shown || expert || (v["basic"] | false)))
-            return true;
-        }
-        return false;
-      }
   - id: pkf_name
     type: std::string
   - id: pkf_features
@@ -785,9 +805,6 @@ globals:
     type: std::string
   - id: pkf_plan
     type: std::string
-  - id: pk_feature_change
-    type: bool
-    initial_value: 'false'
   - id: pkf_alts
     type: std::vector<std::string>
   - id: pkf_groups
@@ -804,13 +821,11 @@ globals:
   - id: pk_tab
     type: int
     initial_value: '0'
-  - id: pk_held
-    type: std::string
   - id: pk_dir
     type: std::string
   - id: pk_info
     type: std::string
-  - id: pk_hooked
+  - id: pk_about
     type: bool
     initial_value: 'false'
   - id: pk_store_code
@@ -888,58 +903,117 @@ script:
   # FileManager (fm_confirmed): 5 delete, 6 format, 7 unmount, 8 raw erase, 9 raw write, 10 replace).
   - id: !extend bk_show
     then:
-      - lambda: |-
-          if (!id(ui_ready) || id(lvgl_ui).is_paused() || lv_obj_is_hidden(id(set_bk_page)))
-            return;
-          lv_textarea_set_text(id(bk_yaml_path), id(yaml_export_path).state.c_str());
-          #ifndef USE_PREFERENCES_BACKUP
-          lv_obj_add_state(id(bk_prefs_export), LV_STATE_DISABLED);
-          lv_obj_add_state(id(bk_prefs_import), LV_STATE_DISABLED);
-          lv_label_set_text(id(bk_prefs_status), runtime_language::tr("No preferences backup in this panel's configuration"));
-          #endif
-          #if !defined(USE_STORE_YAML) || !defined(USE_STORE_YAML_EXPORT)
-          lv_obj_add_state(id(bk_yaml_export), LV_STATE_DISABLED);
-          lv_obj_add_state(id(bk_yaml_export_raw), LV_STATE_DISABLED);
-          lv_label_set_text(id(bk_yaml_status), runtime_language::tr("No stored YAML in this panel's configuration"));
-          #endif
+      - delay: 0ms
+      - if:
+          condition:
+            not:
+              - lvgl.is_paused:
+          then:
+            - lvgl.textarea.update:
+                id: bk_yaml_path
+                text: !lambda 'return id(yaml_export_path).state;'
   - id: !extend bk_prefs_export_run
     then:
-      - lambda: |-
-          if (!id(ui_ready) || id(lvgl_ui).is_paused() || lv_obj_is_hidden(id(set_bk_page)))
-            return;
-          #ifdef USE_PREFERENCES_BACKUP
-          const std::string path = lv_textarea_get_text(id(bk_prefs_path));
-          const char *format = lv_dropdown_get_selected(id(bk_prefs_format)->obj) == 1 ? "json" : "kv";
-          const bool ok = preferences::preferences_export_to_storage(path.c_str(), format, nullptr, 0, false, nullptr, 0);
-          lv_label_set_text(id(bk_prefs_status), ((ok ? "Exported to " : "Export failed: ") + path).c_str());
-          #endif
+      - delay: 0ms
+      - preferences.export:
+          path: !lambda 'return std::string(lv_textarea_get_text(id(bk_prefs_path)));'
+          format: !lambda 'return id(bk_prefs_format)->get_selected_text();'
+          on_done:
+            - if:
+                condition:
+                  not:
+                    - lvgl.is_paused:
+                then:
+                  - lvgl.label.update:
+                      id: bk_prefs_status
+                      text:
+                        format: "Exported to %s"
+                        args: ['path.c_str()']
+          on_error:
+            - if:
+                condition:
+                  not:
+                    - lvgl.is_paused:
+                then:
+                  - lvgl.label.update:
+                      id: bk_prefs_status
+                      text:
+                        format: "Export failed: %s"
+                        args: ['path.c_str()']
   - id: !extend bk_prefs_import_run
     then:
-      - lambda: |-
-          if (!id(ui_ready) || id(lvgl_ui).is_paused() || lv_obj_is_hidden(id(set_bk_page)))
-            return;
-          #ifdef USE_PREFERENCES_BACKUP
-          const std::string path = lv_textarea_get_text(id(bk_prefs_path));
-          const char *format = lv_dropdown_get_selected(id(bk_prefs_format)->obj) == 1 ? "json" : "kv";
-          const bool ok = preferences::preferences_import_from_storage(path.c_str(), format, true, nullptr, 0, false, nullptr, 0);
-          lv_label_set_text(id(bk_prefs_status), ((ok ? "Imported from " : "Import failed: ") + path).c_str());
-          #endif
+      - delay: 0ms
+      - preferences.import:
+          path: !lambda 'return std::string(lv_textarea_get_text(id(bk_prefs_path)));'
+          format: !lambda 'return id(bk_prefs_format)->get_selected_text();'
+          reboot: true
+          on_done:
+            - if:
+                condition:
+                  not:
+                    - lvgl.is_paused:
+                then:
+                  - lvgl.label.update:
+                      id: bk_prefs_status
+                      text:
+                        format: "Imported from %s"
+                        args: ['path.c_str()']
+          on_error:
+            - if:
+                condition:
+                  not:
+                    - lvgl.is_paused:
+                then:
+                  - lvgl.label.update:
+                      id: bk_prefs_status
+                      text:
+                        format: "Import failed: %s"
+                        args: ['path.c_str()']
   - id: !extend bk_yaml_export_run
-    parameters:
-      raw: bool
     then:
-      - lambda: |-
-          if (!id(ui_ready) || id(lvgl_ui).is_paused() || lv_obj_is_hidden(id(set_bk_page)))
-            return;
-          #if defined(USE_STORE_YAML) && defined(USE_STORE_YAML_EXPORT)
-          std::string path = lv_textarea_get_text(id(bk_yaml_path));
-          if (path != id(yaml_export_path).state)
-            id(yaml_export_path).make_call().set_value(path).perform();
-          if (raw)
-            path += "/backup.ehy1.zst";
-          const bool ok = store_yaml::global_store_yaml != nullptr && store_yaml::global_store_yaml->export_to_storage(path.c_str(), raw);
-          lv_label_set_text(id(bk_yaml_status), ((ok ? "Exported to " : "Export failed: ") + path).c_str());
-          #endif
+      - delay: 0ms
+      - text.set:
+          id: yaml_export_path
+          value: !lambda 'return std::string(lv_textarea_get_text(id(bk_yaml_path)));'
+      - store_yaml.export_to_storage:
+          path: !lambda 'return std::string(lv_textarea_get_text(id(bk_yaml_path)));'
+          on_done:
+            - script.execute:
+                id: bk_yaml_status_show
+                text: !lambda 'return "Exported to " + path;'
+          on_error:
+            - script.execute:
+                id: bk_yaml_status_show
+                text: !lambda 'return "Export failed: " + path;'
+  - id: !extend bk_yaml_export_raw_run
+    then:
+      - delay: 0ms
+      - text.set:
+          id: yaml_export_path
+          value: !lambda 'return std::string(lv_textarea_get_text(id(bk_yaml_path)));'
+      - store_yaml.export_to_storage:
+          path: !lambda 'return std::string(lv_textarea_get_text(id(bk_yaml_path))) + "/backup.ehy1.zst";'
+          raw: true
+          on_done:
+            - script.execute:
+                id: bk_yaml_status_show
+                text: !lambda 'return "Exported to " + path;'
+          on_error:
+            - script.execute:
+                id: bk_yaml_status_show
+                text: !lambda 'return "Export failed: " + path;'
+  - id: !extend bk_yaml_status_show
+    parameters:
+      text: string
+    then:
+      - if:
+          condition:
+            not:
+              - lvgl.is_paused:
+          then:
+            - lvgl.label.update:
+                id: bk_yaml_status
+                text: !lambda 'return text;'
   # ====================================================================== SPICE ======
   # The fields of the Desktop page and the SPICE popups (spice_kb_show which): 0 password popup,
   # 1..3 edit popup name, host, port, 4..7 Desktop host, port, password, name.
@@ -1014,15 +1088,15 @@ script:
 
   - id: pk_open
     then:
-      - lambda: |-
-          if (!id(pk_hooked)) {
-            id(pk_hooked) = true;
-            id(package_manager_id)->add_on_change_callback([]() { id(pk_changed)->execute(); });
-            id(package_manager_id)->add_on_install_end_callback([]() { id(pk_install_end)->execute(); });
-          #ifdef USE_PACKAGE_MANAGER_HTTP
-            id(package_manager_id)->add_on_progress_callback([](int percent) { id(pk_progress)->execute(percent); });
-          #endif
-          }
+      - package_manager.watch:
+          on_change:
+            - script.execute: pk_changed
+          on_install_end:
+            - script.execute: pk_install_end
+          on_progress:
+            - script.execute:
+                id: pk_progress
+                percent: !lambda 'return percent;'
       - script.execute:
           id: pk_tab_show
           tab: !lambda 'return id(pk_tab);'
@@ -1160,21 +1234,11 @@ script:
             snprintf(text, sizeof(text), "%u KB", static_cast<unsigned>((bytes + 1023) / 1024));
             return std::string(text);
           };
-          auto add_row = [&](const std::string &title, const std::string &sub) {
-            lv_obj_t *r = id(kit_row)(list, "\U000F03D6", title, -1, false, nullptr);
-            lv_obj_set_style_pad_column(r, 10, LV_PART_MAIN);
-            if (!sub.empty()) {
-              lv_obj_t *s = id(kit_label)(r, sub, id(caption_style));
-              lv_obj_set_width(s, 280);
-              lv_label_set_long_mode(s, LV_LABEL_LONG_MODE_DOTS);
-            }
-            return r;
+          auto add_row = [&](const std::string &title, int info) {
+            return id(kit_pkg_row)(list, "\U000F03D6", title, info, tap);
           };
           auto add_button = [](lv_obj_t *r, const char *text, int code, int kind) {
-            lv_obj_t *b = id(kit_button)(r, "", text, code, kind);
-            lv_obj_remove_event_cb(b, id(kit_settings_cb));
-            lv_obj_add_event_cb(b, tap, LV_EVENT_CLICKED, nullptr);
-            lv_obj_set_height(b, 40);
+            id(kit_row_button)(r, "", text, code, kind, tap);
           };
           auto add_switch = [](lv_obj_t *r, bool on, int code) {
             lv_obj_t *s = lv_switch_create(r);
@@ -1201,12 +1265,12 @@ script:
           lv_label_set_text(id(pk_nav_n3), repos > 0 ? std::to_string(repos).c_str() : "");
           std::string note = pm.last_error();
           const int tab = id(pk_tab);
-          static const char *const SECTIONS[] = {"Apps", "Sensors", "Drivers", "Libraries", "Developer"};
-          int counts[5] = {0, 0, 0, 0, 0};
+          static const char *const SECTIONS[] = {"Apps", "Sensors", "Drivers", "Libraries", "Developer", "Services"};
+          int counts[6] = {0, 0, 0, 0, 0, 0};
           auto show_counts = [&counts]() {
-            lv_obj_t *const tabs[] = {id(pk_sec_0), id(pk_sec_1), id(pk_sec_2), id(pk_sec_3), id(pk_sec_4)};
-            lv_obj_t *const numbers[] = {id(pk_sec_n0), id(pk_sec_n1), id(pk_sec_n2), id(pk_sec_n3), id(pk_sec_n4)};
-            for (int i = 0; i < 5; i++) {
+            lv_obj_t *const tabs[] = {id(pk_sec_0), id(pk_sec_1), id(pk_sec_2), id(pk_sec_3), id(pk_sec_4), id(pk_sec_5)};
+            lv_obj_t *const numbers[] = {id(pk_sec_n0), id(pk_sec_n1), id(pk_sec_n2), id(pk_sec_n3), id(pk_sec_n4), id(pk_sec_n5)};
+            for (int i = 0; i < 6; i++) {
               id(kit_checked)(tabs[i], i == id(pk_sec));
               lv_label_set_text(numbers[i], std::to_string(counts[i]).c_str());
             }
@@ -1214,24 +1278,20 @@ script:
           lv_obj_set_hidden(id(pk_sec_row), tab > 1);
           if (tab == 0) {
             lv_label_set_text(id(pk_top_label), ("Flash " + kb(flash) + " used  -  PSRAM " + kb(psram)).c_str());
-            for (int s = 0; s < 5; s++) {
+            for (int s = 0; s < 6; s++) {
               const char *section = SECTIONS[s];
               int index = 0;
               pm.for_each([&](const package_manager::Package &p) {
                 const int code = index++;
                 std::string own = pm.section(p);
-                if (own != "Sensors" && own != "Drivers" && own != "Libraries" && own != "Developer")
+                if (own != "Sensors" && own != "Drivers" && own != "Libraries" && own != "Developer" && own != "Services")
                   own = "Apps";
                 if (own != section)
                   return;
                 counts[s]++;
                 if (s != id(pk_sec))
                   return;
-                lv_obj_t *r = add_row(pm.title(p), "");
-                lv_obj_t *info = id(kit_button)(r, "\U000F02FD", "", 8000 + code, 0);
-                lv_obj_remove_event_cb(info, id(kit_settings_cb));
-                lv_obj_add_event_cb(info, tap, LV_EVENT_CLICKED, nullptr);
-                lv_obj_set_height(info, 40);
+                lv_obj_t *r = add_row(pm.title(p), 8000 + code);
                 if (pm.is_core(p.name))
                   return;
                 add_switch(r, p.enabled != 0, 1000 + code);
@@ -1249,13 +1309,14 @@ script:
             if (lv_dropdown_get_selected(id(pk_repo_filter)->obj) > 0)
               lv_dropdown_get_selected_str(id(pk_repo_filter)->obj, filter, sizeof(filter));
             int shown = 0;
-            for (int s = 0; s < 5; s++) {
+            for (int s = 0; s < 6; s++) {
               const char *section = SECTIONS[s];
               int index = 0;
               pm.for_each_available([&](const package_manager::AvailablePackage &p, const package_manager::Repository &r) {
                 const int code = 3000 + index++;
                 const char *own = p.section;
-                if (strcmp(own, "Sensors") != 0 && strcmp(own, "Drivers") != 0 && strcmp(own, "Libraries") != 0 && strcmp(own, "Developer") != 0)
+                if (strcmp(own, "Sensors") != 0 && strcmp(own, "Drivers") != 0 && strcmp(own, "Libraries") != 0 && strcmp(own, "Developer") != 0 &&
+                    strcmp(own, "Services") != 0)
                   own = "Apps";
                 if (strcmp(own, section) != 0)
                   return;
@@ -1266,8 +1327,7 @@ script:
                   return;
                 bool have = false;
                 pm.for_each([&](const package_manager::Package &q) { have = have || strcmp(q.name, p.name) == 0; });
-                std::string sub = std::string(p.name) + " " + p.version + "  -  " + r.name + "  -  " + kb(p.size);
-                lv_obj_t *row = add_row(p.description[0] != '\0' ? std::string(p.description) : std::string(p.name), sub);
+                lv_obj_t *row = add_row(id(kit_pkg_title)(p.name, p.description), 10000 + (code - 3000));
                 if (have) {
                   id(kit_label)(row, runtime_language::tr("Installed"), id(caption_style));
                 } else {
@@ -1300,13 +1360,7 @@ script:
           #ifdef USE_PACKAGE_MANAGER_HTTP
             int index = 0;
             pm.for_each_repository([&](const package_manager::Repository &r) {
-              std::string sub = r.url;
-              if (r.state == package_manager::RepoState::OK) {
-                sub += "  -  " + std::to_string(r.count) + " packages";
-              } else if (r.state == package_manager::RepoState::FAILED) {
-                sub += "  -  not reachable";
-              }
-              lv_obj_t *row = add_row(std::string(r.name) + (r.builtin ? "  (from the config)" : ""), sub);
+              lv_obj_t *row = add_row(r.name, 12000 + index);
               add_switch(row, r.enabled != 0, 6000 + index);
               if (!r.builtin)
                 add_button(row, "Delete", 7000 + index, 1);
@@ -1314,10 +1368,9 @@ script:
             });
             if (repos == 0)
               id(kit_label)(list, runtime_language::tr("No repository"), id(text_row_style));
-            const char *folder = pm.download_folder();
-            lv_obj_t *folder_row = add_row("Download folder", folder != nullptr ? folder : "none - choose one to install from a repository");
+            lv_obj_t *folder_row = add_row("Download folder", 12900);
             add_button(folder_row, "Change", 905, 0);
-            lv_obj_t *settings_row = add_row("Package settings", "Downloads, package disks, default storage");
+            lv_obj_t *settings_row = add_row("Package settings", 12901);
             add_button(settings_row, "Open", 908, 0);
           #else
             id(kit_label)(list, runtime_language::tr("No http_request in this firmware: no repositories"), id(text_row_style));
@@ -1343,24 +1396,11 @@ script:
               id(kit_row)(list, "\U000F024B", e->name, static_cast<intptr_t>(4000 + row), false, tap);
               shown++;
             } else if (storage::browse::extension_of(e->name) == ".ipk") {
-          #ifdef USE_PACKAGE_MANAGER_HTTP
-              std::string base = e->name;
-              base = base.substr(0, base.size() - 4);
-              const size_t first = base.find('_');
-              const size_t last = base.rfind('_');
-              std::string name = first != std::string::npos && last != first ? base.substr(0, first) : base;
-              for (char &c : name)
-                c = c == '-' ? '_' : c;
-              if (id(package_manager_id)->is_corepackage(name.c_str()))
+              const std::string name = id(kit_ipk_name)(e->name);
+              if (id(kit_pkg_core)(name))
                 continue;
-          #endif
-              lv_obj_t *r = id(kit_row)(list, "\U000F03D6", e->name, -1, false, nullptr);
-              lv_obj_set_style_pad_column(r, 10, LV_PART_MAIN);
-              id(kit_label)(r, storage::browse::size_text(e->size), id(caption_style));
-              lv_obj_t *b = id(kit_button)(r, "", runtime_language::tr("Install"), static_cast<intptr_t>(5000 + row), 0);
-              lv_obj_remove_event_cb(b, id(kit_settings_cb));
-              lv_obj_add_event_cb(b, tap, LV_EVENT_CLICKED, nullptr);
-              lv_obj_set_height(b, 40);
+              lv_obj_t *r = id(kit_pkg_row)(list, "\U000F03D6", id(kit_pkg_title_of)(name), static_cast<intptr_t>(11000 + row), tap);
+              id(kit_row_button)(r, "", runtime_language::tr("Install"), static_cast<intptr_t>(5000 + row), 0, tap);
               shown++;
             }
           }
@@ -1399,6 +1439,7 @@ script:
           };
           auto open_dialog = [](const std::string &name, const std::string &sub) {
             id(pk_info).clear();
+            id(pk_about) = false;
             id(pko_host) = 0;
             id(pk_store_code) = -1;
             lv_obj_set_hidden(id(pk_dlg_store_row), true);
@@ -1411,7 +1452,7 @@ script:
             lv_obj_set_hidden(id(pk_dlg_safe_row), true);
             lv_obj_set_hidden(id(pk_dlg_expert), true);
             lv_obj_set_hidden(id(pk_dlg_features), true);
-            lv_label_set_text(id(pk_dlg_title), ("Install " + name).c_str());
+            lv_label_set_text(id(pk_dlg_title), ("Install " + id(kit_pkg_title_of)(name)).c_str());
             lv_label_set_text(id(pk_dlg_sub), sub.c_str());
             lv_bar_set_value(id(pk_dlg_bar), 0, LV_ANIM_OFF);
             lv_label_set_text(id(pk_dlg_status), "Starting...");
@@ -1465,6 +1506,7 @@ script:
               }
             }
             id(pk_info).clear();
+            id(pk_about) = false;
             id(pko_host) = 0;
             id(pk_store_code) = code;
             lv_dropdown_set_options(id(pk_dlg_store)->obj, options.c_str());
@@ -1480,7 +1522,7 @@ script:
             lv_obj_set_hidden(id(pk_dlg_safe_row), true);
             lv_obj_set_hidden(id(pk_dlg_expert), true);
             lv_obj_set_hidden(id(pk_dlg_features), true);
-            lv_label_set_text(id(pk_dlg_title), ("Install " + name).c_str());
+            lv_label_set_text(id(pk_dlg_title), ("Install " + id(kit_pkg_title_of)(name)).c_str());
             lv_label_set_text(id(pk_dlg_sub), "Store, then the package's options");
             lv_label_set_text(id(pk_dlg_status), "");
             lv_label_set_text(id(pk_dlg_button_label), "Install");
@@ -1488,9 +1530,37 @@ script:
             lv_obj_move_foreground(id(pk_dlg));
             return true;
           };
+          auto about = [](const std::string &title, const std::string &text) {
+            id(pk_info).clear();
+            id(pk_about) = true;
+            id(pko_host) = 0;
+            id(pk_store_code) = -1;
+            lv_obj_set_hidden(id(pk_dlg_store_row), true);
+            lv_obj_set_hidden(id(pk_dlg_cancel), true);
+            lv_obj_set_hidden(id(pk_dlg_opts), true);
+            lv_obj_set_hidden(id(pk_dlg_row), false);
+            lv_obj_set_hidden(id(pk_dlg_bar), true);
+            lv_obj_set_hidden(id(pk_dlg_files), true);
+            lv_obj_set_hidden(id(pk_dlg_hold), true);
+            lv_obj_set_hidden(id(pk_dlg_safe_row), true);
+            lv_obj_set_hidden(id(pk_dlg_expert), true);
+            lv_obj_set_hidden(id(pk_dlg_features), true);
+            lv_label_set_text(id(pk_dlg_title), title.c_str());
+            lv_label_set_text(id(pk_dlg_sub), text.c_str());
+            lv_label_set_text(id(pk_dlg_status), "");
+            lv_label_set_text(id(pk_dlg_button_label), "Close");
+            lv_obj_set_hidden(id(pk_dlg), false);
+            lv_obj_move_foreground(id(pk_dlg));
+          };
           if (code == 907) {
             id(pk_store_code) = -1;
             id(pkf_go) = false;
+            id(pk_about) = false;
+            lv_obj_set_hidden(id(pk_dlg), true);
+            return;
+          }
+          if (code == 903 && id(pk_about)) {
+            id(pk_about) = false;
             lv_obj_set_hidden(id(pk_dlg), true);
             return;
           }
@@ -1520,7 +1590,7 @@ script:
             pm.set_enabled(name, !on);
           } else if (action == 2) {
             const std::string name = installed_at(index);
-            id(confirm_open)->execute(13, name, "Remove " + name + "?", "Its flash space is freed; its settings stay.", "Remove");
+            id(confirm_open)->execute(13, name, "Remove " + id(kit_pkg_title_of)(name) + "?", "Its flash space is freed; its settings stay.", "Remove");
             return;
           } else if (action == 4) {
             const storage::browse::Entry *e = storage::browse::entry_at(static_cast<size_t>(index));
@@ -1530,30 +1600,27 @@ script:
             const storage::browse::Entry *e = storage::browse::entry_at(static_cast<size_t>(index));
             if (e == nullptr)
               return;
-            std::string base = e->name;
-            base = base.substr(0, base.size() - 4);
-            const size_t first = base.find('_');
-            const size_t last = base.rfind('_');
-            std::string name = first != std::string::npos && last != first ? base.substr(0, first) : base;
-            for (char &c : name)
-              c = c == '-' ? '_' : c;
+            const std::string name = id(kit_ipk_name)(e->name);
+            if (id(kit_pkg_core)(name))
+              return;
             if (!id(pk_store_go))
               lv_obj_set_state(id(pk_dlg_expert), LV_STATE_CHECKED, false);
             if (store_step(name))
               return;
             pm.hold_start(name);
-            id(pk_held) = name;
+            pm.option_steps_hold(name, false);
             if (pm.install(storage::browse::join(id(pk_dir), e->name), name, "", 0, package_manager::SettingsTarget::PREFERENCES, "")) {
               open_dialog(name, "From " + id(pk_dir));
             } else {
               pm.hold_start("");
-              id(pk_held).clear();
+              pm.option_steps_hold("", false);
             }
           } else if (code == 901) {
             if (!storage::browse::at_root(id(pk_dir)))
               id(pk_dir) = storage::browse::parent_of(id(pk_dir));
           } else if (action == 8) {
             id(pk_info) = installed_at(index);
+            id(pk_about) = false;
             id(pko_host) = 0;
             lv_obj_set_hidden(id(pk_dlg_opts), true);
             lv_obj_set_hidden(id(pk_dlg_row), false);
@@ -1571,6 +1638,19 @@ script:
             lv_obj_set_hidden(id(pk_dlg), false);
             lv_obj_move_foreground(id(pk_dlg));
             id(pk_info_show)->execute();
+            return;
+          } else if (action == 11) {
+            const storage::browse::Entry *e = storage::browse::entry_at(static_cast<size_t>(index));
+            if (e == nullptr)
+              return;
+            const std::string name = id(kit_ipk_name)(e->name);
+            bool have = false;
+            pm.for_each([&](const package_manager::Package &p) { have = have || name == p.name; });
+            std::string text = "Package: " + name + "\nFile: " + e->name + "\nSize: " + storage::browse::size_text(e->size) +
+                               "\nFolder: " + id(pk_dir);
+            if (have)
+              text += "\nState: installed";
+            about(id(kit_pkg_title_of)(name), text);
             return;
           } else if (code == 909) {
             id(pk_opts_fill)->execute();
@@ -1622,19 +1702,18 @@ script:
               needed = pm.queue_left();
           #endif
               if (needed > 0 || pm.is_installing()) {
-                id(pk_held) = name;
-                id(pk_feature_change) = true;
+                pm.option_steps_hold(name, true);
                 char sub[48];
                 snprintf(sub, sizeof(sub), "Features  -  installs %d package(s)", needed + (pm.is_installing() ? 1 : 0));
                 open_dialog(name, sub);
               }
             }
           } else if (code == 904) {
-            if (!id(pk_info).empty())
+            if (!id(pk_info).empty() && !pm.is_core(id(pk_info)))
               pm.set_hold(id(pk_info), lv_obj_has_state(id(pk_dlg_hold), LV_STATE_CHECKED));
             return;
-          } else if (code == 905) {
-            if (!id(pk_info).empty())
+          } else if (code == 905 && !id(pk_info).empty()) {
+            if (!pm.is_core(id(pk_info)))
               pm.set_recovery(id(pk_info), lv_obj_has_state(id(pk_dlg_safe), LV_STATE_CHECKED));
             return;
           } else if (code == 903 && !id(pk_info).empty()) {
@@ -1698,7 +1777,7 @@ script:
               }
             }
             pm.hold_start(name);
-            id(pk_held) = name;
+            pm.option_steps_hold(name, false);
             const bool details = id(pkf_go);
             id(pkf_go) = false;
             if (details ? pm.install_selected(name, id(pkf_features), id(pkf_prefer)) : pm.install_from_repo(name)) {
@@ -1706,8 +1785,61 @@ script:
               open_dialog(name, needed > 0 ? "From " + repo + "  -  also installs " + std::to_string(needed) + " needed package(s)" : "From " + repo);
             } else {
               pm.hold_start("");
-              id(pk_held).clear();
+              pm.option_steps_hold("", false);
             }
+          } else if (action == 10) {
+            auto kb = [](uint32_t bytes) {
+              char text[16];
+              snprintf(text, sizeof(text), "%u KB", static_cast<unsigned>((bytes + 1023) / 1024));
+              return std::string(text);
+            };
+            std::string title;
+            std::string text;
+            int i = 0;
+            pm.for_each_available([&](const package_manager::AvailablePackage &p, const package_manager::Repository &r) {
+              if (i++ != index)
+                return;
+              bool have = false;
+              pm.for_each([&](const package_manager::Package &q) { have = have || strcmp(q.name, p.name) == 0; });
+              title = id(kit_pkg_title)(p.name, p.description);
+              text = std::string("Package: ") + p.name + "  " + p.version;
+              text += std::string("\nRepository: ") + r.name + "    Size: " + kb(p.size);
+              text += std::string("\nDepends: ") + (p.depends[0] != '\0' ? p.depends : "-");
+              if (have)
+                text += "\nState: installed";
+            });
+            if (!title.empty())
+              about(title, text);
+            return;
+          } else if (action == 12) {
+            std::string title;
+            std::string text;
+            if (index == 900) {
+              const char *folder = pm.download_folder();
+              title = runtime_language::tr("Download folder");
+              text = folder != nullptr ? folder : "none - choose one to install from a repository";
+            } else if (index == 901) {
+              title = runtime_language::tr("Package settings");
+              text = "Downloads, package disks, default storage";
+            } else {
+              int i = 0;
+              pm.for_each_repository([&](const package_manager::Repository &r) {
+                if (i++ != index)
+                  return;
+                title = r.name;
+                text = std::string("URL: ") + r.url;
+                if (r.state == package_manager::RepoState::OK) {
+                  text += "\n" + std::to_string(r.count) + " packages";
+                } else if (r.state == package_manager::RepoState::FAILED) {
+                  text += "\nnot reachable";
+                }
+                if (r.builtin)
+                  text += "\nFrom the config";
+              });
+            }
+            if (!title.empty())
+              about(title, text);
+            return;
           } else if (action == 6) {
             std::string name;
             int i = 0;
@@ -1764,12 +1896,62 @@ script:
 
   - id: pk_opts_fill
     then:
-      - lambda: |-
-          if (!id(ui_ready) || id(lvgl_ui).is_paused() || lv_obj_is_hidden(id(pk_dlg)) || id(pko_host) != 1 ||
-              id(pko_fn) == nullptr)
-            return;
-          lv_obj_clean(id(pk_dlg_opts));
-          id(pko_fn)(1, 0, id(pk_dlg_opts), nullptr);
+      - delay: 0ms
+      - if:
+          condition:
+            not:
+              - lvgl.widget.is_hidden: pk_dlg
+          then:
+            - script.execute: pko_mode_1
+            - globals.set:
+                id: pko_target
+                value: !lambda 'return id(pko_name);'
+            - globals.set:
+                id: pko_expert
+                value: !lambda 'return lv_obj_has_state(id(pk_dlg_expert), LV_STATE_CHECKED);'
+            - lvgl.widget.embed:
+                id: pko_form
+                into: pk_dlg_opts
+            - lvgl.widget.show: pko_form
+            - script.execute: pko_kinds
+            - script.execute: pko_show
+
+  - id: pk_opts_step
+    parameters:
+      apply: bool
+    then:
+      - package_manager.option_step_next:
+          apply: !lambda 'return apply;'
+          expert: !lambda 'return lv_obj_has_state(id(pk_dlg_expert), LV_STATE_CHECKED);'
+          on_step:
+            - globals.set:
+                id: pko_name
+                value: !lambda 'return name;'
+            - globals.set:
+                id: pko_pkg_page
+                value: '0'
+            - globals.set:
+                id: pko_opt_page
+                value: '0'
+            - globals.set:
+                id: pko_entry_offset
+                value: '0'
+            - if:
+                condition:
+                  not:
+                    - lvgl.is_paused:
+                then:
+                  - lvgl.label.update:
+                      id: pk_dlg_title
+                      text:
+                        format: "Install %s"
+                        args: [name.c_str()]
+            - script.execute: pk_opts_fill
+          on_done:
+            - globals.set:
+                id: pko_host
+                value: '0'
+            - lvgl.widget.hide: pk_dlg
 
   - id: pk_space_show
     then:
@@ -1803,10 +1985,11 @@ script:
           if (!id(pk_info).empty()) {
             if (!lv_obj_is_hidden(id(pk_dlg)))
               id(pk_info_show)->execute();
+          } else if (id(pk_about)) {
           } else if (!lv_obj_is_hidden(id(pk_dlg)) && !pm.is_installing() && left == 0 && id(pko_host) == 1) {
             id(pk_opts_fill)->execute();
           } else if (!lv_obj_is_hidden(id(pk_dlg)) && pm.is_installing()) {
-            lv_label_set_text(id(pk_dlg_status), (std::string("Installing ") + pm.installing_name()).c_str());
+            lv_label_set_text(id(pk_dlg_status), (std::string("Installing ") + id(kit_pkg_title_of)(pm.installing_name())).c_str());
           }
           #ifdef USE_PACKAGE_MANAGER_HTTP
           if (pm.queue_left() > 0)
@@ -1818,81 +2001,86 @@ script:
 
   - id: pk_install_end
     then:
-      - lambda: |-
-          auto &pm = *id(package_manager_id);
-          if (id(pk_held).empty())
-            return;
-          const std::string held = id(pk_held);
-          id(pk_held).clear();
-          const bool change = id(pk_feature_change);
-          id(pk_feature_change) = false;
-          const bool shown = id(ui_ready) && !id(lvgl_ui).is_paused() && id(packages_page)->is_showing() &&
-                             !lv_obj_is_hidden(id(pk_dlg));
-          if (pm.last_error()[0] != '\0') {
-            pm.hold_start("");
-            pm.clear_chain();
-            if (shown) {
-              lv_label_set_text(id(pk_dlg_status), pm.last_error());
-              lv_label_set_text(id(pk_dlg_button_label), "Close");
-            }
-            return;
-          }
-          if (!shown) {
-            pm.clear_chain();
-            pm.hold_start("");
-            if (!change)
-              pm.set_enabled(held, true);
-            return;
-          }
-          std::vector<std::string> steps;
-          std::string chain = pm.last_chain();
-          for (size_t start = 0; start < chain.size();) {
-            const size_t end = std::min(chain.find(',', start), chain.size());
-            const std::string name = chain.substr(start, end - start);
-            start = end + 1;
-            if (name != held && id(pk_step_shown)(name, false))
-              steps.push_back(name);
-          }
-          if (change)
-            id(pk_final).clear();
-          else if (id(pk_step_shown)(held, false))
-            steps.push_back(held);
-          else
-            id(pk_final) = held;
-          pm.clear_chain();
-          std::string first;
-          while (!steps.empty()) {
-            const std::string next = steps.front();
-            steps.erase(steps.begin());
-            if (id(pk_step_shown)(next, true)) {
-              first = next;
-              break;
-            }
-            pm.set_enabled(next, true);
-          }
-          id(pk_steps) = steps;
-          if (first.empty())
-            id(pk_final).clear();
-          const int editable = first.empty() ? 0 : 1;
-          if (editable > 0) {
-            if (id(pko_fn) == nullptr)
-              id(pko_nav_fill)->execute();
-            id(pko_host) = 1;
-            id(pko_name) = first;
-            id(pko_pending).clear();
-            lv_label_set_text(id(pk_dlg_title), ("Install " + first).c_str());
-            lv_label_set_text(id(pk_dlg_sub), "Its options before it starts the first time");
-            lv_obj_set_hidden(id(pk_dlg_bar), true);
-            lv_obj_set_hidden(id(pk_dlg_row), true);
-            lv_obj_set_hidden(id(pk_dlg_safe_row), true);
-            lv_obj_set_hidden(id(pk_dlg_opts), false);
-            lv_obj_set_hidden(id(pk_dlg_expert), false);
-            id(pk_opts_fill)->execute();
-            return;
-          }
-          if (!change)
-            pm.set_enabled(held, true);
-          lv_obj_set_hidden(id(pk_dlg), true);
+      - if:
+          condition:
+            and:
+              - not:
+                  - lvgl.is_paused:
+              - lvgl.page.is_showing: packages_page
+              - not:
+                  - lvgl.widget.is_hidden: pk_dlg
+          then:
+            - package_manager.option_steps:
+                shown: !lambda 'return !id(pk_about);'
+                expert: !lambda 'return lv_obj_has_state(id(pk_dlg_expert), LV_STATE_CHECKED);'
+                on_error:
+                  - script.execute:
+                      id: pk_steps_error
+                      error: !lambda 'return error;'
+                on_step:
+                  - script.execute:
+                      id: pk_steps_first
+                      name: !lambda 'return name;'
+                      title: !lambda 'return title;'
+                on_done:
+                  - lvgl.widget.hide: pk_dlg
+          else:
+            - package_manager.option_steps:
+                shown: false
+
+  - id: pk_steps_error
+    parameters:
+      error: string
+    then:
+      - if:
+          condition:
+            not:
+              - lvgl.is_paused:
+          then:
+            - lvgl.label.update:
+                id: pk_dlg_status
+                text: !lambda 'return error;'
+            - lvgl.label.update:
+                id: pk_dlg_button_label
+                text: "Close"
+
+  - id: pk_steps_first
+    parameters:
+      name: string
+      title: string
+    then:
+      - globals.set:
+          id: pko_host
+          value: '1'
+      - globals.set:
+          id: pko_name
+          value: !lambda 'return name;'
+      - globals.set:
+          id: pko_pkg_page
+          value: '0'
+      - globals.set:
+          id: pko_opt_page
+          value: '0'
+      - globals.set:
+          id: pko_entry_offset
+          value: '0'
+      - package_manager.options_reset:
+      - if:
+          condition:
+            not:
+              - lvgl.is_paused:
+          then:
+            - lvgl.label.update:
+                id: pk_dlg_title
+                text:
+                  format: "Install %s"
+                  args: [title.c_str()]
+            - lvgl.label.update:
+                id: pk_dlg_sub
+                text: "Its options before it starts the first time"
+            - lvgl.widget.hide: [pk_dlg_bar, pk_dlg_row, pk_dlg_safe_row]
+            - lvgl.widget.show: [pk_dlg_opts, pk_dlg_expert]
+      - script.execute: pk_opts_fill
 
   - id: pk_progress
     parameters:
@@ -1900,12 +2088,11 @@ script:
     then:
       - lambda: |-
           if (!id(ui_ready) || id(lvgl_ui).is_paused() || !id(packages_page)->is_showing() || lv_obj_is_hidden(id(pk_dlg)) ||
-              !id(pk_info).empty())
+              !id(pk_info).empty() || id(pk_about))
             return;
           lv_bar_set_value(id(pk_dlg_bar), percent, LV_ANIM_OFF);
-          char text[64];
-          snprintf(text, sizeof(text), "Downloading %s  -  %d %%", id(package_manager_id)->installing_name(), percent);
-          lv_label_set_text(id(pk_dlg_status), text);
+          lv_label_set_text(id(pk_dlg_status), ("Downloading " + id(kit_pkg_title_of)(id(package_manager_id)->installing_name()) + "  -  " +
+                                                std::to_string(percent) + " %").c_str());
 
   - id: pkf_fill
     then:
@@ -1917,7 +2104,7 @@ script:
           std::string definition;
           std::string selection;
           pm.features_text(name, definition, selection);
-          lv_label_set_text(id(pkf_title), ("Install " + name).c_str());
+          lv_label_set_text(id(pkf_title), ("Install " + id(kit_pkg_title_of)(name)).c_str());
           lv_obj_t *rows = id(pkf_rows);
           lv_obj_clean(rows);
           lv_obj_set_flex_flow(rows, LV_FLEX_FLOW_COLUMN);
@@ -1973,7 +2160,7 @@ script:
               }
               const int group_index = next_group++;
               for (const auto &n : names) {
-                id(kit_row)(rows, n == chosen ? LV_SYMBOL_OK : " ", "    " + n, static_cast<intptr_t>(100 + alts.size()), n == chosen, tap);
+                id(kit_row)(rows, n == chosen ? LV_SYMBOL_OK : " ", "    " + id(kit_pkg_title_of)(n), static_cast<intptr_t>(100 + alts.size()), n == chosen, tap);
                 alts.push_back(n);
                 groups.push_back(group_index);
               }
@@ -1981,13 +2168,14 @@ script:
             });
           };
           id(pkf_sel) = package_manager::features_allowed(definition.c_str(), id(pkf_sel));
+          std::string needs;
           int bit = 0;
           package_manager::each_feature(definition.c_str(), [&](const package_manager::PackageFeature &f) {
             const bool on = (id(pkf_sel) >> bit) & 1;
-            std::string title(f.title, f.title_len);
+            const std::string title(f.title, f.title_len);
             const std::string missing = package_manager::feature_needs_missing(definition.c_str(), f, id(pkf_sel));
             if (!missing.empty())
-              title += std::string("  (") + runtime_language::tr("needs") + " " + missing + ")";
+              needs += "\n" + title + ": " + runtime_language::tr("needs") + " " + missing;
             id(kit_row)(rows, on ? LV_SYMBOL_OK : " ", title, static_cast<intptr_t>(bit), on, tap);
             bit++;
             if (on) {
@@ -2005,7 +2193,14 @@ script:
           id(pkf_features) = features;
           const std::string plan = pm.plan_install(depends, id(pkf_prefer));
           id(pkf_plan) = plan;
-          lv_label_set_text(id(pkf_sum), (std::string(runtime_language::tr("Will be installed:")) + " " + name + (plan.empty() ? "" : ", " + plan)).c_str());
+          std::string planned = id(kit_pkg_title_of)(name);
+          for (size_t start = 0; start < plan.size();) {
+            const size_t end = std::min(plan.find(',', start), plan.size());
+            if (end > start)
+              planned += ", " + id(kit_pkg_title_of)(plan.substr(start, end - start));
+            start = end + 1;
+          }
+          lv_label_set_text(id(pkf_sum), (std::string(runtime_language::tr("Will be installed:")) + " " + planned + needs).c_str());
           #endif
   - id: pkf_install
     then:
@@ -2102,7 +2297,7 @@ script:
           lv_label_set_text(id(pk_dlg_status), "Hold (kept as it is)");
           lv_obj_set_state(id(pk_dlg_hold), LV_STATE_CHECKED, hold);
           lv_obj_set_state(id(pk_dlg_safe), LV_STATE_CHECKED, safe);
-          lv_obj_set_hidden(id(pk_dlg_safe_row), !can_safe);
+          lv_obj_set_hidden(id(pk_dlg_safe_row), !can_safe || pm.is_core(name));
 
 
 

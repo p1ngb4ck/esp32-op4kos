@@ -1,0 +1,32 @@
+i2s_audio:
+  - id: i2s_mic
+    i2s_lrclk_pin:
+      number: GPIO10
+      allow_other_uses: true
+    i2s_bclk_pin:
+      number: GPIO12
+      allow_other_uses: true
+    nvs:
+      namespace: i2s_mic
+
+microphone:
+  - platform: i2s_audio
+    id: i2s_mic_in
+    i2s_audio_id: i2s_mic
+    i2s_mode: primary
+    adc_type: external
+    i2s_din_pin:
+      number: GPIO11
+      allow_other_uses: true
+    sample_rate: 16000
+    bits_per_sample: 32bit
+    channel: left
+
+audio_port:
+  - id: i2s_mic_port
+    audio_devices_id: audio_register
+    microphone: i2s_mic_in
+    name: "I2S microphone"
+    type: i2s
+    bits_per_sample: 32
+    channels: [0]

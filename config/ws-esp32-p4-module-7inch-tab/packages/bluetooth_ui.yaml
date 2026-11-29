@@ -2,14 +2,26 @@ globals:
   - id: bt_toast_timer
     type: lv_timer_t *
     initial_value: 'nullptr'
+  - id: bt_found_page
+    type: int
+    initial_value: '0'
+  - id: bt_paired_page
+    type: int
+    initial_value: '0'
+  - id: bt_found_count
+    type: int
+    initial_value: '0'
+  - id: bt_paired_count
+    type: int
+    initial_value: '0'
 
 package_handler:
   - name: bt_pair_back
-    lambda: |-
-      if (lv_obj_is_hidden(id(bt_pair_box)))
-        return false;
-      id(bt_pair_cancel)->execute();
-      return true;
+    condition:
+      not:
+        - lvgl.widget.is_hidden: bt_pair_box
+    on_call:
+      - script.execute: bt_pair_cancel
   - name: bt_toast_shown
     lambda: |-
       return !lv_obj_is_hidden(id(bt_toast));
@@ -19,9 +31,8 @@ package_handler:
         return false;
       const std::string &message = text;
       const bool open = id(settings_page)->is_showing() && id(settings_section) == 26;
-      const bool prompt = message.rfind("Type ", 0) == 0;
       static const std::string GONE = " disconnected";
-      const bool gone = !prompt && message.size() > GONE.size() &&
+      const bool gone = message.size() > GONE.size() &&
                         message.compare(message.size() - GONE.size(), GONE.size(), GONE) == 0;
       if (gone && !open) {
         const std::string device = message.substr(0, message.size() - GONE.size());
@@ -55,53 +66,287 @@ package_handler:
           id(bt_toast_timer) = nullptr;
         }, 3000, nullptr);
         lv_timer_set_repeat_count(id(bt_toast_timer), 1);
-      } else if (prompt) {
-        lv_label_set_text(id(bt_pair_label), message.c_str());
-        lv_obj_set_hidden(id(bt_pair_box), false);
-        lv_obj_move_foreground(id(bt_pair_box));
       }
       return true;
+  - name: bt_pair_prompt
+    condition:
+      - not:
+          - lvgl.is_paused:
+      - bt_offload.status_is_prompt:
+          id: bt
+          message: !lambda 'return text;'
+    on_call:
+      - lvgl.label.update:
+          id: bt_pair_label
+          text: !lambda 'return text;'
+      - lvgl.widget.show: bt_pair_box
+      - lvgl.widget.set_z_index:
+          id: bt_pair_box
+          position: TOP
   - name: bt_code_show
-    lambda: |-
-      if (!id(ui_ready) || id(lvgl_ui).is_paused())
-        return false;
-      const size_t cut = text.find('\n');
-      const std::string preset = cut == std::string::npos ? std::string() : text.substr(0, cut);
-      const std::string device = cut == std::string::npos ? text : text.substr(cut + 1);
-      const bool pin = number != 0;
-      const std::string prompt = std::string(pin ? "Enter the PIN for " : "Enter the code shown on ") + device;
-      lv_label_set_text(id(bt_pair_label), prompt.c_str());
-      lv_textarea_set_text(id(bt_pair_code), pin ? (preset.empty() ? "0000" : preset.c_str()) : "");
-      lv_obj_set_hidden(id(bt_pair_entry), false);
-      lv_obj_set_hidden(id(bt_pair_tap), true);
-      lv_obj_set_hidden(id(bt_pair_box), false);
-      lv_obj_move_foreground(id(bt_pair_box));
-      return true;
+    condition:
+      not:
+        - lvgl.is_paused:
+    on_call:
+      - if:
+          condition:
+            bt_offload.code_is_pin: bt
+          then:
+            - lvgl.label.update:
+                id: bt_pair_label
+                prefix: "Enter the PIN for "
+                text: !lambda 'return text;'
+            - if:
+                condition:
+                  bt_offload.has_preset_pin: bt
+                then:
+                  - lvgl.textarea.update:
+                      id: bt_pair_code
+                      text: !lambda 'return id(bt_preset_pin).state;'
+                else:
+                  - lvgl.textarea.update:
+                      id: bt_pair_code
+                      text: "0000"
+          else:
+            - lvgl.label.update:
+                id: bt_pair_label
+                prefix: "Enter the code shown on "
+                text: !lambda 'return text;'
+            - lvgl.textarea.update:
+                id: bt_pair_code
+                text: ""
+      - lvgl.widget.show: bt_pair_entry
+      - lvgl.widget.hide: bt_pair_tap
+      - lvgl.widget.show: bt_pair_box
+      - lvgl.widget.set_z_index:
+          id: bt_pair_box
+          position: TOP
   - name: bt_pair_close
-    lambda: |-
-      id(bt_code_close)->execute();
-      return true;
+    on_call:
+      - script.execute: bt_code_close
   - name: bt_pair_hide
-    lambda: |-
-      if (!id(lvgl_ui).is_paused())
-        lv_obj_set_hidden(id(bt_pair_box), true);
-      return true;
+    on_call:
+      - if:
+          condition:
+            not:
+              - lvgl.is_paused:
+          then:
+            - lvgl.widget.hide: bt_pair_box
 
 script:
   - id: bt_code_close
     then:
-      - lambda: |-
-          if (id(lvgl_ui).is_paused())
-            return;
-          lv_obj_t *kb = id(spice_kb)->obj;
-          if (lv_keyboard_get_textarea(kb) == id(bt_pair_code)) {
-            lv_keyboard_set_textarea(kb, nullptr);
-            id(osk_set)(false);
-          }
-          lv_obj_align(id(bt_pair_box), LV_ALIGN_CENTER, 0, 0);
-          lv_obj_set_hidden(id(bt_pair_entry), true);
-          lv_obj_set_hidden(id(bt_pair_tap), false);
-          lv_obj_set_hidden(id(bt_pair_box), true);
+      - if:
+          condition:
+            not:
+              - lvgl.is_paused:
+          then:
+            - lvgl.keyboard.close:
+                id: spice_kb
+                textarea: bt_pair_code
+            - lvgl.widget.update:
+                id: bt_pair_box
+                align: CENTER
+                x: 0
+                y: 0
+            - lvgl.widget.hide: bt_pair_entry
+            - lvgl.widget.show: bt_pair_tap
+            - lvgl.widget.hide: bt_pair_box
+
+  - id: bt_scan_stop
+    then:
+      - delay: 0ms
+      - bt_offload.cancel_scan: bt
+
+  - id: bt_found_pick
+    parameters:
+      index: int
+    then:
+      - delay: 0ms
+      - bt_offload.pair_found:
+          id: bt
+          index: !lambda 'return id(bt_found_page) * 16 + index;'
+
+  - id: bt_paired_toggle
+    parameters:
+      index: int
+    then:
+      - delay: 0ms
+      - bt_offload.record_read:
+          id: bt
+          index: !lambda 'return index;'
+          offset: !lambda 'return id(bt_paired_page) * 16;'
+          on_read:
+            - if:
+                condition:
+                  bt_offload.is_connected:
+                    id: bt
+                    address: !lambda 'return address;'
+                then:
+                  - bt_offload.disconnect:
+                      id: bt
+                      address: !lambda 'return address;'
+                else:
+                  - bt_offload.connect:
+                      id: bt
+                      address: !lambda 'return address;'
+
+  - id: bt_paired_forget
+    parameters:
+      index: int
+    then:
+      - delay: 0ms
+      - bt_offload.record_read:
+          id: bt
+          index: !lambda 'return index;'
+          offset: !lambda 'return id(bt_paired_page) * 16;'
+          on_read:
+            - script.execute:
+                id: confirm_open
+                kind: 1
+                target: !lambda 'return address;'
+                title: !lambda 'return runtime_language::tr("Forget device");'
+                text: !lambda 'return std::string("Forget ") + (name.empty() ? address : name) + "? It has to be paired again to be used.";'
+                ok: !lambda 'return runtime_language::tr("Forget");'
+
+  - id: bt_page_show
+    mode: restart
+    then:
+      - delay: 0ms
+      - if:
+          condition:
+            not:
+              - lvgl.is_paused:
+          then:
+            - bt_offload.state_read:
+                id: bt
+                on_read:
+                  - globals.set:
+                      id: bt_found_count
+                      value: !lambda 'return found;'
+                  - globals.set:
+                      id: bt_paired_count
+                      value: !lambda 'return paired;'
+                  - globals.set:
+                      id: bt_found_page
+                      value: !lambda 'return std::min(id(bt_found_page), std::max(0, (found - 1) / 16));'
+                  - globals.set:
+                      id: bt_paired_page
+                      value: !lambda 'return std::min(id(bt_paired_page), std::max(0, (paired - 1) / 16));'
+                  - lvgl.widget.update:
+                      id: set_bt_scan
+                      state:
+                        checked: !lambda 'return scanning;'
+                  - lvgl.widget.update:
+                      id: set_bt_scan_text
+                      hidden: !lambda 'return scanning;'
+                  - lvgl.widget.update:
+                      id: [set_bt_scanning_text, set_bt_stop]
+                      hidden: !lambda 'return !scanning;'
+                  - lvgl.widget.update:
+                      id: set_bt_status
+                      hidden: !lambda 'return id(bt_status_text).empty();'
+                  - lvgl.label.update:
+                      id: set_bt_status
+                      text: !lambda 'return id(bt_status_text);'
+                  - lvgl.widget.update:
+                      id: [set_bt_found_caption, set_bt_found_list]
+                      hidden: !lambda 'return !scanning && found == 0;'
+                  - lvgl.widget.update:
+                      id: set_bt_found_searching
+                      hidden: !lambda 'return found != 0 || !scanning;'
+                  - lvgl.widget.update:
+                      id: set_bt_found_nothing
+                      hidden: !lambda 'return found != 0 || scanning;'
+                  - lvgl.widget.update:
+                      id: set_bt_paired_empty
+                      hidden: !lambda 'return paired != 0;'
+            - script.execute: bt_found_fill
+            - script.execute: bt_paired_fill
+
+  - id: bt_found_page_step
+    parameters:
+      by: int
+    then:
+      - delay: 0ms
+      - globals.set:
+          id: bt_found_page
+          value: !lambda 'return std::max(0, std::min(id(bt_found_page) + by, (id(bt_found_count) - 1) / 16));'
+      - if:
+          condition:
+            not:
+              - lvgl.is_paused:
+          then:
+            - script.execute: bt_found_fill
+
+  - id: bt_paired_page_step
+    parameters:
+      by: int
+    then:
+      - delay: 0ms
+      - globals.set:
+          id: bt_paired_page
+          value: !lambda 'return std::max(0, std::min(id(bt_paired_page) + by, (id(bt_paired_count) - 1) / 16));'
+      - if:
+          condition:
+            not:
+              - lvgl.is_paused:
+          then:
+            - script.execute: bt_paired_fill
+
+  - id: bt_found_fill
+    then:
+      - bt_offload.found_read: {id: bt, offset: !lambda 'return id(bt_found_page) * 16;',index: 0, on_read: [{lvgl.widget.update: {id: set_bt_found_0, hidden: !lambda 'return paired;'}}, {lvgl.label.update: {id: set_bt_found_0_icon, text: !lambda 'return kind == static_cast<int>(bt_host::DeviceKind::AUDIO) ? LV_SYMBOL_AUDIO : kind == static_cast<int>(bt_host::DeviceKind::HID) ? LV_SYMBOL_KEYBOARD : LV_SYMBOL_BELL;'}}, {lvgl.label.update: {id: set_bt_found_0_name, text: !lambda 'return name.empty() ? address : name;'}}, {lvgl.widget.update: {id: set_bt_found_0_mac, hidden: !lambda 'return name.empty();'}}, {lvgl.label.update: {id: set_bt_found_0_mac, text: !lambda 'return address;'}}, {lvgl.widget.update: {id: set_bt_found_0_le, hidden: !lambda 'return !le;'}}, {lvgl.widget.update: {id: set_bt_found_0_classic, hidden: !lambda 'return le;'}}], on_missing: [{lvgl.widget.hide: set_bt_found_0}]}
+      - bt_offload.found_read: {id: bt, offset: !lambda 'return id(bt_found_page) * 16;',index: 1, on_read: [{lvgl.widget.update: {id: set_bt_found_1, hidden: !lambda 'return paired;'}}, {lvgl.label.update: {id: set_bt_found_1_icon, text: !lambda 'return kind == static_cast<int>(bt_host::DeviceKind::AUDIO) ? LV_SYMBOL_AUDIO : kind == static_cast<int>(bt_host::DeviceKind::HID) ? LV_SYMBOL_KEYBOARD : LV_SYMBOL_BELL;'}}, {lvgl.label.update: {id: set_bt_found_1_name, text: !lambda 'return name.empty() ? address : name;'}}, {lvgl.widget.update: {id: set_bt_found_1_mac, hidden: !lambda 'return name.empty();'}}, {lvgl.label.update: {id: set_bt_found_1_mac, text: !lambda 'return address;'}}, {lvgl.widget.update: {id: set_bt_found_1_le, hidden: !lambda 'return !le;'}}, {lvgl.widget.update: {id: set_bt_found_1_classic, hidden: !lambda 'return le;'}}], on_missing: [{lvgl.widget.hide: set_bt_found_1}]}
+      - bt_offload.found_read: {id: bt, offset: !lambda 'return id(bt_found_page) * 16;',index: 2, on_read: [{lvgl.widget.update: {id: set_bt_found_2, hidden: !lambda 'return paired;'}}, {lvgl.label.update: {id: set_bt_found_2_icon, text: !lambda 'return kind == static_cast<int>(bt_host::DeviceKind::AUDIO) ? LV_SYMBOL_AUDIO : kind == static_cast<int>(bt_host::DeviceKind::HID) ? LV_SYMBOL_KEYBOARD : LV_SYMBOL_BELL;'}}, {lvgl.label.update: {id: set_bt_found_2_name, text: !lambda 'return name.empty() ? address : name;'}}, {lvgl.widget.update: {id: set_bt_found_2_mac, hidden: !lambda 'return name.empty();'}}, {lvgl.label.update: {id: set_bt_found_2_mac, text: !lambda 'return address;'}}, {lvgl.widget.update: {id: set_bt_found_2_le, hidden: !lambda 'return !le;'}}, {lvgl.widget.update: {id: set_bt_found_2_classic, hidden: !lambda 'return le;'}}], on_missing: [{lvgl.widget.hide: set_bt_found_2}]}
+      - bt_offload.found_read: {id: bt, offset: !lambda 'return id(bt_found_page) * 16;',index: 3, on_read: [{lvgl.widget.update: {id: set_bt_found_3, hidden: !lambda 'return paired;'}}, {lvgl.label.update: {id: set_bt_found_3_icon, text: !lambda 'return kind == static_cast<int>(bt_host::DeviceKind::AUDIO) ? LV_SYMBOL_AUDIO : kind == static_cast<int>(bt_host::DeviceKind::HID) ? LV_SYMBOL_KEYBOARD : LV_SYMBOL_BELL;'}}, {lvgl.label.update: {id: set_bt_found_3_name, text: !lambda 'return name.empty() ? address : name;'}}, {lvgl.widget.update: {id: set_bt_found_3_mac, hidden: !lambda 'return name.empty();'}}, {lvgl.label.update: {id: set_bt_found_3_mac, text: !lambda 'return address;'}}, {lvgl.widget.update: {id: set_bt_found_3_le, hidden: !lambda 'return !le;'}}, {lvgl.widget.update: {id: set_bt_found_3_classic, hidden: !lambda 'return le;'}}], on_missing: [{lvgl.widget.hide: set_bt_found_3}]}
+      - bt_offload.found_read: {id: bt, offset: !lambda 'return id(bt_found_page) * 16;',index: 4, on_read: [{lvgl.widget.update: {id: set_bt_found_4, hidden: !lambda 'return paired;'}}, {lvgl.label.update: {id: set_bt_found_4_icon, text: !lambda 'return kind == static_cast<int>(bt_host::DeviceKind::AUDIO) ? LV_SYMBOL_AUDIO : kind == static_cast<int>(bt_host::DeviceKind::HID) ? LV_SYMBOL_KEYBOARD : LV_SYMBOL_BELL;'}}, {lvgl.label.update: {id: set_bt_found_4_name, text: !lambda 'return name.empty() ? address : name;'}}, {lvgl.widget.update: {id: set_bt_found_4_mac, hidden: !lambda 'return name.empty();'}}, {lvgl.label.update: {id: set_bt_found_4_mac, text: !lambda 'return address;'}}, {lvgl.widget.update: {id: set_bt_found_4_le, hidden: !lambda 'return !le;'}}, {lvgl.widget.update: {id: set_bt_found_4_classic, hidden: !lambda 'return le;'}}], on_missing: [{lvgl.widget.hide: set_bt_found_4}]}
+      - bt_offload.found_read: {id: bt, offset: !lambda 'return id(bt_found_page) * 16;',index: 5, on_read: [{lvgl.widget.update: {id: set_bt_found_5, hidden: !lambda 'return paired;'}}, {lvgl.label.update: {id: set_bt_found_5_icon, text: !lambda 'return kind == static_cast<int>(bt_host::DeviceKind::AUDIO) ? LV_SYMBOL_AUDIO : kind == static_cast<int>(bt_host::DeviceKind::HID) ? LV_SYMBOL_KEYBOARD : LV_SYMBOL_BELL;'}}, {lvgl.label.update: {id: set_bt_found_5_name, text: !lambda 'return name.empty() ? address : name;'}}, {lvgl.widget.update: {id: set_bt_found_5_mac, hidden: !lambda 'return name.empty();'}}, {lvgl.label.update: {id: set_bt_found_5_mac, text: !lambda 'return address;'}}, {lvgl.widget.update: {id: set_bt_found_5_le, hidden: !lambda 'return !le;'}}, {lvgl.widget.update: {id: set_bt_found_5_classic, hidden: !lambda 'return le;'}}], on_missing: [{lvgl.widget.hide: set_bt_found_5}]}
+      - bt_offload.found_read: {id: bt, offset: !lambda 'return id(bt_found_page) * 16;',index: 6, on_read: [{lvgl.widget.update: {id: set_bt_found_6, hidden: !lambda 'return paired;'}}, {lvgl.label.update: {id: set_bt_found_6_icon, text: !lambda 'return kind == static_cast<int>(bt_host::DeviceKind::AUDIO) ? LV_SYMBOL_AUDIO : kind == static_cast<int>(bt_host::DeviceKind::HID) ? LV_SYMBOL_KEYBOARD : LV_SYMBOL_BELL;'}}, {lvgl.label.update: {id: set_bt_found_6_name, text: !lambda 'return name.empty() ? address : name;'}}, {lvgl.widget.update: {id: set_bt_found_6_mac, hidden: !lambda 'return name.empty();'}}, {lvgl.label.update: {id: set_bt_found_6_mac, text: !lambda 'return address;'}}, {lvgl.widget.update: {id: set_bt_found_6_le, hidden: !lambda 'return !le;'}}, {lvgl.widget.update: {id: set_bt_found_6_classic, hidden: !lambda 'return le;'}}], on_missing: [{lvgl.widget.hide: set_bt_found_6}]}
+      - bt_offload.found_read: {id: bt, offset: !lambda 'return id(bt_found_page) * 16;',index: 7, on_read: [{lvgl.widget.update: {id: set_bt_found_7, hidden: !lambda 'return paired;'}}, {lvgl.label.update: {id: set_bt_found_7_icon, text: !lambda 'return kind == static_cast<int>(bt_host::DeviceKind::AUDIO) ? LV_SYMBOL_AUDIO : kind == static_cast<int>(bt_host::DeviceKind::HID) ? LV_SYMBOL_KEYBOARD : LV_SYMBOL_BELL;'}}, {lvgl.label.update: {id: set_bt_found_7_name, text: !lambda 'return name.empty() ? address : name;'}}, {lvgl.widget.update: {id: set_bt_found_7_mac, hidden: !lambda 'return name.empty();'}}, {lvgl.label.update: {id: set_bt_found_7_mac, text: !lambda 'return address;'}}, {lvgl.widget.update: {id: set_bt_found_7_le, hidden: !lambda 'return !le;'}}, {lvgl.widget.update: {id: set_bt_found_7_classic, hidden: !lambda 'return le;'}}], on_missing: [{lvgl.widget.hide: set_bt_found_7}]}
+      - bt_offload.found_read: {id: bt, offset: !lambda 'return id(bt_found_page) * 16;',index: 8, on_read: [{lvgl.widget.update: {id: set_bt_found_8, hidden: !lambda 'return paired;'}}, {lvgl.label.update: {id: set_bt_found_8_icon, text: !lambda 'return kind == static_cast<int>(bt_host::DeviceKind::AUDIO) ? LV_SYMBOL_AUDIO : kind == static_cast<int>(bt_host::DeviceKind::HID) ? LV_SYMBOL_KEYBOARD : LV_SYMBOL_BELL;'}}, {lvgl.label.update: {id: set_bt_found_8_name, text: !lambda 'return name.empty() ? address : name;'}}, {lvgl.widget.update: {id: set_bt_found_8_mac, hidden: !lambda 'return name.empty();'}}, {lvgl.label.update: {id: set_bt_found_8_mac, text: !lambda 'return address;'}}, {lvgl.widget.update: {id: set_bt_found_8_le, hidden: !lambda 'return !le;'}}, {lvgl.widget.update: {id: set_bt_found_8_classic, hidden: !lambda 'return le;'}}], on_missing: [{lvgl.widget.hide: set_bt_found_8}]}
+      - bt_offload.found_read: {id: bt, offset: !lambda 'return id(bt_found_page) * 16;',index: 9, on_read: [{lvgl.widget.update: {id: set_bt_found_9, hidden: !lambda 'return paired;'}}, {lvgl.label.update: {id: set_bt_found_9_icon, text: !lambda 'return kind == static_cast<int>(bt_host::DeviceKind::AUDIO) ? LV_SYMBOL_AUDIO : kind == static_cast<int>(bt_host::DeviceKind::HID) ? LV_SYMBOL_KEYBOARD : LV_SYMBOL_BELL;'}}, {lvgl.label.update: {id: set_bt_found_9_name, text: !lambda 'return name.empty() ? address : name;'}}, {lvgl.widget.update: {id: set_bt_found_9_mac, hidden: !lambda 'return name.empty();'}}, {lvgl.label.update: {id: set_bt_found_9_mac, text: !lambda 'return address;'}}, {lvgl.widget.update: {id: set_bt_found_9_le, hidden: !lambda 'return !le;'}}, {lvgl.widget.update: {id: set_bt_found_9_classic, hidden: !lambda 'return le;'}}], on_missing: [{lvgl.widget.hide: set_bt_found_9}]}
+      - bt_offload.found_read: {id: bt, offset: !lambda 'return id(bt_found_page) * 16;',index: 10, on_read: [{lvgl.widget.update: {id: set_bt_found_10, hidden: !lambda 'return paired;'}}, {lvgl.label.update: {id: set_bt_found_10_icon, text: !lambda 'return kind == static_cast<int>(bt_host::DeviceKind::AUDIO) ? LV_SYMBOL_AUDIO : kind == static_cast<int>(bt_host::DeviceKind::HID) ? LV_SYMBOL_KEYBOARD : LV_SYMBOL_BELL;'}}, {lvgl.label.update: {id: set_bt_found_10_name, text: !lambda 'return name.empty() ? address : name;'}}, {lvgl.widget.update: {id: set_bt_found_10_mac, hidden: !lambda 'return name.empty();'}}, {lvgl.label.update: {id: set_bt_found_10_mac, text: !lambda 'return address;'}}, {lvgl.widget.update: {id: set_bt_found_10_le, hidden: !lambda 'return !le;'}}, {lvgl.widget.update: {id: set_bt_found_10_classic, hidden: !lambda 'return le;'}}], on_missing: [{lvgl.widget.hide: set_bt_found_10}]}
+      - bt_offload.found_read: {id: bt, offset: !lambda 'return id(bt_found_page) * 16;',index: 11, on_read: [{lvgl.widget.update: {id: set_bt_found_11, hidden: !lambda 'return paired;'}}, {lvgl.label.update: {id: set_bt_found_11_icon, text: !lambda 'return kind == static_cast<int>(bt_host::DeviceKind::AUDIO) ? LV_SYMBOL_AUDIO : kind == static_cast<int>(bt_host::DeviceKind::HID) ? LV_SYMBOL_KEYBOARD : LV_SYMBOL_BELL;'}}, {lvgl.label.update: {id: set_bt_found_11_name, text: !lambda 'return name.empty() ? address : name;'}}, {lvgl.widget.update: {id: set_bt_found_11_mac, hidden: !lambda 'return name.empty();'}}, {lvgl.label.update: {id: set_bt_found_11_mac, text: !lambda 'return address;'}}, {lvgl.widget.update: {id: set_bt_found_11_le, hidden: !lambda 'return !le;'}}, {lvgl.widget.update: {id: set_bt_found_11_classic, hidden: !lambda 'return le;'}}], on_missing: [{lvgl.widget.hide: set_bt_found_11}]}
+      - bt_offload.found_read: {id: bt, offset: !lambda 'return id(bt_found_page) * 16;',index: 12, on_read: [{lvgl.widget.update: {id: set_bt_found_12, hidden: !lambda 'return paired;'}}, {lvgl.label.update: {id: set_bt_found_12_icon, text: !lambda 'return kind == static_cast<int>(bt_host::DeviceKind::AUDIO) ? LV_SYMBOL_AUDIO : kind == static_cast<int>(bt_host::DeviceKind::HID) ? LV_SYMBOL_KEYBOARD : LV_SYMBOL_BELL;'}}, {lvgl.label.update: {id: set_bt_found_12_name, text: !lambda 'return name.empty() ? address : name;'}}, {lvgl.widget.update: {id: set_bt_found_12_mac, hidden: !lambda 'return name.empty();'}}, {lvgl.label.update: {id: set_bt_found_12_mac, text: !lambda 'return address;'}}, {lvgl.widget.update: {id: set_bt_found_12_le, hidden: !lambda 'return !le;'}}, {lvgl.widget.update: {id: set_bt_found_12_classic, hidden: !lambda 'return le;'}}], on_missing: [{lvgl.widget.hide: set_bt_found_12}]}
+      - bt_offload.found_read: {id: bt, offset: !lambda 'return id(bt_found_page) * 16;',index: 13, on_read: [{lvgl.widget.update: {id: set_bt_found_13, hidden: !lambda 'return paired;'}}, {lvgl.label.update: {id: set_bt_found_13_icon, text: !lambda 'return kind == static_cast<int>(bt_host::DeviceKind::AUDIO) ? LV_SYMBOL_AUDIO : kind == static_cast<int>(bt_host::DeviceKind::HID) ? LV_SYMBOL_KEYBOARD : LV_SYMBOL_BELL;'}}, {lvgl.label.update: {id: set_bt_found_13_name, text: !lambda 'return name.empty() ? address : name;'}}, {lvgl.widget.update: {id: set_bt_found_13_mac, hidden: !lambda 'return name.empty();'}}, {lvgl.label.update: {id: set_bt_found_13_mac, text: !lambda 'return address;'}}, {lvgl.widget.update: {id: set_bt_found_13_le, hidden: !lambda 'return !le;'}}, {lvgl.widget.update: {id: set_bt_found_13_classic, hidden: !lambda 'return le;'}}], on_missing: [{lvgl.widget.hide: set_bt_found_13}]}
+      - bt_offload.found_read: {id: bt, offset: !lambda 'return id(bt_found_page) * 16;',index: 14, on_read: [{lvgl.widget.update: {id: set_bt_found_14, hidden: !lambda 'return paired;'}}, {lvgl.label.update: {id: set_bt_found_14_icon, text: !lambda 'return kind == static_cast<int>(bt_host::DeviceKind::AUDIO) ? LV_SYMBOL_AUDIO : kind == static_cast<int>(bt_host::DeviceKind::HID) ? LV_SYMBOL_KEYBOARD : LV_SYMBOL_BELL;'}}, {lvgl.label.update: {id: set_bt_found_14_name, text: !lambda 'return name.empty() ? address : name;'}}, {lvgl.widget.update: {id: set_bt_found_14_mac, hidden: !lambda 'return name.empty();'}}, {lvgl.label.update: {id: set_bt_found_14_mac, text: !lambda 'return address;'}}, {lvgl.widget.update: {id: set_bt_found_14_le, hidden: !lambda 'return !le;'}}, {lvgl.widget.update: {id: set_bt_found_14_classic, hidden: !lambda 'return le;'}}], on_missing: [{lvgl.widget.hide: set_bt_found_14}]}
+      - bt_offload.found_read: {id: bt, offset: !lambda 'return id(bt_found_page) * 16;',index: 15, on_read: [{lvgl.widget.update: {id: set_bt_found_15, hidden: !lambda 'return paired;'}}, {lvgl.label.update: {id: set_bt_found_15_icon, text: !lambda 'return kind == static_cast<int>(bt_host::DeviceKind::AUDIO) ? LV_SYMBOL_AUDIO : kind == static_cast<int>(bt_host::DeviceKind::HID) ? LV_SYMBOL_KEYBOARD : LV_SYMBOL_BELL;'}}, {lvgl.label.update: {id: set_bt_found_15_name, text: !lambda 'return name.empty() ? address : name;'}}, {lvgl.widget.update: {id: set_bt_found_15_mac, hidden: !lambda 'return name.empty();'}}, {lvgl.label.update: {id: set_bt_found_15_mac, text: !lambda 'return address;'}}, {lvgl.widget.update: {id: set_bt_found_15_le, hidden: !lambda 'return !le;'}}, {lvgl.widget.update: {id: set_bt_found_15_classic, hidden: !lambda 'return le;'}}], on_missing: [{lvgl.widget.hide: set_bt_found_15}]}
+      - lvgl.widget.update: {id: set_bt_found_pager, hidden: !lambda 'return id(bt_found_count) <= 16;'}
+      - lvgl.widget.update: {id: set_bt_found_prev, state: {disabled: !lambda 'return id(bt_found_page) == 0;'}}
+      - lvgl.widget.update: {id: set_bt_found_next, state: {disabled: !lambda 'return (id(bt_found_page) + 1) * 16 >= id(bt_found_count);'}}
+      - lvgl.label.update:
+          id: set_bt_found_pager_text
+          text:
+            format: "%d - %d / %d"
+            args: ['id(bt_found_page) * 16 + 1', 'std::min((id(bt_found_page) + 1) * 16, id(bt_found_count))', 'id(bt_found_count)']
+
+  - id: bt_paired_fill
+    then:
+      - bt_offload.record_read: {id: bt, offset: !lambda 'return id(bt_paired_page) * 16;',index: 0, on_read: [{lvgl.widget.show: set_bt_paired_0}, {lvgl.label.update: {id: set_bt_paired_0_icon, text: !lambda 'return pairing_slot ? "\U000F02CB" : (kinds & hid::HID_DEVICE_KEYBOARD) ? "\U000F030C" : (kinds & hid::HID_DEVICE_GAMEPAD) ? "\U000F0297" : (kinds & hid::HID_DEVICE_MOUSE) ? "\U000F037D" : (kinds & hid::HID_DEVICE_REMOTE) ? "\U000F0454" : "\U000F030C";'}}, {lvgl.widget.update: {id: set_bt_paired_0_name, hidden: !lambda 'return name.empty();'}}, {lvgl.label.update: {id: set_bt_paired_0_name, text: !lambda 'return name;'}}, {lvgl.widget.update: {id: set_bt_paired_0_noname, hidden: !lambda 'return !name.empty();'}}, {lvgl.label.update: {id: set_bt_paired_0_state, text: !lambda 'return address + (le ? ", LE" : ", Classic") + (connected ? ", connected" : "");'}}, {lvgl.widget.update: {id: set_bt_paired_0_state, state: {checked: !lambda 'return connected;'}}}, {lvgl.label.update: {id: set_bt_paired_0_connect_icon, text: !lambda 'return connected ? LV_SYMBOL_CLOSE : LV_SYMBOL_LOOP;'}}, {lvgl.widget.update: {id: set_bt_paired_0_connect_text, hidden: !lambda 'return connected;'}}, {lvgl.widget.update: {id: set_bt_paired_0_disconnect_text, hidden: !lambda 'return !connected;'}}], on_missing: [{lvgl.widget.hide: set_bt_paired_0}]}
+      - bt_offload.record_read: {id: bt, offset: !lambda 'return id(bt_paired_page) * 16;',index: 1, on_read: [{lvgl.widget.show: set_bt_paired_1}, {lvgl.label.update: {id: set_bt_paired_1_icon, text: !lambda 'return pairing_slot ? "\U000F02CB" : (kinds & hid::HID_DEVICE_KEYBOARD) ? "\U000F030C" : (kinds & hid::HID_DEVICE_GAMEPAD) ? "\U000F0297" : (kinds & hid::HID_DEVICE_MOUSE) ? "\U000F037D" : (kinds & hid::HID_DEVICE_REMOTE) ? "\U000F0454" : "\U000F030C";'}}, {lvgl.widget.update: {id: set_bt_paired_1_name, hidden: !lambda 'return name.empty();'}}, {lvgl.label.update: {id: set_bt_paired_1_name, text: !lambda 'return name;'}}, {lvgl.widget.update: {id: set_bt_paired_1_noname, hidden: !lambda 'return !name.empty();'}}, {lvgl.label.update: {id: set_bt_paired_1_state, text: !lambda 'return address + (le ? ", LE" : ", Classic") + (connected ? ", connected" : "");'}}, {lvgl.widget.update: {id: set_bt_paired_1_state, state: {checked: !lambda 'return connected;'}}}, {lvgl.label.update: {id: set_bt_paired_1_connect_icon, text: !lambda 'return connected ? LV_SYMBOL_CLOSE : LV_SYMBOL_LOOP;'}}, {lvgl.widget.update: {id: set_bt_paired_1_connect_text, hidden: !lambda 'return connected;'}}, {lvgl.widget.update: {id: set_bt_paired_1_disconnect_text, hidden: !lambda 'return !connected;'}}], on_missing: [{lvgl.widget.hide: set_bt_paired_1}]}
+      - bt_offload.record_read: {id: bt, offset: !lambda 'return id(bt_paired_page) * 16;',index: 2, on_read: [{lvgl.widget.show: set_bt_paired_2}, {lvgl.label.update: {id: set_bt_paired_2_icon, text: !lambda 'return pairing_slot ? "\U000F02CB" : (kinds & hid::HID_DEVICE_KEYBOARD) ? "\U000F030C" : (kinds & hid::HID_DEVICE_GAMEPAD) ? "\U000F0297" : (kinds & hid::HID_DEVICE_MOUSE) ? "\U000F037D" : (kinds & hid::HID_DEVICE_REMOTE) ? "\U000F0454" : "\U000F030C";'}}, {lvgl.widget.update: {id: set_bt_paired_2_name, hidden: !lambda 'return name.empty();'}}, {lvgl.label.update: {id: set_bt_paired_2_name, text: !lambda 'return name;'}}, {lvgl.widget.update: {id: set_bt_paired_2_noname, hidden: !lambda 'return !name.empty();'}}, {lvgl.label.update: {id: set_bt_paired_2_state, text: !lambda 'return address + (le ? ", LE" : ", Classic") + (connected ? ", connected" : "");'}}, {lvgl.widget.update: {id: set_bt_paired_2_state, state: {checked: !lambda 'return connected;'}}}, {lvgl.label.update: {id: set_bt_paired_2_connect_icon, text: !lambda 'return connected ? LV_SYMBOL_CLOSE : LV_SYMBOL_LOOP;'}}, {lvgl.widget.update: {id: set_bt_paired_2_connect_text, hidden: !lambda 'return connected;'}}, {lvgl.widget.update: {id: set_bt_paired_2_disconnect_text, hidden: !lambda 'return !connected;'}}], on_missing: [{lvgl.widget.hide: set_bt_paired_2}]}
+      - bt_offload.record_read: {id: bt, offset: !lambda 'return id(bt_paired_page) * 16;',index: 3, on_read: [{lvgl.widget.show: set_bt_paired_3}, {lvgl.label.update: {id: set_bt_paired_3_icon, text: !lambda 'return pairing_slot ? "\U000F02CB" : (kinds & hid::HID_DEVICE_KEYBOARD) ? "\U000F030C" : (kinds & hid::HID_DEVICE_GAMEPAD) ? "\U000F0297" : (kinds & hid::HID_DEVICE_MOUSE) ? "\U000F037D" : (kinds & hid::HID_DEVICE_REMOTE) ? "\U000F0454" : "\U000F030C";'}}, {lvgl.widget.update: {id: set_bt_paired_3_name, hidden: !lambda 'return name.empty();'}}, {lvgl.label.update: {id: set_bt_paired_3_name, text: !lambda 'return name;'}}, {lvgl.widget.update: {id: set_bt_paired_3_noname, hidden: !lambda 'return !name.empty();'}}, {lvgl.label.update: {id: set_bt_paired_3_state, text: !lambda 'return address + (le ? ", LE" : ", Classic") + (connected ? ", connected" : "");'}}, {lvgl.widget.update: {id: set_bt_paired_3_state, state: {checked: !lambda 'return connected;'}}}, {lvgl.label.update: {id: set_bt_paired_3_connect_icon, text: !lambda 'return connected ? LV_SYMBOL_CLOSE : LV_SYMBOL_LOOP;'}}, {lvgl.widget.update: {id: set_bt_paired_3_connect_text, hidden: !lambda 'return connected;'}}, {lvgl.widget.update: {id: set_bt_paired_3_disconnect_text, hidden: !lambda 'return !connected;'}}], on_missing: [{lvgl.widget.hide: set_bt_paired_3}]}
+      - bt_offload.record_read: {id: bt, offset: !lambda 'return id(bt_paired_page) * 16;',index: 4, on_read: [{lvgl.widget.show: set_bt_paired_4}, {lvgl.label.update: {id: set_bt_paired_4_icon, text: !lambda 'return pairing_slot ? "\U000F02CB" : (kinds & hid::HID_DEVICE_KEYBOARD) ? "\U000F030C" : (kinds & hid::HID_DEVICE_GAMEPAD) ? "\U000F0297" : (kinds & hid::HID_DEVICE_MOUSE) ? "\U000F037D" : (kinds & hid::HID_DEVICE_REMOTE) ? "\U000F0454" : "\U000F030C";'}}, {lvgl.widget.update: {id: set_bt_paired_4_name, hidden: !lambda 'return name.empty();'}}, {lvgl.label.update: {id: set_bt_paired_4_name, text: !lambda 'return name;'}}, {lvgl.widget.update: {id: set_bt_paired_4_noname, hidden: !lambda 'return !name.empty();'}}, {lvgl.label.update: {id: set_bt_paired_4_state, text: !lambda 'return address + (le ? ", LE" : ", Classic") + (connected ? ", connected" : "");'}}, {lvgl.widget.update: {id: set_bt_paired_4_state, state: {checked: !lambda 'return connected;'}}}, {lvgl.label.update: {id: set_bt_paired_4_connect_icon, text: !lambda 'return connected ? LV_SYMBOL_CLOSE : LV_SYMBOL_LOOP;'}}, {lvgl.widget.update: {id: set_bt_paired_4_connect_text, hidden: !lambda 'return connected;'}}, {lvgl.widget.update: {id: set_bt_paired_4_disconnect_text, hidden: !lambda 'return !connected;'}}], on_missing: [{lvgl.widget.hide: set_bt_paired_4}]}
+      - bt_offload.record_read: {id: bt, offset: !lambda 'return id(bt_paired_page) * 16;',index: 5, on_read: [{lvgl.widget.show: set_bt_paired_5}, {lvgl.label.update: {id: set_bt_paired_5_icon, text: !lambda 'return pairing_slot ? "\U000F02CB" : (kinds & hid::HID_DEVICE_KEYBOARD) ? "\U000F030C" : (kinds & hid::HID_DEVICE_GAMEPAD) ? "\U000F0297" : (kinds & hid::HID_DEVICE_MOUSE) ? "\U000F037D" : (kinds & hid::HID_DEVICE_REMOTE) ? "\U000F0454" : "\U000F030C";'}}, {lvgl.widget.update: {id: set_bt_paired_5_name, hidden: !lambda 'return name.empty();'}}, {lvgl.label.update: {id: set_bt_paired_5_name, text: !lambda 'return name;'}}, {lvgl.widget.update: {id: set_bt_paired_5_noname, hidden: !lambda 'return !name.empty();'}}, {lvgl.label.update: {id: set_bt_paired_5_state, text: !lambda 'return address + (le ? ", LE" : ", Classic") + (connected ? ", connected" : "");'}}, {lvgl.widget.update: {id: set_bt_paired_5_state, state: {checked: !lambda 'return connected;'}}}, {lvgl.label.update: {id: set_bt_paired_5_connect_icon, text: !lambda 'return connected ? LV_SYMBOL_CLOSE : LV_SYMBOL_LOOP;'}}, {lvgl.widget.update: {id: set_bt_paired_5_connect_text, hidden: !lambda 'return connected;'}}, {lvgl.widget.update: {id: set_bt_paired_5_disconnect_text, hidden: !lambda 'return !connected;'}}], on_missing: [{lvgl.widget.hide: set_bt_paired_5}]}
+      - bt_offload.record_read: {id: bt, offset: !lambda 'return id(bt_paired_page) * 16;',index: 6, on_read: [{lvgl.widget.show: set_bt_paired_6}, {lvgl.label.update: {id: set_bt_paired_6_icon, text: !lambda 'return pairing_slot ? "\U000F02CB" : (kinds & hid::HID_DEVICE_KEYBOARD) ? "\U000F030C" : (kinds & hid::HID_DEVICE_GAMEPAD) ? "\U000F0297" : (kinds & hid::HID_DEVICE_MOUSE) ? "\U000F037D" : (kinds & hid::HID_DEVICE_REMOTE) ? "\U000F0454" : "\U000F030C";'}}, {lvgl.widget.update: {id: set_bt_paired_6_name, hidden: !lambda 'return name.empty();'}}, {lvgl.label.update: {id: set_bt_paired_6_name, text: !lambda 'return name;'}}, {lvgl.widget.update: {id: set_bt_paired_6_noname, hidden: !lambda 'return !name.empty();'}}, {lvgl.label.update: {id: set_bt_paired_6_state, text: !lambda 'return address + (le ? ", LE" : ", Classic") + (connected ? ", connected" : "");'}}, {lvgl.widget.update: {id: set_bt_paired_6_state, state: {checked: !lambda 'return connected;'}}}, {lvgl.label.update: {id: set_bt_paired_6_connect_icon, text: !lambda 'return connected ? LV_SYMBOL_CLOSE : LV_SYMBOL_LOOP;'}}, {lvgl.widget.update: {id: set_bt_paired_6_connect_text, hidden: !lambda 'return connected;'}}, {lvgl.widget.update: {id: set_bt_paired_6_disconnect_text, hidden: !lambda 'return !connected;'}}], on_missing: [{lvgl.widget.hide: set_bt_paired_6}]}
+      - bt_offload.record_read: {id: bt, offset: !lambda 'return id(bt_paired_page) * 16;',index: 7, on_read: [{lvgl.widget.show: set_bt_paired_7}, {lvgl.label.update: {id: set_bt_paired_7_icon, text: !lambda 'return pairing_slot ? "\U000F02CB" : (kinds & hid::HID_DEVICE_KEYBOARD) ? "\U000F030C" : (kinds & hid::HID_DEVICE_GAMEPAD) ? "\U000F0297" : (kinds & hid::HID_DEVICE_MOUSE) ? "\U000F037D" : (kinds & hid::HID_DEVICE_REMOTE) ? "\U000F0454" : "\U000F030C";'}}, {lvgl.widget.update: {id: set_bt_paired_7_name, hidden: !lambda 'return name.empty();'}}, {lvgl.label.update: {id: set_bt_paired_7_name, text: !lambda 'return name;'}}, {lvgl.widget.update: {id: set_bt_paired_7_noname, hidden: !lambda 'return !name.empty();'}}, {lvgl.label.update: {id: set_bt_paired_7_state, text: !lambda 'return address + (le ? ", LE" : ", Classic") + (connected ? ", connected" : "");'}}, {lvgl.widget.update: {id: set_bt_paired_7_state, state: {checked: !lambda 'return connected;'}}}, {lvgl.label.update: {id: set_bt_paired_7_connect_icon, text: !lambda 'return connected ? LV_SYMBOL_CLOSE : LV_SYMBOL_LOOP;'}}, {lvgl.widget.update: {id: set_bt_paired_7_connect_text, hidden: !lambda 'return connected;'}}, {lvgl.widget.update: {id: set_bt_paired_7_disconnect_text, hidden: !lambda 'return !connected;'}}], on_missing: [{lvgl.widget.hide: set_bt_paired_7}]}
+      - bt_offload.record_read: {id: bt, offset: !lambda 'return id(bt_paired_page) * 16;',index: 8, on_read: [{lvgl.widget.show: set_bt_paired_8}, {lvgl.label.update: {id: set_bt_paired_8_icon, text: !lambda 'return pairing_slot ? "\U000F02CB" : (kinds & hid::HID_DEVICE_KEYBOARD) ? "\U000F030C" : (kinds & hid::HID_DEVICE_GAMEPAD) ? "\U000F0297" : (kinds & hid::HID_DEVICE_MOUSE) ? "\U000F037D" : (kinds & hid::HID_DEVICE_REMOTE) ? "\U000F0454" : "\U000F030C";'}}, {lvgl.widget.update: {id: set_bt_paired_8_name, hidden: !lambda 'return name.empty();'}}, {lvgl.label.update: {id: set_bt_paired_8_name, text: !lambda 'return name;'}}, {lvgl.widget.update: {id: set_bt_paired_8_noname, hidden: !lambda 'return !name.empty();'}}, {lvgl.label.update: {id: set_bt_paired_8_state, text: !lambda 'return address + (le ? ", LE" : ", Classic") + (connected ? ", connected" : "");'}}, {lvgl.widget.update: {id: set_bt_paired_8_state, state: {checked: !lambda 'return connected;'}}}, {lvgl.label.update: {id: set_bt_paired_8_connect_icon, text: !lambda 'return connected ? LV_SYMBOL_CLOSE : LV_SYMBOL_LOOP;'}}, {lvgl.widget.update: {id: set_bt_paired_8_connect_text, hidden: !lambda 'return connected;'}}, {lvgl.widget.update: {id: set_bt_paired_8_disconnect_text, hidden: !lambda 'return !connected;'}}], on_missing: [{lvgl.widget.hide: set_bt_paired_8}]}
+      - bt_offload.record_read: {id: bt, offset: !lambda 'return id(bt_paired_page) * 16;',index: 9, on_read: [{lvgl.widget.show: set_bt_paired_9}, {lvgl.label.update: {id: set_bt_paired_9_icon, text: !lambda 'return pairing_slot ? "\U000F02CB" : (kinds & hid::HID_DEVICE_KEYBOARD) ? "\U000F030C" : (kinds & hid::HID_DEVICE_GAMEPAD) ? "\U000F0297" : (kinds & hid::HID_DEVICE_MOUSE) ? "\U000F037D" : (kinds & hid::HID_DEVICE_REMOTE) ? "\U000F0454" : "\U000F030C";'}}, {lvgl.widget.update: {id: set_bt_paired_9_name, hidden: !lambda 'return name.empty();'}}, {lvgl.label.update: {id: set_bt_paired_9_name, text: !lambda 'return name;'}}, {lvgl.widget.update: {id: set_bt_paired_9_noname, hidden: !lambda 'return !name.empty();'}}, {lvgl.label.update: {id: set_bt_paired_9_state, text: !lambda 'return address + (le ? ", LE" : ", Classic") + (connected ? ", connected" : "");'}}, {lvgl.widget.update: {id: set_bt_paired_9_state, state: {checked: !lambda 'return connected;'}}}, {lvgl.label.update: {id: set_bt_paired_9_connect_icon, text: !lambda 'return connected ? LV_SYMBOL_CLOSE : LV_SYMBOL_LOOP;'}}, {lvgl.widget.update: {id: set_bt_paired_9_connect_text, hidden: !lambda 'return connected;'}}, {lvgl.widget.update: {id: set_bt_paired_9_disconnect_text, hidden: !lambda 'return !connected;'}}], on_missing: [{lvgl.widget.hide: set_bt_paired_9}]}
+      - bt_offload.record_read: {id: bt, offset: !lambda 'return id(bt_paired_page) * 16;',index: 10, on_read: [{lvgl.widget.show: set_bt_paired_10}, {lvgl.label.update: {id: set_bt_paired_10_icon, text: !lambda 'return pairing_slot ? "\U000F02CB" : (kinds & hid::HID_DEVICE_KEYBOARD) ? "\U000F030C" : (kinds & hid::HID_DEVICE_GAMEPAD) ? "\U000F0297" : (kinds & hid::HID_DEVICE_MOUSE) ? "\U000F037D" : (kinds & hid::HID_DEVICE_REMOTE) ? "\U000F0454" : "\U000F030C";'}}, {lvgl.widget.update: {id: set_bt_paired_10_name, hidden: !lambda 'return name.empty();'}}, {lvgl.label.update: {id: set_bt_paired_10_name, text: !lambda 'return name;'}}, {lvgl.widget.update: {id: set_bt_paired_10_noname, hidden: !lambda 'return !name.empty();'}}, {lvgl.label.update: {id: set_bt_paired_10_state, text: !lambda 'return address + (le ? ", LE" : ", Classic") + (connected ? ", connected" : "");'}}, {lvgl.widget.update: {id: set_bt_paired_10_state, state: {checked: !lambda 'return connected;'}}}, {lvgl.label.update: {id: set_bt_paired_10_connect_icon, text: !lambda 'return connected ? LV_SYMBOL_CLOSE : LV_SYMBOL_LOOP;'}}, {lvgl.widget.update: {id: set_bt_paired_10_connect_text, hidden: !lambda 'return connected;'}}, {lvgl.widget.update: {id: set_bt_paired_10_disconnect_text, hidden: !lambda 'return !connected;'}}], on_missing: [{lvgl.widget.hide: set_bt_paired_10}]}
+      - bt_offload.record_read: {id: bt, offset: !lambda 'return id(bt_paired_page) * 16;',index: 11, on_read: [{lvgl.widget.show: set_bt_paired_11}, {lvgl.label.update: {id: set_bt_paired_11_icon, text: !lambda 'return pairing_slot ? "\U000F02CB" : (kinds & hid::HID_DEVICE_KEYBOARD) ? "\U000F030C" : (kinds & hid::HID_DEVICE_GAMEPAD) ? "\U000F0297" : (kinds & hid::HID_DEVICE_MOUSE) ? "\U000F037D" : (kinds & hid::HID_DEVICE_REMOTE) ? "\U000F0454" : "\U000F030C";'}}, {lvgl.widget.update: {id: set_bt_paired_11_name, hidden: !lambda 'return name.empty();'}}, {lvgl.label.update: {id: set_bt_paired_11_name, text: !lambda 'return name;'}}, {lvgl.widget.update: {id: set_bt_paired_11_noname, hidden: !lambda 'return !name.empty();'}}, {lvgl.label.update: {id: set_bt_paired_11_state, text: !lambda 'return address + (le ? ", LE" : ", Classic") + (connected ? ", connected" : "");'}}, {lvgl.widget.update: {id: set_bt_paired_11_state, state: {checked: !lambda 'return connected;'}}}, {lvgl.label.update: {id: set_bt_paired_11_connect_icon, text: !lambda 'return connected ? LV_SYMBOL_CLOSE : LV_SYMBOL_LOOP;'}}, {lvgl.widget.update: {id: set_bt_paired_11_connect_text, hidden: !lambda 'return connected;'}}, {lvgl.widget.update: {id: set_bt_paired_11_disconnect_text, hidden: !lambda 'return !connected;'}}], on_missing: [{lvgl.widget.hide: set_bt_paired_11}]}
+      - bt_offload.record_read: {id: bt, offset: !lambda 'return id(bt_paired_page) * 16;',index: 12, on_read: [{lvgl.widget.show: set_bt_paired_12}, {lvgl.label.update: {id: set_bt_paired_12_icon, text: !lambda 'return pairing_slot ? "\U000F02CB" : (kinds & hid::HID_DEVICE_KEYBOARD) ? "\U000F030C" : (kinds & hid::HID_DEVICE_GAMEPAD) ? "\U000F0297" : (kinds & hid::HID_DEVICE_MOUSE) ? "\U000F037D" : (kinds & hid::HID_DEVICE_REMOTE) ? "\U000F0454" : "\U000F030C";'}}, {lvgl.widget.update: {id: set_bt_paired_12_name, hidden: !lambda 'return name.empty();'}}, {lvgl.label.update: {id: set_bt_paired_12_name, text: !lambda 'return name;'}}, {lvgl.widget.update: {id: set_bt_paired_12_noname, hidden: !lambda 'return !name.empty();'}}, {lvgl.label.update: {id: set_bt_paired_12_state, text: !lambda 'return address + (le ? ", LE" : ", Classic") + (connected ? ", connected" : "");'}}, {lvgl.widget.update: {id: set_bt_paired_12_state, state: {checked: !lambda 'return connected;'}}}, {lvgl.label.update: {id: set_bt_paired_12_connect_icon, text: !lambda 'return connected ? LV_SYMBOL_CLOSE : LV_SYMBOL_LOOP;'}}, {lvgl.widget.update: {id: set_bt_paired_12_connect_text, hidden: !lambda 'return connected;'}}, {lvgl.widget.update: {id: set_bt_paired_12_disconnect_text, hidden: !lambda 'return !connected;'}}], on_missing: [{lvgl.widget.hide: set_bt_paired_12}]}
+      - bt_offload.record_read: {id: bt, offset: !lambda 'return id(bt_paired_page) * 16;',index: 13, on_read: [{lvgl.widget.show: set_bt_paired_13}, {lvgl.label.update: {id: set_bt_paired_13_icon, text: !lambda 'return pairing_slot ? "\U000F02CB" : (kinds & hid::HID_DEVICE_KEYBOARD) ? "\U000F030C" : (kinds & hid::HID_DEVICE_GAMEPAD) ? "\U000F0297" : (kinds & hid::HID_DEVICE_MOUSE) ? "\U000F037D" : (kinds & hid::HID_DEVICE_REMOTE) ? "\U000F0454" : "\U000F030C";'}}, {lvgl.widget.update: {id: set_bt_paired_13_name, hidden: !lambda 'return name.empty();'}}, {lvgl.label.update: {id: set_bt_paired_13_name, text: !lambda 'return name;'}}, {lvgl.widget.update: {id: set_bt_paired_13_noname, hidden: !lambda 'return !name.empty();'}}, {lvgl.label.update: {id: set_bt_paired_13_state, text: !lambda 'return address + (le ? ", LE" : ", Classic") + (connected ? ", connected" : "");'}}, {lvgl.widget.update: {id: set_bt_paired_13_state, state: {checked: !lambda 'return connected;'}}}, {lvgl.label.update: {id: set_bt_paired_13_connect_icon, text: !lambda 'return connected ? LV_SYMBOL_CLOSE : LV_SYMBOL_LOOP;'}}, {lvgl.widget.update: {id: set_bt_paired_13_connect_text, hidden: !lambda 'return connected;'}}, {lvgl.widget.update: {id: set_bt_paired_13_disconnect_text, hidden: !lambda 'return !connected;'}}], on_missing: [{lvgl.widget.hide: set_bt_paired_13}]}
+      - bt_offload.record_read: {id: bt, offset: !lambda 'return id(bt_paired_page) * 16;',index: 14, on_read: [{lvgl.widget.show: set_bt_paired_14}, {lvgl.label.update: {id: set_bt_paired_14_icon, text: !lambda 'return pairing_slot ? "\U000F02CB" : (kinds & hid::HID_DEVICE_KEYBOARD) ? "\U000F030C" : (kinds & hid::HID_DEVICE_GAMEPAD) ? "\U000F0297" : (kinds & hid::HID_DEVICE_MOUSE) ? "\U000F037D" : (kinds & hid::HID_DEVICE_REMOTE) ? "\U000F0454" : "\U000F030C";'}}, {lvgl.widget.update: {id: set_bt_paired_14_name, hidden: !lambda 'return name.empty();'}}, {lvgl.label.update: {id: set_bt_paired_14_name, text: !lambda 'return name;'}}, {lvgl.widget.update: {id: set_bt_paired_14_noname, hidden: !lambda 'return !name.empty();'}}, {lvgl.label.update: {id: set_bt_paired_14_state, text: !lambda 'return address + (le ? ", LE" : ", Classic") + (connected ? ", connected" : "");'}}, {lvgl.widget.update: {id: set_bt_paired_14_state, state: {checked: !lambda 'return connected;'}}}, {lvgl.label.update: {id: set_bt_paired_14_connect_icon, text: !lambda 'return connected ? LV_SYMBOL_CLOSE : LV_SYMBOL_LOOP;'}}, {lvgl.widget.update: {id: set_bt_paired_14_connect_text, hidden: !lambda 'return connected;'}}, {lvgl.widget.update: {id: set_bt_paired_14_disconnect_text, hidden: !lambda 'return !connected;'}}], on_missing: [{lvgl.widget.hide: set_bt_paired_14}]}
+      - bt_offload.record_read: {id: bt, offset: !lambda 'return id(bt_paired_page) * 16;',index: 15, on_read: [{lvgl.widget.show: set_bt_paired_15}, {lvgl.label.update: {id: set_bt_paired_15_icon, text: !lambda 'return pairing_slot ? "\U000F02CB" : (kinds & hid::HID_DEVICE_KEYBOARD) ? "\U000F030C" : (kinds & hid::HID_DEVICE_GAMEPAD) ? "\U000F0297" : (kinds & hid::HID_DEVICE_MOUSE) ? "\U000F037D" : (kinds & hid::HID_DEVICE_REMOTE) ? "\U000F0454" : "\U000F030C";'}}, {lvgl.widget.update: {id: set_bt_paired_15_name, hidden: !lambda 'return name.empty();'}}, {lvgl.label.update: {id: set_bt_paired_15_name, text: !lambda 'return name;'}}, {lvgl.widget.update: {id: set_bt_paired_15_noname, hidden: !lambda 'return !name.empty();'}}, {lvgl.label.update: {id: set_bt_paired_15_state, text: !lambda 'return address + (le ? ", LE" : ", Classic") + (connected ? ", connected" : "");'}}, {lvgl.widget.update: {id: set_bt_paired_15_state, state: {checked: !lambda 'return connected;'}}}, {lvgl.label.update: {id: set_bt_paired_15_connect_icon, text: !lambda 'return connected ? LV_SYMBOL_CLOSE : LV_SYMBOL_LOOP;'}}, {lvgl.widget.update: {id: set_bt_paired_15_connect_text, hidden: !lambda 'return connected;'}}, {lvgl.widget.update: {id: set_bt_paired_15_disconnect_text, hidden: !lambda 'return !connected;'}}], on_missing: [{lvgl.widget.hide: set_bt_paired_15}]}
+      - lvgl.widget.update: {id: set_bt_paired_pager, hidden: !lambda 'return id(bt_paired_count) <= 16;'}
+      - lvgl.widget.update: {id: set_bt_paired_prev, state: {disabled: !lambda 'return id(bt_paired_page) == 0;'}}
+      - lvgl.widget.update: {id: set_bt_paired_next, state: {disabled: !lambda 'return (id(bt_paired_page) + 1) * 16 >= id(bt_paired_count);'}}
+      - lvgl.label.update:
+          id: set_bt_paired_pager_text
+          text:
+            format: "%d - %d / %d"
+            args: ['id(bt_paired_page) * 16 + 1', 'std::min((id(bt_paired_page) + 1) * 16, id(bt_paired_count))', 'id(bt_paired_count)']
 
 lvgl:
   top_layer:
@@ -118,7 +363,7 @@ lvgl:
           on_click:
             - if:
                 condition:
-                  lambda: 'return lv_obj_has_flag(id(bt_pair_entry), LV_OBJ_FLAG_HIDDEN);'
+                  lvgl.widget.is_hidden: bt_pair_entry
                 then:
                   - script.execute: bt_pair_cancel
           layout:
@@ -174,13 +419,16 @@ lvgl:
                       one_line: true
                       max_length: 16
                       on_click:
-                        - lambda: |-
-                            lv_obj_t *kb = id(spice_kb)->obj;
-                            lv_keyboard_set_textarea(kb, id(bt_pair_code));
-                            lv_keyboard_set_mode(kb, LV_KEYBOARD_MODE_NUMBER);
-                            id(osk_set)(true);
-                            lv_obj_move_foreground(kb);
-                            lv_obj_align(id(bt_pair_box), LV_ALIGN_TOP_MID, 0, 8);
+                        - lvgl.keyboard.open:
+                            id: spice_kb
+                            textarea: bt_pair_code
+                            mode: NUMBER
+                            pointer_only: false
+                        - lvgl.widget.update:
+                            id: bt_pair_box
+                            align: TOP_MID
+                            x: 0
+                            y: 8
                   - obj:
                       styles: plain_style
                       width: 100%
@@ -196,7 +444,9 @@ lvgl:
                             styles: button_style
                             height: 44
                             on_click:
-                              - lambda: 'id(bt).pair_cancel();'
+                              - delay: 0ms
+                              - bt_offload.pair_cancel:
+                                  id: bt
                               - script.execute: bt_code_close
                             widgets:
                               - label:
@@ -206,13 +456,23 @@ lvgl:
                             styles: button_style
                             height: 44
                             on_click:
-                              - lambda: |-
-                                  const std::string code = lv_textarea_get_text(id(bt_pair_code));
-                                  const bool pin = std::strncmp(lv_label_get_text(id(bt_pair_label)), "Enter the PIN", 13) == 0;
-                                  id(bt).pair_reply(code);
-                                  id(bt_code_close)->execute();
-                                  if (pin)
-                                    id(bt_pair_show)->execute("Type " + code + " on the device, then press Enter");
+                              - delay: 0ms
+                              - if:
+                                  condition:
+                                    bt_offload.code_is_pin: bt
+                                  then:
+                                    - bt_offload.pair_reply:
+                                        id: bt
+                                        code: !lambda 'return std::string(lv_textarea_get_text(id(bt_pair_code)));'
+                                    - script.execute: bt_code_close
+                                    - script.execute:
+                                        id: bt_pair_show
+                                        message: !lambda 'return "Type " + std::string(lv_textarea_get_text(id(bt_pair_code))) + " on the device, then press Enter";'
+                                  else:
+                                    - bt_offload.pair_reply:
+                                        id: bt
+                                        code: !lambda 'return std::string(lv_textarea_get_text(id(bt_pair_code)));'
+                                    - script.execute: bt_code_close
                             widgets:
                               - label:
                                   align: center
@@ -253,6 +513,269 @@ lvgl:
                       if (!id(lvgl_ui).is_paused())
                         lv_obj_set_hidden(id(bt_toast), true);
 
+      - obj:
+          id: set_bt_page
+          styles: plain_style
+          width: 100%
+          pad_all: 20
+          scroll_dir: VER
+          hidden: true
+          layout:
+            type: flex
+            flex_flow: column
+            pad_row: 12
+          widgets:
+            - obj:
+                styles: plain_style
+                width: 100%
+                height: size_content
+                scrollable: false
+                clickable: false
+                layout:
+                  type: flex
+                  flex_flow: row
+                  flex_align_main: end
+                  flex_align_cross: center
+                  flex_align_track: center
+                  pad_column: 12
+                widgets:
+                  - button:
+                      id: set_bt_scan
+                      styles: button_style
+                      checked:
+                        styles: checked_style
+                      pressed: &bt_pressed
+                        styles: pressed_style
+                      focus_key: &bt_button_focus
+                        styles: focus_style
+                      height: 48
+                      layout: &bt_button_layout
+                        type: flex
+                        flex_flow: row
+                        flex_align_main: center
+                        flex_align_cross: center
+                        flex_align_track: center
+                      on_click:
+                        - script.execute: bt_scan
+                      widgets:
+                        - label:
+                            text: "\U0000F021"
+                        - label:
+                            id: set_bt_scan_text
+                            text: "Scan for devices"
+                        - label:
+                            id: set_bt_scanning_text
+                            hidden: true
+                            text: "Scanning..."
+                  - button:
+                      id: set_bt_stop
+                      styles: button_style
+                      checked:
+                        styles: checked_style
+                      pressed: *bt_pressed
+                      focus_key: *bt_button_focus
+                      hidden: true
+                      height: 48
+                      layout: *bt_button_layout
+                      on_click:
+                        - script.execute: bt_scan_stop
+                      widgets:
+                        - label:
+                            text: "\U0000F04D"
+                        - label:
+                            text: "Stop scan"
+            - label:
+                styles: caption_style
+                width: 100%
+                long_mode: wrap
+                text: "Put the device into pairing mode, then tap it under Found devices."
+            - label:
+                id: set_bt_status
+                hidden: true
+                width: 100%
+                long_mode: wrap
+                text: ""
+            - label:
+                id: set_bt_found_caption
+                styles: caption_style
+                hidden: true
+                width: 100%
+                long_mode: wrap
+                margin_top: 4
+                text: "Found devices"
+            - obj:
+                id: set_bt_found_list
+                styles: list_style
+                hidden: true
+                width: 100%
+                height: size_content
+                scrollable: false
+                clickable: false
+                layout:
+                  type: flex
+                  flex_flow: column
+                widgets:
+                  - label:
+                      id: set_bt_found_searching
+                      styles: text_row_style
+                      hidden: true
+                      width: 100%
+                      long_mode: wrap
+                      text: "Searching..."
+                  - label:
+                      id: set_bt_found_nothing
+                      styles: text_row_style
+                      hidden: true
+                      width: 100%
+                      long_mode: wrap
+                      text: "Nothing found"
+                  - button: {id: set_bt_found_0, styles: row_style, pressed: *bt_pressed, focus_key: &bt_row_focus {styles: row_focus_style}, hidden: true, width: 100%, height: !lambda 'return esphome::lvgl_layout::value("button_height");', layout: &bt_row_layout {type: flex, flex_flow: row, flex_align_cross: center, flex_align_track: center}, on_click: [{script.execute: {id: bt_found_pick, index: 0}}], widgets: [{label: {id: set_bt_found_0_icon, styles: dim_icon_style, width: 24, text_align: center, text: ""}}, {label: {id: set_bt_found_0_name, flex_grow: 1, long_mode: dot, text: ""}}, {label: {id: set_bt_found_0_mac, styles: caption_style, text: ""}}, {label: {id: set_bt_found_0_le, styles: chip_style, text: "LE"}}, {label: {id: set_bt_found_0_classic, styles: chip_style, text: "Classic"}}]}
+                  - button: {id: set_bt_found_1, styles: row_style, pressed: *bt_pressed, focus_key: *bt_row_focus, hidden: true, width: 100%, height: !lambda 'return esphome::lvgl_layout::value("button_height");', layout: *bt_row_layout, on_click: [{script.execute: {id: bt_found_pick, index: 1}}], widgets: [{label: {id: set_bt_found_1_icon, styles: dim_icon_style, width: 24, text_align: center, text: ""}}, {label: {id: set_bt_found_1_name, flex_grow: 1, long_mode: dot, text: ""}}, {label: {id: set_bt_found_1_mac, styles: caption_style, text: ""}}, {label: {id: set_bt_found_1_le, styles: chip_style, text: "LE"}}, {label: {id: set_bt_found_1_classic, styles: chip_style, text: "Classic"}}]}
+                  - button: {id: set_bt_found_2, styles: row_style, pressed: *bt_pressed, focus_key: *bt_row_focus, hidden: true, width: 100%, height: !lambda 'return esphome::lvgl_layout::value("button_height");', layout: *bt_row_layout, on_click: [{script.execute: {id: bt_found_pick, index: 2}}], widgets: [{label: {id: set_bt_found_2_icon, styles: dim_icon_style, width: 24, text_align: center, text: ""}}, {label: {id: set_bt_found_2_name, flex_grow: 1, long_mode: dot, text: ""}}, {label: {id: set_bt_found_2_mac, styles: caption_style, text: ""}}, {label: {id: set_bt_found_2_le, styles: chip_style, text: "LE"}}, {label: {id: set_bt_found_2_classic, styles: chip_style, text: "Classic"}}]}
+                  - button: {id: set_bt_found_3, styles: row_style, pressed: *bt_pressed, focus_key: *bt_row_focus, hidden: true, width: 100%, height: !lambda 'return esphome::lvgl_layout::value("button_height");', layout: *bt_row_layout, on_click: [{script.execute: {id: bt_found_pick, index: 3}}], widgets: [{label: {id: set_bt_found_3_icon, styles: dim_icon_style, width: 24, text_align: center, text: ""}}, {label: {id: set_bt_found_3_name, flex_grow: 1, long_mode: dot, text: ""}}, {label: {id: set_bt_found_3_mac, styles: caption_style, text: ""}}, {label: {id: set_bt_found_3_le, styles: chip_style, text: "LE"}}, {label: {id: set_bt_found_3_classic, styles: chip_style, text: "Classic"}}]}
+                  - button: {id: set_bt_found_4, styles: row_style, pressed: *bt_pressed, focus_key: *bt_row_focus, hidden: true, width: 100%, height: !lambda 'return esphome::lvgl_layout::value("button_height");', layout: *bt_row_layout, on_click: [{script.execute: {id: bt_found_pick, index: 4}}], widgets: [{label: {id: set_bt_found_4_icon, styles: dim_icon_style, width: 24, text_align: center, text: ""}}, {label: {id: set_bt_found_4_name, flex_grow: 1, long_mode: dot, text: ""}}, {label: {id: set_bt_found_4_mac, styles: caption_style, text: ""}}, {label: {id: set_bt_found_4_le, styles: chip_style, text: "LE"}}, {label: {id: set_bt_found_4_classic, styles: chip_style, text: "Classic"}}]}
+                  - button: {id: set_bt_found_5, styles: row_style, pressed: *bt_pressed, focus_key: *bt_row_focus, hidden: true, width: 100%, height: !lambda 'return esphome::lvgl_layout::value("button_height");', layout: *bt_row_layout, on_click: [{script.execute: {id: bt_found_pick, index: 5}}], widgets: [{label: {id: set_bt_found_5_icon, styles: dim_icon_style, width: 24, text_align: center, text: ""}}, {label: {id: set_bt_found_5_name, flex_grow: 1, long_mode: dot, text: ""}}, {label: {id: set_bt_found_5_mac, styles: caption_style, text: ""}}, {label: {id: set_bt_found_5_le, styles: chip_style, text: "LE"}}, {label: {id: set_bt_found_5_classic, styles: chip_style, text: "Classic"}}]}
+                  - button: {id: set_bt_found_6, styles: row_style, pressed: *bt_pressed, focus_key: *bt_row_focus, hidden: true, width: 100%, height: !lambda 'return esphome::lvgl_layout::value("button_height");', layout: *bt_row_layout, on_click: [{script.execute: {id: bt_found_pick, index: 6}}], widgets: [{label: {id: set_bt_found_6_icon, styles: dim_icon_style, width: 24, text_align: center, text: ""}}, {label: {id: set_bt_found_6_name, flex_grow: 1, long_mode: dot, text: ""}}, {label: {id: set_bt_found_6_mac, styles: caption_style, text: ""}}, {label: {id: set_bt_found_6_le, styles: chip_style, text: "LE"}}, {label: {id: set_bt_found_6_classic, styles: chip_style, text: "Classic"}}]}
+                  - button: {id: set_bt_found_7, styles: row_style, pressed: *bt_pressed, focus_key: *bt_row_focus, hidden: true, width: 100%, height: !lambda 'return esphome::lvgl_layout::value("button_height");', layout: *bt_row_layout, on_click: [{script.execute: {id: bt_found_pick, index: 7}}], widgets: [{label: {id: set_bt_found_7_icon, styles: dim_icon_style, width: 24, text_align: center, text: ""}}, {label: {id: set_bt_found_7_name, flex_grow: 1, long_mode: dot, text: ""}}, {label: {id: set_bt_found_7_mac, styles: caption_style, text: ""}}, {label: {id: set_bt_found_7_le, styles: chip_style, text: "LE"}}, {label: {id: set_bt_found_7_classic, styles: chip_style, text: "Classic"}}]}
+                  - button: {id: set_bt_found_8, styles: row_style, pressed: *bt_pressed, focus_key: *bt_row_focus, hidden: true, width: 100%, height: !lambda 'return esphome::lvgl_layout::value("button_height");', layout: *bt_row_layout, on_click: [{script.execute: {id: bt_found_pick, index: 8}}], widgets: [{label: {id: set_bt_found_8_icon, styles: dim_icon_style, width: 24, text_align: center, text: ""}}, {label: {id: set_bt_found_8_name, flex_grow: 1, long_mode: dot, text: ""}}, {label: {id: set_bt_found_8_mac, styles: caption_style, text: ""}}, {label: {id: set_bt_found_8_le, styles: chip_style, text: "LE"}}, {label: {id: set_bt_found_8_classic, styles: chip_style, text: "Classic"}}]}
+                  - button: {id: set_bt_found_9, styles: row_style, pressed: *bt_pressed, focus_key: *bt_row_focus, hidden: true, width: 100%, height: !lambda 'return esphome::lvgl_layout::value("button_height");', layout: *bt_row_layout, on_click: [{script.execute: {id: bt_found_pick, index: 9}}], widgets: [{label: {id: set_bt_found_9_icon, styles: dim_icon_style, width: 24, text_align: center, text: ""}}, {label: {id: set_bt_found_9_name, flex_grow: 1, long_mode: dot, text: ""}}, {label: {id: set_bt_found_9_mac, styles: caption_style, text: ""}}, {label: {id: set_bt_found_9_le, styles: chip_style, text: "LE"}}, {label: {id: set_bt_found_9_classic, styles: chip_style, text: "Classic"}}]}
+                  - button: {id: set_bt_found_10, styles: row_style, pressed: *bt_pressed, focus_key: *bt_row_focus, hidden: true, width: 100%, height: !lambda 'return esphome::lvgl_layout::value("button_height");', layout: *bt_row_layout, on_click: [{script.execute: {id: bt_found_pick, index: 10}}], widgets: [{label: {id: set_bt_found_10_icon, styles: dim_icon_style, width: 24, text_align: center, text: ""}}, {label: {id: set_bt_found_10_name, flex_grow: 1, long_mode: dot, text: ""}}, {label: {id: set_bt_found_10_mac, styles: caption_style, text: ""}}, {label: {id: set_bt_found_10_le, styles: chip_style, text: "LE"}}, {label: {id: set_bt_found_10_classic, styles: chip_style, text: "Classic"}}]}
+                  - button: {id: set_bt_found_11, styles: row_style, pressed: *bt_pressed, focus_key: *bt_row_focus, hidden: true, width: 100%, height: !lambda 'return esphome::lvgl_layout::value("button_height");', layout: *bt_row_layout, on_click: [{script.execute: {id: bt_found_pick, index: 11}}], widgets: [{label: {id: set_bt_found_11_icon, styles: dim_icon_style, width: 24, text_align: center, text: ""}}, {label: {id: set_bt_found_11_name, flex_grow: 1, long_mode: dot, text: ""}}, {label: {id: set_bt_found_11_mac, styles: caption_style, text: ""}}, {label: {id: set_bt_found_11_le, styles: chip_style, text: "LE"}}, {label: {id: set_bt_found_11_classic, styles: chip_style, text: "Classic"}}]}
+                  - button: {id: set_bt_found_12, styles: row_style, pressed: *bt_pressed, focus_key: *bt_row_focus, hidden: true, width: 100%, height: !lambda 'return esphome::lvgl_layout::value("button_height");', layout: *bt_row_layout, on_click: [{script.execute: {id: bt_found_pick, index: 12}}], widgets: [{label: {id: set_bt_found_12_icon, styles: dim_icon_style, width: 24, text_align: center, text: ""}}, {label: {id: set_bt_found_12_name, flex_grow: 1, long_mode: dot, text: ""}}, {label: {id: set_bt_found_12_mac, styles: caption_style, text: ""}}, {label: {id: set_bt_found_12_le, styles: chip_style, text: "LE"}}, {label: {id: set_bt_found_12_classic, styles: chip_style, text: "Classic"}}]}
+                  - button: {id: set_bt_found_13, styles: row_style, pressed: *bt_pressed, focus_key: *bt_row_focus, hidden: true, width: 100%, height: !lambda 'return esphome::lvgl_layout::value("button_height");', layout: *bt_row_layout, on_click: [{script.execute: {id: bt_found_pick, index: 13}}], widgets: [{label: {id: set_bt_found_13_icon, styles: dim_icon_style, width: 24, text_align: center, text: ""}}, {label: {id: set_bt_found_13_name, flex_grow: 1, long_mode: dot, text: ""}}, {label: {id: set_bt_found_13_mac, styles: caption_style, text: ""}}, {label: {id: set_bt_found_13_le, styles: chip_style, text: "LE"}}, {label: {id: set_bt_found_13_classic, styles: chip_style, text: "Classic"}}]}
+                  - button: {id: set_bt_found_14, styles: row_style, pressed: *bt_pressed, focus_key: *bt_row_focus, hidden: true, width: 100%, height: !lambda 'return esphome::lvgl_layout::value("button_height");', layout: *bt_row_layout, on_click: [{script.execute: {id: bt_found_pick, index: 14}}], widgets: [{label: {id: set_bt_found_14_icon, styles: dim_icon_style, width: 24, text_align: center, text: ""}}, {label: {id: set_bt_found_14_name, flex_grow: 1, long_mode: dot, text: ""}}, {label: {id: set_bt_found_14_mac, styles: caption_style, text: ""}}, {label: {id: set_bt_found_14_le, styles: chip_style, text: "LE"}}, {label: {id: set_bt_found_14_classic, styles: chip_style, text: "Classic"}}]}
+                  - button: {id: set_bt_found_15, styles: row_style, pressed: *bt_pressed, focus_key: *bt_row_focus, hidden: true, width: 100%, height: !lambda 'return esphome::lvgl_layout::value("button_height");', layout: *bt_row_layout, on_click: [{script.execute: {id: bt_found_pick, index: 15}}], widgets: [{label: {id: set_bt_found_15_icon, styles: dim_icon_style, width: 24, text_align: center, text: ""}}, {label: {id: set_bt_found_15_name, flex_grow: 1, long_mode: dot, text: ""}}, {label: {id: set_bt_found_15_mac, styles: caption_style, text: ""}}, {label: {id: set_bt_found_15_le, styles: chip_style, text: "LE"}}, {label: {id: set_bt_found_15_classic, styles: chip_style, text: "Classic"}}]}
+                  - obj:
+                      id: set_bt_found_pager
+                      styles: plain_style
+                      hidden: true
+                      width: 100%
+                      height: size_content
+                      scrollable: false
+                      clickable: false
+                      layout: &bt_pager_layout
+                        type: flex
+                        flex_flow: row
+                        flex_align_main: space_between
+                        flex_align_cross: center
+                        flex_align_track: center
+                      widgets:
+                        - button:
+                            id: set_bt_found_prev
+                            styles: button_style
+                            disabled: &bt_ghost
+                              styles: ghost_button_style
+                            height: 48
+                            layout: *bt_button_layout
+                            on_click:
+                              - script.execute: {id: bt_found_page_step, by: -1}
+                            widgets:
+                              - label: {text: "\U0000F053"}
+                              - label: {text: "Previous"}
+                        - label:
+                            id: set_bt_found_pager_text
+                            styles: caption_style
+                            text: ""
+                        - button:
+                            id: set_bt_found_next
+                            styles: button_style
+                            disabled: *bt_ghost
+                            height: 48
+                            layout: *bt_button_layout
+                            on_click:
+                              - script.execute: {id: bt_found_page_step, by: 1}
+                            widgets:
+                              - label: {text: "\U0000F054"}
+                              - label: {text: "Next"}
+            - label:
+                styles: caption_style
+                width: 100%
+                long_mode: wrap
+                margin_top: 8
+                text: "Paired devices"
+            - obj:
+                id: set_bt_paired_list
+                styles: list_style
+                width: 100%
+                height: size_content
+                scrollable: false
+                clickable: false
+                layout:
+                  type: flex
+                  flex_flow: column
+                widgets:
+                  - label:
+                      id: set_bt_paired_empty
+                      styles: text_row_style
+                      hidden: true
+                      width: 100%
+                      long_mode: wrap
+                      text: "No device is paired yet."
+                  - obj: {id: set_bt_paired_0, styles: row_style, hidden: true, width: 100%, height: size_content, min_height: 72, pad_left: 16, pad_right: 12, pad_top: 8, pad_bottom: 8, scrollable: false, clickable: false, layout: *bt_row_layout, widgets: [{label: {id: set_bt_paired_0_icon, styles: dim_icon_style, text_font: font_mdi_22, width: 24, text: ""}}, {obj: {styles: plain_style, width: 1, flex_grow: 1, height: size_content, scrollable: false, clickable: false, layout: &bt_column_layout {type: flex, flex_flow: column, pad_row: 4}, widgets: [{label: {id: set_bt_paired_0_name, hidden: true, width: 100%, long_mode: dot, text: ""}}, {label: {id: set_bt_paired_0_noname, width: 100%, long_mode: dot, text: "(no name)"}}, {label: {id: set_bt_paired_0_state, styles: caption_style, checked: &bt_ok_text {styles: ok_text_style}, width: 100%, long_mode: dot, text: ""}}]}}, {button: {styles: button_style, pressed: *bt_pressed, focus_key: *bt_button_focus, height: 48, layout: *bt_button_layout, on_click: [{script.execute: {id: bt_paired_toggle, index: 0}}], widgets: [{label: {id: set_bt_paired_0_connect_icon, text: ""}}, {label: {id: set_bt_paired_0_connect_text, text: "Connect"}}, {label: {id: set_bt_paired_0_disconnect_text, hidden: true, text: "Disconnect"}}]}}, {button: {styles: &bt_danger_styles [button_style, ghost_button_style, danger_text_style], pressed: *bt_pressed, focus_key: *bt_button_focus, height: 48, layout: *bt_button_layout, on_click: [{script.execute: {id: bt_paired_forget, index: 0}}], widgets: [{label: {text: "\U0000F2ED"}}, {label: {text: "Forget"}}]}}]}
+                  - obj: {id: set_bt_paired_1, styles: row_style, hidden: true, width: 100%, height: size_content, min_height: 72, pad_left: 16, pad_right: 12, pad_top: 8, pad_bottom: 8, scrollable: false, clickable: false, layout: *bt_row_layout, widgets: [{label: {id: set_bt_paired_1_icon, styles: dim_icon_style, text_font: font_mdi_22, width: 24, text: ""}}, {obj: {styles: plain_style, width: 1, flex_grow: 1, height: size_content, scrollable: false, clickable: false, layout: *bt_column_layout, widgets: [{label: {id: set_bt_paired_1_name, hidden: true, width: 100%, long_mode: dot, text: ""}}, {label: {id: set_bt_paired_1_noname, width: 100%, long_mode: dot, text: "(no name)"}}, {label: {id: set_bt_paired_1_state, styles: caption_style, checked: *bt_ok_text, width: 100%, long_mode: dot, text: ""}}]}}, {button: {styles: button_style, pressed: *bt_pressed, focus_key: *bt_button_focus, height: 48, layout: *bt_button_layout, on_click: [{script.execute: {id: bt_paired_toggle, index: 1}}], widgets: [{label: {id: set_bt_paired_1_connect_icon, text: ""}}, {label: {id: set_bt_paired_1_connect_text, text: "Connect"}}, {label: {id: set_bt_paired_1_disconnect_text, hidden: true, text: "Disconnect"}}]}}, {button: {styles: *bt_danger_styles, pressed: *bt_pressed, focus_key: *bt_button_focus, height: 48, layout: *bt_button_layout, on_click: [{script.execute: {id: bt_paired_forget, index: 1}}], widgets: [{label: {text: "\U0000F2ED"}}, {label: {text: "Forget"}}]}}]}
+                  - obj: {id: set_bt_paired_2, styles: row_style, hidden: true, width: 100%, height: size_content, min_height: 72, pad_left: 16, pad_right: 12, pad_top: 8, pad_bottom: 8, scrollable: false, clickable: false, layout: *bt_row_layout, widgets: [{label: {id: set_bt_paired_2_icon, styles: dim_icon_style, text_font: font_mdi_22, width: 24, text: ""}}, {obj: {styles: plain_style, width: 1, flex_grow: 1, height: size_content, scrollable: false, clickable: false, layout: *bt_column_layout, widgets: [{label: {id: set_bt_paired_2_name, hidden: true, width: 100%, long_mode: dot, text: ""}}, {label: {id: set_bt_paired_2_noname, width: 100%, long_mode: dot, text: "(no name)"}}, {label: {id: set_bt_paired_2_state, styles: caption_style, checked: *bt_ok_text, width: 100%, long_mode: dot, text: ""}}]}}, {button: {styles: button_style, pressed: *bt_pressed, focus_key: *bt_button_focus, height: 48, layout: *bt_button_layout, on_click: [{script.execute: {id: bt_paired_toggle, index: 2}}], widgets: [{label: {id: set_bt_paired_2_connect_icon, text: ""}}, {label: {id: set_bt_paired_2_connect_text, text: "Connect"}}, {label: {id: set_bt_paired_2_disconnect_text, hidden: true, text: "Disconnect"}}]}}, {button: {styles: *bt_danger_styles, pressed: *bt_pressed, focus_key: *bt_button_focus, height: 48, layout: *bt_button_layout, on_click: [{script.execute: {id: bt_paired_forget, index: 2}}], widgets: [{label: {text: "\U0000F2ED"}}, {label: {text: "Forget"}}]}}]}
+                  - obj: {id: set_bt_paired_3, styles: row_style, hidden: true, width: 100%, height: size_content, min_height: 72, pad_left: 16, pad_right: 12, pad_top: 8, pad_bottom: 8, scrollable: false, clickable: false, layout: *bt_row_layout, widgets: [{label: {id: set_bt_paired_3_icon, styles: dim_icon_style, text_font: font_mdi_22, width: 24, text: ""}}, {obj: {styles: plain_style, width: 1, flex_grow: 1, height: size_content, scrollable: false, clickable: false, layout: *bt_column_layout, widgets: [{label: {id: set_bt_paired_3_name, hidden: true, width: 100%, long_mode: dot, text: ""}}, {label: {id: set_bt_paired_3_noname, width: 100%, long_mode: dot, text: "(no name)"}}, {label: {id: set_bt_paired_3_state, styles: caption_style, checked: *bt_ok_text, width: 100%, long_mode: dot, text: ""}}]}}, {button: {styles: button_style, pressed: *bt_pressed, focus_key: *bt_button_focus, height: 48, layout: *bt_button_layout, on_click: [{script.execute: {id: bt_paired_toggle, index: 3}}], widgets: [{label: {id: set_bt_paired_3_connect_icon, text: ""}}, {label: {id: set_bt_paired_3_connect_text, text: "Connect"}}, {label: {id: set_bt_paired_3_disconnect_text, hidden: true, text: "Disconnect"}}]}}, {button: {styles: *bt_danger_styles, pressed: *bt_pressed, focus_key: *bt_button_focus, height: 48, layout: *bt_button_layout, on_click: [{script.execute: {id: bt_paired_forget, index: 3}}], widgets: [{label: {text: "\U0000F2ED"}}, {label: {text: "Forget"}}]}}]}
+                  - obj: {id: set_bt_paired_4, styles: row_style, hidden: true, width: 100%, height: size_content, min_height: 72, pad_left: 16, pad_right: 12, pad_top: 8, pad_bottom: 8, scrollable: false, clickable: false, layout: *bt_row_layout, widgets: [{label: {id: set_bt_paired_4_icon, styles: dim_icon_style, text_font: font_mdi_22, width: 24, text: ""}}, {obj: {styles: plain_style, width: 1, flex_grow: 1, height: size_content, scrollable: false, clickable: false, layout: *bt_column_layout, widgets: [{label: {id: set_bt_paired_4_name, hidden: true, width: 100%, long_mode: dot, text: ""}}, {label: {id: set_bt_paired_4_noname, width: 100%, long_mode: dot, text: "(no name)"}}, {label: {id: set_bt_paired_4_state, styles: caption_style, checked: *bt_ok_text, width: 100%, long_mode: dot, text: ""}}]}}, {button: {styles: button_style, pressed: *bt_pressed, focus_key: *bt_button_focus, height: 48, layout: *bt_button_layout, on_click: [{script.execute: {id: bt_paired_toggle, index: 4}}], widgets: [{label: {id: set_bt_paired_4_connect_icon, text: ""}}, {label: {id: set_bt_paired_4_connect_text, text: "Connect"}}, {label: {id: set_bt_paired_4_disconnect_text, hidden: true, text: "Disconnect"}}]}}, {button: {styles: *bt_danger_styles, pressed: *bt_pressed, focus_key: *bt_button_focus, height: 48, layout: *bt_button_layout, on_click: [{script.execute: {id: bt_paired_forget, index: 4}}], widgets: [{label: {text: "\U0000F2ED"}}, {label: {text: "Forget"}}]}}]}
+                  - obj: {id: set_bt_paired_5, styles: row_style, hidden: true, width: 100%, height: size_content, min_height: 72, pad_left: 16, pad_right: 12, pad_top: 8, pad_bottom: 8, scrollable: false, clickable: false, layout: *bt_row_layout, widgets: [{label: {id: set_bt_paired_5_icon, styles: dim_icon_style, text_font: font_mdi_22, width: 24, text: ""}}, {obj: {styles: plain_style, width: 1, flex_grow: 1, height: size_content, scrollable: false, clickable: false, layout: *bt_column_layout, widgets: [{label: {id: set_bt_paired_5_name, hidden: true, width: 100%, long_mode: dot, text: ""}}, {label: {id: set_bt_paired_5_noname, width: 100%, long_mode: dot, text: "(no name)"}}, {label: {id: set_bt_paired_5_state, styles: caption_style, checked: *bt_ok_text, width: 100%, long_mode: dot, text: ""}}]}}, {button: {styles: button_style, pressed: *bt_pressed, focus_key: *bt_button_focus, height: 48, layout: *bt_button_layout, on_click: [{script.execute: {id: bt_paired_toggle, index: 5}}], widgets: [{label: {id: set_bt_paired_5_connect_icon, text: ""}}, {label: {id: set_bt_paired_5_connect_text, text: "Connect"}}, {label: {id: set_bt_paired_5_disconnect_text, hidden: true, text: "Disconnect"}}]}}, {button: {styles: *bt_danger_styles, pressed: *bt_pressed, focus_key: *bt_button_focus, height: 48, layout: *bt_button_layout, on_click: [{script.execute: {id: bt_paired_forget, index: 5}}], widgets: [{label: {text: "\U0000F2ED"}}, {label: {text: "Forget"}}]}}]}
+                  - obj: {id: set_bt_paired_6, styles: row_style, hidden: true, width: 100%, height: size_content, min_height: 72, pad_left: 16, pad_right: 12, pad_top: 8, pad_bottom: 8, scrollable: false, clickable: false, layout: *bt_row_layout, widgets: [{label: {id: set_bt_paired_6_icon, styles: dim_icon_style, text_font: font_mdi_22, width: 24, text: ""}}, {obj: {styles: plain_style, width: 1, flex_grow: 1, height: size_content, scrollable: false, clickable: false, layout: *bt_column_layout, widgets: [{label: {id: set_bt_paired_6_name, hidden: true, width: 100%, long_mode: dot, text: ""}}, {label: {id: set_bt_paired_6_noname, width: 100%, long_mode: dot, text: "(no name)"}}, {label: {id: set_bt_paired_6_state, styles: caption_style, checked: *bt_ok_text, width: 100%, long_mode: dot, text: ""}}]}}, {button: {styles: button_style, pressed: *bt_pressed, focus_key: *bt_button_focus, height: 48, layout: *bt_button_layout, on_click: [{script.execute: {id: bt_paired_toggle, index: 6}}], widgets: [{label: {id: set_bt_paired_6_connect_icon, text: ""}}, {label: {id: set_bt_paired_6_connect_text, text: "Connect"}}, {label: {id: set_bt_paired_6_disconnect_text, hidden: true, text: "Disconnect"}}]}}, {button: {styles: *bt_danger_styles, pressed: *bt_pressed, focus_key: *bt_button_focus, height: 48, layout: *bt_button_layout, on_click: [{script.execute: {id: bt_paired_forget, index: 6}}], widgets: [{label: {text: "\U0000F2ED"}}, {label: {text: "Forget"}}]}}]}
+                  - obj: {id: set_bt_paired_7, styles: row_style, hidden: true, width: 100%, height: size_content, min_height: 72, pad_left: 16, pad_right: 12, pad_top: 8, pad_bottom: 8, scrollable: false, clickable: false, layout: *bt_row_layout, widgets: [{label: {id: set_bt_paired_7_icon, styles: dim_icon_style, text_font: font_mdi_22, width: 24, text: ""}}, {obj: {styles: plain_style, width: 1, flex_grow: 1, height: size_content, scrollable: false, clickable: false, layout: *bt_column_layout, widgets: [{label: {id: set_bt_paired_7_name, hidden: true, width: 100%, long_mode: dot, text: ""}}, {label: {id: set_bt_paired_7_noname, width: 100%, long_mode: dot, text: "(no name)"}}, {label: {id: set_bt_paired_7_state, styles: caption_style, checked: *bt_ok_text, width: 100%, long_mode: dot, text: ""}}]}}, {button: {styles: button_style, pressed: *bt_pressed, focus_key: *bt_button_focus, height: 48, layout: *bt_button_layout, on_click: [{script.execute: {id: bt_paired_toggle, index: 7}}], widgets: [{label: {id: set_bt_paired_7_connect_icon, text: ""}}, {label: {id: set_bt_paired_7_connect_text, text: "Connect"}}, {label: {id: set_bt_paired_7_disconnect_text, hidden: true, text: "Disconnect"}}]}}, {button: {styles: *bt_danger_styles, pressed: *bt_pressed, focus_key: *bt_button_focus, height: 48, layout: *bt_button_layout, on_click: [{script.execute: {id: bt_paired_forget, index: 7}}], widgets: [{label: {text: "\U0000F2ED"}}, {label: {text: "Forget"}}]}}]}
+                  - obj: {id: set_bt_paired_8, styles: row_style, hidden: true, width: 100%, height: size_content, min_height: 72, pad_left: 16, pad_right: 12, pad_top: 8, pad_bottom: 8, scrollable: false, clickable: false, layout: *bt_row_layout, widgets: [{label: {id: set_bt_paired_8_icon, styles: dim_icon_style, text_font: font_mdi_22, width: 24, text: ""}}, {obj: {styles: plain_style, width: 1, flex_grow: 1, height: size_content, scrollable: false, clickable: false, layout: *bt_column_layout, widgets: [{label: {id: set_bt_paired_8_name, hidden: true, width: 100%, long_mode: dot, text: ""}}, {label: {id: set_bt_paired_8_noname, width: 100%, long_mode: dot, text: "(no name)"}}, {label: {id: set_bt_paired_8_state, styles: caption_style, checked: *bt_ok_text, width: 100%, long_mode: dot, text: ""}}]}}, {button: {styles: button_style, pressed: *bt_pressed, focus_key: *bt_button_focus, height: 48, layout: *bt_button_layout, on_click: [{script.execute: {id: bt_paired_toggle, index: 8}}], widgets: [{label: {id: set_bt_paired_8_connect_icon, text: ""}}, {label: {id: set_bt_paired_8_connect_text, text: "Connect"}}, {label: {id: set_bt_paired_8_disconnect_text, hidden: true, text: "Disconnect"}}]}}, {button: {styles: *bt_danger_styles, pressed: *bt_pressed, focus_key: *bt_button_focus, height: 48, layout: *bt_button_layout, on_click: [{script.execute: {id: bt_paired_forget, index: 8}}], widgets: [{label: {text: "\U0000F2ED"}}, {label: {text: "Forget"}}]}}]}
+                  - obj: {id: set_bt_paired_9, styles: row_style, hidden: true, width: 100%, height: size_content, min_height: 72, pad_left: 16, pad_right: 12, pad_top: 8, pad_bottom: 8, scrollable: false, clickable: false, layout: *bt_row_layout, widgets: [{label: {id: set_bt_paired_9_icon, styles: dim_icon_style, text_font: font_mdi_22, width: 24, text: ""}}, {obj: {styles: plain_style, width: 1, flex_grow: 1, height: size_content, scrollable: false, clickable: false, layout: *bt_column_layout, widgets: [{label: {id: set_bt_paired_9_name, hidden: true, width: 100%, long_mode: dot, text: ""}}, {label: {id: set_bt_paired_9_noname, width: 100%, long_mode: dot, text: "(no name)"}}, {label: {id: set_bt_paired_9_state, styles: caption_style, checked: *bt_ok_text, width: 100%, long_mode: dot, text: ""}}]}}, {button: {styles: button_style, pressed: *bt_pressed, focus_key: *bt_button_focus, height: 48, layout: *bt_button_layout, on_click: [{script.execute: {id: bt_paired_toggle, index: 9}}], widgets: [{label: {id: set_bt_paired_9_connect_icon, text: ""}}, {label: {id: set_bt_paired_9_connect_text, text: "Connect"}}, {label: {id: set_bt_paired_9_disconnect_text, hidden: true, text: "Disconnect"}}]}}, {button: {styles: *bt_danger_styles, pressed: *bt_pressed, focus_key: *bt_button_focus, height: 48, layout: *bt_button_layout, on_click: [{script.execute: {id: bt_paired_forget, index: 9}}], widgets: [{label: {text: "\U0000F2ED"}}, {label: {text: "Forget"}}]}}]}
+                  - obj: {id: set_bt_paired_10, styles: row_style, hidden: true, width: 100%, height: size_content, min_height: 72, pad_left: 16, pad_right: 12, pad_top: 8, pad_bottom: 8, scrollable: false, clickable: false, layout: *bt_row_layout, widgets: [{label: {id: set_bt_paired_10_icon, styles: dim_icon_style, text_font: font_mdi_22, width: 24, text: ""}}, {obj: {styles: plain_style, width: 1, flex_grow: 1, height: size_content, scrollable: false, clickable: false, layout: *bt_column_layout, widgets: [{label: {id: set_bt_paired_10_name, hidden: true, width: 100%, long_mode: dot, text: ""}}, {label: {id: set_bt_paired_10_noname, width: 100%, long_mode: dot, text: "(no name)"}}, {label: {id: set_bt_paired_10_state, styles: caption_style, checked: *bt_ok_text, width: 100%, long_mode: dot, text: ""}}]}}, {button: {styles: button_style, pressed: *bt_pressed, focus_key: *bt_button_focus, height: 48, layout: *bt_button_layout, on_click: [{script.execute: {id: bt_paired_toggle, index: 10}}], widgets: [{label: {id: set_bt_paired_10_connect_icon, text: ""}}, {label: {id: set_bt_paired_10_connect_text, text: "Connect"}}, {label: {id: set_bt_paired_10_disconnect_text, hidden: true, text: "Disconnect"}}]}}, {button: {styles: *bt_danger_styles, pressed: *bt_pressed, focus_key: *bt_button_focus, height: 48, layout: *bt_button_layout, on_click: [{script.execute: {id: bt_paired_forget, index: 10}}], widgets: [{label: {text: "\U0000F2ED"}}, {label: {text: "Forget"}}]}}]}
+                  - obj: {id: set_bt_paired_11, styles: row_style, hidden: true, width: 100%, height: size_content, min_height: 72, pad_left: 16, pad_right: 12, pad_top: 8, pad_bottom: 8, scrollable: false, clickable: false, layout: *bt_row_layout, widgets: [{label: {id: set_bt_paired_11_icon, styles: dim_icon_style, text_font: font_mdi_22, width: 24, text: ""}}, {obj: {styles: plain_style, width: 1, flex_grow: 1, height: size_content, scrollable: false, clickable: false, layout: *bt_column_layout, widgets: [{label: {id: set_bt_paired_11_name, hidden: true, width: 100%, long_mode: dot, text: ""}}, {label: {id: set_bt_paired_11_noname, width: 100%, long_mode: dot, text: "(no name)"}}, {label: {id: set_bt_paired_11_state, styles: caption_style, checked: *bt_ok_text, width: 100%, long_mode: dot, text: ""}}]}}, {button: {styles: button_style, pressed: *bt_pressed, focus_key: *bt_button_focus, height: 48, layout: *bt_button_layout, on_click: [{script.execute: {id: bt_paired_toggle, index: 11}}], widgets: [{label: {id: set_bt_paired_11_connect_icon, text: ""}}, {label: {id: set_bt_paired_11_connect_text, text: "Connect"}}, {label: {id: set_bt_paired_11_disconnect_text, hidden: true, text: "Disconnect"}}]}}, {button: {styles: *bt_danger_styles, pressed: *bt_pressed, focus_key: *bt_button_focus, height: 48, layout: *bt_button_layout, on_click: [{script.execute: {id: bt_paired_forget, index: 11}}], widgets: [{label: {text: "\U0000F2ED"}}, {label: {text: "Forget"}}]}}]}
+                  - obj: {id: set_bt_paired_12, styles: row_style, hidden: true, width: 100%, height: size_content, min_height: 72, pad_left: 16, pad_right: 12, pad_top: 8, pad_bottom: 8, scrollable: false, clickable: false, layout: *bt_row_layout, widgets: [{label: {id: set_bt_paired_12_icon, styles: dim_icon_style, text_font: font_mdi_22, width: 24, text: ""}}, {obj: {styles: plain_style, width: 1, flex_grow: 1, height: size_content, scrollable: false, clickable: false, layout: *bt_column_layout, widgets: [{label: {id: set_bt_paired_12_name, hidden: true, width: 100%, long_mode: dot, text: ""}}, {label: {id: set_bt_paired_12_noname, width: 100%, long_mode: dot, text: "(no name)"}}, {label: {id: set_bt_paired_12_state, styles: caption_style, checked: *bt_ok_text, width: 100%, long_mode: dot, text: ""}}]}}, {button: {styles: button_style, pressed: *bt_pressed, focus_key: *bt_button_focus, height: 48, layout: *bt_button_layout, on_click: [{script.execute: {id: bt_paired_toggle, index: 12}}], widgets: [{label: {id: set_bt_paired_12_connect_icon, text: ""}}, {label: {id: set_bt_paired_12_connect_text, text: "Connect"}}, {label: {id: set_bt_paired_12_disconnect_text, hidden: true, text: "Disconnect"}}]}}, {button: {styles: *bt_danger_styles, pressed: *bt_pressed, focus_key: *bt_button_focus, height: 48, layout: *bt_button_layout, on_click: [{script.execute: {id: bt_paired_forget, index: 12}}], widgets: [{label: {text: "\U0000F2ED"}}, {label: {text: "Forget"}}]}}]}
+                  - obj: {id: set_bt_paired_13, styles: row_style, hidden: true, width: 100%, height: size_content, min_height: 72, pad_left: 16, pad_right: 12, pad_top: 8, pad_bottom: 8, scrollable: false, clickable: false, layout: *bt_row_layout, widgets: [{label: {id: set_bt_paired_13_icon, styles: dim_icon_style, text_font: font_mdi_22, width: 24, text: ""}}, {obj: {styles: plain_style, width: 1, flex_grow: 1, height: size_content, scrollable: false, clickable: false, layout: *bt_column_layout, widgets: [{label: {id: set_bt_paired_13_name, hidden: true, width: 100%, long_mode: dot, text: ""}}, {label: {id: set_bt_paired_13_noname, width: 100%, long_mode: dot, text: "(no name)"}}, {label: {id: set_bt_paired_13_state, styles: caption_style, checked: *bt_ok_text, width: 100%, long_mode: dot, text: ""}}]}}, {button: {styles: button_style, pressed: *bt_pressed, focus_key: *bt_button_focus, height: 48, layout: *bt_button_layout, on_click: [{script.execute: {id: bt_paired_toggle, index: 13}}], widgets: [{label: {id: set_bt_paired_13_connect_icon, text: ""}}, {label: {id: set_bt_paired_13_connect_text, text: "Connect"}}, {label: {id: set_bt_paired_13_disconnect_text, hidden: true, text: "Disconnect"}}]}}, {button: {styles: *bt_danger_styles, pressed: *bt_pressed, focus_key: *bt_button_focus, height: 48, layout: *bt_button_layout, on_click: [{script.execute: {id: bt_paired_forget, index: 13}}], widgets: [{label: {text: "\U0000F2ED"}}, {label: {text: "Forget"}}]}}]}
+                  - obj: {id: set_bt_paired_14, styles: row_style, hidden: true, width: 100%, height: size_content, min_height: 72, pad_left: 16, pad_right: 12, pad_top: 8, pad_bottom: 8, scrollable: false, clickable: false, layout: *bt_row_layout, widgets: [{label: {id: set_bt_paired_14_icon, styles: dim_icon_style, text_font: font_mdi_22, width: 24, text: ""}}, {obj: {styles: plain_style, width: 1, flex_grow: 1, height: size_content, scrollable: false, clickable: false, layout: *bt_column_layout, widgets: [{label: {id: set_bt_paired_14_name, hidden: true, width: 100%, long_mode: dot, text: ""}}, {label: {id: set_bt_paired_14_noname, width: 100%, long_mode: dot, text: "(no name)"}}, {label: {id: set_bt_paired_14_state, styles: caption_style, checked: *bt_ok_text, width: 100%, long_mode: dot, text: ""}}]}}, {button: {styles: button_style, pressed: *bt_pressed, focus_key: *bt_button_focus, height: 48, layout: *bt_button_layout, on_click: [{script.execute: {id: bt_paired_toggle, index: 14}}], widgets: [{label: {id: set_bt_paired_14_connect_icon, text: ""}}, {label: {id: set_bt_paired_14_connect_text, text: "Connect"}}, {label: {id: set_bt_paired_14_disconnect_text, hidden: true, text: "Disconnect"}}]}}, {button: {styles: *bt_danger_styles, pressed: *bt_pressed, focus_key: *bt_button_focus, height: 48, layout: *bt_button_layout, on_click: [{script.execute: {id: bt_paired_forget, index: 14}}], widgets: [{label: {text: "\U0000F2ED"}}, {label: {text: "Forget"}}]}}]}
+                  - obj: {id: set_bt_paired_15, styles: row_style, hidden: true, width: 100%, height: size_content, min_height: 72, pad_left: 16, pad_right: 12, pad_top: 8, pad_bottom: 8, scrollable: false, clickable: false, layout: *bt_row_layout, widgets: [{label: {id: set_bt_paired_15_icon, styles: dim_icon_style, text_font: font_mdi_22, width: 24, text: ""}}, {obj: {styles: plain_style, width: 1, flex_grow: 1, height: size_content, scrollable: false, clickable: false, layout: *bt_column_layout, widgets: [{label: {id: set_bt_paired_15_name, hidden: true, width: 100%, long_mode: dot, text: ""}}, {label: {id: set_bt_paired_15_noname, width: 100%, long_mode: dot, text: "(no name)"}}, {label: {id: set_bt_paired_15_state, styles: caption_style, checked: *bt_ok_text, width: 100%, long_mode: dot, text: ""}}]}}, {button: {styles: button_style, pressed: *bt_pressed, focus_key: *bt_button_focus, height: 48, layout: *bt_button_layout, on_click: [{script.execute: {id: bt_paired_toggle, index: 15}}], widgets: [{label: {id: set_bt_paired_15_connect_icon, text: ""}}, {label: {id: set_bt_paired_15_connect_text, text: "Connect"}}, {label: {id: set_bt_paired_15_disconnect_text, hidden: true, text: "Disconnect"}}]}}, {button: {styles: *bt_danger_styles, pressed: *bt_pressed, focus_key: *bt_button_focus, height: 48, layout: *bt_button_layout, on_click: [{script.execute: {id: bt_paired_forget, index: 15}}], widgets: [{label: {text: "\U0000F2ED"}}, {label: {text: "Forget"}}]}}]}
+                  - obj:
+                      id: set_bt_paired_pager
+                      styles: plain_style
+                      hidden: true
+                      width: 100%
+                      height: size_content
+                      scrollable: false
+                      clickable: false
+                      layout: *bt_pager_layout
+                      widgets:
+                        - button:
+                            id: set_bt_paired_prev
+                            styles: button_style
+                            disabled: *bt_ghost
+                            height: 48
+                            layout: *bt_button_layout
+                            on_click:
+                              - script.execute: {id: bt_paired_page_step, by: -1}
+                            widgets:
+                              - label: {text: "\U0000F053"}
+                              - label: {text: "Previous"}
+                        - label:
+                            id: set_bt_paired_pager_text
+                            styles: caption_style
+                            text: ""
+                        - button:
+                            id: set_bt_paired_next
+                            styles: button_style
+                            disabled: *bt_ghost
+                            height: 48
+                            layout: *bt_button_layout
+                            on_click:
+                              - script.execute: {id: bt_paired_page_step, by: 1}
+                            widgets:
+                              - label: {text: "\U0000F054"}
+                              - label: {text: "Next"}
+            - obj:
+                id: set_bt_audio_box
+                styles: plain_style
+                width: 100%
+                height: size_content
+                scrollable: false
+                clickable: false
+                layout:
+                  type: flex
+                  flex_flow: column
+                  pad_row: 12
+                widgets: []
+
 esphome:
   on_shutdown:
     - then:
@@ -261,10 +784,33 @@ esphome:
               lv_timer_delete(id(bt_toast_timer));
               id(bt_toast_timer) = nullptr;
             }
-            if (!id(lvgl_ui).is_paused()) {
-              lv_obj_t *kb = id(spice_kb)->obj;
-              if (lv_keyboard_get_textarea(kb) == id(bt_pair_code)) {
-                lv_keyboard_set_textarea(kb, nullptr);
-                id(osk_set)(false);
-              }
-            }
+        - lvgl.keyboard.close:
+            id: spice_kb
+            textarea: bt_pair_code
+    - then:
+        - lvgl.widget.unhost: bluetooth_audio
+        - lvgl.settings_page.detach:
+            page: set_bt_page
+            slot: 2
+            tables: &bt_settings_tables
+              fn: settings_ext_fn
+              nav: settings_ext_nav
+              title: settings_ext_title
+              group: settings_ext_group
+              page: settings_ext_page
+  on_boot:
+    - priority: -100
+      then:
+        - lvgl.widget.host:
+            id: set_bt_audio_box
+            name: bluetooth_audio
+        - lvgl.settings_page.attach:
+            page: set_bt_page
+            beside: settings_body
+            nav: set_nav_bluetooth
+            slot: 2
+            title: "Bluetooth"
+            group: 0
+            tables: *bt_settings_tables
+            on_fill:
+              - script.execute: bt_page_show

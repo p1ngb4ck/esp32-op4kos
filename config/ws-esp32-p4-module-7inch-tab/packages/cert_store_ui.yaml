@@ -1,0 +1,1306 @@
+text:
+  - platform: template
+    id: csu_cert_file
+    internal: true
+    optimistic: true
+    mode: text
+    max_length: 255
+    on_value:
+      - script.execute: csu_files
+  - platform: template
+    id: csu_key_file
+    internal: true
+    optimistic: true
+    mode: text
+    max_length: 255
+    on_value:
+      - script.execute: csu_files
+
+globals:
+  - id: csu_s_current
+    type: std::string
+  - id: csu_s_count
+    type: int
+    initial_value: '0'
+  - id: csu_s_open
+    type: bool
+    initial_value: 'false'
+  - id: csu_v_current
+    type: std::string
+  - id: csu_v_count
+    type: int
+    initial_value: '0'
+  - id: csu_v_open
+    type: bool
+    initial_value: 'false'
+  - id: csu_s_offset
+    type: int
+    initial_value: '0'
+  - id: csu_v_offset
+    type: int
+    initial_value: '0'
+
+package_handler:
+  - name: cert_picker_shares
+    on_call:
+      - globals.set:
+          id: csu_s_current
+          value: !lambda 'return text;'
+      - script.execute: csu_s_fill
+  - name: cert_card_close_shares
+    on_call:
+      - script.execute: csu_s_close
+  - name: cert_picker_services
+    on_call:
+      - globals.set:
+          id: csu_v_current
+          value: !lambda 'return text;'
+      - script.execute: csu_v_fill
+  - name: cert_card_close_services
+    on_call:
+      - script.execute: csu_v_close
+
+lvgl:
+  top_layer:
+    widgets:
+              - dropdown:
+                  id: csu_s_dd
+                  hidden: true
+                  <<: &csu_dd
+                    styles: button_style
+                    checked:
+                      styles: checked_style
+                    width: 100%
+                    height: 44
+                    options:
+                      - "System (built-in)"
+                    dropdown_list:
+                      styles: [dropdown_list_style, dropdown_rows_style, page_list_style]
+                      selected:
+                        styles: dropdown_rows_style
+                        checked:
+                          styles: dropdown_selected_style
+                        pressed:
+                          styles: dropdown_pressed_style
+                  on_value:
+                    - script.execute:
+                        id: csu_s_pick
+                        index: !lambda 'return x;'
+                        name: !lambda 'return text;'
+              - dropdown:
+                  id: csu_v_dd
+                  hidden: true
+                  <<: *csu_dd
+                  on_value:
+                    - script.execute:
+                        id: csu_v_pick
+                        index: !lambda 'return x;'
+                        name: !lambda 'return text;'
+              - obj:
+                  id: csu_s_card
+                  <<: &csu_card
+                    styles: box_style
+                    hidden: true
+                    width: 100%
+                    height: size_content
+                    scrollable: false
+                    clickable: false
+                    layout:
+                      type: flex
+                      flex_flow: column
+                      pad_row: 8
+                  widgets:
+                    - label:
+                        text: "Add certificate"
+                    - obj:
+                        <<: &csu_line
+                          styles: plain_style
+                          width: 100%
+                          height: size_content
+                          min_height: 48
+                          scrollable: false
+                          clickable: false
+                          layout:
+                            type: flex
+                            flex_flow: row
+                            flex_align_cross: center
+                            flex_align_track: center
+                            pad_column: 10
+                        widgets:
+                          - label:
+                              width: 120
+                              text: "Name"
+                          - textarea:
+                              id: csu_s_name
+                              <<: &csu_ta
+                                styles: button_style
+                                focus_key:
+                                  styles: focus_style
+                                one_line: true
+                                width: 1
+                                flex_grow: 1
+                                max_length: 31
+                                placeholder_text: ""
+                                text: ""
+                              on_click:
+                                - lvgl.keyboard.open:
+                                    id: spice_kb
+                                    backdrops: [folder_backdrop, wifi_edit_backdrop]
+                                    textarea: csu_s_name
+                    - obj:
+                        <<: *csu_line
+                        widgets:
+                          - label:
+                              width: 120
+                              text: "Certificate"
+                          - button:
+                              <<: &csu_file_button
+                                styles: [button_style, ghost_button_style]
+                                checked:
+                                  styles: checked_style
+                                pressed:
+                                  styles: pressed_style
+                                focus_key:
+                                  styles: focus_style
+                                width: 1
+                                flex_grow: 1
+                                height: 48
+                                layout: &csu_button_layout
+                                  type: flex
+                                  flex_flow: row
+                                  flex_align_main: center
+                                  flex_align_cross: center
+                                  flex_align_track: center
+                              on_click:
+                                - script.execute:
+                                    id: csu_choose
+                                    key: false
+                                    section: 42
+                              widgets:
+                                - label:
+                                    id: csu_s_cert_choose
+                                    text: "Choose..."
+                                - label:
+                                    id: csu_s_cert_path
+                                    hidden: true
+                                    text: ""
+                    - obj:
+                        <<: *csu_line
+                        widgets:
+                          - label:
+                              width: 120
+                              text: "Key"
+                          - button:
+                              <<: *csu_file_button
+                              on_click:
+                                - script.execute:
+                                    id: csu_choose
+                                    key: true
+                                    section: 42
+                              widgets:
+                                - label:
+                                    id: csu_s_key_choose
+                                    text: "Choose..."
+                                - label:
+                                    id: csu_s_key_path
+                                    hidden: true
+                                    text: ""
+                    - label:
+                        styles: caption_style
+                        text: "Certificates on the panel"
+                    - label:
+                        id: csu_s_reading
+                        styles: caption_style
+                        text: "Reading..."
+                    - label:
+                        id: csu_s_empty
+                        styles: caption_style
+                        hidden: true
+                        text: "None yet"
+                    - obj:
+                        id: csu_s_r0
+                        <<: &csu_row
+                          styles: row_style
+                          hidden: true
+                          width: 100%
+                          height: size_content
+                          min_height: 44
+                          pad_left: 12
+                          pad_right: 12
+                          scrollable: false
+                          clickable: false
+                          layout:
+                            type: flex
+                            flex_flow: row
+                            flex_align_cross: center
+                            flex_align_track: center
+                            pad_column: 10
+                        widgets:
+                          - label:
+                              id: csu_s_r0_name
+                              <<: &csu_row_name
+                                width: 140
+                                long_mode: dot
+                                text: ""
+                          - label:
+                              id: csu_s_r0_by
+                              <<: &csu_row_by
+                                styles: caption_style
+                                hidden: true
+                                text: "used by"
+                          - label:
+                              id: csu_s_r0_users
+                              <<: &csu_row_users
+                                styles: caption_style
+                                width: 1
+                                flex_grow: 1
+                                long_mode: dot
+                                text: ""
+                    - obj:
+                        id: csu_s_r1
+                        <<: *csu_row
+                        widgets:
+                          - label:
+                              id: csu_s_r1_name
+                              <<: *csu_row_name
+                          - label:
+                              id: csu_s_r1_by
+                              <<: *csu_row_by
+                          - label:
+                              id: csu_s_r1_users
+                              <<: *csu_row_users
+                    - obj:
+                        id: csu_s_r2
+                        <<: *csu_row
+                        widgets:
+                          - label:
+                              id: csu_s_r2_name
+                              <<: *csu_row_name
+                          - label:
+                              id: csu_s_r2_by
+                              <<: *csu_row_by
+                          - label:
+                              id: csu_s_r2_users
+                              <<: *csu_row_users
+                    - obj:
+                        id: csu_s_r3
+                        <<: *csu_row
+                        widgets:
+                          - label:
+                              id: csu_s_r3_name
+                              <<: *csu_row_name
+                          - label:
+                              id: csu_s_r3_by
+                              <<: *csu_row_by
+                          - label:
+                              id: csu_s_r3_users
+                              <<: *csu_row_users
+                    - obj:
+                        id: csu_s_r4
+                        <<: *csu_row
+                        widgets:
+                          - label:
+                              id: csu_s_r4_name
+                              <<: *csu_row_name
+                          - label:
+                              id: csu_s_r4_by
+                              <<: *csu_row_by
+                          - label:
+                              id: csu_s_r4_users
+                              <<: *csu_row_users
+                    - obj:
+                        id: csu_s_r5
+                        <<: *csu_row
+                        widgets:
+                          - label:
+                              id: csu_s_r5_name
+                              <<: *csu_row_name
+                          - label:
+                              id: csu_s_r5_by
+                              <<: *csu_row_by
+                          - label:
+                              id: csu_s_r5_users
+                              <<: *csu_row_users
+                    - obj:
+                        id: csu_s_pager
+                        <<: &csu_pager
+                          styles: plain_style
+                          hidden: true
+                          width: 100%
+                          height: size_content
+                          scrollable: false
+                          clickable: false
+                          layout:
+                            type: flex
+                            flex_flow: row
+                            flex_align_main: end
+                            flex_align_cross: center
+                            flex_align_track: center
+                            pad_column: 8
+                        widgets:
+                          - button:
+                              id: csu_s_prev
+                              <<: &csu_page_button
+                                styles: [button_style, ghost_button_style]
+                                checked:
+                                  styles: checked_style
+                                pressed:
+                                  styles: pressed_style
+                                focus_key:
+                                  styles: focus_style
+                                width: size_content
+                                height: 48
+                                layout: *csu_button_layout
+                              on_click:
+                                - script.execute:
+                                    id: csu_s_page_step
+                                    by: -6
+                              widgets:
+                                - label:
+                                    text: "Previous"
+                          - button:
+                              id: csu_s_next
+                              <<: *csu_page_button
+                              on_click:
+                                - script.execute:
+                                    id: csu_s_page_step
+                                    by: 6
+                              widgets:
+                                - label:
+                                    text: "Next"
+                    - obj:
+                        <<: &csu_bar
+                          styles: plain_style
+                          width: 100%
+                          height: size_content
+                          scrollable: false
+                          clickable: false
+                          layout:
+                            type: flex
+                            flex_flow: row
+                            flex_align_cross: center
+                            flex_align_track: center
+                            pad_column: 8
+                        widgets:
+                          - label:
+                              id: csu_s_need
+                              <<: &csu_note
+                                styles: caption_style
+                                hidden: true
+                              text: "A name (letters, digits, - and _) and a certificate file are needed"
+                          - label:
+                              id: csu_s_adding
+                              <<: *csu_note
+                              text: "Adding..."
+                          - label:
+                              id: csu_s_failed
+                              <<: *csu_note
+                              text: "Not added"
+                          - label:
+                              id: csu_s_error
+                              <<: &csu_error
+                                styles: caption_style
+                                width: 1
+                                flex_grow: 1
+                                long_mode: dot
+                                text: ""
+                          - button:
+                              <<: &csu_cancel
+                                styles: [button_style, ghost_button_style]
+                                checked:
+                                  styles: checked_style
+                                pressed:
+                                  styles: pressed_style
+                                focus_key:
+                                  styles: focus_style
+                                width: size_content
+                                height: 48
+                                layout: *csu_button_layout
+                              on_click:
+                                - script.execute: csu_s_close
+                              widgets:
+                                - label:
+                                    text: "Cancel"
+                          - button:
+                              <<: &csu_save
+                                styles: [button_style, accent_button_style]
+                                checked:
+                                  styles: checked_style
+                                pressed:
+                                  styles: pressed_style
+                                focus_key:
+                                  styles: focus_style
+                                width: size_content
+                                height: 48
+                                layout: *csu_button_layout
+                              on_click:
+                                - script.execute: csu_s_save
+                              widgets:
+                                - label:
+                                    text: "Save"
+              - obj:
+                  id: csu_v_card
+                  <<: *csu_card
+                  widgets:
+                    - label:
+                        text: "Add certificate"
+                    - obj:
+                        <<: *csu_line
+                        widgets:
+                          - label:
+                              width: 120
+                              text: "Name"
+                          - textarea:
+                              id: csu_v_name
+                              <<: *csu_ta
+                              on_click:
+                                - lvgl.keyboard.open:
+                                    id: spice_kb
+                                    backdrops: [folder_backdrop, wifi_edit_backdrop]
+                                    textarea: csu_v_name
+                    - obj:
+                        <<: *csu_line
+                        widgets:
+                          - label:
+                              width: 120
+                              text: "Certificate"
+                          - button:
+                              <<: *csu_file_button
+                              on_click:
+                                - script.execute:
+                                    id: csu_choose
+                                    key: false
+                                    section: 43
+                              widgets:
+                                - label:
+                                    id: csu_v_cert_choose
+                                    text: "Choose..."
+                                - label:
+                                    id: csu_v_cert_path
+                                    hidden: true
+                                    text: ""
+                    - obj:
+                        <<: *csu_line
+                        widgets:
+                          - label:
+                              width: 120
+                              text: "Key"
+                          - button:
+                              <<: *csu_file_button
+                              on_click:
+                                - script.execute:
+                                    id: csu_choose
+                                    key: true
+                                    section: 43
+                              widgets:
+                                - label:
+                                    id: csu_v_key_choose
+                                    text: "Choose..."
+                                - label:
+                                    id: csu_v_key_path
+                                    hidden: true
+                                    text: ""
+                    - label:
+                        styles: caption_style
+                        text: "Certificates on the panel"
+                    - label:
+                        id: csu_v_reading
+                        styles: caption_style
+                        text: "Reading..."
+                    - label:
+                        id: csu_v_empty
+                        styles: caption_style
+                        hidden: true
+                        text: "None yet"
+                    - obj:
+                        id: csu_v_r0
+                        <<: *csu_row
+                        widgets:
+                          - label:
+                              id: csu_v_r0_name
+                              <<: *csu_row_name
+                          - label:
+                              id: csu_v_r0_by
+                              <<: *csu_row_by
+                          - label:
+                              id: csu_v_r0_users
+                              <<: *csu_row_users
+                    - obj:
+                        id: csu_v_r1
+                        <<: *csu_row
+                        widgets:
+                          - label:
+                              id: csu_v_r1_name
+                              <<: *csu_row_name
+                          - label:
+                              id: csu_v_r1_by
+                              <<: *csu_row_by
+                          - label:
+                              id: csu_v_r1_users
+                              <<: *csu_row_users
+                    - obj:
+                        id: csu_v_r2
+                        <<: *csu_row
+                        widgets:
+                          - label:
+                              id: csu_v_r2_name
+                              <<: *csu_row_name
+                          - label:
+                              id: csu_v_r2_by
+                              <<: *csu_row_by
+                          - label:
+                              id: csu_v_r2_users
+                              <<: *csu_row_users
+                    - obj:
+                        id: csu_v_r3
+                        <<: *csu_row
+                        widgets:
+                          - label:
+                              id: csu_v_r3_name
+                              <<: *csu_row_name
+                          - label:
+                              id: csu_v_r3_by
+                              <<: *csu_row_by
+                          - label:
+                              id: csu_v_r3_users
+                              <<: *csu_row_users
+                    - obj:
+                        id: csu_v_r4
+                        <<: *csu_row
+                        widgets:
+                          - label:
+                              id: csu_v_r4_name
+                              <<: *csu_row_name
+                          - label:
+                              id: csu_v_r4_by
+                              <<: *csu_row_by
+                          - label:
+                              id: csu_v_r4_users
+                              <<: *csu_row_users
+                    - obj:
+                        id: csu_v_r5
+                        <<: *csu_row
+                        widgets:
+                          - label:
+                              id: csu_v_r5_name
+                              <<: *csu_row_name
+                          - label:
+                              id: csu_v_r5_by
+                              <<: *csu_row_by
+                          - label:
+                              id: csu_v_r5_users
+                              <<: *csu_row_users
+                    - obj:
+                        id: csu_v_pager
+                        <<: *csu_pager
+                        widgets:
+                          - button:
+                              id: csu_v_prev
+                              <<: *csu_page_button
+                              on_click:
+                                - script.execute:
+                                    id: csu_v_page_step
+                                    by: -6
+                              widgets:
+                                - label:
+                                    text: "Previous"
+                          - button:
+                              id: csu_v_next
+                              <<: *csu_page_button
+                              on_click:
+                                - script.execute:
+                                    id: csu_v_page_step
+                                    by: 6
+                              widgets:
+                                - label:
+                                    text: "Next"
+                    - obj:
+                        <<: *csu_bar
+                        widgets:
+                          - label:
+                              id: csu_v_need
+                              <<: *csu_note
+                              text: "A name (letters, digits, - and _) and a certificate file are needed"
+                          - label:
+                              id: csu_v_adding
+                              <<: *csu_note
+                              text: "Adding..."
+                          - label:
+                              id: csu_v_failed
+                              <<: *csu_note
+                              text: "Not added"
+                          - label:
+                              id: csu_v_error
+                              <<: *csu_error
+                          - button:
+                              <<: *csu_cancel
+                              on_click:
+                                - script.execute: csu_v_close
+                              widgets:
+                                - label:
+                                    text: "Cancel"
+                          - button:
+                              <<: *csu_save
+                              on_click:
+                                - script.execute: csu_v_save
+                              widgets:
+                                - label:
+                                    text: "Save"
+
+script:
+  - id: csu_s_fill
+    then:
+      - if:
+          condition:
+            lvgl.is_paused:
+          else:
+            - lvgl.widget.hide: [csu_s_r0, csu_s_r1, csu_s_r2, csu_s_r3, csu_s_r4, csu_s_r5]
+            - cert_store.list:
+                current: !lambda 'return id(csu_s_current);'
+                offset: !lambda 'return id(csu_s_offset);'
+                first: &csu_first "System (built-in)"
+                last: &csu_last "Add certificate..."
+                rows:
+                  - - if:
+                        condition:
+                          lvgl.is_paused:
+                        else:
+                          - lvgl.label.update:
+                              id: csu_s_r0_name
+                              text: !lambda 'return name;'
+                          - package_manager.value_users:
+                              value: !lambda 'return name;'
+                              records: &csu_users_records
+                                - name: network_shares
+                                  list: share
+                                  field: tls_ca
+                                  prefix: "share "
+                              options: &csu_users_options
+                                - name: ftp_server
+                                  path: ftp_server.0.tls_certificate
+                                  text: "FTP"
+                              on_read:
+                                - if:
+                                    condition:
+                                      lvgl.is_paused:
+                                    else:
+                                      - lvgl.widget.update:
+                                          id: csu_s_r0_by
+                                          hidden: !lambda 'return users.empty();'
+                                      - lvgl.label.update:
+                                          id: csu_s_r0_users
+                                          text: &csu_users_text !lambda 'return users.empty() ? std::string() : " " + users;'
+                          - lvgl.widget.show: csu_s_r0
+                  - - if:
+                        condition:
+                          lvgl.is_paused:
+                        else:
+                          - lvgl.label.update:
+                              id: csu_s_r1_name
+                              text: !lambda 'return name;'
+                          - package_manager.value_users:
+                              value: !lambda 'return name;'
+                              records: *csu_users_records
+                              options: *csu_users_options
+                              on_read:
+                                - if:
+                                    condition:
+                                      lvgl.is_paused:
+                                    else:
+                                      - lvgl.widget.update:
+                                          id: csu_s_r1_by
+                                          hidden: !lambda 'return users.empty();'
+                                      - lvgl.label.update:
+                                          id: csu_s_r1_users
+                                          text: *csu_users_text
+                          - lvgl.widget.show: csu_s_r1
+                  - - if:
+                        condition:
+                          lvgl.is_paused:
+                        else:
+                          - lvgl.label.update:
+                              id: csu_s_r2_name
+                              text: !lambda 'return name;'
+                          - package_manager.value_users:
+                              value: !lambda 'return name;'
+                              records: *csu_users_records
+                              options: *csu_users_options
+                              on_read:
+                                - if:
+                                    condition:
+                                      lvgl.is_paused:
+                                    else:
+                                      - lvgl.widget.update:
+                                          id: csu_s_r2_by
+                                          hidden: !lambda 'return users.empty();'
+                                      - lvgl.label.update:
+                                          id: csu_s_r2_users
+                                          text: *csu_users_text
+                          - lvgl.widget.show: csu_s_r2
+                  - - if:
+                        condition:
+                          lvgl.is_paused:
+                        else:
+                          - lvgl.label.update:
+                              id: csu_s_r3_name
+                              text: !lambda 'return name;'
+                          - package_manager.value_users:
+                              value: !lambda 'return name;'
+                              records: *csu_users_records
+                              options: *csu_users_options
+                              on_read:
+                                - if:
+                                    condition:
+                                      lvgl.is_paused:
+                                    else:
+                                      - lvgl.widget.update:
+                                          id: csu_s_r3_by
+                                          hidden: !lambda 'return users.empty();'
+                                      - lvgl.label.update:
+                                          id: csu_s_r3_users
+                                          text: *csu_users_text
+                          - lvgl.widget.show: csu_s_r3
+                  - - if:
+                        condition:
+                          lvgl.is_paused:
+                        else:
+                          - lvgl.label.update:
+                              id: csu_s_r4_name
+                              text: !lambda 'return name;'
+                          - package_manager.value_users:
+                              value: !lambda 'return name;'
+                              records: *csu_users_records
+                              options: *csu_users_options
+                              on_read:
+                                - if:
+                                    condition:
+                                      lvgl.is_paused:
+                                    else:
+                                      - lvgl.widget.update:
+                                          id: csu_s_r4_by
+                                          hidden: !lambda 'return users.empty();'
+                                      - lvgl.label.update:
+                                          id: csu_s_r4_users
+                                          text: *csu_users_text
+                          - lvgl.widget.show: csu_s_r4
+                  - - if:
+                        condition:
+                          lvgl.is_paused:
+                        else:
+                          - lvgl.label.update:
+                              id: csu_s_r5_name
+                              text: !lambda 'return name;'
+                          - package_manager.value_users:
+                              value: !lambda 'return name;'
+                              records: *csu_users_records
+                              options: *csu_users_options
+                              on_read:
+                                - if:
+                                    condition:
+                                      lvgl.is_paused:
+                                    else:
+                                      - lvgl.widget.update:
+                                          id: csu_s_r5_by
+                                          hidden: !lambda 'return users.empty();'
+                                      - lvgl.label.update:
+                                          id: csu_s_r5_users
+                                          text: *csu_users_text
+                          - lvgl.widget.show: csu_s_r5
+                on_list:
+                  - globals.set:
+                      id: csu_s_count
+                      value: !lambda 'return count;'
+                  - if:
+                      condition:
+                        lvgl.is_paused:
+                      else:
+                        - lvgl.dropdown.update:
+                            id: csu_s_dd
+                            options: &csu_options !lambda 'return names;'
+                            selected_index: !lambda 'return selected;'
+                        - lvgl.widget.show: csu_s_dd
+                        - lvgl.widget.hide: csu_s_reading
+                        - lvgl.widget.update:
+                            id: csu_s_empty
+                            hidden: !lambda 'return count > 0;'
+                        - lvgl.widget.update:
+                            id: csu_s_pager
+                            hidden: !lambda 'return count <= 6;'
+                        - lvgl.widget.update:
+                            id: csu_s_prev
+                            hidden: !lambda 'return id(csu_s_offset) == 0;'
+                        - lvgl.widget.update:
+                            id: csu_s_next
+                            hidden: !lambda 'return id(csu_s_offset) + 6 >= count;'
+
+  - id: csu_v_fill
+    then:
+      - if:
+          condition:
+            lvgl.is_paused:
+          else:
+            - lvgl.widget.hide: [csu_v_r0, csu_v_r1, csu_v_r2, csu_v_r3, csu_v_r4, csu_v_r5]
+            - cert_store.list:
+                current: !lambda 'return id(csu_v_current);'
+                offset: !lambda 'return id(csu_v_offset);'
+                first: *csu_first
+                last: *csu_last
+                rows:
+                  - - if:
+                        condition:
+                          lvgl.is_paused:
+                        else:
+                          - lvgl.label.update:
+                              id: csu_v_r0_name
+                              text: !lambda 'return name;'
+                          - package_manager.value_users:
+                              value: !lambda 'return name;'
+                              records: *csu_users_records
+                              options: *csu_users_options
+                              on_read:
+                                - if:
+                                    condition:
+                                      lvgl.is_paused:
+                                    else:
+                                      - lvgl.widget.update:
+                                          id: csu_v_r0_by
+                                          hidden: !lambda 'return users.empty();'
+                                      - lvgl.label.update:
+                                          id: csu_v_r0_users
+                                          text: *csu_users_text
+                          - lvgl.widget.show: csu_v_r0
+                  - - if:
+                        condition:
+                          lvgl.is_paused:
+                        else:
+                          - lvgl.label.update:
+                              id: csu_v_r1_name
+                              text: !lambda 'return name;'
+                          - package_manager.value_users:
+                              value: !lambda 'return name;'
+                              records: *csu_users_records
+                              options: *csu_users_options
+                              on_read:
+                                - if:
+                                    condition:
+                                      lvgl.is_paused:
+                                    else:
+                                      - lvgl.widget.update:
+                                          id: csu_v_r1_by
+                                          hidden: !lambda 'return users.empty();'
+                                      - lvgl.label.update:
+                                          id: csu_v_r1_users
+                                          text: *csu_users_text
+                          - lvgl.widget.show: csu_v_r1
+                  - - if:
+                        condition:
+                          lvgl.is_paused:
+                        else:
+                          - lvgl.label.update:
+                              id: csu_v_r2_name
+                              text: !lambda 'return name;'
+                          - package_manager.value_users:
+                              value: !lambda 'return name;'
+                              records: *csu_users_records
+                              options: *csu_users_options
+                              on_read:
+                                - if:
+                                    condition:
+                                      lvgl.is_paused:
+                                    else:
+                                      - lvgl.widget.update:
+                                          id: csu_v_r2_by
+                                          hidden: !lambda 'return users.empty();'
+                                      - lvgl.label.update:
+                                          id: csu_v_r2_users
+                                          text: *csu_users_text
+                          - lvgl.widget.show: csu_v_r2
+                  - - if:
+                        condition:
+                          lvgl.is_paused:
+                        else:
+                          - lvgl.label.update:
+                              id: csu_v_r3_name
+                              text: !lambda 'return name;'
+                          - package_manager.value_users:
+                              value: !lambda 'return name;'
+                              records: *csu_users_records
+                              options: *csu_users_options
+                              on_read:
+                                - if:
+                                    condition:
+                                      lvgl.is_paused:
+                                    else:
+                                      - lvgl.widget.update:
+                                          id: csu_v_r3_by
+                                          hidden: !lambda 'return users.empty();'
+                                      - lvgl.label.update:
+                                          id: csu_v_r3_users
+                                          text: *csu_users_text
+                          - lvgl.widget.show: csu_v_r3
+                  - - if:
+                        condition:
+                          lvgl.is_paused:
+                        else:
+                          - lvgl.label.update:
+                              id: csu_v_r4_name
+                              text: !lambda 'return name;'
+                          - package_manager.value_users:
+                              value: !lambda 'return name;'
+                              records: *csu_users_records
+                              options: *csu_users_options
+                              on_read:
+                                - if:
+                                    condition:
+                                      lvgl.is_paused:
+                                    else:
+                                      - lvgl.widget.update:
+                                          id: csu_v_r4_by
+                                          hidden: !lambda 'return users.empty();'
+                                      - lvgl.label.update:
+                                          id: csu_v_r4_users
+                                          text: *csu_users_text
+                          - lvgl.widget.show: csu_v_r4
+                  - - if:
+                        condition:
+                          lvgl.is_paused:
+                        else:
+                          - lvgl.label.update:
+                              id: csu_v_r5_name
+                              text: !lambda 'return name;'
+                          - package_manager.value_users:
+                              value: !lambda 'return name;'
+                              records: *csu_users_records
+                              options: *csu_users_options
+                              on_read:
+                                - if:
+                                    condition:
+                                      lvgl.is_paused:
+                                    else:
+                                      - lvgl.widget.update:
+                                          id: csu_v_r5_by
+                                          hidden: !lambda 'return users.empty();'
+                                      - lvgl.label.update:
+                                          id: csu_v_r5_users
+                                          text: *csu_users_text
+                          - lvgl.widget.show: csu_v_r5
+                on_list:
+                  - globals.set:
+                      id: csu_v_count
+                      value: !lambda 'return count;'
+                  - if:
+                      condition:
+                        lvgl.is_paused:
+                      else:
+                        - lvgl.dropdown.update:
+                            id: csu_v_dd
+                            options: *csu_options
+                            selected_index: !lambda 'return selected;'
+                        - lvgl.widget.show: csu_v_dd
+                        - lvgl.widget.hide: csu_v_reading
+                        - lvgl.widget.update:
+                            id: csu_v_empty
+                            hidden: !lambda 'return count > 0;'
+                        - lvgl.widget.update:
+                            id: csu_v_pager
+                            hidden: !lambda 'return count <= 6;'
+                        - lvgl.widget.update:
+                            id: csu_v_prev
+                            hidden: !lambda 'return id(csu_v_offset) == 0;'
+                        - lvgl.widget.update:
+                            id: csu_v_next
+                            hidden: !lambda 'return id(csu_v_offset) + 6 >= count;'
+
+  - id: csu_s_pick
+    parameters:
+      index: int
+      name: string
+    then:
+      - delay: 0ms
+      - cert_store.choice:
+          index: !lambda 'return index;'
+          count: !lambda 'return id(csu_s_count);'
+          name: !lambda 'return name;'
+          on_none:
+            - globals.set:
+                id: csu_s_current
+                value: '""'
+          on_name:
+            - globals.set:
+                id: csu_s_current
+                value: !lambda 'return name;'
+          on_add:
+            - globals.set:
+                id: csu_s_open
+                value: 'true'
+      - package_manager.call:
+          name: shares_cert_picked
+          text: !lambda 'return id(csu_s_current);'
+      - if:
+          condition:
+            lvgl.is_paused:
+          else:
+            - lvgl.widget.update:
+                id: csu_s_card
+                hidden: !lambda 'return !id(csu_s_open);'
+
+  - id: csu_v_pick
+    parameters:
+      index: int
+      name: string
+    then:
+      - delay: 0ms
+      - cert_store.choice:
+          index: !lambda 'return index;'
+          count: !lambda 'return id(csu_v_count);'
+          name: !lambda 'return name;'
+          on_none:
+            - globals.set:
+                id: csu_v_current
+                value: '""'
+          on_name:
+            - globals.set:
+                id: csu_v_current
+                value: !lambda 'return name;'
+          on_add:
+            - globals.set:
+                id: csu_v_open
+                value: 'true'
+      - package_manager.call:
+          name: services_cert_picked
+          text: !lambda 'return id(csu_v_current);'
+      - if:
+          condition:
+            lvgl.is_paused:
+          else:
+            - lvgl.widget.update:
+                id: csu_v_card
+                hidden: !lambda 'return !id(csu_v_open);'
+
+  - id: csu_s_page_step
+    parameters:
+      by: int
+    then:
+      - delay: 0ms
+      - globals.set:
+          id: csu_s_offset
+          value: !lambda 'return std::max(0, id(csu_s_offset) + by);'
+      - script.execute: csu_s_fill
+
+  - id: csu_v_page_step
+    parameters:
+      by: int
+    then:
+      - delay: 0ms
+      - globals.set:
+          id: csu_v_offset
+          value: !lambda 'return std::max(0, id(csu_v_offset) + by);'
+      - script.execute: csu_v_fill
+
+  - id: csu_s_close
+    then:
+      - delay: 0ms
+      - globals.set:
+          id: csu_s_open
+          value: 'false'
+      - if:
+          condition:
+            lvgl.is_paused:
+          else:
+            - lvgl.widget.hide: [csu_s_card, csu_s_need, csu_s_adding, csu_s_failed]
+            - lvgl.textarea.update:
+                id: csu_s_name
+                text: ""
+            - lvgl.label.update:
+                id: csu_s_error
+                text: ""
+      - script.execute: csu_clear_files
+
+  - id: csu_v_close
+    then:
+      - delay: 0ms
+      - globals.set:
+          id: csu_v_open
+          value: 'false'
+      - if:
+          condition:
+            lvgl.is_paused:
+          else:
+            - lvgl.widget.hide: [csu_v_card, csu_v_need, csu_v_adding, csu_v_failed]
+            - lvgl.textarea.update:
+                id: csu_v_name
+                text: ""
+            - lvgl.label.update:
+                id: csu_v_error
+                text: ""
+      - script.execute: csu_clear_files
+
+  - id: csu_clear_files
+    then:
+      - text.set:
+          id: csu_cert_file
+          value: ""
+      - text.set:
+          id: csu_key_file
+          value: ""
+
+  - id: csu_files
+    then:
+      - if:
+          condition:
+            lvgl.is_paused:
+          else:
+            - lvgl.label.update:
+                id: [csu_s_cert_path, csu_v_cert_path]
+                text: !lambda 'return id(csu_cert_file).state;'
+            - lvgl.widget.update:
+                id: [csu_s_cert_path, csu_v_cert_path]
+                hidden: !lambda 'return id(csu_cert_file).state.empty();'
+            - lvgl.widget.update:
+                id: [csu_s_cert_choose, csu_v_cert_choose]
+                hidden: !lambda 'return !id(csu_cert_file).state.empty();'
+            - lvgl.label.update:
+                id: [csu_s_key_path, csu_v_key_path]
+                text: !lambda 'return id(csu_key_file).state;'
+            - lvgl.widget.update:
+                id: [csu_s_key_path, csu_v_key_path]
+                hidden: !lambda 'return id(csu_key_file).state.empty();'
+            - lvgl.widget.update:
+                id: [csu_s_key_choose, csu_v_key_choose]
+                hidden: !lambda 'return !id(csu_key_file).state.empty();'
+
+  - id: csu_choose
+    parameters:
+      key: bool
+      section: int
+    then:
+      - delay: 0ms
+      - globals.set:
+          id: folder_pick_ext_target
+          value: !lambda 'return key ? static_cast<text::Text *>(id(csu_key_file)) : static_cast<text::Text *>(id(csu_cert_file));'
+      - globals.set:
+          id: folder_pick_ext_default
+          value: '"/"'
+      - globals.set:
+          id: folder_pick_ext_title
+          value: !lambda 'return key ? "Key file" : "Certificate file";'
+      - globals.set:
+          id: folder_pick_ext_section
+          value: !lambda 'return section;'
+      - script.execute:
+          id: folder_pick_open
+          type: 17
+
+  - id: csu_s_save
+    then:
+      - delay: 0ms
+      - cert_store.import:
+          name: !lambda 'return std::string(lv_textarea_get_text(id(csu_s_name)));'
+          certificate: !lambda 'return id(csu_cert_file).state;'
+          key: !lambda 'return id(csu_key_file).state;'
+          on_invalid:
+            - if:
+                condition:
+                  lvgl.is_paused:
+                else:
+                  - lvgl.widget.hide: [csu_s_adding, csu_s_failed]
+                  - lvgl.widget.show: csu_s_need
+                  - lvgl.label.update:
+                      id: csu_s_error
+                      text: ""
+          on_start:
+            - if:
+                condition:
+                  lvgl.is_paused:
+                else:
+                  - lvgl.widget.hide: [csu_s_need, csu_s_failed]
+                  - lvgl.widget.show: csu_s_adding
+                  - lvgl.label.update:
+                      id: csu_s_error
+                      text: ""
+          on_done:
+            - script.execute: csu_s_close
+            - script.execute: csu_s_fill
+          on_error:
+            - if:
+                condition:
+                  lvgl.is_paused:
+                else:
+                  - lvgl.widget.hide: [csu_s_need, csu_s_adding]
+                  - lvgl.widget.show: csu_s_failed
+                  - lvgl.label.update:
+                      id: csu_s_error
+                      text: !lambda 'return ": " + error;'
+
+  - id: csu_v_save
+    then:
+      - delay: 0ms
+      - cert_store.import:
+          name: !lambda 'return std::string(lv_textarea_get_text(id(csu_v_name)));'
+          certificate: !lambda 'return id(csu_cert_file).state;'
+          key: !lambda 'return id(csu_key_file).state;'
+          on_invalid:
+            - if:
+                condition:
+                  lvgl.is_paused:
+                else:
+                  - lvgl.widget.hide: [csu_v_adding, csu_v_failed]
+                  - lvgl.widget.show: csu_v_need
+                  - lvgl.label.update:
+                      id: csu_v_error
+                      text: ""
+          on_start:
+            - if:
+                condition:
+                  lvgl.is_paused:
+                else:
+                  - lvgl.widget.hide: [csu_v_need, csu_v_failed]
+                  - lvgl.widget.show: csu_v_adding
+                  - lvgl.label.update:
+                      id: csu_v_error
+                      text: ""
+          on_done:
+            - script.execute: csu_v_close
+            - script.execute: csu_v_fill
+          on_error:
+            - if:
+                condition:
+                  lvgl.is_paused:
+                else:
+                  - lvgl.widget.hide: [csu_v_need, csu_v_adding]
+                  - lvgl.widget.show: csu_v_failed
+                  - lvgl.label.update:
+                      id: csu_v_error
+                      text: !lambda 'return ": " + error;'
+
+esphome:
+  on_boot:
+    - priority: -100
+      then:
+        - lvgl.widget.embed:
+            id: csu_s_dd
+            host: shares_cert_picker
+        - lvgl.widget.embed:
+            id: csu_s_card
+            host: shares_cert_card
+        - lvgl.widget.embed:
+            id: csu_v_dd
+            host: services_cert_picker
+        - lvgl.widget.embed:
+            id: csu_v_card
+            host: services_cert_card
+  on_shutdown:
+    - then:
+        - lvgl.widget.release: csu_s_dd
+        - lvgl.widget.release: csu_v_dd
+        - lvgl.widget.release: csu_s_card
+        - lvgl.widget.release: csu_v_card
+        - globals.set:
+            id: folder_pick_ext_target
+            value: !lambda 'return id(folder_pick_ext_target) == id(csu_cert_file) || id(folder_pick_ext_target) == id(csu_key_file) ? nullptr : id(folder_pick_ext_target);'
+        - globals.set:
+            id: csu_s_current
+            value: '""'
+        - globals.set:
+            id: csu_v_current
+            value: '""'

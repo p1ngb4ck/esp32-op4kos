@@ -1,0 +1,437 @@
+lvgl:
+  top_layer:
+    widgets:
+              - obj:
+                  id: set_sd_page
+                  styles: plain_style
+                  width: 100%
+                  pad_all: 20
+                  scroll_dir: VER
+                  hidden: true
+                  layout:
+                    type: flex
+                    flex_flow: column
+                    pad_row: 12
+                  widgets:
+                    - obj:
+                        id: set_sd_slot_row
+                        styles: plain_style
+                        hidden: true
+                        width: 100%
+                        height: size_content
+                        scrollable: false
+                        clickable: false
+                        layout:
+                          type: flex
+                          flex_flow: row
+                          flex_align_cross: center
+                          flex_align_track: center
+                          pad_column: 12
+                        widgets:
+                          - label:
+                              styles: caption_style
+                              width: 120
+                              text: "Card slot"
+                          - button:
+                              id: set_sd_onboard
+                              styles: button_style
+                              checked:
+                                styles: checked_style
+                              flex_grow: 1
+                              height: !lambda 'return esphome::lvgl_layout::value("button_height");'
+                              on_click:
+                                - globals.set:
+                                    id: sd_ui_card
+                                    value: '0'
+                                - script.execute: sd_card_view
+                              widgets:
+                                - label:
+                                    align: center
+                                    text: "Onboard slot (SD_MMC)"
+                          - button:
+                              id: set_sd_adapter
+                              styles: button_style
+                              checked:
+                                styles: checked_style
+                              flex_grow: 1
+                              height: !lambda 'return esphome::lvgl_layout::value("button_height");'
+                              on_click:
+                                - globals.set:
+                                    id: sd_ui_card
+                                    value: '1'
+                                - script.execute: sd_card_view
+                              widgets:
+                                - label:
+                                    align: center
+                                    text: "SPI adapter (SD-SPI)"
+                    - label:
+                        id: set_sd_no_slot
+                        styles: caption_style
+                        hidden: true
+                        width: 100%
+                        long_mode: wrap
+                        text: "Card slot: SPI adapter (SD-SPI) - this board has no SD slot"
+                    - obj:
+                        id: set_sd_onboard_box
+                        styles: box_style
+                        hidden: true
+                        width: 100%
+                        height: size_content
+                        scrollable: false
+                        clickable: false
+                        layout:
+                          type: flex
+                          flex_flow: column
+                          pad_row: 8
+                        widgets:
+                          - label:
+                              text: "Onboard slot"
+                          - label:
+                              styles: caption_style
+                              width: 100%
+                              long_mode: wrap
+                              text: "Pins from the board file"
+                    - obj:
+                        id: set_sd_spi_box
+                        styles: box_style
+                        hidden: true
+                        width: 100%
+                        height: size_content
+                        scrollable: false
+                        clickable: false
+                        layout:
+                          type: flex
+                          flex_flow: column
+                          pad_row: 8
+                        widgets:
+                          - label:
+                              text: "SPI adapter"
+                          - obj:
+                              styles: plain_style
+                              width: 100%
+                              height: size_content
+                              scrollable: false
+                              clickable: false
+                              layout:
+                                type: flex
+                                flex_flow: row
+                                flex_align_cross: center
+                                flex_align_track: center
+                                pad_column: 12
+                              widgets:
+                                - label:
+                                    styles: dim_icon_style
+                                    width: 90
+                                    text: "SPI bus"
+                                - dropdown:
+                                    id: set_sd_bus
+                                    styles: button_style
+                                    flex_grow: 1
+                                    height: !lambda 'return esphome::lvgl_layout::value("button_height");'
+                                    pad_left: 14
+                                    pad_right: 14
+                                    options:
+                                      - "SPI2"
+                                    dropdown_list: &sd_dropdown_list
+                                      styles: [dropdown_list_style, dropdown_rows_style, dropdown_gap_style]
+                                      selected:
+                                        styles: dropdown_rows_style
+                                        checked:
+                                          styles: dropdown_selected_style
+                                        pressed:
+                                          styles: dropdown_pressed_style
+                                - label:
+                                    styles: dim_icon_style
+                                    width: 90
+                                    text: "CS pin"
+                                - dropdown:
+                                    id: set_sd_cs
+                                    styles: button_style
+                                    flex_grow: 1
+                                    height: !lambda 'return esphome::lvgl_layout::value("button_height");'
+                                    pad_left: 14
+                                    pad_right: 14
+                                    options:
+                                      - "GPIO 0"
+                                      - "GPIO 1"
+                                      - "GPIO 2"
+                                      - "GPIO 3"
+                                      - "GPIO 4"
+                                      - "GPIO 5"
+                                      - "GPIO 6"
+                                      - "GPIO 7"
+                                      - "GPIO 8"
+                                      - "GPIO 9"
+                                      - "GPIO 10"
+                                      - "GPIO 11"
+                                      - "GPIO 12"
+                                      - "GPIO 13"
+                                      - "GPIO 14"
+                                      - "GPIO 15"
+                                      - "GPIO 16"
+                                      - "GPIO 17"
+                                      - "GPIO 18"
+                                      - "GPIO 19"
+                                      - "GPIO 20"
+                                      - "GPIO 21"
+                                      - "GPIO 22"
+                                      - "GPIO 23"
+                                      - "GPIO 24"
+                                      - "GPIO 25"
+                                      - "GPIO 26"
+                                      - "GPIO 27"
+                                      - "GPIO 28"
+                                      - "GPIO 29"
+                                      - "GPIO 30"
+                                      - "GPIO 31"
+                                      - "GPIO 32"
+                                      - "GPIO 33"
+                                      - "GPIO 34"
+                                      - "GPIO 35"
+                                      - "GPIO 36"
+                                      - "GPIO 37"
+                                      - "GPIO 38"
+                                      - "GPIO 39"
+                                      - "GPIO 40"
+                                      - "GPIO 41"
+                                      - "GPIO 42"
+                                      - "GPIO 43"
+                                      - "GPIO 44"
+                                      - "GPIO 45"
+                                      - "GPIO 46"
+                                      - "GPIO 47"
+                                      - "GPIO 48"
+                                      - "GPIO 49"
+                                      - "GPIO 50"
+                                      - "GPIO 51"
+                                      - "GPIO 52"
+                                      - "GPIO 53"
+                                      - "GPIO 54"
+                                    dropdown_list: *sd_dropdown_list
+                          - obj:
+                              styles: plain_style
+                              width: 100%
+                              height: size_content
+                              scrollable: false
+                              clickable: false
+                              layout:
+                                type: flex
+                                flex_flow: row
+                                flex_align_cross: center
+                                flex_align_track: center
+                                pad_column: 12
+                              widgets:
+                                - label:
+                                    styles: dim_icon_style
+                                    width: 90
+                                    text: "Frequency"
+                                - dropdown:
+                                    id: set_sd_khz
+                                    styles: button_style
+                                    flex_grow: 1
+                                    height: !lambda 'return esphome::lvgl_layout::value("button_height");'
+                                    pad_left: 14
+                                    pad_right: 14
+                                    options:
+                                      - "400 kHz"
+                                      - "4 MHz"
+                                      - "10 MHz"
+                                      - "20 MHz"
+                                      - "40 MHz"
+                                    dropdown_list: *sd_dropdown_list
+                                - label:
+                                    styles: dim_icon_style
+                                    width: 90
+                                    text: "Mode"
+                                - label:
+                                    styles: caption_style
+                                    flex_grow: 1
+                                    long_mode: dot
+                                    text: "Mode 0 (fixed for SD cards)"
+                          - label:
+                              styles: caption_style
+                              width: 100%
+                              long_mode: wrap
+                              text: "Only buses a card can use: set up, hardware, with MISO, no device alone on them (excl). Buses are set up under I2C / SPI."
+                    - obj:
+                        styles: list_style
+                        width: 100%
+                        height: size_content
+                        scrollable: false
+                        clickable: false
+                        layout:
+                          type: flex
+                          flex_flow: column
+                        widgets:
+                          - obj:
+                              styles: row_style
+                              width: 100%
+                              height: size_content
+                              min_height: 56
+                              pad_left: 16
+                              pad_right: 8
+                              scrollable: false
+                              clickable: false
+                              layout:
+                                type: flex
+                                flex_flow: row_wrap
+                                flex_align_cross: center
+                                flex_align_track: center
+                                pad_column: 12
+                              widgets:
+                                - label:
+                                    id: set_sd_state
+                                    flex_grow: 1
+                                    long_mode: dot
+                                    text: ""
+                                - button:
+                                    styles: button_style
+                                    width: 100
+                                    height: !lambda 'return esphome::lvgl_layout::value("button_height");'
+                                    on_click:
+                                      - script.execute: sd_show
+                                    widgets:
+                                      - label:
+                                          align: center
+                                          text: "Cancel"
+                                - button:
+                                    styles: [button_style, checked_style]
+                                    width: 100
+                                    height: !lambda 'return esphome::lvgl_layout::value("button_height");'
+                                    on_click:
+                                      - script.execute: sd_apply
+                                    widgets:
+                                      - label:
+                                          align: center
+                                          styles: checked_text_style
+                                          text: "Apply"
+                    - label:
+                        id: set_sd_error
+                        styles: caption_style
+                        width: 100%
+                        long_mode: wrap
+                        text: ""
+
+globals:
+  - id: sd_ui_card
+    type: int
+    initial_value: '1'
+  - id: sd_ui_board_slot
+    type: bool
+    initial_value: 'false'
+
+script:
+  - id: sd_card_view
+    then:
+      - delay: 0ms
+      - if:
+          condition:
+            not:
+              - lvgl.is_paused:
+          then:
+            - lvgl.widget.update:
+                id: set_sd_slot_row
+                hidden: !lambda 'return !id(sd_ui_board_slot);'
+            - lvgl.widget.update:
+                id: set_sd_no_slot
+                hidden: !lambda 'return id(sd_ui_board_slot);'
+            - lvgl.widget.update:
+                id: set_sd_onboard
+                state:
+                  checked: !lambda 'return id(sd_ui_card) == 0;'
+            - lvgl.widget.update:
+                id: set_sd_adapter
+                state:
+                  checked: !lambda 'return id(sd_ui_card) == 1;'
+            - lvgl.widget.update:
+                id: set_sd_onboard_box
+                hidden: !lambda 'return id(sd_ui_card) != 0;'
+            - lvgl.widget.update:
+                id: set_sd_spi_box
+                hidden: !lambda 'return id(sd_ui_card) != 1;'
+
+  - id: sd_show
+    then:
+      - delay: 0ms
+      - lvgl.label.update:
+          id: set_sd_error
+          text: ""
+      - sd_storage.spi_read:
+          id: sd_card_spi
+          on_read:
+            - globals.set:
+                id: sd_ui_board_slot
+                value: !lambda 'return board_slot;'
+            - globals.set:
+                id: sd_ui_card
+                value: !lambda 'return board_slot ? card : 1;'
+            - if:
+                condition:
+                  not:
+                    - lvgl.is_paused:
+                then:
+                  - lvgl.dropdown.update:
+                      id: set_sd_cs
+                      selected_index: !lambda 'return cs_pin < 0 ? 0 : cs_pin;'
+                  - lvgl.dropdown.update:
+                      id: set_sd_khz
+                      selected_index: !lambda 'return frequency >= 40000 ? 4 : frequency >= 20000 ? 3 : frequency >= 10000 ? 2 : frequency >= 4000 ? 1 : 0;'
+                  - lvgl.label.update:
+                      id: set_sd_state
+                      text: !lambda 'return state;'
+            - script.execute: sd_card_view
+
+  - id: sd_error
+    parameters:
+      text: string
+    then:
+      - if:
+          condition:
+            not:
+              - lvgl.is_paused:
+          then:
+            - lvgl.label.update:
+                id: set_sd_error
+                text: !lambda 'return text;'
+
+  - id: sd_apply
+    then:
+      - delay: 0ms
+      - sd_storage.spi_save:
+          id: sd_card_spi
+          card: !lambda 'return id(sd_ui_card);'
+          bus: 1
+          cs_pin: !lambda 'return static_cast<int>(lv_dropdown_get_selected(id(set_sd_cs)->obj));'
+          frequency: !lambda 'static const uint32_t KHZ[] = {400, 4000, 10000, 20000, 40000}; const uint32_t index = lv_dropdown_get_selected(id(set_sd_khz)->obj); return KHZ[index < 5 ? index : 2];'
+          on_saved:
+            - script.execute: sd_show
+          on_error:
+            - script.execute:
+                id: sd_error
+                text: !lambda 'return "Not saved: " + error;'
+
+esphome:
+  on_boot:
+    - priority: -100
+      then:
+        - lvgl.settings_page.attach:
+            page: set_sd_page
+            beside: settings_body
+            nav: set_nav_sd
+            slot: 24
+            title: "SD card"
+            group: 3
+            tables: &sd_settings_tables
+              fn: settings_ext_fn
+              nav: settings_ext_nav
+              title: settings_ext_title
+              group: settings_ext_group
+              page: settings_ext_page
+            on_fill:
+              - script.execute: sd_show
+  on_shutdown:
+    - then:
+        - lvgl.settings_page.detach:
+            page: set_sd_page
+            slot: 24
+            tables: *sd_settings_tables

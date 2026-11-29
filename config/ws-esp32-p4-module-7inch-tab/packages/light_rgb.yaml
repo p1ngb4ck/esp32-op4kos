@@ -1,0 +1,18 @@
+output:
+  - platform: ledc
+    id: light_rgb_r
+    pin: GPIO23
+  - platform: ledc
+    id: light_rgb_g
+    pin: GPIO39
+  - platform: ledc
+    id: light_rgb_b
+    pin: GPIO44
+
+light:
+  - platform: rgb
+    id: light_rgb
+    red: light_rgb_r
+    green: light_rgb_g
+    blue: light_rgb_b
+    name: "RGB LED"

@@ -1,0 +1,1732 @@
+package_handler:
+  - name: shares_cert_picked
+    on_call:
+      - globals.set:
+          id: nsu_ca
+          value: !lambda 'return text;'
+
+globals:
+  - id: nsu_edit
+    type: std::string
+  - id: nsu_open
+    type: bool
+    initial_value: 'false'
+  - id: nsu_type
+    type: std::string
+  - id: nsu_types
+    type: int
+    initial_value: '0'
+  - id: nsu_secret_set
+    type: bool
+    initial_value: 'false'
+  - id: nsu_tls_unset
+    type: bool
+    initial_value: 'true'
+  - id: nsu_ca
+    type: std::string
+  - id: nsu_offset
+    type: int
+    initial_value: '0'
+  - id: nsu_n0
+    type: std::string
+  - id: nsu_n1
+    type: std::string
+  - id: nsu_n2
+    type: std::string
+  - id: nsu_n3
+    type: std::string
+  - id: nsu_n4
+    type: std::string
+  - id: nsu_n5
+    type: std::string
+
+lvgl:
+  top_layer:
+    widgets:
+              - obj:
+                  id: set_shares_page
+                  styles: plain_style
+                  width: 100%
+                  pad_all: 20
+                  scroll_dir: VER
+                  hidden: true
+                  layout:
+                    type: flex
+                    flex_flow: column
+                    pad_row: 12
+                  widgets:
+                    - obj:
+                        styles: plain_style
+                        width: 100%
+                        height: size_content
+                        scrollable: false
+                        clickable: false
+                        layout:
+                          type: flex
+                          flex_flow: row
+                          flex_align_cross: center
+                          flex_align_track: center
+                        widgets:
+                          - label:
+                              styles: caption_style
+                              flex_grow: 1
+                              text: "Network shares"
+                          - button:
+                              id: nsu_add_button
+                              hidden: true
+                              styles: [button_style, accent_button_style]
+                              checked: &nsu_checked
+                                styles: checked_style
+                              pressed: &nsu_pressed
+                                styles: pressed_style
+                              focus_key: &nsu_focus
+                                styles: focus_style
+                              width: size_content
+                              height: 48
+                              layout: &nsu_button_layout
+                                type: flex
+                                flex_flow: row
+                                flex_align_main: center
+                                flex_align_cross: center
+                                flex_align_track: center
+                              on_click:
+                                - script.execute: nsu_new
+                              widgets:
+                                - label:
+                                    text: "Add"
+                    - obj:
+                        styles: list_style
+                        width: 100%
+                        height: size_content
+                        scrollable: false
+                        clickable: false
+                        layout:
+                          type: flex
+                          flex_flow: column
+                        widgets:
+                          - label:
+                              id: nsu_none
+                              styles: caption_style
+                              hidden: true
+                              text: "No network share yet"
+                          - obj:
+                              id: nsu_r0
+                              <<: &nsu_row
+                                styles: row_style
+                                hidden: true
+                                width: 100%
+                                height: size_content
+                                min_height: 56
+                                pad_left: 12
+                                pad_right: 12
+                                scrollable: false
+                                clickable: false
+                                layout:
+                                  type: flex
+                                  flex_flow: row
+                                  flex_align_cross: center
+                                  flex_align_track: center
+                                  pad_column: 10
+                              widgets:
+                                - obj:
+                                    id: nsu_r0_ok
+                                    <<: &nsu_dot_ok
+                                      styles: ok_dot_style
+                                      hidden: true
+                                      width: 8
+                                      height: 8
+                                      scrollable: false
+                                      clickable: false
+                                - obj:
+                                    id: nsu_r0_idle
+                                    <<: &nsu_dot_idle
+                                      styles: idle_dot_style
+                                      hidden: true
+                                      width: 8
+                                      height: 8
+                                      scrollable: false
+                                      clickable: false
+                                - obj:
+                                    id: nsu_r0_warn
+                                    <<: &nsu_dot_warn
+                                      styles: idle_dot_style
+                                      bg_color: 0xE0AF68
+                                      hidden: true
+                                      width: 8
+                                      height: 8
+                                      scrollable: false
+                                      clickable: false
+                                - obj:
+                                    id: nsu_r0_fail
+                                    <<: &nsu_dot_fail
+                                      styles: idle_dot_style
+                                      bg_color: 0xF7768E
+                                      hidden: true
+                                      width: 8
+                                      height: 8
+                                      scrollable: false
+                                      clickable: false
+                                - label:
+                                    id: nsu_r0_name
+                                    <<: &nsu_name
+                                      width: 110
+                                      long_mode: dot
+                                      text: ""
+                                - label:
+                                    id: nsu_r0_what
+                                    <<: &nsu_what
+                                      styles: caption_style
+                                      width: 1
+                                      flex_grow: 1
+                                      long_mode: dot
+                                      text: ""
+                                - label:
+                                    id: nsu_r0_nm
+                                    <<: &nsu_state
+                                      styles: caption_style
+                                      hidden: true
+                                    text: "not mounted"
+                                - label:
+                                    id: nsu_r0_st
+                                    <<: *nsu_state
+                                    text: "stopping"
+                                - label:
+                                    id: nsu_r0_mnt
+                                    <<: &nsu_mnt
+                                      styles: accent_icon_style
+                                      text: ""
+                                - button:
+                                    id: nsu_r0_mount
+                                    <<: &nsu_ghost
+                                      styles: [button_style, ghost_button_style]
+                                      checked: *nsu_checked
+                                      pressed: *nsu_pressed
+                                      focus_key: *nsu_focus
+                                      width: size_content
+                                      height: 48
+                                      layout: *nsu_button_layout
+                                    hidden: true
+                                    on_click: &nsu_r0_toggle
+                                      - script.execute:
+                                          id: nsu_toggle
+                                          share: !lambda 'return id(nsu_n0);'
+                                    widgets:
+                                      - label:
+                                          text: "Mount"
+                                - button:
+                                    id: nsu_r0_unmount
+                                    <<: *nsu_ghost
+                                    hidden: true
+                                    on_click: *nsu_r0_toggle
+                                    widgets:
+                                      - label:
+                                          text: "Unmount"
+                                - button:
+                                    <<: *nsu_ghost
+                                    on_click:
+                                      - script.execute:
+                                          id: nsu_edit_open
+                                          share: !lambda 'return id(nsu_n0);'
+                                    widgets:
+                                      - label:
+                                          text: "Edit"
+                                - button:
+                                    <<: &nsu_danger
+                                      styles: [button_style, ghost_button_style, danger_text_style]
+                                      checked: *nsu_checked
+                                      pressed: *nsu_pressed
+                                      focus_key: *nsu_focus
+                                      width: size_content
+                                      height: 48
+                                      layout: *nsu_button_layout
+                                    on_click:
+                                      - script.execute:
+                                          id: nsu_remove
+                                          share: !lambda 'return id(nsu_n0);'
+                                    widgets:
+                                      - label:
+                                          text: "Remove"
+                          - obj:
+                              id: nsu_r1
+                              <<: *nsu_row
+                              widgets:
+                                - obj:
+                                    id: nsu_r1_ok
+                                    <<: *nsu_dot_ok
+                                - obj:
+                                    id: nsu_r1_idle
+                                    <<: *nsu_dot_idle
+                                - obj:
+                                    id: nsu_r1_warn
+                                    <<: *nsu_dot_warn
+                                - obj:
+                                    id: nsu_r1_fail
+                                    <<: *nsu_dot_fail
+                                - label:
+                                    id: nsu_r1_name
+                                    <<: *nsu_name
+                                - label:
+                                    id: nsu_r1_what
+                                    <<: *nsu_what
+                                - label:
+                                    id: nsu_r1_nm
+                                    <<: *nsu_state
+                                    text: "not mounted"
+                                - label:
+                                    id: nsu_r1_st
+                                    <<: *nsu_state
+                                    text: "stopping"
+                                - label:
+                                    id: nsu_r1_mnt
+                                    <<: *nsu_mnt
+                                - button:
+                                    id: nsu_r1_mount
+                                    <<: *nsu_ghost
+                                    hidden: true
+                                    on_click: &nsu_r1_toggle
+                                      - script.execute:
+                                          id: nsu_toggle
+                                          share: !lambda 'return id(nsu_n1);'
+                                    widgets:
+                                      - label:
+                                          text: "Mount"
+                                - button:
+                                    id: nsu_r1_unmount
+                                    <<: *nsu_ghost
+                                    hidden: true
+                                    on_click: *nsu_r1_toggle
+                                    widgets:
+                                      - label:
+                                          text: "Unmount"
+                                - button:
+                                    <<: *nsu_ghost
+                                    on_click:
+                                      - script.execute:
+                                          id: nsu_edit_open
+                                          share: !lambda 'return id(nsu_n1);'
+                                    widgets:
+                                      - label:
+                                          text: "Edit"
+                                - button:
+                                    <<: *nsu_danger
+                                    on_click:
+                                      - script.execute:
+                                          id: nsu_remove
+                                          share: !lambda 'return id(nsu_n1);'
+                                    widgets:
+                                      - label:
+                                          text: "Remove"
+                          - obj:
+                              id: nsu_r2
+                              <<: *nsu_row
+                              widgets:
+                                - obj:
+                                    id: nsu_r2_ok
+                                    <<: *nsu_dot_ok
+                                - obj:
+                                    id: nsu_r2_idle
+                                    <<: *nsu_dot_idle
+                                - obj:
+                                    id: nsu_r2_warn
+                                    <<: *nsu_dot_warn
+                                - obj:
+                                    id: nsu_r2_fail
+                                    <<: *nsu_dot_fail
+                                - label:
+                                    id: nsu_r2_name
+                                    <<: *nsu_name
+                                - label:
+                                    id: nsu_r2_what
+                                    <<: *nsu_what
+                                - label:
+                                    id: nsu_r2_nm
+                                    <<: *nsu_state
+                                    text: "not mounted"
+                                - label:
+                                    id: nsu_r2_st
+                                    <<: *nsu_state
+                                    text: "stopping"
+                                - label:
+                                    id: nsu_r2_mnt
+                                    <<: *nsu_mnt
+                                - button:
+                                    id: nsu_r2_mount
+                                    <<: *nsu_ghost
+                                    hidden: true
+                                    on_click: &nsu_r2_toggle
+                                      - script.execute:
+                                          id: nsu_toggle
+                                          share: !lambda 'return id(nsu_n2);'
+                                    widgets:
+                                      - label:
+                                          text: "Mount"
+                                - button:
+                                    id: nsu_r2_unmount
+                                    <<: *nsu_ghost
+                                    hidden: true
+                                    on_click: *nsu_r2_toggle
+                                    widgets:
+                                      - label:
+                                          text: "Unmount"
+                                - button:
+                                    <<: *nsu_ghost
+                                    on_click:
+                                      - script.execute:
+                                          id: nsu_edit_open
+                                          share: !lambda 'return id(nsu_n2);'
+                                    widgets:
+                                      - label:
+                                          text: "Edit"
+                                - button:
+                                    <<: *nsu_danger
+                                    on_click:
+                                      - script.execute:
+                                          id: nsu_remove
+                                          share: !lambda 'return id(nsu_n2);'
+                                    widgets:
+                                      - label:
+                                          text: "Remove"
+                          - obj:
+                              id: nsu_r3
+                              <<: *nsu_row
+                              widgets:
+                                - obj:
+                                    id: nsu_r3_ok
+                                    <<: *nsu_dot_ok
+                                - obj:
+                                    id: nsu_r3_idle
+                                    <<: *nsu_dot_idle
+                                - obj:
+                                    id: nsu_r3_warn
+                                    <<: *nsu_dot_warn
+                                - obj:
+                                    id: nsu_r3_fail
+                                    <<: *nsu_dot_fail
+                                - label:
+                                    id: nsu_r3_name
+                                    <<: *nsu_name
+                                - label:
+                                    id: nsu_r3_what
+                                    <<: *nsu_what
+                                - label:
+                                    id: nsu_r3_nm
+                                    <<: *nsu_state
+                                    text: "not mounted"
+                                - label:
+                                    id: nsu_r3_st
+                                    <<: *nsu_state
+                                    text: "stopping"
+                                - label:
+                                    id: nsu_r3_mnt
+                                    <<: *nsu_mnt
+                                - button:
+                                    id: nsu_r3_mount
+                                    <<: *nsu_ghost
+                                    hidden: true
+                                    on_click: &nsu_r3_toggle
+                                      - script.execute:
+                                          id: nsu_toggle
+                                          share: !lambda 'return id(nsu_n3);'
+                                    widgets:
+                                      - label:
+                                          text: "Mount"
+                                - button:
+                                    id: nsu_r3_unmount
+                                    <<: *nsu_ghost
+                                    hidden: true
+                                    on_click: *nsu_r3_toggle
+                                    widgets:
+                                      - label:
+                                          text: "Unmount"
+                                - button:
+                                    <<: *nsu_ghost
+                                    on_click:
+                                      - script.execute:
+                                          id: nsu_edit_open
+                                          share: !lambda 'return id(nsu_n3);'
+                                    widgets:
+                                      - label:
+                                          text: "Edit"
+                                - button:
+                                    <<: *nsu_danger
+                                    on_click:
+                                      - script.execute:
+                                          id: nsu_remove
+                                          share: !lambda 'return id(nsu_n3);'
+                                    widgets:
+                                      - label:
+                                          text: "Remove"
+                          - obj:
+                              id: nsu_r4
+                              <<: *nsu_row
+                              widgets:
+                                - obj:
+                                    id: nsu_r4_ok
+                                    <<: *nsu_dot_ok
+                                - obj:
+                                    id: nsu_r4_idle
+                                    <<: *nsu_dot_idle
+                                - obj:
+                                    id: nsu_r4_warn
+                                    <<: *nsu_dot_warn
+                                - obj:
+                                    id: nsu_r4_fail
+                                    <<: *nsu_dot_fail
+                                - label:
+                                    id: nsu_r4_name
+                                    <<: *nsu_name
+                                - label:
+                                    id: nsu_r4_what
+                                    <<: *nsu_what
+                                - label:
+                                    id: nsu_r4_nm
+                                    <<: *nsu_state
+                                    text: "not mounted"
+                                - label:
+                                    id: nsu_r4_st
+                                    <<: *nsu_state
+                                    text: "stopping"
+                                - label:
+                                    id: nsu_r4_mnt
+                                    <<: *nsu_mnt
+                                - button:
+                                    id: nsu_r4_mount
+                                    <<: *nsu_ghost
+                                    hidden: true
+                                    on_click: &nsu_r4_toggle
+                                      - script.execute:
+                                          id: nsu_toggle
+                                          share: !lambda 'return id(nsu_n4);'
+                                    widgets:
+                                      - label:
+                                          text: "Mount"
+                                - button:
+                                    id: nsu_r4_unmount
+                                    <<: *nsu_ghost
+                                    hidden: true
+                                    on_click: *nsu_r4_toggle
+                                    widgets:
+                                      - label:
+                                          text: "Unmount"
+                                - button:
+                                    <<: *nsu_ghost
+                                    on_click:
+                                      - script.execute:
+                                          id: nsu_edit_open
+                                          share: !lambda 'return id(nsu_n4);'
+                                    widgets:
+                                      - label:
+                                          text: "Edit"
+                                - button:
+                                    <<: *nsu_danger
+                                    on_click:
+                                      - script.execute:
+                                          id: nsu_remove
+                                          share: !lambda 'return id(nsu_n4);'
+                                    widgets:
+                                      - label:
+                                          text: "Remove"
+                          - obj:
+                              id: nsu_r5
+                              <<: *nsu_row
+                              widgets:
+                                - obj:
+                                    id: nsu_r5_ok
+                                    <<: *nsu_dot_ok
+                                - obj:
+                                    id: nsu_r5_idle
+                                    <<: *nsu_dot_idle
+                                - obj:
+                                    id: nsu_r5_warn
+                                    <<: *nsu_dot_warn
+                                - obj:
+                                    id: nsu_r5_fail
+                                    <<: *nsu_dot_fail
+                                - label:
+                                    id: nsu_r5_name
+                                    <<: *nsu_name
+                                - label:
+                                    id: nsu_r5_what
+                                    <<: *nsu_what
+                                - label:
+                                    id: nsu_r5_nm
+                                    <<: *nsu_state
+                                    text: "not mounted"
+                                - label:
+                                    id: nsu_r5_st
+                                    <<: *nsu_state
+                                    text: "stopping"
+                                - label:
+                                    id: nsu_r5_mnt
+                                    <<: *nsu_mnt
+                                - button:
+                                    id: nsu_r5_mount
+                                    <<: *nsu_ghost
+                                    hidden: true
+                                    on_click: &nsu_r5_toggle
+                                      - script.execute:
+                                          id: nsu_toggle
+                                          share: !lambda 'return id(nsu_n5);'
+                                    widgets:
+                                      - label:
+                                          text: "Mount"
+                                - button:
+                                    id: nsu_r5_unmount
+                                    <<: *nsu_ghost
+                                    hidden: true
+                                    on_click: *nsu_r5_toggle
+                                    widgets:
+                                      - label:
+                                          text: "Unmount"
+                                - button:
+                                    <<: *nsu_ghost
+                                    on_click:
+                                      - script.execute:
+                                          id: nsu_edit_open
+                                          share: !lambda 'return id(nsu_n5);'
+                                    widgets:
+                                      - label:
+                                          text: "Edit"
+                                - button:
+                                    <<: *nsu_danger
+                                    on_click:
+                                      - script.execute:
+                                          id: nsu_remove
+                                          share: !lambda 'return id(nsu_n5);'
+                                    widgets:
+                                      - label:
+                                          text: "Remove"
+                    - obj:
+                        id: nsu_pager
+                        styles: plain_style
+                        hidden: true
+                        width: 100%
+                        height: size_content
+                        scrollable: false
+                        clickable: false
+                        layout:
+                          type: flex
+                          flex_flow: row
+                          flex_align_main: end
+                          flex_align_cross: center
+                          flex_align_track: center
+                          pad_column: 8
+                        widgets:
+                          - button:
+                              id: nsu_prev
+                              <<: *nsu_ghost
+                              on_click:
+                                - script.execute:
+                                    id: nsu_page_step
+                                    by: -6
+                              widgets:
+                                - label:
+                                    text: "Previous"
+                          - button:
+                              id: nsu_next
+                              <<: *nsu_ghost
+                              on_click:
+                                - script.execute:
+                                    id: nsu_page_step
+                                    by: 6
+                              widgets:
+                                - label:
+                                    text: "Next"
+                    - obj:
+                        id: nsu_card
+                        styles: box_style
+                        hidden: true
+                        width: 100%
+                        height: size_content
+                        scrollable: false
+                        clickable: false
+                        layout:
+                          type: flex
+                          flex_flow: column
+                          pad_row: 8
+                        widgets:
+                          - obj:
+                              styles: plain_style
+                              width: 100%
+                              height: size_content
+                              scrollable: false
+                              clickable: false
+                              layout:
+                                type: flex
+                                flex_flow: row
+                                flex_align_cross: center
+                                flex_align_track: center
+                                pad_column: 8
+                              widgets:
+                                - label:
+                                    width: 120
+                                    text: "Type"
+                                - button:
+                                    id: nsu_t_nfs
+                                    <<: *nsu_ghost
+                                    hidden: true
+                                    on_click:
+                                      - script.execute:
+                                          id: nsu_pick_type
+                                          type: "nfs"
+                                    widgets:
+                                      - label:
+                                          text: "NFS"
+                                - button:
+                                    id: nsu_t_ftp
+                                    <<: *nsu_ghost
+                                    hidden: true
+                                    on_click:
+                                      - script.execute:
+                                          id: nsu_pick_type
+                                          type: "ftp"
+                                    widgets:
+                                      - label:
+                                          text: "FTP"
+                                - button:
+                                    id: nsu_t_tftp
+                                    <<: *nsu_ghost
+                                    hidden: true
+                                    on_click:
+                                      - script.execute:
+                                          id: nsu_pick_type
+                                          type: "tftp"
+                                    widgets:
+                                      - label:
+                                          text: "TFTP"
+                                - button:
+                                    id: nsu_t_s3
+                                    <<: *nsu_ghost
+                                    hidden: true
+                                    on_click:
+                                      - script.execute:
+                                          id: nsu_pick_type
+                                          type: "s3"
+                                    widgets:
+                                      - label:
+                                          text: "S3"
+                          - obj:
+                              styles: plain_style
+                              width: 100%
+                              height: size_content
+                              scrollable: false
+                              clickable: false
+                              layout:
+                                type: flex
+                                flex_flow: row_wrap
+                                flex_align_cross: center
+                                flex_align_track: center
+                                pad_column: 10
+                                pad_row: 8
+                              widgets:
+                                - obj:
+                                    <<: &nsu_cell
+                                      styles: plain_style
+                                      width: 40%
+                                      flex_grow: 1
+                                      height: size_content
+                                      min_height: 48
+                                      scrollable: false
+                                      clickable: false
+                                      layout:
+                                        type: flex
+                                        flex_flow: row
+                                        flex_align_cross: center
+                                        flex_align_track: center
+                                        pad_column: 10
+                                    widgets:
+                                      - label:
+                                          <<: &nsu_caption
+                                            width: 120
+                                            long_mode: dot
+                                          text: "Name"
+                                      - textarea:
+                                          id: nsu_f_name
+                                          <<: &nsu_ta
+                                            styles: button_style
+                                            focus_key: *nsu_focus
+                                            one_line: true
+                                            width: 1
+                                            flex_grow: 1
+                                            text: ""
+                                          max_length: 31
+                                          placeholder_text: ""
+                                          on_click:
+                                            - lvgl.keyboard.open:
+                                                id: spice_kb
+                                                backdrops: [folder_backdrop, wifi_edit_backdrop]
+                                                textarea: nsu_f_name
+                                - obj:
+                                    <<: *nsu_cell
+                                    widgets:
+                                      - label:
+                                          <<: *nsu_caption
+                                          text: "Mount point"
+                                      - textarea:
+                                          id: nsu_f_mount
+                                          <<: *nsu_ta
+                                          max_length: 255
+                                          placeholder_text: "/nas"
+                                          on_click:
+                                            - lvgl.keyboard.open:
+                                                id: spice_kb
+                                                backdrops: [folder_backdrop, wifi_edit_backdrop]
+                                                textarea: nsu_f_mount
+                                - obj:
+                                    <<: *nsu_cell
+                                    widgets:
+                                      - label:
+                                          id: nsu_l_server
+                                          <<: *nsu_caption
+                                          text: "Server"
+                                      - label:
+                                          id: nsu_l_endpoint
+                                          <<: *nsu_caption
+                                          hidden: true
+                                          text: "Endpoint"
+                                      - textarea:
+                                          id: nsu_f_host
+                                          <<: *nsu_ta
+                                          max_length: 255
+                                          placeholder_text: ""
+                                          on_click:
+                                            - lvgl.keyboard.open:
+                                                id: spice_kb
+                                                backdrops: [folder_backdrop, wifi_edit_backdrop]
+                                                textarea: nsu_f_host
+                                - obj:
+                                    <<: *nsu_cell
+                                    widgets:
+                                      - label:
+                                          <<: *nsu_caption
+                                          text: "Port"
+                                      - textarea:
+                                          id: nsu_f_port
+                                          <<: *nsu_ta
+                                          max_length: 255
+                                          placeholder_text: ""
+                                          on_click:
+                                            - lvgl.keyboard.open:
+                                                id: spice_kb
+                                                backdrops: [folder_backdrop, wifi_edit_backdrop]
+                                                textarea: nsu_f_port
+                                - obj:
+                                    id: nsu_c_path
+                                    <<: *nsu_cell
+                                    widgets:
+                                      - label:
+                                          id: nsu_l_export
+                                          <<: *nsu_caption
+                                          text: "Export"
+                                      - label:
+                                          id: nsu_l_folder
+                                          <<: *nsu_caption
+                                          hidden: true
+                                          text: "Folder"
+                                      - label:
+                                          id: nsu_l_bucket
+                                          <<: *nsu_caption
+                                          hidden: true
+                                          text: "Bucket"
+                                      - textarea:
+                                          id: nsu_f_path
+                                          <<: *nsu_ta
+                                          max_length: 255
+                                          placeholder_text: ""
+                                          on_click:
+                                            - lvgl.keyboard.open:
+                                                id: spice_kb
+                                                backdrops: [folder_backdrop, wifi_edit_backdrop]
+                                                textarea: nsu_f_path
+                                - obj:
+                                    id: nsu_c_region
+                                    <<: *nsu_cell
+                                    widgets:
+                                      - label:
+                                          <<: *nsu_caption
+                                          text: "Region"
+                                      - textarea:
+                                          id: nsu_f_region
+                                          <<: *nsu_ta
+                                          max_length: 255
+                                          placeholder_text: "us-east-1"
+                                          on_click:
+                                            - lvgl.keyboard.open:
+                                                id: spice_kb
+                                                backdrops: [folder_backdrop, wifi_edit_backdrop]
+                                                textarea: nsu_f_region
+                                - obj:
+                                    id: nsu_c_uid
+                                    <<: *nsu_cell
+                                    widgets:
+                                      - label:
+                                          <<: *nsu_caption
+                                          text: "User id"
+                                      - textarea:
+                                          id: nsu_f_uid
+                                          <<: *nsu_ta
+                                          max_length: 255
+                                          placeholder_text: "0"
+                                          on_click:
+                                            - lvgl.keyboard.open:
+                                                id: spice_kb
+                                                backdrops: [folder_backdrop, wifi_edit_backdrop]
+                                                textarea: nsu_f_uid
+                                - obj:
+                                    id: nsu_c_gid
+                                    <<: *nsu_cell
+                                    widgets:
+                                      - label:
+                                          <<: *nsu_caption
+                                          text: "Group id"
+                                      - textarea:
+                                          id: nsu_f_gid
+                                          <<: *nsu_ta
+                                          max_length: 255
+                                          placeholder_text: "0"
+                                          on_click:
+                                            - lvgl.keyboard.open:
+                                                id: spice_kb
+                                                backdrops: [folder_backdrop, wifi_edit_backdrop]
+                                                textarea: nsu_f_gid
+                                - obj:
+                                    id: nsu_c_user
+                                    <<: *nsu_cell
+                                    widgets:
+                                      - label:
+                                          id: nsu_l_user
+                                          <<: *nsu_caption
+                                          text: "User"
+                                      - label:
+                                          id: nsu_l_access
+                                          <<: *nsu_caption
+                                          hidden: true
+                                          text: "Access key"
+                                      - textarea:
+                                          id: nsu_f_user
+                                          <<: *nsu_ta
+                                          max_length: 255
+                                          placeholder_text: ""
+                                          on_click:
+                                            - lvgl.keyboard.open:
+                                                id: spice_kb
+                                                backdrops: [folder_backdrop, wifi_edit_backdrop]
+                                                textarea: nsu_f_user
+                                - obj:
+                                    id: nsu_c_secret
+                                    <<: *nsu_cell
+                                    widgets:
+                                      - label:
+                                          id: nsu_l_password
+                                          <<: *nsu_caption
+                                          text: "Password"
+                                      - label:
+                                          id: nsu_l_secret
+                                          <<: *nsu_caption
+                                          hidden: true
+                                          text: "Secret key"
+                                      - textarea:
+                                          id: nsu_f_secret
+                                          <<: *nsu_ta
+                                          max_length: 255
+                                          password_mode: true
+                                          placeholder_text: ""
+                                          on_click:
+                                            - lvgl.keyboard.open:
+                                                id: spice_kb
+                                                backdrops: [folder_backdrop, wifi_edit_backdrop]
+                                                textarea: nsu_f_secret
+                                - obj:
+                                    id: nsu_c_base
+                                    <<: *nsu_cell
+                                    widgets:
+                                      - label:
+                                          <<: *nsu_caption
+                                          text: "Base path"
+                                      - textarea:
+                                          id: nsu_f_base
+                                          <<: *nsu_ta
+                                          max_length: 255
+                                          placeholder_text: "/"
+                                          on_click:
+                                            - lvgl.keyboard.open:
+                                                id: spice_kb
+                                                backdrops: [folder_backdrop, wifi_edit_backdrop]
+                                                textarea: nsu_f_base
+                                - obj:
+                                    id: nsu_c_pstyle
+                                    <<: *nsu_cell
+                                    widgets:
+                                      - label:
+                                          <<: *nsu_caption
+                                          text: "Path style"
+                                      - switch:
+                                          id: nsu_f_pstyle
+                                - obj:
+                                    id: nsu_c_tls
+                                    <<: *nsu_cell
+                                    widgets:
+                                      - label:
+                                          id: nsu_l_ftps
+                                          <<: *nsu_caption
+                                          text: "FTPS"
+                                      - label:
+                                          id: nsu_l_tls
+                                          <<: *nsu_caption
+                                          hidden: true
+                                          text: "TLS"
+                                      - switch:
+                                          id: nsu_f_tls
+                                          on_value:
+                                            - script.execute: nsu_tls_changed
+                                - obj:
+                                    id: nsu_c_cert
+                                    <<: *nsu_cell
+                                    widgets:
+                                      - label:
+                                          <<: *nsu_caption
+                                          text: "Certificate"
+                                      - label:
+                                          id: nsu_f_cert_none
+                                          styles: caption_style
+                                          text: "System (built-in)"
+                                      - obj:
+                                          id: nsu_cert_box
+                                          styles: plain_style
+                                          hidden: true
+                                          width: 1
+                                          flex_grow: 1
+                                          height: size_content
+                                          scrollable: false
+                                          clickable: false
+                                - obj:
+                                    id: nsu_c_auto
+                                    <<: *nsu_cell
+                                    widgets:
+                                      - label:
+                                          <<: *nsu_caption
+                                          text: "Auto connect"
+                                      - switch:
+                                          id: nsu_f_auto
+                          - obj:
+                              styles: plain_style
+                              width: 100%
+                              height: size_content
+                              scrollable: false
+                              clickable: false
+                              layout:
+                                type: flex
+                                flex_flow: row
+                                flex_align_main: end
+                                flex_align_cross: center
+                                flex_align_track: center
+                                pad_column: 8
+                              widgets:
+                                - button:
+                                    <<: *nsu_ghost
+                                    on_click:
+                                      - script.execute: nsu_close
+                                    widgets:
+                                      - label:
+                                          text: "Cancel"
+                                - button:
+                                    <<: &nsu_primary
+                                      styles: [button_style, accent_button_style]
+                                      checked: *nsu_checked
+                                      pressed: *nsu_pressed
+                                      focus_key: *nsu_focus
+                                      width: size_content
+                                      height: 48
+                                      layout: *nsu_button_layout
+                                    on_click:
+                                      - script.execute: nsu_save
+                                    widgets:
+                                      - label:
+                                          text: "Save"
+                    - obj:
+                        id: nsu_add_box
+                        styles: plain_style
+                        width: 100%
+                        height: size_content
+                        scrollable: false
+                        clickable: false
+
+script:
+  - id: nsu_show
+    then:
+      - delay: 0ms
+      - globals.set:
+          id: nsu_types
+          value: '0'
+      - if:
+          condition:
+            package_manager.running: nfs_client
+          then:
+            - globals.set:
+                id: nsu_types
+                value: !lambda 'return id(nsu_types) | 1;'
+      - if:
+          condition:
+            package_manager.running: ftp_client
+          then:
+            - globals.set:
+                id: nsu_types
+                value: !lambda 'return id(nsu_types) | 6;'
+      - if:
+          condition:
+            package_manager.running: s3_client
+          then:
+            - globals.set:
+                id: nsu_types
+                value: !lambda 'return id(nsu_types) | 8;'
+      - if:
+          condition:
+            not:
+              - lvgl.is_paused:
+          then:
+            - lvgl.widget.update:
+                id: nsu_add_button
+                hidden: !lambda 'return id(nsu_types) == 0;'
+      - script.execute: nsu_list
+      - script.execute: nsu_form_view
+
+  - id: nsu_list
+    then:
+      - if:
+          condition:
+            not:
+              - lvgl.is_paused:
+          then:
+            - lvgl.widget.hide: [nsu_r0, nsu_r1, nsu_r2, nsu_r3, nsu_r4, nsu_r5]
+            - network_shares.list:
+                fields: [summary, mount]
+                offset: !lambda 'return id(nsu_offset);'
+                rows:
+                  - - globals.set:
+                        id: nsu_n0
+                        value: !lambda 'return share;'
+                    - lvgl.label.update:
+                        id: nsu_r0_name
+                        text: !lambda 'return share;'
+                    - lvgl.label.update:
+                        id: nsu_r0_what
+                        text: &nsu_what_text !lambda 'return values[0];'
+                    - lvgl.label.update:
+                        id: nsu_r0_mnt
+                        text: !lambda 'return values[1];'
+                    - lvgl.widget.update:
+                        id: nsu_r0_ok
+                        hidden: !lambda 'return state != 2;'
+                    - lvgl.widget.update:
+                        id: nsu_r0_idle
+                        hidden: !lambda 'return state != -1;'
+                    - lvgl.widget.update:
+                        id: [nsu_r0_warn, nsu_r0_mount]
+                        hidden: !lambda 'return state != 1 && state != 3;'
+                    - lvgl.widget.update:
+                        id: nsu_r0_fail
+                        hidden: !lambda 'return state != 0;'
+                    - lvgl.widget.update:
+                        id: nsu_r0_nm
+                        hidden: !lambda 'return state != 1;'
+                    - lvgl.widget.update:
+                        id: nsu_r0_st
+                        hidden: !lambda 'return state != 3;'
+                    - lvgl.widget.update:
+                        id: nsu_r0_unmount
+                        hidden: !lambda 'return state != 2;'
+                    - lvgl.widget.show: nsu_r0
+                  - - globals.set:
+                        id: nsu_n1
+                        value: !lambda 'return share;'
+                    - lvgl.label.update:
+                        id: nsu_r1_name
+                        text: !lambda 'return share;'
+                    - lvgl.label.update:
+                        id: nsu_r1_what
+                        text: *nsu_what_text
+                    - lvgl.label.update:
+                        id: nsu_r1_mnt
+                        text: !lambda 'return values[1];'
+                    - lvgl.widget.update:
+                        id: nsu_r1_ok
+                        hidden: !lambda 'return state != 2;'
+                    - lvgl.widget.update:
+                        id: nsu_r1_idle
+                        hidden: !lambda 'return state != -1;'
+                    - lvgl.widget.update:
+                        id: [nsu_r1_warn, nsu_r1_mount]
+                        hidden: !lambda 'return state != 1 && state != 3;'
+                    - lvgl.widget.update:
+                        id: nsu_r1_fail
+                        hidden: !lambda 'return state != 0;'
+                    - lvgl.widget.update:
+                        id: nsu_r1_nm
+                        hidden: !lambda 'return state != 1;'
+                    - lvgl.widget.update:
+                        id: nsu_r1_st
+                        hidden: !lambda 'return state != 3;'
+                    - lvgl.widget.update:
+                        id: nsu_r1_unmount
+                        hidden: !lambda 'return state != 2;'
+                    - lvgl.widget.show: nsu_r1
+                  - - globals.set:
+                        id: nsu_n2
+                        value: !lambda 'return share;'
+                    - lvgl.label.update:
+                        id: nsu_r2_name
+                        text: !lambda 'return share;'
+                    - lvgl.label.update:
+                        id: nsu_r2_what
+                        text: *nsu_what_text
+                    - lvgl.label.update:
+                        id: nsu_r2_mnt
+                        text: !lambda 'return values[1];'
+                    - lvgl.widget.update:
+                        id: nsu_r2_ok
+                        hidden: !lambda 'return state != 2;'
+                    - lvgl.widget.update:
+                        id: nsu_r2_idle
+                        hidden: !lambda 'return state != -1;'
+                    - lvgl.widget.update:
+                        id: [nsu_r2_warn, nsu_r2_mount]
+                        hidden: !lambda 'return state != 1 && state != 3;'
+                    - lvgl.widget.update:
+                        id: nsu_r2_fail
+                        hidden: !lambda 'return state != 0;'
+                    - lvgl.widget.update:
+                        id: nsu_r2_nm
+                        hidden: !lambda 'return state != 1;'
+                    - lvgl.widget.update:
+                        id: nsu_r2_st
+                        hidden: !lambda 'return state != 3;'
+                    - lvgl.widget.update:
+                        id: nsu_r2_unmount
+                        hidden: !lambda 'return state != 2;'
+                    - lvgl.widget.show: nsu_r2
+                  - - globals.set:
+                        id: nsu_n3
+                        value: !lambda 'return share;'
+                    - lvgl.label.update:
+                        id: nsu_r3_name
+                        text: !lambda 'return share;'
+                    - lvgl.label.update:
+                        id: nsu_r3_what
+                        text: *nsu_what_text
+                    - lvgl.label.update:
+                        id: nsu_r3_mnt
+                        text: !lambda 'return values[1];'
+                    - lvgl.widget.update:
+                        id: nsu_r3_ok
+                        hidden: !lambda 'return state != 2;'
+                    - lvgl.widget.update:
+                        id: nsu_r3_idle
+                        hidden: !lambda 'return state != -1;'
+                    - lvgl.widget.update:
+                        id: [nsu_r3_warn, nsu_r3_mount]
+                        hidden: !lambda 'return state != 1 && state != 3;'
+                    - lvgl.widget.update:
+                        id: nsu_r3_fail
+                        hidden: !lambda 'return state != 0;'
+                    - lvgl.widget.update:
+                        id: nsu_r3_nm
+                        hidden: !lambda 'return state != 1;'
+                    - lvgl.widget.update:
+                        id: nsu_r3_st
+                        hidden: !lambda 'return state != 3;'
+                    - lvgl.widget.update:
+                        id: nsu_r3_unmount
+                        hidden: !lambda 'return state != 2;'
+                    - lvgl.widget.show: nsu_r3
+                  - - globals.set:
+                        id: nsu_n4
+                        value: !lambda 'return share;'
+                    - lvgl.label.update:
+                        id: nsu_r4_name
+                        text: !lambda 'return share;'
+                    - lvgl.label.update:
+                        id: nsu_r4_what
+                        text: *nsu_what_text
+                    - lvgl.label.update:
+                        id: nsu_r4_mnt
+                        text: !lambda 'return values[1];'
+                    - lvgl.widget.update:
+                        id: nsu_r4_ok
+                        hidden: !lambda 'return state != 2;'
+                    - lvgl.widget.update:
+                        id: nsu_r4_idle
+                        hidden: !lambda 'return state != -1;'
+                    - lvgl.widget.update:
+                        id: [nsu_r4_warn, nsu_r4_mount]
+                        hidden: !lambda 'return state != 1 && state != 3;'
+                    - lvgl.widget.update:
+                        id: nsu_r4_fail
+                        hidden: !lambda 'return state != 0;'
+                    - lvgl.widget.update:
+                        id: nsu_r4_nm
+                        hidden: !lambda 'return state != 1;'
+                    - lvgl.widget.update:
+                        id: nsu_r4_st
+                        hidden: !lambda 'return state != 3;'
+                    - lvgl.widget.update:
+                        id: nsu_r4_unmount
+                        hidden: !lambda 'return state != 2;'
+                    - lvgl.widget.show: nsu_r4
+                  - - globals.set:
+                        id: nsu_n5
+                        value: !lambda 'return share;'
+                    - lvgl.label.update:
+                        id: nsu_r5_name
+                        text: !lambda 'return share;'
+                    - lvgl.label.update:
+                        id: nsu_r5_what
+                        text: *nsu_what_text
+                    - lvgl.label.update:
+                        id: nsu_r5_mnt
+                        text: !lambda 'return values[1];'
+                    - lvgl.widget.update:
+                        id: nsu_r5_ok
+                        hidden: !lambda 'return state != 2;'
+                    - lvgl.widget.update:
+                        id: nsu_r5_idle
+                        hidden: !lambda 'return state != -1;'
+                    - lvgl.widget.update:
+                        id: [nsu_r5_warn, nsu_r5_mount]
+                        hidden: !lambda 'return state != 1 && state != 3;'
+                    - lvgl.widget.update:
+                        id: nsu_r5_fail
+                        hidden: !lambda 'return state != 0;'
+                    - lvgl.widget.update:
+                        id: nsu_r5_nm
+                        hidden: !lambda 'return state != 1;'
+                    - lvgl.widget.update:
+                        id: nsu_r5_st
+                        hidden: !lambda 'return state != 3;'
+                    - lvgl.widget.update:
+                        id: nsu_r5_unmount
+                        hidden: !lambda 'return state != 2;'
+                    - lvgl.widget.show: nsu_r5
+                on_done:
+                  - lvgl.widget.update:
+                      id: nsu_none
+                      hidden: !lambda 'return total > 0;'
+                  - lvgl.widget.update:
+                      id: nsu_pager
+                      hidden: !lambda 'return total <= 6;'
+                  - lvgl.widget.update:
+                      id: nsu_prev
+                      hidden: !lambda 'return id(nsu_offset) == 0;'
+                  - lvgl.widget.update:
+                      id: nsu_next
+                      hidden: !lambda 'return id(nsu_offset) + shown >= total;'
+
+  - id: nsu_page_step
+    parameters:
+      by: int
+    then:
+      - delay: 0ms
+      - globals.set:
+          id: nsu_offset
+          value: !lambda 'return std::max(0, id(nsu_offset) + by);'
+      - script.execute: nsu_list
+
+  - id: nsu_tls_changed
+    then:
+      - delay: 0ms
+      - globals.set:
+          id: nsu_tls_unset
+          value: 'false'
+      - script.execute: nsu_form_view
+
+  - id: nsu_toggle
+    parameters:
+      share: string
+    then:
+      - delay: 0ms
+      - if:
+          condition:
+            network_shares.mounted: !lambda 'return share;'
+          then:
+            - network_shares.unmount: !lambda 'return share;'
+          else:
+            - network_shares.mount: !lambda 'return share;'
+
+  - id: nsu_remove
+    parameters:
+      share: string
+    then:
+      - delay: 0ms
+      - globals.set:
+          id: nsu_open
+          value: !lambda 'return id(nsu_open) && id(nsu_edit) != share;'
+      - package_manager.record_remove:
+          name: network_shares
+          list: share
+          record: !lambda 'return share;'
+      - script.execute: nsu_form_view
+
+  - id: nsu_new
+    then:
+      - delay: 0ms
+      - globals.set:
+          id: nsu_edit
+          value: '""'
+      - globals.set:
+          id: nsu_secret_set
+          value: 'false'
+      - globals.set:
+          id: nsu_tls_unset
+          value: 'true'
+      - globals.set:
+          id: nsu_ca
+          value: '""'
+      - if:
+          condition:
+            package_manager.running: nfs_client
+          then:
+            - globals.set:
+                id: nsu_type
+                value: '"nfs"'
+          else:
+            - if:
+                condition:
+                  package_manager.running: ftp_client
+                then:
+                  - globals.set:
+                      id: nsu_type
+                      value: '"ftp"'
+                else:
+                  - if:
+                      condition:
+                        package_manager.running: s3_client
+                      then:
+                        - globals.set:
+                            id: nsu_type
+                            value: '"s3"'
+                      else:
+                        - globals.set:
+                            id: nsu_type
+                            value: '""'
+      - script.execute:
+          id: nsu_fill
+          values: !lambda 'return std::vector<std::string>(15);'
+
+  - id: nsu_edit_open
+    parameters:
+      share: string
+    then:
+      - delay: 0ms
+      - globals.set:
+          id: nsu_edit
+          value: !lambda 'return share;'
+      - package_manager.record_read:
+          name: network_shares
+          list: share
+          record: !lambda 'return share;'
+          fields: [mount, host, port, path, user, secret, tls, tls_ca, auto, uid, gid, region, base_path, path_style, type]
+          on_read:
+            - globals.set:
+                id: nsu_secret_set
+                value: !lambda 'return !values[5].empty();'
+            - globals.set:
+                id: nsu_tls_unset
+                value: !lambda 'return values[6].empty();'
+            - globals.set:
+                id: nsu_ca
+                value: !lambda 'return values[7];'
+            - globals.set:
+                id: nsu_type
+                value: !lambda 'return values[14];'
+            - script.execute:
+                id: nsu_fill
+                values: !lambda 'return values;'
+
+  - id: nsu_fill
+    parameters:
+      values: string[]
+    then:
+      - globals.set:
+          id: nsu_open
+          value: 'true'
+      - if:
+          condition:
+            not:
+              - lvgl.is_paused:
+          then:
+            - lvgl.textarea.update:
+                id: nsu_f_name
+                text: !lambda 'return id(nsu_edit);'
+            - lvgl.textarea.update:
+                id: nsu_f_mount
+                text: !lambda 'return values[0];'
+            - lvgl.textarea.update:
+                id: nsu_f_host
+                text: !lambda 'return values[1];'
+            - lvgl.textarea.update:
+                id: nsu_f_port
+                text: !lambda 'return values[2];'
+            - lvgl.textarea.update:
+                id: nsu_f_path
+                text: !lambda 'return values[3];'
+            - lvgl.textarea.update:
+                id: nsu_f_user
+                text: !lambda 'return values[4];'
+            - lvgl.textarea.update:
+                id: nsu_f_secret
+                text: ""
+                placeholder_text: !lambda 'return id(nsu_secret_set) ? std::string("\xE2\x97\x8F\xE2\x97\x8F\xE2\x97\x8F\xE2\x97\x8F\xE2\x97\x8F\xE2\x97\x8F") : std::string();'
+            - lvgl.textarea.update:
+                id: nsu_f_uid
+                text: !lambda 'return values[9];'
+            - lvgl.textarea.update:
+                id: nsu_f_gid
+                text: !lambda 'return values[10];'
+            - lvgl.textarea.update:
+                id: nsu_f_region
+                text: !lambda 'return values[11];'
+            - lvgl.textarea.update:
+                id: nsu_f_base
+                text: !lambda 'return values[12];'
+            - lvgl.widget.update:
+                id: nsu_f_tls
+                state:
+                  checked: !lambda 'return values[6] == "true" || values[6] == "1" || values[6] == "on";'
+            - lvgl.widget.update:
+                id: nsu_f_auto
+                state:
+                  checked: !lambda 'return values[8].empty() || values[8] == "true" || values[8] == "1" || values[8] == "on";'
+            - lvgl.widget.update:
+                id: nsu_f_pstyle
+                state:
+                  checked: !lambda 'return values[13].empty() || values[13] == "true" || values[13] == "1" || values[13] == "on";'
+      - script.execute: nsu_form_view
+
+  - id: nsu_pick_type
+    parameters:
+      type: string
+    then:
+      - delay: 0ms
+      - globals.set:
+          id: nsu_type
+          value: !lambda 'return type;'
+      - script.execute: nsu_form_view
+
+  - id: nsu_form_view
+    then:
+      - if:
+          condition:
+            not:
+              - lvgl.is_paused:
+          then:
+            - lvgl.widget.update:
+                id: nsu_card
+                hidden: !lambda 'return !id(nsu_open);'
+            - lvgl.widget.update:
+                id: nsu_add_box
+                hidden: !lambda 'return !id(nsu_open);'
+            - lvgl.widget.update:
+                id: nsu_t_nfs
+                hidden: !lambda 'return (id(nsu_types) & 1) == 0 && id(nsu_type) != "nfs";'
+                state:
+                  checked: !lambda 'return id(nsu_type) == "nfs";'
+            - lvgl.widget.update:
+                id: nsu_t_ftp
+                hidden: !lambda 'return (id(nsu_types) & 2) == 0 && id(nsu_type) != "ftp";'
+                state:
+                  checked: !lambda 'return id(nsu_type) == "ftp";'
+            - lvgl.widget.update:
+                id: nsu_t_tftp
+                hidden: !lambda 'return (id(nsu_types) & 4) == 0 && id(nsu_type) != "tftp";'
+                state:
+                  checked: !lambda 'return id(nsu_type) == "tftp";'
+            - lvgl.widget.update:
+                id: nsu_t_s3
+                hidden: !lambda 'return (id(nsu_types) & 8) == 0 && id(nsu_type) != "s3";'
+                state:
+                  checked: !lambda 'return id(nsu_type) == "s3";'
+            - lvgl.widget.update:
+                id: nsu_f_tls
+                state:
+                  checked: !lambda 'return id(nsu_tls_unset) ? id(nsu_type) == "s3" : lv_obj_has_state(id(nsu_f_tls), LV_STATE_CHECKED);'
+            - lvgl.widget.update:
+                id: nsu_c_path
+                hidden: !lambda 'return id(nsu_type) != "nfs" && id(nsu_type) != "ftp" && id(nsu_type) != "s3";'
+            - lvgl.widget.update:
+                id: [nsu_c_region, nsu_c_base, nsu_c_pstyle, nsu_l_endpoint, nsu_l_bucket, nsu_l_access, nsu_l_secret, nsu_l_tls]
+                hidden: !lambda 'return id(nsu_type) != "s3";'
+            - lvgl.widget.update:
+                id: [nsu_c_uid, nsu_c_gid, nsu_l_export]
+                hidden: !lambda 'return id(nsu_type) != "nfs";'
+            - lvgl.widget.update:
+                id: [nsu_l_folder, nsu_l_user, nsu_l_password, nsu_l_ftps]
+                hidden: !lambda 'return id(nsu_type) != "ftp";'
+            - lvgl.widget.update:
+                id: nsu_l_server
+                hidden: !lambda 'return id(nsu_type) == "s3";'
+            - lvgl.widget.update:
+                id: [nsu_c_user, nsu_c_secret, nsu_c_tls]
+                hidden: !lambda 'return id(nsu_type) != "ftp" && id(nsu_type) != "s3";'
+            - lvgl.widget.update:
+                id: nsu_c_cert
+                hidden: !lambda 'return (id(nsu_type) != "ftp" && id(nsu_type) != "s3") || !lv_obj_has_state(id(nsu_f_tls), LV_STATE_CHECKED);'
+            - lvgl.widget.update:
+                id: nsu_c_auto
+                hidden: !lambda 'return id(nsu_type) != "nfs" && id(nsu_type) != "ftp" && id(nsu_type) != "tftp";'
+            - lvgl.textarea.update:
+                id: nsu_f_port
+                placeholder_text: !lambda 'return std::string(id(nsu_type) == "nfs" ? "2049" : id(nsu_type) == "ftp" ? "21" : id(nsu_type) == "tftp" ? "69" : id(nsu_type) == "s3" ? "443" : "");'
+            - lvgl.textarea.update:
+                id: nsu_f_path
+                placeholder_text: !lambda 'return std::string(id(nsu_type) == "s3" ? "" : "/");'
+            - if:
+                condition:
+                  package_manager.running: cert_store_ui
+                then:
+                  - lvgl.widget.hide: nsu_f_cert_none
+                  - lvgl.widget.show: nsu_cert_box
+                else:
+                  - lvgl.widget.hide: nsu_cert_box
+                  - lvgl.widget.show: nsu_f_cert_none
+      - package_manager.call:
+          name: cert_picker_shares
+          text: !lambda 'return id(nsu_ca);'
+
+  - id: nsu_close
+    then:
+      - delay: 0ms
+      - globals.set:
+          id: nsu_open
+          value: 'false'
+      - globals.set:
+          id: nsu_edit
+          value: '""'
+      - globals.set:
+          id: nsu_secret_set
+          value: 'false'
+      - package_manager.call:
+          name: cert_card_close_shares
+      - if:
+          condition:
+            not:
+              - lvgl.is_paused:
+          then:
+            - lvgl.textarea.update:
+                id: nsu_f_secret
+                text: ""
+      - script.execute: nsu_form_view
+
+  - id: nsu_save
+    then:
+      - delay: 0ms
+      - package_manager.record_save:
+          name: network_shares
+          list: share
+          record: !lambda 'return std::string(lv_textarea_get_text(id(nsu_f_name)));'
+          replace: !lambda 'return id(nsu_edit);'
+          fields:
+            - field: mount
+              value: !lambda 'return std::string(lv_textarea_get_text(id(nsu_f_mount)));'
+              required: true
+            - field: host
+              value: !lambda 'return std::string(lv_textarea_get_text(id(nsu_f_host)));'
+              required: true
+            - field: port
+              value: !lambda 'return std::string(lv_textarea_get_text(id(nsu_f_port)));'
+            - field: path
+              value: !lambda 'return std::string(lv_textarea_get_text(id(nsu_f_path)));'
+              used: !lambda 'return id(nsu_type) != "tftp";'
+            - field: user
+              value: !lambda 'return std::string(lv_textarea_get_text(id(nsu_f_user)));'
+              used: !lambda 'return id(nsu_type) == "ftp" || id(nsu_type) == "s3";'
+            - field: secret
+              value: !lambda 'return std::string(lv_textarea_get_text(id(nsu_f_secret)));'
+              used: !lambda 'return id(nsu_type) == "ftp" || id(nsu_type) == "s3";'
+              keep: true
+            - field: tls
+              value: !lambda 'return std::string(lv_obj_has_state(id(nsu_f_tls), LV_STATE_CHECKED) ? "true" : "false");'
+              used: !lambda 'return (id(nsu_type) == "ftp" || id(nsu_type) == "s3") && !id(nsu_tls_unset);'
+            - field: tls_ca
+              value: !lambda 'return id(nsu_ca);'
+              used: !lambda 'return id(nsu_type) == "ftp" || id(nsu_type) == "s3";'
+            - field: auto
+              value: !lambda 'return std::string(lv_obj_has_state(id(nsu_f_auto), LV_STATE_CHECKED) ? "true" : "false");'
+              used: !lambda 'return id(nsu_type) != "s3";'
+            - field: uid
+              value: !lambda 'return std::string(lv_textarea_get_text(id(nsu_f_uid)));'
+              used: !lambda 'return id(nsu_type) == "nfs";'
+            - field: gid
+              value: !lambda 'return std::string(lv_textarea_get_text(id(nsu_f_gid)));'
+              used: !lambda 'return id(nsu_type) == "nfs";'
+            - field: region
+              value: !lambda 'return std::string(lv_textarea_get_text(id(nsu_f_region)));'
+              used: !lambda 'return id(nsu_type) == "s3";'
+            - field: base_path
+              value: !lambda 'return std::string(lv_textarea_get_text(id(nsu_f_base)));'
+              used: !lambda 'return id(nsu_type) == "s3";'
+            - field: path_style
+              value: !lambda 'return std::string(lv_obj_has_state(id(nsu_f_pstyle), LV_STATE_CHECKED) ? "true" : "false");'
+              used: !lambda 'return id(nsu_type) == "s3";'
+            - field: type
+              value: !lambda 'return id(nsu_type);'
+              required: true
+          on_saved:
+            - script.execute: nsu_close
+
+esphome:
+  on_boot:
+    - priority: -100
+      then:
+        - lvgl.settings_page.attach:
+            page: set_shares_page
+            beside: settings_body
+            nav: set_nav_shares
+            slot: 18
+            title: "Shares"
+            group: 4
+            tables: &nsu_settings_tables
+              fn: settings_ext_fn
+              nav: settings_ext_nav
+              title: settings_ext_title
+              group: settings_ext_group
+              page: settings_ext_page
+            on_fill:
+              - script.execute: nsu_show
+            on_open:
+              - globals.set:
+                  id: nsu_open
+                  value: 'false'
+              - globals.set:
+                  id: nsu_edit
+                  value: '""'
+              - globals.set:
+                  id: nsu_secret_set
+                  value: 'false'
+        - lvgl.widget.host:
+            id: nsu_cert_box
+            name: shares_cert_picker
+        - lvgl.widget.host:
+            id: nsu_add_box
+            name: shares_cert_card
+        - package_manager.watch:
+            on_change:
+              - lvgl.settings_page.changed: 18
+        - network_shares.watch:
+            on_change:
+              - lvgl.settings_page.changed: 18
+  on_shutdown:
+    - then:
+        - lvgl.settings_page.detach:
+            page: set_shares_page
+            slot: 18
+            tables: *nsu_settings_tables
+        - lvgl.widget.unhost: shares_cert_picker
+        - lvgl.widget.unhost: shares_cert_card
+        - globals.set:
+            id: nsu_edit
+            value: '""'
+        - globals.set:
+            id: nsu_type
+            value: '""'
+        - globals.set:
+            id: nsu_ca
+            value: '""'

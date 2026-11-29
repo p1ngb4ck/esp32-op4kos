@@ -8,6 +8,7 @@ package_manager:
   id: package_manager_id
   packages:
     sip_phone:
+      settings_slot: [26]
       file: ws-esp32-p4-module-7inch-tab/packages/sip_phone.yaml
       start: ui
       title: Phone
@@ -32,6 +33,7 @@ package_manager:
           default: true
           depends: [lvgl]
     messenger:
+      settings_slot: [25]
       file: ws-esp32-p4-module-7inch-tab/packages/messenger.yaml
       start: ui
       title: Messenger
@@ -112,7 +114,6 @@ package_manager:
       file: ws-esp32-p4-module-7inch-tab/packages/emulator.yaml
       start: ui
       title: Games
-      on_demand: true
       icon: "\U000F0297"
       category: Games
       icon_color: 0xD500F9
@@ -215,9 +216,11 @@ package_manager:
     rtsp_server:
       file: ws-esp32-p4-module-7inch-tab/packages/rtsp_server.yaml
       start: service
+      basic_options: [rtsp_server.0.port, rtsp_server.0.format]
       title: RTSP server
-      section: Libraries
+      section: Services
       depends:
+        - network_services
         - any: [csi_camera, usb_uvc]
     camera:
       settings_slot: [12]
@@ -314,6 +317,27 @@ package_manager:
       section: Drivers
       depends: [usb_host]
       keep_in_safe_mode: true
+    storage_i2c_eeprom:
+      file: ws-esp32-p4-module-7inch-tab/packages/storage_i2c_eeprom.yaml
+      start: driver
+      basic_options: [binary_storage.0.address, binary_storage.0.model, binary_storage.0.capacity,
+                      binary_storage.0.page_size, binary_storage.0.addressing_bits]
+      title: I2C EEPROM storage
+      section: Drivers
+    storage_i2c_fram:
+      file: ws-esp32-p4-module-7inch-tab/packages/storage_i2c_fram.yaml
+      start: driver
+      basic_options: [binary_storage.0.address, binary_storage.0.model, binary_storage.0.capacity,
+                      binary_storage.0.addressing_bits]
+      title: I2C FRAM storage
+      section: Drivers
+    storage_onewire_eeprom:
+      file: ws-esp32-p4-module-7inch-tab/packages/storage_onewire_eeprom.yaml
+      start: driver
+      basic_options: [binary_storage.0.pin, binary_storage.0.model, binary_storage.0.capacity,
+                      binary_storage.0.page_size]
+      title: 1-Wire EEPROM storage
+      section: Drivers
     usb_cdrom:
       file: ws-esp32-p4-module-7inch-tab/packages/usb_cdrom.yaml
       start: driver
@@ -341,6 +365,18 @@ package_manager:
       section: Drivers
       keep_in_safe_mode: true
       corepackage: board
+      features:
+        ui:
+          title: Settings page
+          default: true
+          depends: [sd_storage_ui]
+    sd_storage_ui:
+      settings_slot: [24]
+      file: ws-esp32-p4-module-7inch-tab/packages/sd_storage_ui.yaml
+      start: ui
+      title: SD card settings page
+      section: Libraries
+      depends: [sd_storage, ui]
     ethernet:
       file: ws-esp32-p4-module-7inch-tab/packages/ethernet.yaml
       title: Ethernet
@@ -402,10 +438,17 @@ package_manager:
       section: Drivers
       keep_in_safe_mode: true
       corepackage: true
-      depends: [display_dsi, touch_dfr0550]
+      depends: [display_dsi]
     dsi_eca20_mha1_i:
       file: ws-esp32-p4-module-7inch-tab/packages/dsi_models/eca20_mha1_i.yaml
       title: "Display ECA20-MHA1-I"
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: true
+      depends: [display_dsi]
+    dsi_elecrow_p4_7:
+      file: ws-esp32-p4-module-7inch-tab/packages/dsi_models/elecrow_p4_7.yaml
+      title: "Display ELECROW-P4-7"
       section: Drivers
       keep_in_safe_mode: true
       corepackage: true
@@ -416,241 +459,115 @@ package_manager:
       section: Drivers
       keep_in_safe_mode: true
       corepackage: true
-      depends: [display_dsi, touch_jc1060p470]
+      depends: [display_dsi]
     dsi_jc1060p470_v2:
       file: ws-esp32-p4-module-7inch-tab/packages/dsi_models/jc1060p470_v2.yaml
       title: "Display JC1060P470-V2"
       section: Drivers
       keep_in_safe_mode: true
       corepackage: true
-      depends: [display_dsi, touch_jc1060p470_v2]
+      depends: [display_dsi]
     dsi_jc4880p443:
       file: ws-esp32-p4-module-7inch-tab/packages/dsi_models/jc4880p443.yaml
       title: "Display JC4880P443"
       section: Drivers
       keep_in_safe_mode: true
       corepackage: true
-      depends: [display_dsi, touch_jc4880p443]
+      depends: [display_dsi]
     dsi_jc8012p4a1:
       file: ws-esp32-p4-module-7inch-tab/packages/dsi_models/jc8012p4a1.yaml
       title: "Display JC8012P4A1"
       section: Drivers
       keep_in_safe_mode: true
       corepackage: true
-      depends: [display_dsi, touch_jc8012p4a1]
+      depends: [display_dsi]
     dsi_jc8012p4a1_v2:
       file: ws-esp32-p4-module-7inch-tab/packages/dsi_models/jc8012p4a1_v2.yaml
       title: "Display JC8012P4A1-V2"
       section: Drivers
       keep_in_safe_mode: true
       corepackage: true
-      depends: [display_dsi, touch_jc8012p4a1_v2]
+      depends: [display_dsi]
     dsi_rpi_7inch_v1:
       file: ws-esp32-p4-module-7inch-tab/packages/dsi_models/rpi_7inch_v1.yaml
       title: "Display RPI-7INCH-V1"
       section: Drivers
       keep_in_safe_mode: true
       corepackage: true
-      depends: [display_dsi, touch_rpi_7inch_v1]
+      depends: [display_dsi]
     dsi_ws_10_1_t_a:
       file: ws-esp32-p4-module-7inch-tab/packages/dsi_models/ws_10_1_t_a.yaml
       title: "Display WAVESHARE-10.1-DSI-TOUCH-A"
       section: Drivers
       keep_in_safe_mode: true
       corepackage: true
-      depends: [display_dsi, touch_ws_10_1_t_a]
+      depends: [display_dsi]
     dsi_ws_3_4_t_c:
       file: ws-esp32-p4-module-7inch-tab/packages/dsi_models/ws_3_4_t_c.yaml
       title: "Display WAVESHARE-3.4-DSI-TOUCH-C"
       section: Drivers
       keep_in_safe_mode: true
       corepackage: true
-      depends: [display_dsi, touch_ws_3_4_t_c]
+      depends: [display_dsi]
     dsi_ws_4_t_c:
       file: ws-esp32-p4-module-7inch-tab/packages/dsi_models/ws_4_t_c.yaml
       title: "Display WAVESHARE-4-DSI-TOUCH-C"
       section: Drivers
       keep_in_safe_mode: true
       corepackage: true
-      depends: [display_dsi, touch_ws_4_t_c]
+      depends: [display_dsi]
     dsi_ws_4_3_dsi:
       file: ws-esp32-p4-module-7inch-tab/packages/dsi_models/ws_4_3_dsi.yaml
       title: "Display WAVESHARE-4.3-DSI"
       section: Drivers
       keep_in_safe_mode: true
       corepackage: true
-      depends: [display_dsi, touch_ws_4_3_dsi]
+      depends: [display_dsi]
     dsi_ws_7_t_a:
       file: ws-esp32-p4-module-7inch-tab/packages/dsi_models/ws_7_t_a.yaml
       title: "Display WAVESHARE-7-DSI-TOUCH-A"
       section: Drivers
       keep_in_safe_mode: true
       corepackage: true
-      depends: [display_dsi, touch_ws_7_t_a]
+      depends: [display_dsi]
     dsi_ws_8_t_a:
       file: ws-esp32-p4-module-7inch-tab/packages/dsi_models/ws_8_t_a.yaml
       title: "Display WAVESHARE-8-DSI-TOUCH-A"
       section: Drivers
       keep_in_safe_mode: true
       corepackage: true
-      depends: [display_dsi, touch_ws_8_t_a]
+      depends: [display_dsi]
     dsi_ws_p4lcd_3_4c:
       file: ws-esp32-p4-module-7inch-tab/packages/dsi_models/ws_p4lcd_3_4c.yaml
       title: "Display WAVESHARE-ESP32-P4-WIFI6-TOUCH-LCD-3.4C"
       section: Drivers
       keep_in_safe_mode: true
       corepackage: true
-      depends: [display_dsi, touch_ws_p4lcd_3_4c]
+      depends: [display_dsi]
     dsi_ws_p4lcd_4c:
       file: ws-esp32-p4-module-7inch-tab/packages/dsi_models/ws_p4lcd_4c.yaml
       title: "Display WAVESHARE-ESP32-P4-WIFI6-TOUCH-LCD-4C"
       section: Drivers
       keep_in_safe_mode: true
       corepackage: true
-      depends: [display_dsi, touch_ws_p4lcd_4c]
+      depends: [display_dsi]
     dsi_ws_p4lcd_7b:
       file: ws-esp32-p4-module-7inch-tab/packages/dsi_models/ws_p4lcd_7b.yaml
       title: "Display WAVESHARE-ESP32-P4-WIFI6-TOUCH-LCD-7B"
       section: Drivers
       keep_in_safe_mode: true
       corepackage: true
-      depends: [display_dsi, touch_ws_p4lcd_7b]
+      depends: [display_dsi]
     dsi_ws_p4_86_panel:
       file: ws-esp32-p4-module-7inch-tab/packages/dsi_models/ws_p4_86_panel.yaml
       title: "Display WAVESHARE-P4-86-PANEL"
       section: Drivers
       keep_in_safe_mode: true
       corepackage: true
-      depends: [display_dsi, touch_ws_p4_86_panel]
+      depends: [display_dsi]
     dsi_ws_p4_nano_10_1:
       file: ws-esp32-p4-module-7inch-tab/packages/dsi_models/ws_p4_nano_10_1.yaml
       title: "Display WAVESHARE-P4-NANO-10.1"
-      section: Drivers
-      keep_in_safe_mode: true
-      corepackage: true
-      depends: [display_dsi, touch_ws_p4_nano_10_1]
-    touch_dfr0550:
-      file: ws-esp32-p4-module-7inch-tab/packages/touch_models/dfr0550.yaml
-      title: "Touch DFR0550"
-      section: Drivers
-      keep_in_safe_mode: true
-      corepackage: true
-      depends: [display_dsi]
-    touch_jc1060p470:
-      file: ws-esp32-p4-module-7inch-tab/packages/touch_models/jc1060p470.yaml
-      title: "Touch JC1060P470"
-      section: Drivers
-      keep_in_safe_mode: true
-      corepackage: true
-      depends: [display_dsi]
-    touch_jc1060p470_v2:
-      file: ws-esp32-p4-module-7inch-tab/packages/touch_models/jc1060p470_v2.yaml
-      title: "Touch JC1060P470-V2"
-      section: Drivers
-      keep_in_safe_mode: true
-      corepackage: true
-      depends: [display_dsi]
-    touch_jc4880p443:
-      file: ws-esp32-p4-module-7inch-tab/packages/touch_models/jc4880p443.yaml
-      title: "Touch JC4880P443"
-      section: Drivers
-      keep_in_safe_mode: true
-      corepackage: true
-      depends: [display_dsi]
-    touch_jc8012p4a1:
-      file: ws-esp32-p4-module-7inch-tab/packages/touch_models/jc8012p4a1.yaml
-      title: "Touch JC8012P4A1"
-      section: Drivers
-      keep_in_safe_mode: true
-      corepackage: true
-      depends: [display_dsi]
-    touch_jc8012p4a1_v2:
-      file: ws-esp32-p4-module-7inch-tab/packages/touch_models/jc8012p4a1_v2.yaml
-      title: "Touch JC8012P4A1-V2"
-      section: Drivers
-      keep_in_safe_mode: true
-      corepackage: true
-      depends: [display_dsi]
-    touch_rpi_7inch_v1:
-      file: ws-esp32-p4-module-7inch-tab/packages/touch_models/rpi_7inch_v1.yaml
-      title: "Touch RPI-7INCH-V1"
-      section: Drivers
-      keep_in_safe_mode: true
-      corepackage: true
-      depends: [display_dsi]
-    touch_ws_10_1_t_a:
-      file: ws-esp32-p4-module-7inch-tab/packages/touch_models/ws_10_1_t_a.yaml
-      title: "Touch WAVESHARE-10.1-DSI-TOUCH-A"
-      section: Drivers
-      keep_in_safe_mode: true
-      corepackage: true
-      depends: [display_dsi]
-    touch_ws_3_4_t_c:
-      file: ws-esp32-p4-module-7inch-tab/packages/touch_models/ws_3_4_t_c.yaml
-      title: "Touch WAVESHARE-3.4-DSI-TOUCH-C"
-      section: Drivers
-      keep_in_safe_mode: true
-      corepackage: true
-      depends: [display_dsi]
-    touch_ws_4_t_c:
-      file: ws-esp32-p4-module-7inch-tab/packages/touch_models/ws_4_t_c.yaml
-      title: "Touch WAVESHARE-4-DSI-TOUCH-C"
-      section: Drivers
-      keep_in_safe_mode: true
-      corepackage: true
-      depends: [display_dsi]
-    touch_ws_4_3_dsi:
-      file: ws-esp32-p4-module-7inch-tab/packages/touch_models/ws_4_3_dsi.yaml
-      title: "Touch WAVESHARE-4.3-DSI"
-      section: Drivers
-      keep_in_safe_mode: true
-      corepackage: true
-      depends: [display_dsi]
-    touch_ws_7_t_a:
-      file: ws-esp32-p4-module-7inch-tab/packages/touch_models/ws_7_t_a.yaml
-      title: "Touch WAVESHARE-7-DSI-TOUCH-A"
-      section: Drivers
-      keep_in_safe_mode: true
-      corepackage: true
-      depends: [display_dsi]
-    touch_ws_8_t_a:
-      file: ws-esp32-p4-module-7inch-tab/packages/touch_models/ws_8_t_a.yaml
-      title: "Touch WAVESHARE-8-DSI-TOUCH-A"
-      section: Drivers
-      keep_in_safe_mode: true
-      corepackage: true
-      depends: [display_dsi]
-    touch_ws_p4lcd_3_4c:
-      file: ws-esp32-p4-module-7inch-tab/packages/touch_models/ws_p4lcd_3_4c.yaml
-      title: "Touch WAVESHARE-ESP32-P4-WIFI6-TOUCH-LCD-3.4C"
-      section: Drivers
-      keep_in_safe_mode: true
-      corepackage: true
-      depends: [display_dsi]
-    touch_ws_p4lcd_4c:
-      file: ws-esp32-p4-module-7inch-tab/packages/touch_models/ws_p4lcd_4c.yaml
-      title: "Touch WAVESHARE-ESP32-P4-WIFI6-TOUCH-LCD-4C"
-      section: Drivers
-      keep_in_safe_mode: true
-      corepackage: true
-      depends: [display_dsi]
-    touch_ws_p4lcd_7b:
-      file: ws-esp32-p4-module-7inch-tab/packages/touch_models/ws_p4lcd_7b.yaml
-      title: "Touch WAVESHARE-ESP32-P4-WIFI6-TOUCH-LCD-7B"
-      section: Drivers
-      keep_in_safe_mode: true
-      corepackage: true
-      depends: [display_dsi]
-    touch_ws_p4_86_panel:
-      file: ws-esp32-p4-module-7inch-tab/packages/touch_models/ws_p4_86_panel.yaml
-      title: "Touch WAVESHARE-P4-86-PANEL"
-      section: Drivers
-      keep_in_safe_mode: true
-      corepackage: true
-      depends: [display_dsi]
-    touch_ws_p4_nano_10_1:
-      file: ws-esp32-p4-module-7inch-tab/packages/touch_models/ws_p4_nano_10_1.yaml
-      title: "Touch WAVESHARE-P4-NANO-10.1"
       section: Drivers
       keep_in_safe_mode: true
       corepackage: true
@@ -668,11 +585,6 @@ package_manager:
       keep_in_safe_mode: true
       corepackage: true
       depends: [display_dsi]
-      features:
-        touch:
-          title: Touch
-          default: true
-          depends: [display_dsi]
     ui_layout_small:
       file: ws-esp32-p4-module-7inch-tab/packages/ui_layouts/small.yaml
       title: "UI layout small"
@@ -708,13 +620,54 @@ package_manager:
           title: Coprocessor firmware
           default: true
           depends: [esp32_hosted]
+    network_shares:
+      file: ws-esp32-p4-module-7inch-tab/packages/network_shares.yaml
+      start: service
+      title: Network shares
+      section: Apps
+      keep_in_safe_mode: true
+      features:
+        ui:
+          title: Settings page
+          default: true
+          depends: [network_shares_ui]
+    network_shares_ui:
+      settings_slot: [18]
+      file: ws-esp32-p4-module-7inch-tab/packages/network_shares_ui.yaml
+      start: ui
+      title: Network shares settings page
+      section: Libraries
+      depends: [network_shares, ui]
+      features:
+        tls:
+          title: Certificates for FTPS / S3 shares
+          default: false
+          depends: [cert_store_ui]
+    cert_store_ui:
+      file: ws-esp32-p4-module-7inch-tab/packages/cert_store_ui.yaml
+      start: ui
+      title: Certificate chooser
+      section: Libraries
+      depends: [cert_store, ui]
     nfs_client:
       file: ws-esp32-p4-module-7inch-tab/packages/nfs_client.yaml
-      start: driver
-      basic_options: [nfs_client.0.server, nfs_client.0.export]
+      start: service
       title: NFS client
-      section: Libraries
+      section: Services
       keep_in_safe_mode: true
+      depends: [network_shares]
+    ftp_client:
+      file: ws-esp32-p4-module-7inch-tab/packages/ftp_client.yaml
+      start: service
+      title: FTP client
+      section: Services
+      keep_in_safe_mode: true
+      depends: [network_shares]
+      features:
+        tls:
+          title: TLS certificates from the certificate store
+          default: false
+          depends: [cert_store]
     usb_uvc:
       file: ws-esp32-p4-module-7inch-tab/packages/usb_uvc.yaml
       start: driver
@@ -874,14 +827,231 @@ package_manager:
       start: driver
       title: Chip temperature
       section: Sensors
+    bme680:
+      file: ws-esp32-p4-module-7inch-tab/packages/bme680.yaml
+      start: driver
+      basic_options: [sensor.bme680.0.address]
+      title: BME680
+      section: Sensors
+    tmp102:
+      file: ws-esp32-p4-module-7inch-tab/packages/tmp102.yaml
+      start: driver
+      basic_options: [sensor.tmp102.0.address]
+      title: TMP102
+      section: Sensors
+    max44009:
+      file: ws-esp32-p4-module-7inch-tab/packages/max44009.yaml
+      start: driver
+      basic_options: [sensor.max44009.0.address]
+      title: MAX44009
+      section: Sensors
+    qmc5883l:
+      file: ws-esp32-p4-module-7inch-tab/packages/qmc5883l.yaml
+      start: driver
+      basic_options: [sensor.qmc5883l.0.address]
+      title: QMC5883L
+      section: Sensors
+    mpu6050:
+      file: ws-esp32-p4-module-7inch-tab/packages/mpu6050.yaml
+      start: driver
+      basic_options: [sensor.mpu6050.0.address]
+      title: MPU6050
+      section: Sensors
+    ccs811:
+      file: ws-esp32-p4-module-7inch-tab/packages/ccs811.yaml
+      start: driver
+      basic_options: [sensor.ccs811.0.address]
+      title: CCS811
+      section: Sensors
+    sht3xd:
+      file: ws-esp32-p4-module-7inch-tab/packages/sht3xd.yaml
+      start: driver
+      basic_options: [sensor.sht3xd.0.address]
+      title: SHT3x
+      section: Sensors
+    sht4x:
+      file: ws-esp32-p4-module-7inch-tab/packages/sht4x.yaml
+      start: driver
+      basic_options: [sensor.sht4x.0.address]
+      title: SHT4x
+      section: Sensors
+    aht20:
+      file: ws-esp32-p4-module-7inch-tab/packages/aht20.yaml
+      start: driver
+      basic_options: [sensor.aht10.0.address]
+      title: AHT10 / AHT20
+      section: Sensors
+    bmp280:
+      file: ws-esp32-p4-module-7inch-tab/packages/bmp280.yaml
+      start: driver
+      basic_options: [sensor.bmp280_i2c.0.address]
+      title: BMP280
+      section: Sensors
+    htu21d:
+      file: ws-esp32-p4-module-7inch-tab/packages/htu21d.yaml
+      start: driver
+      basic_options: [sensor.htu21d.0.address]
+      title: HTU21D
+      section: Sensors
+    hdc1080:
+      file: ws-esp32-p4-module-7inch-tab/packages/hdc1080.yaml
+      start: driver
+      basic_options: [sensor.hdc1080.0.address]
+      title: HDC1080
+      section: Sensors
+    scd4x:
+      file: ws-esp32-p4-module-7inch-tab/packages/scd4x.yaml
+      start: driver
+      basic_options: [sensor.scd4x.0.address]
+      title: SCD4x CO2
+      section: Sensors
+    sgp30:
+      file: ws-esp32-p4-module-7inch-tab/packages/sgp30.yaml
+      start: driver
+      basic_options: [sensor.sgp30.0.address]
+      title: SGP30
+      section: Sensors
+    sgp4x:
+      file: ws-esp32-p4-module-7inch-tab/packages/sgp4x.yaml
+      start: driver
+      basic_options: [sensor.sgp4x.0.address]
+      title: SGP4x
+      section: Sensors
+    ens160:
+      file: ws-esp32-p4-module-7inch-tab/packages/ens160.yaml
+      start: driver
+      basic_options: [sensor.ens160_i2c.0.address]
+      title: ENS160
+      section: Sensors
+    bh1750:
+      file: ws-esp32-p4-module-7inch-tab/packages/bh1750.yaml
+      start: driver
+      basic_options: [sensor.bh1750.0.address]
+      title: BH1750
+      section: Sensors
+    veml7700:
+      file: ws-esp32-p4-module-7inch-tab/packages/veml7700.yaml
+      start: driver
+      basic_options: [sensor.veml7700.0.address]
+      title: VEML7700
+      section: Sensors
+    ltr390:
+      file: ws-esp32-p4-module-7inch-tab/packages/ltr390.yaml
+      start: driver
+      basic_options: [sensor.ltr390.0.address]
+      title: LTR390
+      section: Sensors
+    tsl2561:
+      file: ws-esp32-p4-module-7inch-tab/packages/tsl2561.yaml
+      start: driver
+      basic_options: [sensor.tsl2561.0.address]
+      title: TSL2561
+      section: Sensors
+    ina219:
+      file: ws-esp32-p4-module-7inch-tab/packages/ina219.yaml
+      start: driver
+      basic_options: [sensor.ina219.0.address]
+      title: INA219
+      section: Sensors
+    ina226:
+      file: ws-esp32-p4-module-7inch-tab/packages/ina226.yaml
+      start: driver
+      basic_options: [sensor.ina226.0.address]
+      title: INA226
+      section: Sensors
+    ads1115:
+      file: ws-esp32-p4-module-7inch-tab/packages/ads1115.yaml
+      start: driver
+      basic_options: [ads1115.0.address]
+      title: ADS1115
+      section: Sensors
+    gpio_input:
+      file: ws-esp32-p4-module-7inch-tab/packages/gpio_input.yaml
+      start: driver
+      basic_options: [binary_sensor.gpio.0.pin]
+      title: GPIO input
+      section: Sensors
+    pulse_counter:
+      file: ws-esp32-p4-module-7inch-tab/packages/pulse_counter.yaml
+      start: driver
+      basic_options: [sensor.pulse_counter.0.pin]
+      title: Pulse counter
+      section: Sensors
+    adc_input:
+      file: ws-esp32-p4-module-7inch-tab/packages/adc_input.yaml
+      start: driver
+      basic_options: [sensor.adc.0.pin]
+      title: ADC input
+      section: Sensors
+    gpio_switch:
+      file: ws-esp32-p4-module-7inch-tab/packages/gpio_switch.yaml
+      start: driver
+      basic_options: [switch.gpio.0.pin]
+      title: GPIO switch
+      section: Drivers
+    light_mono:
+      file: ws-esp32-p4-module-7inch-tab/packages/light_mono.yaml
+      start: driver
+      basic_options: [output.ledc.0.pin]
+      title: LED (dimmable)
+      section: Drivers
+    light_rgb:
+      file: ws-esp32-p4-module-7inch-tab/packages/light_rgb.yaml
+      start: driver
+      basic_options: [output.ledc.0.pin, output.ledc.1.pin, output.ledc.2.pin]
+      title: RGB LED
+      section: Drivers
+    light_rgbw:
+      file: ws-esp32-p4-module-7inch-tab/packages/light_rgbw.yaml
+      start: driver
+      basic_options: [output.ledc.0.pin, output.ledc.1.pin, output.ledc.2.pin, output.ledc.3.pin]
+      title: RGBW LED
+      section: Drivers
+    light_ws2812:
+      file: ws-esp32-p4-module-7inch-tab/packages/light_ws2812.yaml
+      start: driver
+      basic_options: [light.esp32_rmt_led_strip.0.pin, light.esp32_rmt_led_strip.0.num_leds]
+      title: LED strip (WS2812)
+      section: Drivers
+    lights:
+      file: ws-esp32-p4-module-7inch-tab/packages/lights.yaml
+      start: ui
+      title: Lights
+      icon: "\U000F0335"
+      category: Smart home
+      icon_color: 0xFFAB00
+      section: Apps
+      depends: [ui]
+      features:
+        mono:
+          title: LED (dimmable)
+          default: false
+          depends: [light_mono]
+        rgb:
+          title: RGB LED
+          default: false
+          depends: [light_rgb]
+        rgbw:
+          title: RGBW LED
+          default: false
+          depends: [light_rgbw]
+        ws2812:
+          title: LED strip (WS2812)
+          default: false
+          depends: [light_ws2812]
     web_server:
       file: ws-esp32-p4-module-7inch-tab/packages/web_server.yaml
       start: api
-      basic_options: [web_server.0.auth.username, web_server.0.auth.password, web_server.0.publish_all_entities]
+      basic_options: [web_server.0.port, web_server.0.auth.username, web_server.0.auth.password, web_server.0.publish_all_entities]
       title: Web server
-      section: Libraries
-      depends: [api_core]
+      section: Services
+      depends: [api_core, network_services]
       keep_in_safe_mode: true
+      features:
+        tls:
+          title: HTTPS
+          default: false
+          depends: [cert_store]
     web_file_api:
       file: ws-esp32-p4-module-7inch-tab/packages/web_file_api.yaml
       start: api
@@ -927,10 +1097,73 @@ package_manager:
     mqtt:
       file: ws-esp32-p4-module-7inch-tab/packages/mqtt.yaml
       start: api
-      basic_options: [mqtt.0.broker, mqtt.0.username, mqtt.0.password, mqtt.0.publish_all_entities]
+      basic_options: [mqtt.0.broker, mqtt.0.port, mqtt.0.username, mqtt.0.password, mqtt.0.discovery, mqtt.0.discover_ip,
+                      mqtt.0.publish_all_entities]
       title: MQTT
+      section: Services
+      depends: [api_core, network_services]
+      features:
+        tls:
+          title: TLS certificates from the certificate store
+          default: false
+          depends: [cert_store]
+    cert_store:
+      file: ws-esp32-p4-module-7inch-tab/packages/cert_store.yaml
+      start: api
+      title: Certificate store
       section: Libraries
-      depends: [api_core]
+      keep_in_safe_mode: true
+    network_services:
+      file: ws-esp32-p4-module-7inch-tab/packages/network_services.yaml
+      start: api
+      title: Network services
+      section: Apps
+      features:
+        ui:
+          title: Settings pages
+          default: true
+          depends: [network_services_ui]
+    network_services_ui:
+      settings_slot: [19, 20, 21, 22, 23]
+      file: ws-esp32-p4-module-7inch-tab/packages/network_services_ui.yaml
+      start: ui
+      title: Network services settings pages
+      section: Libraries
+      depends: [network_services, ui]
+      features:
+        tls:
+          title: Certificates for FTPS
+          default: false
+          depends: [cert_store_ui]
+    ftp_server:
+      file: ws-esp32-p4-module-7inch-tab/packages/ftp_server.yaml
+      start: service
+      title: FTP server
+      section: Services
+      depends: [network_services]
+      features:
+        tls:
+          title: FTPS (certificate from the certificate store)
+          default: false
+          depends: [cert_store]
+    webdav:
+      file: ws-esp32-p4-module-7inch-tab/packages/webdav.yaml
+      start: service
+      title: WebDAV
+      section: Services
+      depends: [network_services, web_file_api]
+    s3_client:
+      file: ws-esp32-p4-module-7inch-tab/packages/s3_client.yaml
+      start: service
+      title: S3 bucket
+      section: Services
+      keep_in_safe_mode: true
+      depends: [network_shares]
+      features:
+        tls:
+          title: TLS certificates from the certificate store
+          default: false
+          depends: [cert_store]
     voice:
       file: ws-esp32-p4-module-7inch-tab/packages/voice.yaml
       start: service
@@ -951,8 +1184,8 @@ package_manager:
       start: api
       basic_options: [api.0.publish_all_entities]
       title: Home Assistant API
-      section: Libraries
-      depends: [api_core]
+      section: Services
+      depends: [api_core, network_services]
       keep_in_safe_mode: true
     api_core:
       settings_slot: [7]
@@ -966,7 +1199,6 @@ package_manager:
           default: true
           depends: [ui]
     bluetooth:
-      settings_slot: [2]
       file: ws-esp32-p4-module-7inch-tab/packages/bluetooth.yaml
       start: driver
       title: Bluetooth
@@ -983,6 +1215,7 @@ package_manager:
           default: true
           depends: [keyboard_layouts]
     bluetooth_ui:
+      settings_slot: [2]
       file: ws-esp32-p4-module-7inch-tab/packages/bluetooth_ui.yaml
       start: ui
       title: Bluetooth pairing dialog
@@ -1026,10 +1259,14 @@ package_manager:
           title: Settings page
           default: true
           depends: [ui]
-    board_audio:
-      file: ws-esp32-p4-module-7inch-tab/packages/board_audio.yaml
+    board_audio_es8311:
+      file: ws-esp32-p4-module-7inch-tab/packages/board_audio_es8311.yaml
       start: driver
-      title: Board audio
+      basic_options: [audio_dac.es8311.0.i2c_id, audio_dac.es8311.0.address, i2s_audio.0.i2s_lrclk_pin,
+                      i2s_audio.0.i2s_bclk_pin, i2s_audio.0.i2s_mclk_pin, microphone.i2s_audio.0.i2s_din_pin,
+                      speaker.i2s_audio.0.i2s_dout_pin, speaker.i2s_audio.0.enable_pin,
+                      speaker.i2s_audio.0.enable_pin.inverted]
+      title: Board audio ES8311
       section: Drivers
       depends: [audio]
       features:
@@ -1037,6 +1274,132 @@ package_manager:
           title: Settings page
           default: true
           depends: [ui]
+    board_audio_es8388:
+      file: ws-esp32-p4-module-7inch-tab/packages/board_audio_es8388.yaml
+      start: driver
+      basic_options: [audio_dac.es8388.0.i2c_id, audio_dac.es8388.0.address, i2s_audio.0.i2s_lrclk_pin,
+                      i2s_audio.0.i2s_bclk_pin, i2s_audio.0.i2s_mclk_pin, microphone.i2s_audio.0.i2s_din_pin,
+                      speaker.i2s_audio.0.i2s_dout_pin, speaker.i2s_audio.0.enable_pin,
+                      speaker.i2s_audio.0.enable_pin.inverted]
+      title: Board audio ES8388
+      section: Drivers
+      depends: [audio]
+    board_audio_es8156:
+      file: ws-esp32-p4-module-7inch-tab/packages/board_audio_es8156.yaml
+      start: driver
+      basic_options: [audio_dac.es8156.0.i2c_id, audio_dac.es8156.0.address, i2s_audio.0.i2s_lrclk_pin,
+                      i2s_audio.0.i2s_bclk_pin, i2s_audio.0.i2s_mclk_pin, speaker.i2s_audio.0.i2s_dout_pin,
+                      speaker.i2s_audio.0.enable_pin, speaker.i2s_audio.0.enable_pin.inverted]
+      title: Board audio ES8156
+      section: Drivers
+      depends: [audio]
+    board_audio_aic3204:
+      file: ws-esp32-p4-module-7inch-tab/packages/board_audio_aic3204.yaml
+      start: driver
+      basic_options: [audio_dac.aic3204.0.i2c_id, audio_dac.aic3204.0.address, i2s_audio.0.i2s_lrclk_pin,
+                      i2s_audio.0.i2s_bclk_pin, i2s_audio.0.i2s_mclk_pin, speaker.i2s_audio.0.i2s_dout_pin,
+                      speaker.i2s_audio.0.enable_pin, speaker.i2s_audio.0.enable_pin.inverted]
+      title: Board audio AIC3204
+      section: Drivers
+      depends: [audio]
+    board_audio_es9038q2m:
+      file: ws-esp32-p4-module-7inch-tab/packages/board_audio_es9038q2m.yaml
+      start: driver
+      basic_options: [audio_dac.es9038q2m_katana.0.i2c_id, audio_dac.es9038q2m_katana.0.address,
+                      i2s_audio.0.i2s_lrclk_pin, i2s_audio.0.i2s_bclk_pin, speaker.i2s_audio.0.i2s_dout_pin,
+                      speaker.i2s_audio.0.enable_pin, speaker.i2s_audio.0.enable_pin.inverted]
+      title: Board audio ES9038Q2M
+      section: Drivers
+      depends: [audio]
+    board_audio_pcm5122:
+      file: ws-esp32-p4-module-7inch-tab/packages/board_audio_pcm5122.yaml
+      start: driver
+      basic_options: [audio_dac.pcm5122.0.i2c_id, audio_dac.pcm5122.0.address, i2s_audio.0.i2s_lrclk_pin,
+                      i2s_audio.0.i2s_bclk_pin, speaker.i2s_audio.0.i2s_dout_pin, speaker.i2s_audio.0.enable_pin,
+                      speaker.i2s_audio.0.enable_pin.inverted]
+      title: Board audio PCM5122
+      section: Drivers
+      depends: [audio]
+    board_audio_tas2780:
+      file: ws-esp32-p4-module-7inch-tab/packages/board_audio_tas2780.yaml
+      start: driver
+      basic_options: [audio_dac.tas2780.0.i2c_id, audio_dac.tas2780.0.address, i2s_audio.0.i2s_lrclk_pin,
+                      i2s_audio.0.i2s_bclk_pin, speaker.i2s_audio.0.i2s_dout_pin]
+      title: Board audio TAS2780
+      section: Drivers
+      depends: [audio]
+    board_audio_tas5805m:
+      file: ws-esp32-p4-module-7inch-tab/packages/board_audio_tas5805m.yaml
+      start: driver
+      basic_options: [audio_dac.tas58xx.0.i2c_id, audio_dac.tas58xx.0.address, audio_dac.tas58xx.0.enable_pin,
+                      audio_dac.tas58xx.0.enable_pin.inverted, i2s_audio.0.i2s_lrclk_pin, i2s_audio.0.i2s_bclk_pin,
+                      speaker.i2s_audio.0.i2s_dout_pin]
+      title: Board audio TAS5805M
+      section: Drivers
+      depends: [audio]
+    board_audio_tas5825m:
+      file: ws-esp32-p4-module-7inch-tab/packages/board_audio_tas5825m.yaml
+      start: driver
+      basic_options: [audio_dac.tas58xx.0.i2c_id, audio_dac.tas58xx.0.address, audio_dac.tas58xx.0.enable_pin,
+                      audio_dac.tas58xx.0.enable_pin.inverted, i2s_audio.0.i2s_lrclk_pin, i2s_audio.0.i2s_bclk_pin,
+                      speaker.i2s_audio.0.i2s_dout_pin]
+      title: Board audio TAS5825M
+      section: Drivers
+      depends: [audio]
+    board_audio_i2s:
+      file: ws-esp32-p4-module-7inch-tab/packages/board_audio_i2s.yaml
+      start: driver
+      basic_options: [i2s_audio.0.i2s_lrclk_pin, i2s_audio.0.i2s_bclk_pin, speaker.i2s_audio.0.i2s_dout_pin,
+                      speaker.i2s_audio.0.enable_pin, speaker.i2s_audio.0.enable_pin.inverted]
+      title: Board audio I2S DAC
+      section: Drivers
+      depends: [audio]
+    mic_pdm:
+      file: ws-esp32-p4-module-7inch-tab/packages/mic_pdm.yaml
+      start: driver
+      basic_options: [i2s_audio.0.i2s_lrclk_pin, microphone.i2s_audio.0.i2s_din_pin]
+      title: PDM microphone
+      section: Drivers
+      depends: [audio]
+    mic_i2s:
+      file: ws-esp32-p4-module-7inch-tab/packages/mic_i2s.yaml
+      start: driver
+      basic_options: [i2s_audio.0.i2s_lrclk_pin, i2s_audio.0.i2s_bclk_pin, microphone.i2s_audio.0.i2s_din_pin]
+      title: I2S microphone
+      section: Drivers
+      depends: [audio]
+    mic_es7210:
+      file: ws-esp32-p4-module-7inch-tab/packages/mic_es7210.yaml
+      start: driver
+      basic_options: [audio_adc.es7210.0.i2c_id, audio_adc.es7210.0.address, i2s_audio.0.i2s_lrclk_pin,
+                      i2s_audio.0.i2s_bclk_pin, i2s_audio.0.i2s_mclk_pin, microphone.i2s_audio.0.i2s_din_pin]
+      title: Microphone ADC ES7210
+      section: Drivers
+      depends: [audio]
+    mic_es7243e:
+      file: ws-esp32-p4-module-7inch-tab/packages/mic_es7243e.yaml
+      start: driver
+      basic_options: [audio_adc.es7243e.0.i2c_id, audio_adc.es7243e.0.address, i2s_audio.0.i2s_lrclk_pin,
+                      i2s_audio.0.i2s_bclk_pin, i2s_audio.0.i2s_mclk_pin, microphone.i2s_audio.0.i2s_din_pin]
+      title: Microphone ADC ES7243E
+      section: Drivers
+      depends: [audio]
+    mic_es7243:
+      file: ws-esp32-p4-module-7inch-tab/packages/mic_es7243.yaml
+      start: driver
+      basic_options: [audio_adc.es7243.0.i2c_id, audio_adc.es7243.0.address, i2s_audio.0.i2s_lrclk_pin,
+                      i2s_audio.0.i2s_bclk_pin, i2s_audio.0.i2s_mclk_pin, microphone.i2s_audio.0.i2s_din_pin]
+      title: Microphone ADC ES7243
+      section: Drivers
+      depends: [audio]
+    mic_pcm1863:
+      file: ws-esp32-p4-module-7inch-tab/packages/mic_pcm1863.yaml
+      start: driver
+      basic_options: [audio_adc.pcm1863.0.i2c_id, audio_adc.pcm1863.0.address, i2s_audio.0.i2s_lrclk_pin,
+                      i2s_audio.0.i2s_bclk_pin, microphone.i2s_audio.0.i2s_din_pin]
+      title: Microphone ADC PCM1863
+      section: Drivers
+      depends: [audio]
     bt_audio:
       file: ws-esp32-p4-module-7inch-tab/packages/bt_audio.yaml
       start: driver
@@ -1047,7 +1410,7 @@ package_manager:
         ui:
           title: Settings page
           default: true
-          depends: [ui]
+          depends: [ui, bluetooth_ui]
     audio:
       settings_slot: [10, 11]
       file: ws-esp32-p4-module-7inch-tab/packages/audio.yaml
@@ -1120,7 +1483,6 @@ package_manager:
       title: Media Relay
       section: Libraries
       depends: [ha_api]
-      components: [relay_link]
       features:
         ui:
           title: Settings page and tests

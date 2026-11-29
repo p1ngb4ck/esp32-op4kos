@@ -2,7 +2,6 @@ audio_dac:
   - platform: es8311
     id: es8311_codec
     i2c_id: i2c_bus_a
-    address: 0x18
     bits_per_sample: 16bit
     # The bus's rate: microphone and I2S speaker share its clocks (full_duplex), the wake word needs 16 kHz.
     sample_rate: 16000
@@ -18,12 +17,20 @@ audio_dac:
 
 i2s_audio:
   - id: i2s_output
-    i2s_lrclk_pin: GPIO10
-    i2s_bclk_pin: GPIO12
-    i2s_mclk_pin: GPIO13
-    # Microphone (ES8311 ADC -> GPIO48) and speaker (GPIO9 -> ES8311 DAC) at the same time: one channel pair,
+    i2s_lrclk_pin:
+      number: GPIO10
+      allow_other_uses: true
+    i2s_bclk_pin:
+      number: GPIO12
+      allow_other_uses: true
+    i2s_mclk_pin:
+      number: GPIO13
+      allow_other_uses: true
+    # Microphone (ES8311 ADC) and speaker (ES8311 DAC) at the same time: one channel pair,
     # shared clocks (same rate, bits, mode on both).
     full_duplex: true
+    nvs:
+      namespace: i2s_es8311
 
 microphone:
   - platform: i2s_audio
@@ -31,41 +38,20 @@ microphone:
     i2s_audio_id: i2s_output
     i2s_mode: primary
     adc_type: external
-    i2s_din_pin: GPIO11
+    i2s_din_pin:
+      number: GPIO11
+      allow_other_uses: true
     sample_rate: 16000
     bits_per_sample: 16bit
     channel: stereo
-    # The level per 250 ms (peak and RMS, 0..32767) for Settings > Microphone and debug_state. Runs on the
-    # microphone's task: it only stores the two values; the meter is drawn from the main loop.
-    on_data:
-      - lambda: |-
-          static uint32_t frames = 0;
-          static uint64_t squares = 0;
-          static uint32_t peak = 0;
-          const int16_t *samples = reinterpret_cast<const int16_t *>(x.data());
-          const size_t count = x.size() / (2 * sizeof(int16_t));
-          for (size_t i = 0; i < count; i++) {
-            const int32_t v = samples[2 * i] < 0 ? -static_cast<int32_t>(samples[2 * i]) : samples[2 * i];
-            squares += static_cast<uint64_t>(v) * v;
-            if (static_cast<uint32_t>(v) > peak)
-              peak = v;
-          }
-          frames += count;
-          if (frames < 4000)
-            return;
-          id(mic_rms) = static_cast<uint16_t>(std::min<double>(32767.0, std::sqrt(static_cast<double>(squares) / frames)));
-          id(mic_peak) = static_cast<uint16_t>(std::min<uint32_t>(peak, 32767));
-          frames = 0;
-          squares = 0;
-          peak = 0;
-          if (id(mic_meter_on))
-            App.scheduler.set_timeout(id(audio_register), "mic_meter", 0, []() { id(mic_meter_show)->execute(); });
 
 speaker:
   - platform: i2s_audio
     i2s_audio_id: i2s_output
     id: speaker_id
-    i2s_dout_pin: GPIO09
+    i2s_dout_pin:
+      number: GPIO09
+      allow_other_uses: true
     enable_pin: GPIO53             # PA-CTRL: the amplifier on only while the I2S clocks run
     dac_type: external
     sample_rate: 16000             # the full duplex bus's (the microphone's)
@@ -107,8 +93,9 @@ select:
     optimistic: true
     on_value:
       - lambda: id(es8311_codec).set_mic_gain(static_cast<es8311::ES8311MicGain>(i));
-      - lambda: |-
-          package_manager::call("settings_refresh", "", 35);
+      - package_manager.call:
+          name: settings_refresh
+          number: 35
 
 esphome:
   on_shutdown:
@@ -116,8 +103,6 @@ esphome:
         - lambda: |-
             id(board_mic_fn) = nullptr;
             id(board_mic_gain_fn) = nullptr;
-            if (id(mic_meter_mic) == id(external_mic))
-              id(mic_meter_mic) = nullptr;
   on_boot:
     - priority: -100
       then:
