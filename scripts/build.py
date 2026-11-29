@@ -263,7 +263,14 @@ def kept_build(config: str) -> dict | None:
     if not path.is_file():
         return None
     info = json.loads(path.read_text(encoding="utf-8"))
-    return {"chip_revision": info["chip_revision"], "packages": info["packages"], "fork": info["fork"]["commit"]}
+    chip = dict(info["chip_revision"])
+    if config in RANGES:
+        first, last = RANGES[config]
+        chip = {"min": first, "max": chip["max"] if last is None else last}
+    if chip != info["chip_revision"]:
+        info["chip_revision"] = chip
+        path.write_text(json.dumps(info, indent=1) + "\n", encoding="utf-8", newline="\n")
+    return {"chip_revision": chip, "packages": info["packages"], "fork": info["fork"]["commit"]}
 
 
 def cmd_collect(builds: list[str]) -> int:
