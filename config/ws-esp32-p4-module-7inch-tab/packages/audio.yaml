@@ -2,11 +2,11 @@ audio_devices:
   id: audio_register
   default_volume: 0.07
   on_use:
-    - lvgl.settings_page.changed: 10
+    - lvgl.settings_page.changed: {page: set_aout_page}
     - script.execute: volume_show
     - script.execute: volume_outputs_fill
   on_devices:
-    - lvgl.settings_page.changed: 10
+    - lvgl.settings_page.changed: {page: set_aout_page}
   on_volume:
     - script.execute: volume_show
   on_mute:

@@ -16,6 +16,9 @@ globals:
     initial_value: '0'
 
 package_handler:
+  - name: bt_page_changed
+    on_call:
+      - lvgl.settings_page.changed: {page: set_bt_page}
   - name: bt_pair_back
     condition:
       not:

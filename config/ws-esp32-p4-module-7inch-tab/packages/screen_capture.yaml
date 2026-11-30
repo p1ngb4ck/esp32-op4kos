@@ -911,6 +911,9 @@ package_handler:
   - name: screen_capture
     lambda: |-
       return true;
+  - name: capture_page_changed
+    on_call:
+      - lvgl.settings_page.changed: {page: set_cap_page}
   - name: capture_show
     on_call:
       - script.execute: cap_show_impl
@@ -991,4 +994,4 @@ esphome:
                     - switch.template.publish:
                         id: screencast_on
                         state: false
-              - lvgl.settings_page.changed: 15
+              - lvgl.settings_page.changed: {page: set_cap_page}

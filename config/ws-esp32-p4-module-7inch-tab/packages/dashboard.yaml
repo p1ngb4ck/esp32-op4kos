@@ -274,7 +274,7 @@ number:
     on_value:
       - package_manager.call:
           name: close_settings_ask
-      - lvgl.settings_page.changed: 9
+      - lvgl.settings_page.changed: {page: set_dashboard_page}
   - platform: template
     id: dashboard_touch_hold
     name: "Dashboard touch hold"
@@ -289,7 +289,7 @@ number:
     on_value:
       - package_manager.call:
           name: close_settings_ask
-      - lvgl.settings_page.changed: 9
+      - lvgl.settings_page.changed: {page: set_dashboard_page}
 
 select:
   - platform: template
@@ -300,7 +300,7 @@ select:
     optimistic: true
     restore_value: true
     on_value:
-      - lvgl.settings_page.changed: 9
+      - lvgl.settings_page.changed: {page: set_dashboard_page}
   - platform: template
     id: dashboard_close_key
     name: "Dashboard close key"
@@ -312,7 +312,7 @@ select:
     on_value:
       - package_manager.call:
           name: close_settings_ask
-      - lvgl.settings_page.changed: 9
+      - lvgl.settings_page.changed: {page: set_dashboard_page}
 
 globals:
   - id: dashboard_prev_fullscreen

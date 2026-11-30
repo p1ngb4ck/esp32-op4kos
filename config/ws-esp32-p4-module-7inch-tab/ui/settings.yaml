@@ -13607,21 +13607,23 @@ globals:
     type: int
     initial_value: '-1'
   - id: settings_ext_fn
-    type: std::array<bool (*)(int, int, lv_obj_t *, uint32_t *), 27>
+    type: esphome::lvgl::SettingsFnColumn
   - id: settings_ext_nav
-    type: std::array<lv_obj_t *, 27>
+    type: esphome::lvgl::SettingsNavColumn
   - id: settings_ext_title
-    type: std::array<const char *, 27>
+    type: esphome::lvgl::SettingsTitleColumn
   - id: settings_ext_group
-    type: std::array<int, 27>
+    type: esphome::lvgl::SettingsGroupColumn
   - id: settings_ext_page
-    type: std::array<lv_obj_t *, 27>
+    type: esphome::lvgl::SettingsPageColumn
   - id: idle_ext_title
-    type: std::array<const char *, 27>
+    type: esphome::lvgl::SettingsIdleTitleColumn
   - id: pko_name
     type: std::string
   - id: settings_slot_owner
-    type: std::array<std::string, 27>
+    type: esphome::lvgl::SettingsOwnerColumn
+  - id: settings_core_nav
+    type: esphome::lvgl::SettingsCoreNavColumn
   - id: settings_pending
     type: int
     initial_value: '-1'
@@ -14286,6 +14288,7 @@ script:
             return;
           if (id(home_keys).empty())
             id(home_arrange)->execute();
+          esphome::lvgl::SettingsPageSlot::reserve(4);
           id(settings_ext_nav)[4] = id(set_nav_home);
           id(settings_ext_title)[4] = "Home screen";
           id(settings_ext_group)[4] = 1;
@@ -14495,37 +14498,51 @@ script:
           if (!id(ui_ready) || id(lvgl_ui).is_paused())
             return;
           auto &pm = *id(package_manager_id);
-          std::array<std::string, 27> owner{};
+          using Pages = esphome::lvgl::SettingsPageSlot;
           uint32_t hash = 0;
           pm.for_each([&](const package_manager::Package &p) {
             if (!p.used)
               return;
-            const std::string entry = pm.settings_entry(p);
-            hash = hash * 31 + fnv1_hash(std::string(p.name) + "|" + entry);
-            for (size_t pos = 0; pos < entry.size();) {
-              const size_t comma = entry.find(',', pos);
-              const int slot = atoi(entry.substr(pos, comma == std::string::npos ? std::string::npos : comma - pos).c_str());
-              if (slot >= 0 && slot < 27)
-                owner[slot] = p.name;
-              pos = comma == std::string::npos ? entry.size() : comma + 1;
-            }
+            hash = hash * 31 + fnv1_hash(p.name);
+            hash = hash * 31 + fnv1_hash(pm.settings_entry(p));
           });
           static uint32_t built = 0;
           if (hash == built)
             return;
           built = hash;
-          id(settings_slot_owner) = owner;
-          lv_obj_t *const nav[27] = {nullptr, nullptr, id(set_nav_bluetooth), id(set_nav_tests), nullptr, nullptr, id(set_nav_ir), id(set_nav_publish),
-                                     id(set_nav_relay), id(set_nav_dashboard), id(set_nav_outputs), id(set_nav_mic), id(set_nav_cameras),
-                                     id(set_nav_spice), id(set_nav_folders), id(set_nav_capture), id(set_nav_keyboard), nullptr,
-                                     id(set_nav_shares), id(set_nav_services), id(set_nav_svc_web), id(set_nav_svc_mqtt),
-                                     id(set_nav_svc_api), id(set_nav_svc_rtsp), id(set_nav_sd), nullptr, nullptr};
-          for (size_t s = 0; s < 27; s++) {
-            if (nav[s] != nullptr)
-              lv_obj_set_hidden(nav[s], owner[s].empty() ||
-                                            (s >= 18 && id(settings_ext_fn)[s] != nullptr && id(settings_ext_fn)[s](10, 0, nullptr, nullptr)));
+          for (int s = 0; s < Pages::count(); s++)
+            id(settings_slot_owner)[s].clear();
+          pm.for_each([&](const package_manager::Package &p) {
+            if (!p.used)
+              return;
+            const std::string entry = pm.settings_entry(p);
+            for (const char *pos = entry.c_str(); *pos != '\0';) {
+              char *end = nullptr;
+              const long slot = strtol(pos, &end, 10);
+              if (end == pos)
+                break;
+              if (slot >= 0 && Pages::reserve(static_cast<int>(slot)))
+                id(settings_slot_owner)[static_cast<int>(slot)] = p.name;
+              pos = *end == ',' ? end + 1 : end;
+            }
+          });
+          const std::pair<int, lv_obj_t *> core_navs[] = {
+              {2, id(set_nav_bluetooth)}, {3, id(set_nav_tests)}, {6, id(set_nav_ir)}, {7, id(set_nav_publish)},
+              {8, id(set_nav_relay)}, {9, id(set_nav_dashboard)}, {10, id(set_nav_outputs)}, {11, id(set_nav_mic)},
+              {12, id(set_nav_cameras)}, {13, id(set_nav_spice)}, {14, id(set_nav_folders)}, {15, id(set_nav_capture)},
+              {16, id(set_nav_keyboard)}, {18, id(set_nav_shares)}, {19, id(set_nav_services)}, {20, id(set_nav_svc_web)},
+              {21, id(set_nav_svc_mqtt)}, {22, id(set_nav_svc_api)}, {23, id(set_nav_svc_rtsp)}, {24, id(set_nav_sd)}};
+          for (const auto &nav : core_navs) {
+            if (Pages::reserve(nav.first))
+              id(settings_core_nav)[nav.first] = nav.second;
           }
-          lv_obj_set_hidden(id(set_nav_remote), owner[13].empty());
+          for (int s = 0; s < Pages::count(); s++) {
+            lv_obj_t *nav = id(settings_core_nav)[s];
+            if (nav != nullptr)
+              lv_obj_set_hidden(nav, id(settings_slot_owner)[s].empty() ||
+                                         (id(settings_ext_fn)[s] != nullptr && id(settings_ext_fn)[s](10, 0, nullptr, nullptr)));
+          }
+          lv_obj_set_hidden(id(set_nav_remote), id(settings_slot_owner)[13].empty());
           #endif
   - id: pko_nav_show
     mode: restart
@@ -16330,7 +16347,7 @@ script:
                       as_default: !lambda 'return lv_dropdown_get_selected(id(pkd_default)->obj);'
                       on_created:
                         - lvgl.widget.hide: pkd_backdrop
-                        - lvgl.settings_page.changed: 1
+                        - lvgl.settings_page.changed: {page: set_pkd_page}
                       on_error:
                         - script.execute:
                             id: pkd_fill
@@ -16352,7 +16369,7 @@ script:
       - lambda: |-
           if (!id(ui_ready))
             return;
-          if (section < 0 || section >= 51)
+          if (section < 0 || section >= 24 + esphome::lvgl::SettingsPageSlot::count())
             return;
           if (section >= 24 && id(settings_ext_fn)[section - 24] == nullptr) {
             #ifdef USE_PACKAGE_MANAGER
@@ -16375,7 +16392,8 @@ script:
             id(key_bindings).cancel_learn();
           id(settings_section) = section;
           bool ext_page_shown = false;
-          for (int i = 0; i < 27; i++) {
+          const int ext_count = esphome::lvgl::SettingsPageSlot::count();
+          for (int i = 0; i < ext_count; i++) {
             if (id(settings_ext_page)[i] != nullptr) {
               lv_obj_set_hidden(id(settings_ext_page)[i], 24 + i != section);
               ext_page_shown = ext_page_shown || 24 + i == section;
@@ -16414,7 +16432,7 @@ script:
           id(settings_chosen) = chosen;
           for (int i = 0; i < 24; i++)
             id(kit_checked)(nav[i], i == section);
-          for (int i = 0; i < 27; i++) {
+          for (int i = 0; i < ext_count; i++) {
             if (id(settings_ext_nav)[i] != nullptr)
               id(kit_checked)(id(settings_ext_nav)[i], 24 + i == section);
           }
@@ -16544,7 +16562,7 @@ script:
                         (id(ui_language).is_busy() ? 1 : 0) + (id(ui_language).listed() ? 2 : 0);
             signature = signature * 31 + static_cast<uint32_t>(id(ui_language).language_count()) + fnv1_hash(id(lang_dir).state);
           }
-          if (section >= 24 && section < 51 && id(settings_ext_fn)[section - 24] != nullptr)
+          if (section >= 24 && section < 24 + esphome::lvgl::SettingsPageSlot::count() && id(settings_ext_fn)[section - 24] != nullptr)
             id(settings_ext_fn)[section - 24](0, 0, nullptr, &signature);
           if (!force && signature == id(settings_signature))
             return;
@@ -17053,7 +17071,7 @@ script:
               lv_obj_set_flex_grow(label, 1);
               std::string options = runtime_language::tr("Off");
               uint32_t selected = 0, n = 0;
-              for (int slot = 0; slot < 27; slot++) {
+              for (int slot = 0; slot < esphome::lvgl::SettingsPageSlot::count(); slot++) {
                 const auto fn = id(settings_ext_fn)[slot];
                 if (id(idle_ext_title)[slot] == nullptr || fn == nullptr)
                   continue;
@@ -17072,7 +17090,7 @@ script:
                 auto *dd = static_cast<lv_obj_t *>(lv_event_get_target(e));
                 const uint32_t pick = lv_dropdown_get_selected(dd);
                 uint32_t n = 0;
-                for (int slot = 0; slot < 27; slot++) {
+                for (int slot = 0; slot < esphome::lvgl::SettingsPageSlot::count(); slot++) {
                   const auto fn = id(settings_ext_fn)[slot];
                   if (id(idle_ext_title)[slot] == nullptr || fn == nullptr)
                     continue;
@@ -17081,7 +17099,7 @@ script:
                     fn(21, 0, nullptr, nullptr);
                 }
                 n = 0;
-                for (int slot = 0; slot < 27 && pick != 0; slot++) {
+                for (int slot = 0; slot < esphome::lvgl::SettingsPageSlot::count() && pick != 0; slot++) {
                   const auto fn = id(settings_ext_fn)[slot];
                   if (id(idle_ext_title)[slot] == nullptr || fn == nullptr)
                     continue;
@@ -17096,7 +17114,7 @@ script:
             }
 
             default:
-              if (section >= 24 && section < 51 && id(settings_ext_fn)[section - 24] != nullptr)
+              if (section >= 24 && section < 24 + esphome::lvgl::SettingsPageSlot::count() && id(settings_ext_fn)[section - 24] != nullptr)
                 id(settings_ext_fn)[section - 24](1, 0, body, nullptr);
               break;
           }
@@ -19963,7 +19981,7 @@ script:
               id(theme_pick)->execute(code - 400);
             }
             return;  // theme_apply makes the section again
-          } else if (section >= 24 && section < 51) {
+          } else if (section >= 24 && section < 24 + esphome::lvgl::SettingsPageSlot::count()) {
             const auto ext = id(settings_ext_fn)[section - 24];
             if (ext != nullptr && ext(2, code, nullptr, nullptr))
               return;
@@ -20102,7 +20120,7 @@ script:
             id(remote_hold_most).make_call().set_value(value).perform();
           } else if (code == 8000) {
             id(dashboard_idle_minutes).make_call().set_value(value).perform();
-          } else if (id(settings_section) >= 24 && id(settings_section) < 51) {
+          } else if (id(settings_section) >= 24 && id(settings_section) < 24 + esphome::lvgl::SettingsPageSlot::count()) {
             const auto ext = id(settings_ext_fn)[id(settings_section) - 24];
             uint32_t slider_value = static_cast<uint32_t>(value);
             if (ext != nullptr)
@@ -20631,8 +20649,8 @@ esphome:
                         name: !lambda 'return id(pko_pkg);'
                         section: !lambda 'return id(pko_section);'
                         on_changed:
-                          - lvgl.settings_page.changed: 0
-              - lvgl.settings_page.changed: 1
+                          - lvgl.settings_page.changed: {page: set_pko_page}
+              - lvgl.settings_page.changed: {page: set_pkd_page}
               - if:
                   condition:
                     not:

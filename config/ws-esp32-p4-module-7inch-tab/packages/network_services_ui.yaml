@@ -1748,7 +1748,7 @@ esphome:
             name: services_cert_card
         - package_manager.watch:
             on_change:
-              - lvgl.settings_page.changed: 19
+              - lvgl.settings_page.changed: {page: set_services_page}
         - lvgl.settings_page.attach:
             page: nvu_pko_web_page
             beside: settings_body
@@ -1826,19 +1826,19 @@ esphome:
               - package_manager.options_changed:
                   name: web_server
                   on_changed:
-                    - lvgl.settings_page.changed: 20
+                    - lvgl.settings_page.changed: {page: nvu_pko_web_page}
               - package_manager.options_changed:
                   name: mqtt
                   on_changed:
-                    - lvgl.settings_page.changed: 21
+                    - lvgl.settings_page.changed: {page: nvu_pko_mqtt_page}
               - package_manager.options_changed:
                   name: ha_api
                   on_changed:
-                    - lvgl.settings_page.changed: 22
+                    - lvgl.settings_page.changed: {page: nvu_pko_api_page}
               - package_manager.options_changed:
                   name: rtsp_server
                   on_changed:
-                    - lvgl.settings_page.changed: 23
+                    - lvgl.settings_page.changed: {page: nvu_pko_rtsp_page}
   on_shutdown:
     - then:
         - lvgl.settings_page.detach:

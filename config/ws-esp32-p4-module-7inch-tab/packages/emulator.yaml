@@ -1066,10 +1066,162 @@ lvgl:
                                   align: center
                                   text: "\uF04B  Start"
 
+text:
+  - platform: template
+    id: emu_bios_dir
+    name: "Emulator BIOS folder"
+    icon: mdi:folder-cog
+    entity_category: config
+    mode: text
+    optimistic: true
+    restore_value: true
+    initial_value: ""
+    max_length: 120
+    on_value:
+      - emulator.folder:
+          id: games
+          system: bios
+          text: emu_bios_dir
+  - platform: template
+    id: emu_dir_nes
+    name: "NES ROM folder"
+    icon: mdi:folder-play
+    entity_category: config
+    mode: text
+    optimistic: true
+    restore_value: true
+    initial_value: ""
+    max_length: 120
+    on_value:
+      - emulator.folder:
+          id: games
+          system: nes
+          text: emu_dir_nes
+  - platform: template
+    id: emu_dir_gb
+    name: "Game Boy ROM folder"
+    icon: mdi:folder-play
+    entity_category: config
+    mode: text
+    optimistic: true
+    restore_value: true
+    initial_value: ""
+    max_length: 120
+    on_value:
+      - emulator.folder:
+          id: games
+          system: gb
+          text: emu_dir_gb
+  - platform: template
+    id: emu_dir_sms
+    name: "Master System ROM folder"
+    icon: mdi:folder-play
+    entity_category: config
+    mode: text
+    optimistic: true
+    restore_value: true
+    initial_value: ""
+    max_length: 120
+    on_value:
+      - emulator.folder:
+          id: games
+          system: sms
+          text: emu_dir_sms
+  - platform: template
+    id: emu_dir_pce
+    name: "PC Engine ROM folder"
+    icon: mdi:folder-play
+    entity_category: config
+    mode: text
+    optimistic: true
+    restore_value: true
+    initial_value: ""
+    max_length: 120
+    on_value:
+      - emulator.folder:
+          id: games
+          system: pce
+          text: emu_dir_pce
+  - platform: template
+    id: emu_dir_lynx
+    name: "Lynx ROM folder"
+    icon: mdi:folder-play
+    entity_category: config
+    mode: text
+    optimistic: true
+    restore_value: true
+    initial_value: ""
+    max_length: 120
+    on_value:
+      - emulator.folder:
+          id: games
+          system: lynx
+          text: emu_dir_lynx
+  - platform: template
+    id: emu_dir_snes
+    name: "SNES ROM folder"
+    icon: mdi:folder-play
+    entity_category: config
+    mode: text
+    optimistic: true
+    restore_value: true
+    initial_value: ""
+    max_length: 120
+    on_value:
+      - emulator.folder:
+          id: games
+          system: snes
+          text: emu_dir_snes
+  - platform: template
+    id: emu_dir_md
+    name: "Mega Drive ROM folder"
+    icon: mdi:folder-play
+    entity_category: config
+    mode: text
+    optimistic: true
+    restore_value: true
+    initial_value: ""
+    max_length: 120
+    on_value:
+      - emulator.folder:
+          id: games
+          system: md
+          text: emu_dir_md
+  - platform: template
+    id: emu_dir_gw
+    name: "Game & Watch ROM folder"
+    icon: mdi:folder-play
+    entity_category: config
+    mode: text
+    optimistic: true
+    restore_value: true
+    initial_value: ""
+    max_length: 120
+    on_value:
+      - emulator.folder:
+          id: games
+          system: gw
+          text: emu_dir_gw
+  - platform: template
+    id: emu_dir_msx
+    name: "MSX ROM folder"
+    icon: mdi:folder-play
+    entity_category: config
+    mode: text
+    optimistic: true
+    restore_value: true
+    initial_value: ""
+    max_length: 120
+    on_value:
+      - emulator.folder:
+          id: games
+          system: msx
+          text: emu_dir_msx
+
 image:
   - platform: online_image
     id: gm_ctl_image
-    path: /usb/emu_cores/emu_nes/nes_pad.png
+    path: /emu_cores/emu_nes/nes_pad.png
     format: PNG
     type: GRAYSCALE
     transparency: alpha_channel
@@ -1799,16 +1951,16 @@ emulator:
   speaker: game_out
   key_bindings_id: key_bindings
   systems:
-    nes: /usb/roms/nes
-    gb: /usb/roms/gb
-    sms: /usb/roms/sms
-    pce: /usb/roms/pce
-    lynx: /usb/roms/lynx
-    snes: /usb/roms/snes
-    md: /usb/roms/md
-    gw: /usb/roms/gw
-    msx: /usb/roms/msx
-  bios_dir: /usb/roms/msx/bios
+    nes: ""
+    gb: ""
+    sms: ""
+    pce: ""
+    lynx: ""
+    snes: ""
+    md: ""
+    gw: ""
+    msx: ""
+  bios_dir: ""
   link:
     peers: []
   on_paused:

@@ -1,2 +1,19 @@
 usb_wifi:
-  firmware_path: /usb/firmware
+  id: usb_wifi_dongle
+  firmware_path: ""
+
+text:
+  - platform: template
+    id: usb_wifi_fw_dir
+    name: "USB Wi-Fi firmware folder"
+    icon: mdi:folder-wifi
+    entity_category: config
+    mode: text
+    optimistic: true
+    restore_value: true
+    initial_value: ""
+    max_length: 120
+    on_value:
+      - usb_wifi.firmware_folder:
+          id: usb_wifi_dongle
+          text: usb_wifi_fw_dir

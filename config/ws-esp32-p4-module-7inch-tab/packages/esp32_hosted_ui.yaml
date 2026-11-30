@@ -1,0 +1,210 @@
+lvgl:
+  top_layer:
+    widgets:
+      - button:
+          id: set_nav_c6
+          styles: [button_style, flat_button_style]
+          checked:
+            styles: checked_style
+          width: 100%
+          height: 48
+          pad_left: 14
+          layout:
+            type: flex
+            flex_flow: row
+            flex_align_cross: center
+            flex_align_track: center
+            pad_column: 12
+          on_click:
+            - lvgl.widget.hide: [set_mice_page, set_remotes_page, set_pads_page, set_pad_page, set_net_page, set_wifi_page, set_eth_page, set_sp_page]
+            - lvgl.widget.show: settings_body
+            - lvgl.settings_page.open:
+                script: settings_show
+                page: set_c6_page
+          widgets:
+            - label:
+                styles: dim_icon_style
+                checked:
+                  styles: checked_icon_style
+                text_font: font_mdi_22
+                text: "\U000F061A"
+            - label:
+                text: "Coprocessor"
+      - obj:
+          id: set_c6_page
+          styles: plain_style
+          width: 100%
+          pad_all: 20
+          scroll_dir: VER
+          hidden: true
+          layout:
+            type: flex
+            flex_flow: column
+            pad_row: 12
+          widgets:
+            - label:
+                styles: caption_style
+                width: 100%
+                long_mode: wrap
+                text: "The coprocessor's firmware manifest on a storage, for its updates."
+            - obj:
+                styles: list_style
+                width: 100%
+                height: size_content
+                scrollable: false
+                clickable: false
+                layout:
+                  type: flex
+                  flex_flow: column
+                widgets:
+                  - obj:
+                      styles: row_style
+                      width: 100%
+                      height: size_content
+                      min_height: 72
+                      pad_left: 16
+                      pad_right: 12
+                      pad_top: 8
+                      pad_bottom: 8
+                      scrollable: false
+                      clickable: false
+                      layout:
+                        type: flex
+                        flex_flow: row
+                        flex_align_cross: center
+                        flex_align_track: center
+                        pad_column: 14
+                      widgets:
+                        - label:
+                            styles: accent_icon_style
+                            text_font: font_mdi_22
+                            text: "\U000F061A"
+                        - obj:
+                            styles: plain_style
+                            width: 1
+                            flex_grow: 1
+                            height: size_content
+                            scrollable: false
+                            clickable: false
+                            layout:
+                              type: flex
+                              flex_flow: column
+                              pad_row: 4
+                            widgets:
+                              - label:
+                                  width: 100%
+                                  long_mode: dot
+                                  text: "Update manifest"
+                              - label:
+                                  id: set_c6_manifest
+                                  styles: caption_style
+                                  width: 100%
+                                  long_mode: dot
+                                  text: ""
+                        - button:
+                            styles: button_style
+                            checked:
+                              styles: checked_style
+                            pressed:
+                              styles: pressed_style
+                            focus_key:
+                              styles: focus_style
+                            width: size_content
+                            height: 48
+                            layout:
+                              type: flex
+                              flex_flow: row
+                              flex_align_main: center
+                              flex_align_cross: center
+                              flex_align_track: center
+                            on_click:
+                              - delay: 0ms
+                              - lvgl.folder_pick:
+                                  script: folder_pick_text
+                                  text: safe_c6_path
+                                  title: "Coprocessor update manifest"
+                                  page: set_c6_page
+                                  type: 17
+                            widgets:
+                              - label:
+                                  text: "Choose..."
+                        - button:
+                            styles: [button_style, ghost_button_style]
+                            checked:
+                              styles: checked_style
+                            pressed:
+                              styles: pressed_style
+                            focus_key:
+                              styles: focus_style
+                            width: size_content
+                            height: 48
+                            layout:
+                              type: flex
+                              flex_flow: row
+                              flex_align_main: center
+                              flex_align_cross: center
+                              flex_align_track: center
+                            on_click:
+                              - delay: 0ms
+                              - text.set:
+                                  id: safe_c6_path
+                                  value: ""
+                            widgets:
+                              - label:
+                                  text: "Reset"
+
+package_handler:
+  - name: c6_page_changed
+    on_call:
+      - lvgl.settings_page.changed: {page: set_c6_page}
+
+text:
+  - id: !extend safe_c6_path
+    on_value:
+      - package_manager.call:
+          name: c6_page_changed
+
+script:
+  - id: c6_settings_show
+    then:
+      - delay: 0ms
+      - if:
+          condition:
+            not:
+              - lvgl.is_paused:
+          then:
+            - lvgl.label.text_of:
+                id: set_c6_manifest
+                text: safe_c6_path
+                empty_text: "not set"
+
+esphome:
+  on_boot:
+    - priority: -100
+      then:
+        - lvgl.widget.embed:
+            id: set_nav_c6
+            into: set_group_0
+        - lvgl.settings_page.attach:
+            page: set_c6_page
+            beside: settings_body
+            nav: set_nav_c6
+            title: "Coprocessor"
+            group: 0
+            tables: &c6_settings_tables
+              fn: settings_ext_fn
+              nav: settings_ext_nav
+              title: settings_ext_title
+              group: settings_ext_group
+              page: settings_ext_page
+            on_fill:
+              - script.execute: c6_settings_show
+  on_shutdown:
+    - then:
+        - lvgl.settings_page.detach:
+            page: set_c6_page
+            tables: *c6_settings_tables
+        - lvgl.folder_pick_drop:
+            script: folder_pick_text_drop
+            text: safe_c6_path
+        - lvgl.widget.release: set_nav_c6

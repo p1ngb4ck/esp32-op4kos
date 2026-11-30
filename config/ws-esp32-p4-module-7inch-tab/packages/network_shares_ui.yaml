@@ -1709,10 +1709,10 @@ esphome:
             name: shares_cert_card
         - package_manager.watch:
             on_change:
-              - lvgl.settings_page.changed: 18
+              - lvgl.settings_page.changed: {page: set_shares_page}
         - network_shares.watch:
             on_change:
-              - lvgl.settings_page.changed: 18
+              - lvgl.settings_page.changed: {page: set_shares_page}
   on_shutdown:
     - then:
         - lvgl.settings_page.detach:

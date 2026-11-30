@@ -1059,7 +1059,7 @@ lvgl:
 
 relay_link:
   on_options:
-    - lvgl.settings_page.changed: 8
+    - lvgl.settings_page.changed: {page: set_rl_page}
     - package_manager.call:
         name: relay_options
         all: true
@@ -1115,7 +1115,7 @@ api:
         - package_manager.call:
             name: settings_refresh
             number: 9
-        - lvgl.settings_page.changed: 3
+        - lvgl.settings_page.changed: {page: set_rt_page}
         - if:
             condition:
               lambda: 'return id(test_save_logs).state && !id(test_log_dir).state.empty() && !run_log.empty();'
@@ -1147,49 +1147,49 @@ switch:
     optimistic: true
     restore_mode: RESTORE_DEFAULT_OFF
     on_state:
-      - lvgl.settings_page.changed: 3
+      - lvgl.settings_page.changed: {page: set_rt_page}
   - platform: template
     id: rt_test_stream
     internal: true
     optimistic: true
     restore_mode: RESTORE_DEFAULT_ON
     on_state:
-      - lvgl.settings_page.changed: 3
+      - lvgl.settings_page.changed: {page: set_rt_page}
   - platform: template
     id: rt_test_network
     internal: true
     optimistic: true
     restore_mode: RESTORE_DEFAULT_ON
     on_state:
-      - lvgl.settings_page.changed: 3
+      - lvgl.settings_page.changed: {page: set_rt_page}
   - platform: template
     id: rt_test_dashboard
     internal: true
     optimistic: true
     restore_mode: RESTORE_DEFAULT_OFF
     on_state:
-      - lvgl.settings_page.changed: 3
+      - lvgl.settings_page.changed: {page: set_rt_page}
   - platform: template
     id: rt_test_tv
     internal: true
     optimistic: true
     restore_mode: RESTORE_DEFAULT_OFF
     on_state:
-      - lvgl.settings_page.changed: 3
+      - lvgl.settings_page.changed: {page: set_rt_page}
   - platform: template
     id: rt_test_sound
     internal: true
     optimistic: true
     restore_mode: RESTORE_DEFAULT_OFF
     on_state:
-      - lvgl.settings_page.changed: 3
+      - lvgl.settings_page.changed: {page: set_rt_page}
   - platform: template
     id: rt_test_input
     internal: true
     optimistic: true
     restore_mode: RESTORE_DEFAULT_OFF
     on_state:
-      - lvgl.settings_page.changed: 3
+      - lvgl.settings_page.changed: {page: set_rt_page}
 
 text:
   - platform: template
@@ -1203,7 +1203,7 @@ text:
     optimistic: true
     restore_value: true
     on_value:
-      - lvgl.settings_page.changed: 3
+      - lvgl.settings_page.changed: {page: set_rt_page}
 
 globals:
   - id: test_last_run

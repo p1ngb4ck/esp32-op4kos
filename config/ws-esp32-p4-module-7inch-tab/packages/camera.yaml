@@ -1987,7 +1987,7 @@ script:
             App.scheduler.set_timeout(id(lvgl_ui), "cam_restart", 0, []() { id(cam_preview_on)->execute(); });
           }
           id(cam_page_show)->execute();
-      - lvgl.settings_page.changed: 12
+      - lvgl.settings_page.changed: {page: set_cam_page}
   - id: cam_pick
     parameters:
       source: int
@@ -2014,7 +2014,7 @@ script:
           const uint8_t addr = id(cam_on) ? id(cam_uvc_addr) : (id(usb_cam) != nullptr ? id(usb_cam).camera_at(0) : 0);
           if (addr != 0)
             id(usb_cam).select(addr, static_cast<size_t>(id(uvc_frame_index)));
-      - lvgl.settings_page.changed: 12
+      - lvgl.settings_page.changed: {page: set_cam_page}
   - id: cam_page_show
     then:
       - lambda: |-

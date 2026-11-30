@@ -1534,7 +1534,7 @@ switch:
           name: idle_pick
           number: 14
     on_state:
-      - lvgl.settings_page.changed: 14
+      - lvgl.settings_page.changed: {page: set_mf_page}
       - package_manager.call:
           name: settings_refresh
           number: 8
@@ -1556,7 +1556,7 @@ number:
     step: 1
     unit_of_measurement: s
     on_value:
-      - lvgl.settings_page.changed: 14
+      - lvgl.settings_page.changed: {page: set_mf_page}
 
 text:
   - platform: template
@@ -3034,7 +3034,7 @@ script:
   # Settings > Media folders, once LVGL draws.
   - id: slideshow_time_show
     then:
-      - lvgl.settings_page.changed: 14
+      - lvgl.settings_page.changed: {page: set_mf_page}
       - lambda: |-
           if (!id(ui_ready) || id(lvgl_ui).is_paused())
             return;
@@ -3636,7 +3636,7 @@ speaker:
     buffer_duration: 500ms
     task_stack_in_psram: false  # internal: LVGL's copies evict a PSRAM stack (stutter)
     on_outputs_changed:
-      - lvgl.settings_page.changed: 10
+      - lvgl.settings_page.changed: {page: set_aout_page}
   - platform: resampler            # audio files of the avi media player into media_out
     id: file_resampler
     output_speaker: media_out

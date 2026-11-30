@@ -14,7 +14,7 @@ update:
     id: esp32_c6_update
     name: "C6 Update"
     type: storage
-    source: /usb/c6/manifest.json
+    source: ""
     update_interval: 6h
     serial:
       uart_num: 2
@@ -37,7 +37,7 @@ update:
     id: safe_c6_storage
     name: "Coprocessor firmware (storage)"
     type: storage
-    source: /usb/manifest.json
+    source: ""
     update_interval: never
 
 text:
@@ -57,6 +57,13 @@ text:
     optimistic: true
     restore_value: true
     initial_value: ""
+    on_value:
+      - esp32_hosted.update_source:
+          id: esp32_c6_update
+          text: safe_c6_path
+      - esp32_hosted.update_source:
+          id: safe_c6_storage
+          text: safe_c6_path
 
 button:
   - platform: template

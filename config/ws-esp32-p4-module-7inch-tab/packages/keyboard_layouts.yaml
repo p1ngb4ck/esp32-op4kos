@@ -4,7 +4,6 @@
 keyboard_layouts:
   id: kbd_layouts
   relay: true
-  directory: /usb/keyboard
   keyboards: []
   # Home Assistant: pick a keyboard's standard or a device, see and set its layout (the media relay's
   # "Keyboard layout" select of the panel, through relay_keyboard_layout).
@@ -18,7 +17,7 @@ keyboard_layouts:
     icon: mdi:keyboard
     entity_category: diagnostic
   on_change:
-    - lvgl.settings_page.changed: 16
+    - lvgl.settings_page.changed: {page: set_kbd_page}
 
 text:
   - platform: template

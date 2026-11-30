@@ -16,11 +16,14 @@ bt_offload:
     - package_manager.call:
         name: bt_pair_hide
   on_scanned:
-    - lvgl.settings_page.changed: 2
+    - package_manager.call:
+        name: bt_page_changed
   on_records:
-    - lvgl.settings_page.changed: 2
+    - package_manager.call:
+        name: bt_page_changed
   on_devices:
-    - lvgl.settings_page.changed: 2
+    - package_manager.call:
+        name: bt_page_changed
   on_key:
     - logger.log:
         format: "%s: key %s %s"
@@ -182,7 +185,8 @@ script:
       - globals.set:
           id: bt_status_text
           value: !lambda 'return message;'
-      - lvgl.settings_page.changed: 2
+      - package_manager.call:
+          name: bt_page_changed
       - package_manager.call:
           name: bt_status
           text: !lambda 'return message;'

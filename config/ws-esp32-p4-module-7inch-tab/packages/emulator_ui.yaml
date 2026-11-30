@@ -1,0 +1,862 @@
+lvgl:
+  top_layer:
+    widgets:
+      - button:
+          id: set_nav_emu
+          styles: [button_style, flat_button_style]
+          checked:
+            styles: checked_style
+          width: 100%
+          height: 48
+          pad_left: 14
+          layout:
+            type: flex
+            flex_flow: row
+            flex_align_cross: center
+            flex_align_track: center
+            pad_column: 12
+          on_click:
+            - lvgl.widget.hide: [set_mice_page, set_remotes_page, set_pads_page, set_pad_page, set_net_page, set_wifi_page, set_eth_page, set_sp_page]
+            - lvgl.widget.show: settings_body
+            - lvgl.settings_page.open:
+                script: settings_show
+                page: set_emu_page
+          widgets:
+            - label:
+                styles: dim_icon_style
+                checked:
+                  styles: checked_icon_style
+                text_font: font_mdi_22
+                text: "\U000F0297"
+            - label:
+                text: "Games"
+      - obj:
+          id: set_emu_page
+          styles: plain_style
+          width: 100%
+          pad_all: 20
+          scroll_dir: VER
+          hidden: true
+          layout:
+            type: flex
+            flex_flow: column
+            pad_row: 12
+          widgets:
+            - label:
+                styles: caption_style
+                width: 100%
+                long_mode: wrap
+                text: "Where the emulator finds its BIOS files and the ROMs of each system."
+            - obj:
+                styles: list_style
+                width: 100%
+                height: size_content
+                scrollable: false
+                clickable: false
+                layout:
+                  type: flex
+                  flex_flow: column
+                widgets:
+                  - obj:
+                      styles: row_style
+                      width: 100%
+                      height: size_content
+                      min_height: 72
+                      pad_left: 16
+                      pad_right: 12
+                      pad_top: 8
+                      pad_bottom: 8
+                      scrollable: false
+                      clickable: false
+                      layout: &emu_row_layout
+                        type: flex
+                        flex_flow: row
+                        flex_align_cross: center
+                        flex_align_track: center
+                        pad_column: 14
+                      widgets:
+                        - label:
+                            styles: accent_icon_style
+                            text_font: font_mdi_22
+                            text: "\U000F0253"
+                        - obj:
+                            styles: plain_style
+                            width: 1
+                            flex_grow: 1
+                            height: size_content
+                            scrollable: false
+                            clickable: false
+                            layout: &emu_col_layout
+                              type: flex
+                              flex_flow: column
+                              pad_row: 4
+                            widgets:
+                              - label:
+                                  width: 100%
+                                  long_mode: dot
+                                  text: "BIOS folder"
+                              - label:
+                                  id: set_emu_bios
+                                  styles: caption_style
+                                  width: 100%
+                                  long_mode: dot
+                                  text: ""
+                        - button:
+                            styles: button_style
+                            checked: &emu_btn_checked
+                              styles: checked_style
+                            pressed: &emu_btn_pressed
+                              styles: pressed_style
+                            focus_key: &emu_btn_focus
+                              styles: focus_style
+                            width: size_content
+                            height: 48
+                            layout: &emu_btn_layout
+                              type: flex
+                              flex_flow: row
+                              flex_align_main: center
+                              flex_align_cross: center
+                              flex_align_track: center
+                            on_click:
+                              - delay: 0ms
+                              - lvgl.folder_pick:
+                                  script: folder_pick_text
+                                  text: emu_bios_dir
+                                  title: "BIOS folder"
+                                  page: set_emu_page
+                            widgets:
+                              - label:
+                                  text: "Choose..."
+                        - button:
+                            styles: [button_style, ghost_button_style]
+                            checked: *emu_btn_checked
+                            pressed: *emu_btn_pressed
+                            focus_key: *emu_btn_focus
+                            width: size_content
+                            height: 48
+                            layout: *emu_btn_layout
+                            on_click:
+                              - delay: 0ms
+                              - text.set:
+                                  id: emu_bios_dir
+                                  value: ""
+                            widgets:
+                              - label:
+                                  text: "Reset"
+                  - obj:
+                      styles: row_style
+                      width: 100%
+                      height: size_content
+                      min_height: 72
+                      pad_left: 16
+                      pad_right: 12
+                      pad_top: 8
+                      pad_bottom: 8
+                      scrollable: false
+                      clickable: false
+                      layout: *emu_row_layout
+                      widgets:
+                        - label:
+                            styles: accent_icon_style
+                            text_font: font_mdi_22
+                            text: "\U000F0253"
+                        - obj:
+                            styles: plain_style
+                            width: 1
+                            flex_grow: 1
+                            height: size_content
+                            scrollable: false
+                            clickable: false
+                            layout: *emu_col_layout
+                            widgets:
+                              - label:
+                                  width: 100%
+                                  long_mode: dot
+                                  text: "NES ROMs"
+                              - label:
+                                  id: set_emu_nes
+                                  styles: caption_style
+                                  width: 100%
+                                  long_mode: dot
+                                  text: ""
+                        - button:
+                            styles: button_style
+                            checked: *emu_btn_checked
+                            pressed: *emu_btn_pressed
+                            focus_key: *emu_btn_focus
+                            width: size_content
+                            height: 48
+                            layout: *emu_btn_layout
+                            on_click:
+                              - delay: 0ms
+                              - lvgl.folder_pick:
+                                  script: folder_pick_text
+                                  text: emu_dir_nes
+                                  title: "NES ROMs"
+                                  page: set_emu_page
+                            widgets:
+                              - label:
+                                  text: "Choose..."
+                        - button:
+                            styles: [button_style, ghost_button_style]
+                            checked: *emu_btn_checked
+                            pressed: *emu_btn_pressed
+                            focus_key: *emu_btn_focus
+                            width: size_content
+                            height: 48
+                            layout: *emu_btn_layout
+                            on_click:
+                              - delay: 0ms
+                              - text.set:
+                                  id: emu_dir_nes
+                                  value: ""
+                            widgets:
+                              - label:
+                                  text: "Reset"
+                  - obj:
+                      styles: row_style
+                      width: 100%
+                      height: size_content
+                      min_height: 72
+                      pad_left: 16
+                      pad_right: 12
+                      pad_top: 8
+                      pad_bottom: 8
+                      scrollable: false
+                      clickable: false
+                      layout: *emu_row_layout
+                      widgets:
+                        - label:
+                            styles: accent_icon_style
+                            text_font: font_mdi_22
+                            text: "\U000F0253"
+                        - obj:
+                            styles: plain_style
+                            width: 1
+                            flex_grow: 1
+                            height: size_content
+                            scrollable: false
+                            clickable: false
+                            layout: *emu_col_layout
+                            widgets:
+                              - label:
+                                  width: 100%
+                                  long_mode: dot
+                                  text: "Game Boy ROMs"
+                              - label:
+                                  id: set_emu_gb
+                                  styles: caption_style
+                                  width: 100%
+                                  long_mode: dot
+                                  text: ""
+                        - button:
+                            styles: button_style
+                            checked: *emu_btn_checked
+                            pressed: *emu_btn_pressed
+                            focus_key: *emu_btn_focus
+                            width: size_content
+                            height: 48
+                            layout: *emu_btn_layout
+                            on_click:
+                              - delay: 0ms
+                              - lvgl.folder_pick:
+                                  script: folder_pick_text
+                                  text: emu_dir_gb
+                                  title: "Game Boy ROMs"
+                                  page: set_emu_page
+                            widgets:
+                              - label:
+                                  text: "Choose..."
+                        - button:
+                            styles: [button_style, ghost_button_style]
+                            checked: *emu_btn_checked
+                            pressed: *emu_btn_pressed
+                            focus_key: *emu_btn_focus
+                            width: size_content
+                            height: 48
+                            layout: *emu_btn_layout
+                            on_click:
+                              - delay: 0ms
+                              - text.set:
+                                  id: emu_dir_gb
+                                  value: ""
+                            widgets:
+                              - label:
+                                  text: "Reset"
+                  - obj:
+                      styles: row_style
+                      width: 100%
+                      height: size_content
+                      min_height: 72
+                      pad_left: 16
+                      pad_right: 12
+                      pad_top: 8
+                      pad_bottom: 8
+                      scrollable: false
+                      clickable: false
+                      layout: *emu_row_layout
+                      widgets:
+                        - label:
+                            styles: accent_icon_style
+                            text_font: font_mdi_22
+                            text: "\U000F0253"
+                        - obj:
+                            styles: plain_style
+                            width: 1
+                            flex_grow: 1
+                            height: size_content
+                            scrollable: false
+                            clickable: false
+                            layout: *emu_col_layout
+                            widgets:
+                              - label:
+                                  width: 100%
+                                  long_mode: dot
+                                  text: "Master System ROMs"
+                              - label:
+                                  id: set_emu_sms
+                                  styles: caption_style
+                                  width: 100%
+                                  long_mode: dot
+                                  text: ""
+                        - button:
+                            styles: button_style
+                            checked: *emu_btn_checked
+                            pressed: *emu_btn_pressed
+                            focus_key: *emu_btn_focus
+                            width: size_content
+                            height: 48
+                            layout: *emu_btn_layout
+                            on_click:
+                              - delay: 0ms
+                              - lvgl.folder_pick:
+                                  script: folder_pick_text
+                                  text: emu_dir_sms
+                                  title: "Master System ROMs"
+                                  page: set_emu_page
+                            widgets:
+                              - label:
+                                  text: "Choose..."
+                        - button:
+                            styles: [button_style, ghost_button_style]
+                            checked: *emu_btn_checked
+                            pressed: *emu_btn_pressed
+                            focus_key: *emu_btn_focus
+                            width: size_content
+                            height: 48
+                            layout: *emu_btn_layout
+                            on_click:
+                              - delay: 0ms
+                              - text.set:
+                                  id: emu_dir_sms
+                                  value: ""
+                            widgets:
+                              - label:
+                                  text: "Reset"
+                  - obj:
+                      styles: row_style
+                      width: 100%
+                      height: size_content
+                      min_height: 72
+                      pad_left: 16
+                      pad_right: 12
+                      pad_top: 8
+                      pad_bottom: 8
+                      scrollable: false
+                      clickable: false
+                      layout: *emu_row_layout
+                      widgets:
+                        - label:
+                            styles: accent_icon_style
+                            text_font: font_mdi_22
+                            text: "\U000F0253"
+                        - obj:
+                            styles: plain_style
+                            width: 1
+                            flex_grow: 1
+                            height: size_content
+                            scrollable: false
+                            clickable: false
+                            layout: *emu_col_layout
+                            widgets:
+                              - label:
+                                  width: 100%
+                                  long_mode: dot
+                                  text: "PC Engine ROMs"
+                              - label:
+                                  id: set_emu_pce
+                                  styles: caption_style
+                                  width: 100%
+                                  long_mode: dot
+                                  text: ""
+                        - button:
+                            styles: button_style
+                            checked: *emu_btn_checked
+                            pressed: *emu_btn_pressed
+                            focus_key: *emu_btn_focus
+                            width: size_content
+                            height: 48
+                            layout: *emu_btn_layout
+                            on_click:
+                              - delay: 0ms
+                              - lvgl.folder_pick:
+                                  script: folder_pick_text
+                                  text: emu_dir_pce
+                                  title: "PC Engine ROMs"
+                                  page: set_emu_page
+                            widgets:
+                              - label:
+                                  text: "Choose..."
+                        - button:
+                            styles: [button_style, ghost_button_style]
+                            checked: *emu_btn_checked
+                            pressed: *emu_btn_pressed
+                            focus_key: *emu_btn_focus
+                            width: size_content
+                            height: 48
+                            layout: *emu_btn_layout
+                            on_click:
+                              - delay: 0ms
+                              - text.set:
+                                  id: emu_dir_pce
+                                  value: ""
+                            widgets:
+                              - label:
+                                  text: "Reset"
+                  - obj:
+                      styles: row_style
+                      width: 100%
+                      height: size_content
+                      min_height: 72
+                      pad_left: 16
+                      pad_right: 12
+                      pad_top: 8
+                      pad_bottom: 8
+                      scrollable: false
+                      clickable: false
+                      layout: *emu_row_layout
+                      widgets:
+                        - label:
+                            styles: accent_icon_style
+                            text_font: font_mdi_22
+                            text: "\U000F0253"
+                        - obj:
+                            styles: plain_style
+                            width: 1
+                            flex_grow: 1
+                            height: size_content
+                            scrollable: false
+                            clickable: false
+                            layout: *emu_col_layout
+                            widgets:
+                              - label:
+                                  width: 100%
+                                  long_mode: dot
+                                  text: "Lynx ROMs"
+                              - label:
+                                  id: set_emu_lynx
+                                  styles: caption_style
+                                  width: 100%
+                                  long_mode: dot
+                                  text: ""
+                        - button:
+                            styles: button_style
+                            checked: *emu_btn_checked
+                            pressed: *emu_btn_pressed
+                            focus_key: *emu_btn_focus
+                            width: size_content
+                            height: 48
+                            layout: *emu_btn_layout
+                            on_click:
+                              - delay: 0ms
+                              - lvgl.folder_pick:
+                                  script: folder_pick_text
+                                  text: emu_dir_lynx
+                                  title: "Lynx ROMs"
+                                  page: set_emu_page
+                            widgets:
+                              - label:
+                                  text: "Choose..."
+                        - button:
+                            styles: [button_style, ghost_button_style]
+                            checked: *emu_btn_checked
+                            pressed: *emu_btn_pressed
+                            focus_key: *emu_btn_focus
+                            width: size_content
+                            height: 48
+                            layout: *emu_btn_layout
+                            on_click:
+                              - delay: 0ms
+                              - text.set:
+                                  id: emu_dir_lynx
+                                  value: ""
+                            widgets:
+                              - label:
+                                  text: "Reset"
+                  - obj:
+                      styles: row_style
+                      width: 100%
+                      height: size_content
+                      min_height: 72
+                      pad_left: 16
+                      pad_right: 12
+                      pad_top: 8
+                      pad_bottom: 8
+                      scrollable: false
+                      clickable: false
+                      layout: *emu_row_layout
+                      widgets:
+                        - label:
+                            styles: accent_icon_style
+                            text_font: font_mdi_22
+                            text: "\U000F0253"
+                        - obj:
+                            styles: plain_style
+                            width: 1
+                            flex_grow: 1
+                            height: size_content
+                            scrollable: false
+                            clickable: false
+                            layout: *emu_col_layout
+                            widgets:
+                              - label:
+                                  width: 100%
+                                  long_mode: dot
+                                  text: "SNES ROMs"
+                              - label:
+                                  id: set_emu_snes
+                                  styles: caption_style
+                                  width: 100%
+                                  long_mode: dot
+                                  text: ""
+                        - button:
+                            styles: button_style
+                            checked: *emu_btn_checked
+                            pressed: *emu_btn_pressed
+                            focus_key: *emu_btn_focus
+                            width: size_content
+                            height: 48
+                            layout: *emu_btn_layout
+                            on_click:
+                              - delay: 0ms
+                              - lvgl.folder_pick:
+                                  script: folder_pick_text
+                                  text: emu_dir_snes
+                                  title: "SNES ROMs"
+                                  page: set_emu_page
+                            widgets:
+                              - label:
+                                  text: "Choose..."
+                        - button:
+                            styles: [button_style, ghost_button_style]
+                            checked: *emu_btn_checked
+                            pressed: *emu_btn_pressed
+                            focus_key: *emu_btn_focus
+                            width: size_content
+                            height: 48
+                            layout: *emu_btn_layout
+                            on_click:
+                              - delay: 0ms
+                              - text.set:
+                                  id: emu_dir_snes
+                                  value: ""
+                            widgets:
+                              - label:
+                                  text: "Reset"
+                  - obj:
+                      styles: row_style
+                      width: 100%
+                      height: size_content
+                      min_height: 72
+                      pad_left: 16
+                      pad_right: 12
+                      pad_top: 8
+                      pad_bottom: 8
+                      scrollable: false
+                      clickable: false
+                      layout: *emu_row_layout
+                      widgets:
+                        - label:
+                            styles: accent_icon_style
+                            text_font: font_mdi_22
+                            text: "\U000F0253"
+                        - obj:
+                            styles: plain_style
+                            width: 1
+                            flex_grow: 1
+                            height: size_content
+                            scrollable: false
+                            clickable: false
+                            layout: *emu_col_layout
+                            widgets:
+                              - label:
+                                  width: 100%
+                                  long_mode: dot
+                                  text: "Mega Drive ROMs"
+                              - label:
+                                  id: set_emu_md
+                                  styles: caption_style
+                                  width: 100%
+                                  long_mode: dot
+                                  text: ""
+                        - button:
+                            styles: button_style
+                            checked: *emu_btn_checked
+                            pressed: *emu_btn_pressed
+                            focus_key: *emu_btn_focus
+                            width: size_content
+                            height: 48
+                            layout: *emu_btn_layout
+                            on_click:
+                              - delay: 0ms
+                              - lvgl.folder_pick:
+                                  script: folder_pick_text
+                                  text: emu_dir_md
+                                  title: "Mega Drive ROMs"
+                                  page: set_emu_page
+                            widgets:
+                              - label:
+                                  text: "Choose..."
+                        - button:
+                            styles: [button_style, ghost_button_style]
+                            checked: *emu_btn_checked
+                            pressed: *emu_btn_pressed
+                            focus_key: *emu_btn_focus
+                            width: size_content
+                            height: 48
+                            layout: *emu_btn_layout
+                            on_click:
+                              - delay: 0ms
+                              - text.set:
+                                  id: emu_dir_md
+                                  value: ""
+                            widgets:
+                              - label:
+                                  text: "Reset"
+                  - obj:
+                      styles: row_style
+                      width: 100%
+                      height: size_content
+                      min_height: 72
+                      pad_left: 16
+                      pad_right: 12
+                      pad_top: 8
+                      pad_bottom: 8
+                      scrollable: false
+                      clickable: false
+                      layout: *emu_row_layout
+                      widgets:
+                        - label:
+                            styles: accent_icon_style
+                            text_font: font_mdi_22
+                            text: "\U000F0253"
+                        - obj:
+                            styles: plain_style
+                            width: 1
+                            flex_grow: 1
+                            height: size_content
+                            scrollable: false
+                            clickable: false
+                            layout: *emu_col_layout
+                            widgets:
+                              - label:
+                                  width: 100%
+                                  long_mode: dot
+                                  text: "Game & Watch ROMs"
+                              - label:
+                                  id: set_emu_gw
+                                  styles: caption_style
+                                  width: 100%
+                                  long_mode: dot
+                                  text: ""
+                        - button:
+                            styles: button_style
+                            checked: *emu_btn_checked
+                            pressed: *emu_btn_pressed
+                            focus_key: *emu_btn_focus
+                            width: size_content
+                            height: 48
+                            layout: *emu_btn_layout
+                            on_click:
+                              - delay: 0ms
+                              - lvgl.folder_pick:
+                                  script: folder_pick_text
+                                  text: emu_dir_gw
+                                  title: "Game & Watch ROMs"
+                                  page: set_emu_page
+                            widgets:
+                              - label:
+                                  text: "Choose..."
+                        - button:
+                            styles: [button_style, ghost_button_style]
+                            checked: *emu_btn_checked
+                            pressed: *emu_btn_pressed
+                            focus_key: *emu_btn_focus
+                            width: size_content
+                            height: 48
+                            layout: *emu_btn_layout
+                            on_click:
+                              - delay: 0ms
+                              - text.set:
+                                  id: emu_dir_gw
+                                  value: ""
+                            widgets:
+                              - label:
+                                  text: "Reset"
+                  - obj:
+                      styles: row_style
+                      width: 100%
+                      height: size_content
+                      min_height: 72
+                      pad_left: 16
+                      pad_right: 12
+                      pad_top: 8
+                      pad_bottom: 8
+                      scrollable: false
+                      clickable: false
+                      layout: *emu_row_layout
+                      widgets:
+                        - label:
+                            styles: accent_icon_style
+                            text_font: font_mdi_22
+                            text: "\U000F0253"
+                        - obj:
+                            styles: plain_style
+                            width: 1
+                            flex_grow: 1
+                            height: size_content
+                            scrollable: false
+                            clickable: false
+                            layout: *emu_col_layout
+                            widgets:
+                              - label:
+                                  width: 100%
+                                  long_mode: dot
+                                  text: "MSX ROMs"
+                              - label:
+                                  id: set_emu_msx
+                                  styles: caption_style
+                                  width: 100%
+                                  long_mode: dot
+                                  text: ""
+                        - button:
+                            styles: button_style
+                            checked: *emu_btn_checked
+                            pressed: *emu_btn_pressed
+                            focus_key: *emu_btn_focus
+                            width: size_content
+                            height: 48
+                            layout: *emu_btn_layout
+                            on_click:
+                              - delay: 0ms
+                              - lvgl.folder_pick:
+                                  script: folder_pick_text
+                                  text: emu_dir_msx
+                                  title: "MSX ROMs"
+                                  page: set_emu_page
+                            widgets:
+                              - label:
+                                  text: "Choose..."
+                        - button:
+                            styles: [button_style, ghost_button_style]
+                            checked: *emu_btn_checked
+                            pressed: *emu_btn_pressed
+                            focus_key: *emu_btn_focus
+                            width: size_content
+                            height: 48
+                            layout: *emu_btn_layout
+                            on_click:
+                              - delay: 0ms
+                              - text.set:
+                                  id: emu_dir_msx
+                                  value: ""
+                            widgets:
+                              - label:
+                                  text: "Reset"
+
+package_handler:
+  - name: emulator_page_changed
+    on_call:
+      - lvgl.settings_page.changed: {page: set_emu_page}
+
+text:
+  - id: !extend emu_bios_dir
+    on_value: &emu_changed
+      - package_manager.call:
+          name: emulator_page_changed
+  - id: !extend emu_dir_nes
+    on_value: *emu_changed
+  - id: !extend emu_dir_gb
+    on_value: *emu_changed
+  - id: !extend emu_dir_sms
+    on_value: *emu_changed
+  - id: !extend emu_dir_pce
+    on_value: *emu_changed
+  - id: !extend emu_dir_lynx
+    on_value: *emu_changed
+  - id: !extend emu_dir_snes
+    on_value: *emu_changed
+  - id: !extend emu_dir_md
+    on_value: *emu_changed
+  - id: !extend emu_dir_gw
+    on_value: *emu_changed
+  - id: !extend emu_dir_msx
+    on_value: *emu_changed
+
+script:
+  - id: emu_settings_show
+    then:
+      - delay: 0ms
+      - if:
+          condition:
+            not:
+              - lvgl.is_paused:
+          then:
+            - lvgl.label.text_of: {id: set_emu_bios, text: emu_bios_dir, empty_text: "not set"}
+            - lvgl.label.text_of: {id: set_emu_nes, text: emu_dir_nes, empty_text: "not set"}
+            - lvgl.label.text_of: {id: set_emu_gb, text: emu_dir_gb, empty_text: "not set"}
+            - lvgl.label.text_of: {id: set_emu_sms, text: emu_dir_sms, empty_text: "not set"}
+            - lvgl.label.text_of: {id: set_emu_pce, text: emu_dir_pce, empty_text: "not set"}
+            - lvgl.label.text_of: {id: set_emu_lynx, text: emu_dir_lynx, empty_text: "not set"}
+            - lvgl.label.text_of: {id: set_emu_snes, text: emu_dir_snes, empty_text: "not set"}
+            - lvgl.label.text_of: {id: set_emu_md, text: emu_dir_md, empty_text: "not set"}
+            - lvgl.label.text_of: {id: set_emu_gw, text: emu_dir_gw, empty_text: "not set"}
+            - lvgl.label.text_of: {id: set_emu_msx, text: emu_dir_msx, empty_text: "not set"}
+
+esphome:
+  on_boot:
+    - priority: -100
+      then:
+        - lvgl.widget.embed:
+            id: set_nav_emu
+            into: set_group_2
+        - lvgl.settings_page.attach:
+            page: set_emu_page
+            beside: settings_body
+            nav: set_nav_emu
+            title: "Games"
+            group: 2
+            tables: &emu_settings_tables
+              fn: settings_ext_fn
+              nav: settings_ext_nav
+              title: settings_ext_title
+              group: settings_ext_group
+              page: settings_ext_page
+            on_fill:
+              - script.execute: emu_settings_show
+  on_shutdown:
+    - then:
+        - lvgl.settings_page.detach:
+            page: set_emu_page
+            tables: *emu_settings_tables
+        - lvgl.folder_pick_drop: {script: folder_pick_text_drop, text: emu_bios_dir}
+        - lvgl.folder_pick_drop: {script: folder_pick_text_drop, text: emu_dir_nes}
+        - lvgl.folder_pick_drop: {script: folder_pick_text_drop, text: emu_dir_gb}
+        - lvgl.folder_pick_drop: {script: folder_pick_text_drop, text: emu_dir_sms}
+        - lvgl.folder_pick_drop: {script: folder_pick_text_drop, text: emu_dir_pce}
+        - lvgl.folder_pick_drop: {script: folder_pick_text_drop, text: emu_dir_lynx}
+        - lvgl.folder_pick_drop: {script: folder_pick_text_drop, text: emu_dir_snes}
+        - lvgl.folder_pick_drop: {script: folder_pick_text_drop, text: emu_dir_md}
+        - lvgl.folder_pick_drop: {script: folder_pick_text_drop, text: emu_dir_gw}
+        - lvgl.folder_pick_drop: {script: folder_pick_text_drop, text: emu_dir_msx}
+        - lvgl.widget.release: set_nav_emu

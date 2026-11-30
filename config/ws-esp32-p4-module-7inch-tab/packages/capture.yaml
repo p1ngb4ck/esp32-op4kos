@@ -1,8 +1,8 @@
 screen_capture:
   id: screen_cap
   relay: true
-  screenshot_directory: /usb/screenshots
-  screencast_directory: /usb/screencasts
+  screenshot_directory: ""
+  screencast_directory: ""
   jpeg_quality: 80
   fps: 25
   target: local
@@ -70,7 +70,8 @@ text:
       - lambda: |-
           if (!x.empty())
             id(screen_cap).capture().set_screenshot_directory(x);
-      - lvgl.settings_page.changed: 15
+      - package_manager.call:
+          name: capture_page_changed
   - platform: template
     id: screencast_dir
     name: "Screencast folder"
@@ -84,7 +85,8 @@ text:
       - lambda: |-
           if (!x.empty())
             id(screen_cap).capture().set_screencast_directory(x);
-      - lvgl.settings_page.changed: 15
+      - package_manager.call:
+          name: capture_page_changed
 
 number:
   - platform: template

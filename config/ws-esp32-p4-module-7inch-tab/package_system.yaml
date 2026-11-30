@@ -168,6 +168,16 @@ package_manager:
           title: MSX
           default: true
           depends: [emu_msx]
+        ui:
+          title: Settings page
+          default: true
+          depends: [emulator_ui]
+    emulator_ui:
+      file: ws-esp32-p4-module-7inch-tab/packages/emulator_ui.yaml
+      start: ui
+      title: Games settings page
+      section: Libraries
+      depends: [emulator, ui]
     remote_desktop:
       settings_slot: [13]
       file: ws-esp32-p4-module-7inch-tab/packages/remote_desktop.yaml
@@ -356,6 +366,17 @@ package_manager:
       title: USB WiFi
       section: Drivers
       depends: [usb_host]
+      features:
+        ui:
+          title: Settings page
+          default: true
+          depends: [usb_wifi_ui]
+    usb_wifi_ui:
+      file: ws-esp32-p4-module-7inch-tab/packages/usb_wifi_ui.yaml
+      start: ui
+      title: USB WiFi settings page
+      section: Libraries
+      depends: [usb_wifi, ui]
     sd_storage:
       file: ws-esp32-p4-module-7inch-tab/packages/sd_storage.yaml
       basic_options: [sd_storage.0.clk_pin, sd_storage.0.cmd_pin, sd_storage.0.data0_pin, sd_storage.0.data1_pin,
@@ -413,6 +434,17 @@ package_manager:
       section: Drivers
       keep_in_safe_mode: true
       corepackage: true
+      features:
+        ui:
+          title: Settings page
+          default: true
+          depends: [esp32_hosted_ui]
+    esp32_hosted_ui:
+      file: ws-esp32-p4-module-7inch-tab/packages/esp32_hosted_ui.yaml
+      start: ui
+      title: Coprocessor settings page
+      section: Libraries
+      depends: [esp32_hosted, ui]
     wifi:
       file: ws-esp32-p4-module-7inch-tab/packages/wifi.yaml
       title: WiFi

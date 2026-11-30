@@ -16,9 +16,9 @@ sip_phone:
   on_state:
     - script.execute: phone_ui_update
     - script.execute: phone_lists_fill
-    - lvgl.settings_page.changed: 26
+    - lvgl.settings_page.changed: {page: set_phone_page}
   on_settings:
-    - lvgl.settings_page.changed: 26
+    - lvgl.settings_page.changed: {page: set_phone_page}
   on_incoming_call:
     - media_player.speaker.play_on_device_media_file:
         id: call_player
@@ -1492,7 +1492,7 @@ commands:
 package_handler:
   - name: call_audio_changed
     on_call:
-      - lvgl.settings_page.changed: 26
+      - lvgl.settings_page.changed: {page: set_phone_page}
   - name: resume
     on_call:
       - script.execute: phone_ui_update

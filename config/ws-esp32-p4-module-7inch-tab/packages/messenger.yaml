@@ -99,7 +99,22 @@ text:
     max_length: 120
     on_value:
       - lambda: 'id(msg).set_save_dir(x.empty() ? std::string("${video_dir}/Messenger") : x);'
-      - lvgl.settings_page.changed: 25
+      - lvgl.settings_page.changed: {page: set_msg_page}
+  - platform: template
+    id: msg_wa_spool
+    name: "WhatsApp via Home Assistant transfer folder"
+    icon: mdi:folder-arrow-up
+    entity_category: config
+    mode: text
+    optimistic: true
+    restore_value: true
+    initial_value: ""
+    max_length: 120
+    on_value:
+      - messenger.spool_folder:
+          text: msg_wa_spool
+      - lvgl.settings_page.changed:
+          page: set_msg_page
 mtproto:
   id: tg
   on_state:
@@ -108,7 +123,7 @@ messenger:
   id: msg
   camera: csi_cam
   microphone: voip_mic
-  spool_dir: "${video_dir}/Messenger/out"
+  spool_dir: ""
   telegram:
     transport: account
     call:
@@ -1653,6 +1668,92 @@ lvgl:
                                   checked:
                                     styles: checked_icon_style
                                   text: ""
+                              - label:
+                                  text: "Reset"
+                  - obj:
+                      styles: row_style
+                      width: 100%
+                      height: size_content
+                      min_height: 72
+                      pad_left: 16
+                      pad_right: 12
+                      pad_top: 8
+                      pad_bottom: 8
+                      scrollable: false
+                      clickable: false
+                      layout:
+                        type: flex
+                        flex_flow: row
+                        flex_align_cross: center
+                        flex_align_track: center
+                        pad_column: 14
+                      widgets:
+                        - label:
+                            styles: accent_icon_style
+                            text_font: font_mdi_22
+                            text: "\U000F0253"
+                        - obj:
+                            styles: plain_style
+                            width: 1
+                            flex_grow: 1
+                            height: size_content
+                            scrollable: false
+                            clickable: false
+                            layout:
+                              type: flex
+                              flex_flow: column
+                              pad_row: 4
+                            widgets:
+                              - label:
+                                  width: 100%
+                                  long_mode: dot
+                                  text: "WhatsApp via Home Assistant: transfer folder"
+                              - label:
+                                  id: set_msg_wa_spool
+                                  styles: caption_style
+                                  width: 100%
+                                  long_mode: dot
+                                  text: ""
+                        - button:
+                            styles: button_style
+                            checked:
+                              styles: checked_style
+                            pressed:
+                              styles: pressed_style
+                            focus_key:
+                              styles: focus_style
+                            width: size_content
+                            height: 48
+                            layout:
+                              type: flex
+                              flex_flow: row
+                              flex_align_main: center
+                              flex_align_cross: center
+                              flex_align_track: center
+                            on_click:
+                              - script.execute: msg_wa_spool_choose
+                            widgets:
+                              - label:
+                                  text: "Choose..."
+                        - button:
+                            styles: [button_style, ghost_button_style]
+                            checked:
+                              styles: checked_style
+                            pressed:
+                              styles: pressed_style
+                            focus_key:
+                              styles: focus_style
+                            width: size_content
+                            height: 48
+                            layout:
+                              type: flex
+                              flex_flow: row
+                              flex_align_main: center
+                              flex_align_cross: center
+                              flex_align_track: center
+                            on_click:
+                              - script.execute: msg_wa_spool_reset
+                            widgets:
                               - label:
                                   text: "Reset"
       - obj:
@@ -3398,6 +3499,25 @@ script:
                 id: set_msg_dir
                 text: !lambda 'return id(msg_dir).state;'
                 empty_text: "${video_dir}/Messenger  (default)"
+            - lvgl.label.text_of:
+                id: set_msg_wa_spool
+                text: msg_wa_spool
+                empty_text: "not set"
+  - id: msg_wa_spool_choose
+    then:
+      - delay: 0ms
+      - lvgl.folder_pick:
+          script: folder_pick_text
+          text: msg_wa_spool
+          title: "WhatsApp via Home Assistant: transfer folder"
+          page: set_msg_page
+  - id: msg_wa_spool_reset
+    then:
+      - delay: 0ms
+      - text.set:
+          id: msg_wa_spool
+          value: ""
+      - script.execute: msg_settings_show
   - id: msg_dir_choose
     then:
       - delay: 0ms
@@ -3450,6 +3570,9 @@ esphome:
         - script.execute:
             id: folder_pick_text_drop
             target: !lambda 'return id(msg_dir);'
+        - lvgl.folder_pick_drop:
+            script: folder_pick_text_drop
+            text: msg_wa_spool
         - lvgl.widget.release: set_nav_messenger
 commands:
   - command: messenger_send

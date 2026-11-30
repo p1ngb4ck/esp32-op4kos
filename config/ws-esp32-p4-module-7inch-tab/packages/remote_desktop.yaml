@@ -482,6 +482,102 @@ lvgl:
             pad_row: 12
           widgets:
             - obj:
+                styles: list_style
+                width: 100%
+                height: size_content
+                scrollable: false
+                clickable: false
+                layout:
+                  type: flex
+                  flex_flow: column
+                widgets:
+                  - obj:
+                      styles: row_style
+                      width: 100%
+                      height: size_content
+                      min_height: 72
+                      pad_left: 16
+                      pad_right: 12
+                      pad_top: 8
+                      pad_bottom: 8
+                      scrollable: false
+                      clickable: false
+                      layout:
+                        type: flex
+                        flex_flow: row
+                        flex_align_cross: center
+                        flex_align_track: center
+                        pad_column: 14
+                      widgets:
+                        - label:
+                            styles: accent_icon_style
+                            text_font: font_mdi_22
+                            text: "\U000F0253"
+                        - obj:
+                            styles: plain_style
+                            width: 1
+                            flex_grow: 1
+                            height: size_content
+                            scrollable: false
+                            clickable: false
+                            layout:
+                              type: flex
+                              flex_flow: column
+                              pad_row: 4
+                            widgets:
+                              - label:
+                                  width: 100%
+                                  long_mode: dot
+                                  text: "Connections file"
+                              - label:
+                                  id: set_spice_conn_file
+                                  styles: caption_style
+                                  width: 100%
+                                  long_mode: dot
+                                  text: ""
+                        - button:
+                            styles: button_style
+                            checked:
+                              styles: checked_style
+                            pressed:
+                              styles: pressed_style
+                            focus_key:
+                              styles: focus_style
+                            width: size_content
+                            height: 48
+                            layout:
+                              type: flex
+                              flex_flow: row
+                              flex_align_main: center
+                              flex_align_cross: center
+                              flex_align_track: center
+                            on_click:
+                              - script.execute: spice_conn_file_choose
+                            widgets:
+                              - label:
+                                  text: "Choose..."
+                        - button:
+                            styles: [button_style, ghost_button_style]
+                            checked:
+                              styles: checked_style
+                            pressed:
+                              styles: pressed_style
+                            focus_key:
+                              styles: focus_style
+                            width: size_content
+                            height: 48
+                            layout:
+                              type: flex
+                              flex_flow: row
+                              flex_align_main: center
+                              flex_align_cross: center
+                              flex_align_track: center
+                            on_click:
+                              - script.execute: spice_conn_file_reset
+                            widgets:
+                              - label:
+                                  text: "Reset"
+            - obj:
                 styles: plain_style
                 width: 100%
                 height: size_content
@@ -1974,7 +2070,41 @@ select:
     on_value:
       - script.execute: spice_ui_update
 
+text:
+  - platform: template
+    id: spice_conn_file
+    name: "Remote desktop connections file"
+    icon: mdi:file-cog
+    entity_category: config
+    mode: text
+    optimistic: true
+    restore_value: true
+    initial_value: ""
+    max_length: 120
+    on_value:
+      - remote_desktop.connections_file:
+          id: desktop
+          text: spice_conn_file
+      - lvgl.settings_page.changed:
+          page: set_spice_page
+
 script:
+  - id: spice_conn_file_choose
+    then:
+      - delay: 0ms
+      - lvgl.folder_pick:
+          script: folder_pick_text
+          text: spice_conn_file
+          title: "Remote desktop connections file"
+          page: set_spice_page
+          type: 17
+  - id: spice_conn_file_reset
+    then:
+      - delay: 0ms
+      - text.set:
+          id: spice_conn_file
+          value: ""
+      - script.execute: spice_set_show
   - id: desk_fill
     then:
       - lambda: |-
@@ -2021,7 +2151,7 @@ script:
           id(kit_swap)(list, old, "", false);
   - id: desk_ui_update
     then:
-      - lvgl.settings_page.changed: 13
+      - lvgl.settings_page.changed: {page: set_spice_page}
       - lambda: |-
           if (!id(ui_ready) || id(lvgl_ui).is_paused())
             return;
@@ -2182,6 +2312,10 @@ script:
             not:
               - lvgl.is_paused:
           then:
+            - lvgl.label.text_of:
+                id: set_spice_conn_file
+                text: spice_conn_file
+                empty_text: "not set"
             - remote_desktop.read_state:
                 id: desktop
                 on_read:
@@ -2503,7 +2637,7 @@ remote_desktop:
   speaker: desktop_out
   key_bindings_id: key_bindings
   connections: 8
-  connections_file: /usb/desktops.txt
+  connections_file: ""
 
 browser:
   id: web_browser
@@ -2546,7 +2680,7 @@ package_handler:
       return true;
   - name: relay_options
     on_call:
-      - lvgl.settings_page.changed: 13
+      - lvgl.settings_page.changed: {page: set_spice_page}
 
 esphome:
   on_boot:
@@ -2587,6 +2721,9 @@ esphome:
             page: set_spice_page
             slot: 13
             tables: *spice_settings_tables
+        - lvgl.folder_pick_drop:
+            script: folder_pick_text_drop
+            text: spice_conn_file
 commands:
   # SPICE desktop (as the Desktop page): connect to a host or a saved connection (index 0..),
   # end the session, save or forget a connection.

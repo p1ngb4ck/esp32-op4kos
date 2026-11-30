@@ -1,0 +1,209 @@
+lvgl:
+  top_layer:
+    widgets:
+      - button:
+          id: set_nav_usb_wifi
+          styles: [button_style, flat_button_style]
+          checked:
+            styles: checked_style
+          width: 100%
+          height: 48
+          pad_left: 14
+          layout:
+            type: flex
+            flex_flow: row
+            flex_align_cross: center
+            flex_align_track: center
+            pad_column: 12
+          on_click:
+            - lvgl.widget.hide: [set_mice_page, set_remotes_page, set_pads_page, set_pad_page, set_net_page, set_wifi_page, set_eth_page, set_sp_page]
+            - lvgl.widget.show: settings_body
+            - lvgl.settings_page.open:
+                script: settings_show
+                page: set_usb_wifi_page
+          widgets:
+            - label:
+                styles: dim_icon_style
+                checked:
+                  styles: checked_icon_style
+                text_font: font_mdi_22
+                text: "\U000F05A9"
+            - label:
+                text: "USB Wi-Fi"
+      - obj:
+          id: set_usb_wifi_page
+          styles: plain_style
+          width: 100%
+          pad_all: 20
+          scroll_dir: VER
+          hidden: true
+          layout:
+            type: flex
+            flex_flow: column
+            pad_row: 12
+          widgets:
+            - label:
+                styles: caption_style
+                width: 100%
+                long_mode: wrap
+                text: "Where the USB Wi-Fi dongle's firmware files are."
+            - obj:
+                styles: list_style
+                width: 100%
+                height: size_content
+                scrollable: false
+                clickable: false
+                layout:
+                  type: flex
+                  flex_flow: column
+                widgets:
+                  - obj:
+                      styles: row_style
+                      width: 100%
+                      height: size_content
+                      min_height: 72
+                      pad_left: 16
+                      pad_right: 12
+                      pad_top: 8
+                      pad_bottom: 8
+                      scrollable: false
+                      clickable: false
+                      layout:
+                        type: flex
+                        flex_flow: row
+                        flex_align_cross: center
+                        flex_align_track: center
+                        pad_column: 14
+                      widgets:
+                        - label:
+                            styles: accent_icon_style
+                            text_font: font_mdi_22
+                            text: "\U000F0253"
+                        - obj:
+                            styles: plain_style
+                            width: 1
+                            flex_grow: 1
+                            height: size_content
+                            scrollable: false
+                            clickable: false
+                            layout:
+                              type: flex
+                              flex_flow: column
+                              pad_row: 4
+                            widgets:
+                              - label:
+                                  width: 100%
+                                  long_mode: dot
+                                  text: "Firmware folder"
+                              - label:
+                                  id: set_usb_wifi_fw
+                                  styles: caption_style
+                                  width: 100%
+                                  long_mode: dot
+                                  text: ""
+                        - button:
+                            styles: button_style
+                            checked:
+                              styles: checked_style
+                            pressed:
+                              styles: pressed_style
+                            focus_key:
+                              styles: focus_style
+                            width: size_content
+                            height: 48
+                            layout:
+                              type: flex
+                              flex_flow: row
+                              flex_align_main: center
+                              flex_align_cross: center
+                              flex_align_track: center
+                            on_click:
+                              - delay: 0ms
+                              - lvgl.folder_pick:
+                                  script: folder_pick_text
+                                  text: usb_wifi_fw_dir
+                                  title: "USB Wi-Fi firmware folder"
+                                  page: set_usb_wifi_page
+                            widgets:
+                              - label:
+                                  text: "Choose..."
+                        - button:
+                            styles: [button_style, ghost_button_style]
+                            checked:
+                              styles: checked_style
+                            pressed:
+                              styles: pressed_style
+                            focus_key:
+                              styles: focus_style
+                            width: size_content
+                            height: 48
+                            layout:
+                              type: flex
+                              flex_flow: row
+                              flex_align_main: center
+                              flex_align_cross: center
+                              flex_align_track: center
+                            on_click:
+                              - delay: 0ms
+                              - text.set:
+                                  id: usb_wifi_fw_dir
+                                  value: ""
+                            widgets:
+                              - label:
+                                  text: "Reset"
+
+package_handler:
+  - name: usb_wifi_page_changed
+    on_call:
+      - lvgl.settings_page.changed: {page: set_usb_wifi_page}
+
+text:
+  - id: !extend usb_wifi_fw_dir
+    on_value:
+      - package_manager.call:
+          name: usb_wifi_page_changed
+
+script:
+  - id: usb_wifi_settings_show
+    then:
+      - delay: 0ms
+      - if:
+          condition:
+            not:
+              - lvgl.is_paused:
+          then:
+            - lvgl.label.text_of:
+                id: set_usb_wifi_fw
+                text: usb_wifi_fw_dir
+                empty_text: "not set"
+
+esphome:
+  on_boot:
+    - priority: -100
+      then:
+        - lvgl.widget.embed:
+            id: set_nav_usb_wifi
+            into: set_group_4
+        - lvgl.settings_page.attach:
+            page: set_usb_wifi_page
+            beside: settings_body
+            nav: set_nav_usb_wifi
+            title: "USB Wi-Fi"
+            group: 4
+            tables: &usb_wifi_settings_tables
+              fn: settings_ext_fn
+              nav: settings_ext_nav
+              title: settings_ext_title
+              group: settings_ext_group
+              page: settings_ext_page
+            on_fill:
+              - script.execute: usb_wifi_settings_show
+  on_shutdown:
+    - then:
+        - lvgl.settings_page.detach:
+            page: set_usb_wifi_page
+            tables: *usb_wifi_settings_tables
+        - lvgl.folder_pick_drop:
+            script: folder_pick_text_drop
+            text: usb_wifi_fw_dir
+        - lvgl.widget.release: set_nav_usb_wifi
