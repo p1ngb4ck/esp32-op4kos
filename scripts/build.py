@@ -8,6 +8,10 @@
                                            first failed one
   python scripts/build.py collect [BUILDS] copy firmware + that build's packages of every config in BUILDS into
                                            CONFIG/, write build-info.json, BUILDS.json and the commit message
+  python scripts/build.py publish [BUILDS] publish the packages of every compiled config in BUILDS to the default
+                                           package repository under its firmware id, with the device builder's
+                                           own package_publish (BUILDER_PYTHON); the builder does not do it for
+                                           these builds: it looks for their storage file outside max-builds/
 
 BUILDS: the builds and their order, comma separated, rev3 / rev1 / rev0 or the config names (esp32-p4-max-rev3 ...),
 any subset in any order; default rev3,rev1,rev0.
@@ -273,6 +277,34 @@ def kept_build(config: str) -> dict | None:
     return {"chip_revision": chip, "packages": info["packages"], "fork": info["fork"]["commit"]}
 
 
+PUBLISH_CODE = ("import sys\nfrom pathlib import Path\nfrom esphome_device_builder.helpers import package_publish\n"
+                "if not package_publish.enabled():\n    sys.exit(3)\n"
+                "print(package_publish.publish_storage(Path(sys.argv[1])) or '')\n")
+
+
+def publish_one(config: str) -> str:
+    storage = CONFIG_DIR / STAGE / ".esphome" / "storage" / f"{config}.yaml.json"
+    if not storage.is_file():
+        raise RuntimeError(f"{config}: no storage file {storage}")
+    python = os.environ.get("BUILDER_PYTHON") or str(HOME / "esphome_venv" / "bin" / "python")
+    done = subprocess.run([python, "-c", PUBLISH_CODE, str(storage)], capture_output=True, text=True, check=False)
+    if done.returncode == 3:
+        raise RuntimeError(f"{config}: package publishing is not set up on this machine")
+    firmware_id = done.stdout.strip().splitlines()[-1] if done.stdout.strip() else ""
+    if done.returncode != 0 or not firmware_id:
+        raise RuntimeError(f"{config}: packages not published: {(done.stderr or done.stdout).strip()[-600:]}")
+    return firmware_id
+
+
+def cmd_publish(builds: list[str]) -> int:
+    progress("publish", "running")
+    for number, config in enumerate(builds, 1):
+        say(f"{config}: packages published as firmware {publish_one(config)}")
+        progress("publish", "running", "configs", number, len(builds))
+    progress("publish", "done")
+    return 0
+
+
 def cmd_collect(builds: list[str]) -> int:
     progress("copy", "running")
     source = fork()
@@ -309,6 +341,8 @@ def main(argv: list[str]) -> int:
             return cmd_compile(selected(argv[1]))
         if argv[:1] == ["collect"] and len(argv) in (1, 2):
             return cmd_collect(selected(argv[1] if len(argv) == 2 else ",".join(CONFIGS)))
+        if argv[:1] == ["publish"] and len(argv) in (1, 2):
+            return cmd_publish(selected(argv[1] if len(argv) == 2 else ",".join(CONFIGS)))
         if argv[:1] == ["progress"] and len(argv) in (3, 4):
             progress(argv[1], argv[2], text=argv[3] if len(argv) == 4 else "")
             return 0

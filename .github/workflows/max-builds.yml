@@ -51,6 +51,9 @@ jobs:
           git push origin HEAD:${{ github.ref_name }}
           python3 scripts/build.py progress push done "$(git log -1 --format=%h)"
 
+      - name: Publish the packages to the default package repository
+        run: python3 scripts/build.py publish "$BUILDS"
+
       - name: End
         if: always()
         run: python3 scripts/build.py progress end "${{ job.status }}"
