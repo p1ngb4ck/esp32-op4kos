@@ -25,10 +25,11 @@
   "mqtt",
   "web_server",
   "devctl",
-  "dashboard",
   "keyboard_layouts",
   "bluetooth",
   "emulator",
+  "emulator_ui",
+  "dashboard",
   "spice",
   "vnc",
   "remote_desktop",
@@ -83,6 +84,8 @@
   "board_audio_tas5825m",
   "mic_i2s",
   "mic_pdm",
+  "usb_wifi",
+  "usb_wifi_ui",
   "board_audio_i2s",
   "usb_cdrom",
   "usb_uart_ch34x",
@@ -91,7 +94,6 @@
   "usb_uart_ft23xx",
   "usb_uart_pl2303",
   "usb_ethernet",
-  "usb_wifi",
   "sd_storage",
   "sd_storage_ui",
   "ads1115",
@@ -295,6 +297,7 @@
   "lib_esp_video",
   "lib_espressif__esp_h264",
   "lib_espressif__esp_ipa",
+  "lib_espressif__esp_sccb",
   "lib_lvgl",
   "lib_lvgl_env",
   "lib_micro_flac",
@@ -366,7 +369,8 @@
    "snes",
    "md",
    "gw",
-   "msx"
+   "msx",
+   "ui"
   ],
   "remote_desktop": [
    "touch",
@@ -401,6 +405,9 @@
    "ha_api_way",
    "web_way",
    "mqtt_way"
+  ],
+  "usb_wifi": [
+   "ui"
   ],
   "sd_storage": [
    "ui"
@@ -476,6 +483,7 @@
   "lib_esp_libc": [],
   "lib_espressif__esp_h264": [],
   "lib_espressif__esp_ipa": [],
+  "lib_espressif__esp_sccb": [],
   "lib_pngle": [],
   "lib_src": [],
   "lib_tcp_transport": [
@@ -487,7 +495,9 @@
   ],
   "lib_lvgl_env": [],
   "lib_micro_flac": [],
-  "lib_esp_cam_sensor": [],
+  "lib_esp_cam_sensor": [
+   "lib_espressif__esp_sccb"
+  ],
   "lib_esp_video": [
    "lib_esp_cam_sensor",
    "lib_esp_driver_cam",
@@ -928,8 +938,7 @@
   ],
   "api_core": [
    "comp_script",
-   "lib_lvgl",
-   "lib_src"
+   "lib_lvgl"
   ],
   "network_services": [
    "comp_network_services"
@@ -976,6 +985,9 @@
    "comp_resampler",
    "ui"
   ],
+  "emulator_ui": [
+   "emulator"
+  ],
   "vnc": [
    "ui"
   ],
@@ -1018,6 +1030,7 @@
   "mqtt": [
    "api_core",
    "lib_mqtt",
+   "lib_src",
    "network_services"
   ],
   "devctl": [
@@ -1049,6 +1062,10 @@
   "usb_wifi": [
    "comp_usb_wifi",
    "usb_host"
+  ],
+  "usb_wifi_ui": [
+   "ui",
+   "usb_wifi"
   ],
   "sd_storage": [
    "comp_sd_storage"
@@ -1162,8 +1179,7 @@
    "comp_ir_remotes",
    "comp_script",
    "irtoy",
-   "lib_lvgl",
-   "lib_src"
+   "lib_lvgl"
   ],
   "bme280": [
    "comp_bme280_i2c"
@@ -1528,7 +1544,8 @@
    "emu_nes",
    "emu_pce",
    "emu_sms",
-   "emu_snes"
+   "emu_snes",
+   "emulator_ui"
   ],
   "remote_desktop": [
    "audio",
@@ -1563,6 +1580,9 @@
    "lvgl",
    "mqtt",
    "web_server"
+  ],
+  "usb_wifi": [
+   "usb_wifi_ui"
   ],
   "sd_storage": [
    "sd_storage_ui"

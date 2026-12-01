@@ -9,7 +9,6 @@ comp_audio_devices	lib_src
 comp_audio_port	comp_audio_devices
 comp_ledc	
 comp_esp32_hosted	
-esp32_hosted	comp_esp32_hosted,comp_template
 comp_gpio	lib_src
 comp_tas58xx	lib_src
 comp_voltage_sampler	
@@ -71,7 +70,6 @@ comp_unicode
 comp_veml7700	
 lib_arduino_gas_index_a	
 comp_sgp4x	comp_sensirion_common,lib_arduino_gas_index_a
-lib_esp_cam_sensor	
 lib_esp_driver_cam	
 lib_esp_driver_isp	
 lib_esp_hal_usb	
@@ -82,6 +80,8 @@ display_dsi	comp_mipi_dsi
 lib_espressif__esp_h264	
 comp_camera	lib_espressif__esp_h264,lib_src
 lib_espressif__esp_ipa	
+lib_espressif__esp_sccb	
+lib_esp_cam_sensor	lib_espressif__esp_sccb
 lib_esp_video	lib_esp_driver_cam,lib_esp_driver_isp,lib_espressif__esp_ipa,lib_esp_cam_sensor
 lib_lvgl_env	
 lib_lvgl	lib_lvgl_env
@@ -122,13 +122,6 @@ light_ws2812	comp_esp32_rmt_led_strip
 ui_layout_big	lvgl
 ui_layout_medium	lvgl
 ui_layout_small	lvgl
-ui	comp_interval,comp_online_image,comp_runtime_language,comp_script,comp_template,lvgl,ui_layout_small|ui_layout_medium|ui_layout_big;esp32_hosted
-audio	comp_audio_devices,comp_script,lib_lvgl;ui
-keyboard_layouts	comp_keyboard_layouts,comp_script,comp_template,lib_lvgl;ui
-bluetooth	comp_bt_offload,comp_script,esp32_hosted;ui,keyboard_layouts
-usb_hid	comp_usb_hid,usb_host;keyboard_layouts
-bluetooth_ui	bluetooth,ui
-usb_bluetooth	comp_usb_bluetooth,usb_host,bluetooth
 usb_storage	comp_usb_storage,usb_host
 adc_input	comp_adc
 ads1115	comp_ads1115
@@ -137,17 +130,6 @@ bh1750	comp_bh1750
 bme280	comp_bme280_i2c
 bme680	comp_bme680
 bmp280	comp_bmp280_i2c
-board_audio_aic3204	comp_aic3204,comp_audio_port,comp_i2s_audio,audio
-board_audio_es8156	comp_audio_port,comp_es8156,comp_i2s_audio,audio
-board_audio_es8311	comp_audio_port,comp_es8311,comp_i2s_audio,comp_microphone,comp_template,audio;ui
-board_audio_es8388	comp_audio_port,comp_es8388,comp_i2s_audio,comp_microphone,audio
-board_audio_es9038q2m	comp_audio_port,comp_es9038q2m_katana,comp_i2s_audio,audio
-board_audio_i2s	comp_audio_port,comp_i2s_audio,audio
-board_audio_pcm5122	comp_audio_port,comp_i2s_audio,comp_pcm5122,audio
-board_audio_tas2780	comp_audio_port,comp_i2s_audio,comp_tas2780,audio
-board_audio_tas5805m	comp_audio_port,comp_i2s_audio,comp_tas58xx,audio
-board_audio_tas5825m	comp_audio_port,comp_i2s_audio,comp_tas58xx,audio
-bt_audio	comp_audio_port,audio,usb_bluetooth;ui,bluetooth_ui
 ccs811	comp_ccs811
 display_backlight	comp_display,display_dsi,lib_src
 ens160	comp_ens160_i2c
@@ -160,12 +142,6 @@ ina226	comp_ina226
 internal_temperature	comp_internal_temperature
 ltr390	comp_ltr390
 max44009	comp_max44009
-mic_es7210	comp_audio_adc,comp_audio_port,comp_es7210,comp_i2s_audio,comp_microphone,audio
-mic_es7243	comp_audio_adc,comp_audio_port,comp_es7243,comp_microphone,audio
-mic_es7243e	comp_audio_adc,comp_audio_port,comp_es7243e,comp_i2s_audio,comp_microphone,audio
-mic_i2s	comp_audio_port,comp_i2s_audio,comp_microphone,audio
-mic_pcm1863	comp_audio_adc,comp_audio_port,comp_i2s_audio,comp_microphone,comp_pcm1863,audio
-mic_pdm	comp_audio_port,comp_i2s_audio,comp_microphone,audio
 mpu6050	comp_mpu6050
 pulse_counter	comp_pulse_counter
 qmc5883l	comp_qmc5883l
@@ -179,7 +155,6 @@ storage_i2c_fram	lib_src
 storage_onewire_eeprom	lib_src
 tmp102	comp_tmp102
 tsl2561	comp_tsl2561
-usb_audio	comp_usb_audio,comp_template,usb_host,audio
 usb_cdrom	comp_usb_cdrom,usb_storage
 usb_ethernet	comp_usb_ethernet,usb_host
 usb_uart_ch34x	comp_usb_uart_ch34x,usb_uart
@@ -187,21 +162,18 @@ usb_uart_ch934x	comp_usb_uart_ch934x,usb_uart
 usb_uart_cp210x	comp_usb_uart_cp210x,usb_uart
 usb_uart_ft23xx	comp_usb_uart_ft23xx,usb_uart
 usb_uart_pl2303	comp_usb_uart_pl2303,usb_uart
-usb_wifi	comp_usb_wifi,usb_host
 veml7700	comp_veml7700
 comp_cert_store	
 cert_store	comp_cert_store
 comp_media_player_queue	comp_relay_link,lib_src
 lib_vfs	
 comp_network_shares	comp_media_player_queue
-api_core	comp_script,lib_src,lib_lvgl;ui
 comp_avi	lib_src,comp_lvgl
 comp_network_services	
 comp_speaker	lib_src
 comp_touchscreen	comp_hid
 comp_gt911	comp_touchscreen
 comp_ft5x06	comp_touchscreen
-cert_store_ui	cert_store,ui
 comp_api	comp_camera
 comp_gsl3680	comp_touchscreen
 video_player	comp_avi,comp_media_player_queue,lvgl
@@ -235,7 +207,6 @@ lib_lan87xx
 lib_micro_flac	
 comp_audio_codec_flac	lib_micro_flac
 codec_flac	comp_audio_codec_flac
-call_audio	comp_resampler,comp_speaker,audio;codec_flac
 lib_micro_mp3	
 comp_audio_codec_mp3	lib_micro_mp3
 codec_mp3	comp_audio_codec_mp3
@@ -274,8 +245,6 @@ dsi_ws_p4lcd_3_4c	comp_gt911,display_dsi
 dsi_ws_p4lcd_4c	comp_gt911,display_dsi
 dsi_ws_p4lcd_7b	comp_gt911,display_dsi
 ethernet	comp_ethernet;lib_lan87xx,lib_rtl8201,lib_dp83848,lib_ip101,lib_ksz80xx,lib_lan867x
-serial_forwards	;ui
-wifi	comp_wifi_info,comp_wifi_signal,esp32_hosted
 comp_udp	
 comp_boot_announce	comp_udp
 comp_web_file_browser	comp_web_file_api
@@ -283,7 +252,6 @@ comp_web_settings	comp_web_server
 lib_esp_libc	
 lib_tcp_transport	lib_esp_libc
 lib_mqtt	lib_tcp_transport
-kbd_layout_commands	keyboard_layouts
 key_binding_commands	comp_template,lvgl
 serial_forward_commands	
 comp_emulator	comp_lvgl,lib_vfs
@@ -306,12 +274,44 @@ emu_nes
 emu_pce	
 emu_sms	
 emu_snes	
+ui	comp_interval,comp_online_image,comp_runtime_language,comp_script,comp_template,lvgl,ui_layout_small|ui_layout_medium|ui_layout_big;esp32_hosted
+audio	comp_audio_devices,comp_script,lib_lvgl;ui
+keyboard_layouts	comp_keyboard_layouts,comp_script,comp_template,lib_lvgl;ui
+usb_hid	comp_usb_hid,usb_host;keyboard_layouts
+board_audio_aic3204	comp_aic3204,comp_audio_port,comp_i2s_audio,audio
+board_audio_es8156	comp_audio_port,comp_es8156,comp_i2s_audio,audio
+board_audio_es8311	comp_audio_port,comp_es8311,comp_i2s_audio,comp_microphone,comp_template,audio;ui
+board_audio_es8388	comp_audio_port,comp_es8388,comp_i2s_audio,comp_microphone,audio
+board_audio_es9038q2m	comp_audio_port,comp_es9038q2m_katana,comp_i2s_audio,audio
+board_audio_i2s	comp_audio_port,comp_i2s_audio,audio
+board_audio_pcm5122	comp_audio_port,comp_i2s_audio,comp_pcm5122,audio
+board_audio_tas2780	comp_audio_port,comp_i2s_audio,comp_tas2780,audio
+board_audio_tas5805m	comp_audio_port,comp_i2s_audio,comp_tas58xx,audio
+board_audio_tas5825m	comp_audio_port,comp_i2s_audio,comp_tas58xx,audio
+mic_es7210	comp_audio_adc,comp_audio_port,comp_es7210,comp_i2s_audio,comp_microphone,audio
+mic_es7243	comp_audio_adc,comp_audio_port,comp_es7243,comp_microphone,audio
+mic_es7243e	comp_audio_adc,comp_audio_port,comp_es7243e,comp_i2s_audio,comp_microphone,audio
+mic_i2s	comp_audio_port,comp_i2s_audio,comp_microphone,audio
+mic_pcm1863	comp_audio_adc,comp_audio_port,comp_i2s_audio,comp_microphone,comp_pcm1863,audio
+mic_pdm	comp_audio_port,comp_i2s_audio,comp_microphone,audio
+usb_audio	comp_usb_audio,comp_template,usb_host,audio
+api_core	comp_script,lib_lvgl;ui
+call_audio	comp_resampler,comp_speaker,audio;codec_flac
+cert_store_ui	cert_store,ui
+serial_forwards	;ui
+kbd_layout_commands	keyboard_layouts
 spice	ui
 vnc	ui
 editor	ui
-emulator	comp_emulator,comp_resampler,ui;display_dsi,audio,bluetooth,emu_nes,emu_gb,emu_sms,emu_pce,emu_lynx,emu_snes,emu_md,emu_gw,emu_msx
 file_manager	ui
 flash_programmer	ui
+ir_remotes	comp_ir_remotes,comp_script,irtoy,lib_lvgl;ui
+lights	ui;light_mono,light_rgb,light_rgbw,light_ws2812
+sip_phone	comp_sip_phone,call_audio,ui;codec_opus
+bluetooth	comp_bt_offload,comp_script,esp32_hosted;ui,keyboard_layouts
+bluetooth_ui	bluetooth,ui
+usb_bluetooth	comp_usb_bluetooth,usb_host,bluetooth
+bt_audio	comp_audio_port,audio,usb_bluetooth;ui,bluetooth_ui
 gamepad_dualsense	ui,usb_hid|bluetooth
 gamepad_dualshock3	ui,usb_hid|bluetooth
 gamepad_dualshock4	ui,usb_hid|bluetooth
@@ -319,10 +319,12 @@ gamepad_generic	ui,usb_hid|bluetooth
 gamepad_switch_pro	ui,usb_hid|bluetooth
 gamepad_xbox	ui,usb_hid|bluetooth
 gamepad_xbox_one	ui,usb_hid|bluetooth
-ir_remotes	comp_ir_remotes,comp_script,irtoy,lib_src,lib_lvgl;ui
-lights	ui;light_mono,light_rgb,light_rgbw,light_ws2812
 remote_desktop	comp_browser,comp_resampler,ui;display_dsi,audio,bluetooth,vnc,spice
-sip_phone	comp_sip_phone,call_audio,ui;codec_opus
+esp32_hosted	comp_esp32_hosted,comp_template;esp32_hosted_ui
+esp32_hosted_ui	esp32_hosted,ui
+wifi	comp_wifi_info,comp_wifi_signal,esp32_hosted
+usb_wifi	comp_usb_wifi,usb_host;usb_wifi_ui
+usb_wifi_ui	usb_wifi,ui
 network_services	comp_network_services;network_services_ui
 ha_api	comp_homeassistant,api_core,network_services
 web_server	comp_web_server,api_core,network_services;cert_store
@@ -334,7 +336,7 @@ rtsp_server	comp_rtsp_server,comp_template,network_services,csi_camera|usb_uvc
 ftp_server	comp_ftp_server,network_services;cert_store
 voice	comp_voice_assistant,comp_resampler,comp_speaker,comp_template,ha_api,codec_flac,audio
 webdav	comp_webdav_server,web_file_api
-mqtt	api_core,network_services,lib_mqtt;cert_store
+mqtt	api_core,network_services,lib_mqtt,lib_src;cert_store
 devctl	comp_boot_announce,lib_lvgl;lvgl,capture,audio,ha_api,web_server,mqtt
 web_file_browser	comp_web_file_browser,web_file_api
 web_packages	web_server;web_file_api
@@ -351,5 +353,7 @@ network_shares_ui	network_shares,ui;cert_store_ui
 ftp_client	comp_ftp_client,network_shares;cert_store
 nfs_client	comp_nfs_client,network_shares
 s3_client	comp_s3_client,network_shares;cert_store
+emulator	comp_emulator,comp_resampler,ui;display_dsi,audio,bluetooth,emu_nes,emu_gb,emu_sms,emu_pce,emu_lynx,emu_snes,emu_md,emu_gw,emu_msx,emulator_ui
+emulator_ui	emulator
 sd_storage	comp_sd_storage;sd_storage_ui
 sd_storage_ui	sd_storage,ui
