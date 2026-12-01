@@ -14495,7 +14495,7 @@ script:
     then:
       - lambda: |-
           #ifdef USE_PACKAGE_MANAGER
-          if (!id(ui_ready) || id(lvgl_ui).is_paused())
+          if (!id(ui_ready) || id(lvgl_ui).is_paused() || !id(package_manager_id)->boot_settled())
             return;
           auto &pm = *id(package_manager_id);
           using Pages = esphome::lvgl::SettingsPageSlot;

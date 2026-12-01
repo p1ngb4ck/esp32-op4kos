@@ -61,7 +61,6 @@ esphome:
     - priority: -100
       then:
         - script.execute: ui_init
-        - script.execute: home_tiles_refresh
 
 package_handler:
   - name: key_learned
@@ -4388,6 +4387,8 @@ script:
           #ifdef USE_PACKAGE_MANAGER
           if (!id(package_manager_id)->boot_settled())
             return;
+          id(pkg_settings_fill)->execute();
+          id(app_tiles_update)->execute();
           #endif
           id(boot_held) = false;
           id(restore_show)->execute();
