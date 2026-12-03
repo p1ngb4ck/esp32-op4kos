@@ -2418,12 +2418,15 @@ script:
             std::vector<std::string> sources, titles;
             size_t show = 0;
             const std::string base = std::string(relay->get_url()) + "/image?id=";
+            char size[32];
+            snprintf(size, sizeof(size), "&w=%d&h=%d", static_cast<int>(lv_display_get_horizontal_resolution(nullptr)),
+                     static_cast<int>(lv_display_get_vertical_resolution(nullptr)));
             for (size_t i = 0; i < items.size(); i++) {
               if (items[i].dir)
                 continue;
               if (i == index)
                 show = sources.size();
-              sources.push_back(base + relay_link::RelayLink::url_encoded(items[i].id.c_str()));
+              sources.push_back(base + relay_link::RelayLink::url_encoded(items[i].id.c_str()) + size);
               titles.push_back(items[i].title.c_str());
             }
             id(picture_viewer).show_sources(std::move(sources), std::move(titles), show);
@@ -3367,9 +3370,9 @@ package_handler:
           id(audio_controls).show();
         return true;
       }
-      const bool video_full = id(video_page)->is_showing() &&
-                              ((id(avi_video) != nullptr && id(avi_video).state != media_player::MEDIA_PLAYER_STATE_IDLE) ||
-                               (id(tv_stream) != nullptr && id(tv_stream).state == media_player::MEDIA_PLAYER_STATE_PLAYING));
+      const bool video_full = id(video_page)->is_showing() && id(avi_video) != nullptr &&
+                              id(avi_video).state != media_player::MEDIA_PLAYER_STATE_IDLE &&
+                              (id(avi_video).is_fullscreen() || !id(avi_video).shows_in_canvas());
       if ((id(picture_fullscreen_on) || video_full) && !id(video_controls).is_shown()) {
         id(video_controls).show();
         return true;
@@ -3377,9 +3380,9 @@ package_handler:
       return false;
   - name: video_full_click
     lambda: |-
-      if (!id(video_page)->is_showing() || id(video_controls).is_shown() ||
-          !((id(avi_video) != nullptr && id(avi_video).state != media_player::MEDIA_PLAYER_STATE_IDLE) ||
-            (id(tv_stream) != nullptr && id(tv_stream).state == media_player::MEDIA_PLAYER_STATE_PLAYING)))
+      if (!id(video_page)->is_showing() || id(video_controls).is_shown() || id(avi_video) == nullptr ||
+          id(avi_video).state == media_player::MEDIA_PLAYER_STATE_IDLE ||
+          !(id(avi_video).is_fullscreen() || !id(avi_video).shows_in_canvas()))
         return false;
       id(video_controls).show();
       return true;

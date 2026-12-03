@@ -1136,6 +1136,8 @@ api:
         - lambda: |-
             if (relay_link::global_relay_link != nullptr)
               relay_link::global_relay_link->on_set(url.str(), token.str(), port);
+        - package_manager.call:
+            name: ha_connected
 
 switch:
   - platform: template
