@@ -146,6 +146,8 @@ packages:
   esp32_hosted_ui: !include ws-esp32-p4-module-7inch-tab/packages/esp32_hosted_ui.yaml
   wifi: !include ws-esp32-p4-module-7inch-tab/packages/wifi.yaml
   usb_ethernet: !include ws-esp32-p4-module-7inch-tab/packages/usb_ethernet.yaml
+  spi_ethernet: !include ws-esp32-p4-module-7inch-tab/packages/spi_ethernet.yaml
+  spi_ethernet_ui: !include ws-esp32-p4-module-7inch-tab/packages/spi_ethernet_ui.yaml
   usb_wifi: !include ws-esp32-p4-module-7inch-tab/packages/usb_wifi.yaml
   usb_wifi_ui: !include ws-esp32-p4-module-7inch-tab/packages/usb_wifi_ui.yaml
   ir_remotes: !include ws-esp32-p4-module-7inch-tab/packages/ir_remotes.yaml
@@ -269,6 +271,7 @@ network:
     - ethernet
     - usb_ethernet
     - usb_wifi
+    - spi_ethernet
   name_from_nvs:
     namespace: identity
 
@@ -435,6 +438,28 @@ spi:
     interface: spi3
     nvs_pins:
       namespace: spi_b
+      clk_pin: clk
+      mosi_pin: mosi
+      miso_pin: miso
+      data2_pin: d2
+      data3_pin: d3
+      lines: lines
+  - id: spi_bus_sw_a
+    type: single
+    interface: software
+    nvs_pins:
+      namespace: spi_sw_a
+      clk_pin: clk
+      mosi_pin: mosi
+      miso_pin: miso
+      data2_pin: d2
+      data3_pin: d3
+      lines: lines
+  - id: spi_bus_sw_b
+    type: single
+    interface: software
+    nvs_pins:
+      namespace: spi_sw_b
       clk_pin: clk
       mosi_pin: mosi
       miso_pin: miso

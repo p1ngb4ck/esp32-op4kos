@@ -1821,6 +1821,48 @@ lvgl:
                         - label:
                             styles: status_icon_style
                             text: "\U000F0142"
+                  - button:
+                      id: hdr_grp_net_row_4
+                      styles: [button_style, flat_button_style]
+                      hidden: true
+                      width: 100%
+                      height: !lambda 'return esphome::lvgl_layout::value("button_height");'
+                      pad_left: 0
+                      pad_right: 0
+                      layout:
+                        type: flex
+                        flex_flow: row
+                        flex_align_cross: center
+                        flex_align_track: center
+                        pad_column: 10
+                      on_click:
+                        - script.execute:
+                            id: header_net_open
+                            index: 4
+                      widgets:
+                        - label:
+                            id: hdr_grp_net_icon_4
+                            styles: status_icon_style
+                            text: "\U000F05A9"
+                        - label:
+                            id: hdr_grp_net_name_4
+                            flex_grow: 1
+                            long_mode: dot
+                            text: ""
+                        - label:
+                            id: hdr_grp_net_main_4
+                            styles: chip_style
+                            hidden: true
+                            text: "Main"
+                        - label:
+                            id: hdr_grp_net_state_4
+                            styles: caption_style
+                            checked:
+                              styles: ok_text_style
+                            text: ""
+                        - label:
+                            styles: status_icon_style
+                            text: "\U000F0142"
                   - obj:
                       id: hdr_grp_bt_row_0
                       styles: plain_style
@@ -5902,12 +5944,12 @@ script:
               }
               icon(bt_rows[k], shown);
             }
-            lv_obj_t *const net_rows[] = {id(hdr_grp_net_row_0), id(hdr_grp_net_row_1), id(hdr_grp_net_row_2), id(hdr_grp_net_row_3)};
-            lv_obj_t *const net_icons[] = {id(hdr_grp_net_icon_0), id(hdr_grp_net_icon_1), id(hdr_grp_net_icon_2), id(hdr_grp_net_icon_3)};
-            lv_obj_t *const net_names[] = {id(hdr_grp_net_name_0), id(hdr_grp_net_name_1), id(hdr_grp_net_name_2), id(hdr_grp_net_name_3)};
-            lv_obj_t *const net_mains[] = {id(hdr_grp_net_main_0), id(hdr_grp_net_main_1), id(hdr_grp_net_main_2), id(hdr_grp_net_main_3)};
-            lv_obj_t *const net_states[] = {id(hdr_grp_net_state_0), id(hdr_grp_net_state_1), id(hdr_grp_net_state_2), id(hdr_grp_net_state_3)};
-            for (size_t k = 0; k < 4; k++) {
+            lv_obj_t *const net_rows[] = {id(hdr_grp_net_row_0), id(hdr_grp_net_row_1), id(hdr_grp_net_row_2), id(hdr_grp_net_row_3), id(hdr_grp_net_row_4)};
+            lv_obj_t *const net_icons[] = {id(hdr_grp_net_icon_0), id(hdr_grp_net_icon_1), id(hdr_grp_net_icon_2), id(hdr_grp_net_icon_3), id(hdr_grp_net_icon_4)};
+            lv_obj_t *const net_names[] = {id(hdr_grp_net_name_0), id(hdr_grp_net_name_1), id(hdr_grp_net_name_2), id(hdr_grp_net_name_3), id(hdr_grp_net_name_4)};
+            lv_obj_t *const net_mains[] = {id(hdr_grp_net_main_0), id(hdr_grp_net_main_1), id(hdr_grp_net_main_2), id(hdr_grp_net_main_3), id(hdr_grp_net_main_4)};
+            lv_obj_t *const net_states[] = {id(hdr_grp_net_state_0), id(hdr_grp_net_state_1), id(hdr_grp_net_state_2), id(hdr_grp_net_state_3), id(hdr_grp_net_state_4)};
+            for (size_t k = 0; k < 5; k++) {
               bool shown = false;
             #ifdef USE_NETWORK_DEFAULT_ROUTE
               auto *net = network::global_network_component;
@@ -5930,6 +5972,11 @@ script:
                   symbol = "\U000F0200";
                   if (auto *usb_eth = network::addon_usb_ethernet)
                     connected = usb_eth->connected();
+                } else if (interface == network::NetworkInterface::NETWORK_INTERFACE_SPI_ETHERNET) {
+                  name = "SPI Ethernet";
+                  symbol = "\U000F0200";
+                  if (auto *spi_eth = network::addon_spi_ethernet)
+                    connected = spi_eth->connected();
                 } else if (interface == network::NetworkInterface::NETWORK_INTERFACE_USB_WIFI) {
                   name = "USB WiFi";
                   if (auto *usb_wifi = network::addon_usb_wifi)

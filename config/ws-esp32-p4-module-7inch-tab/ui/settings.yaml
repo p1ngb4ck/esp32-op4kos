@@ -3639,6 +3639,44 @@ lvgl:
                                     flex_grow: 1
                                     text: ""
                           - button:
+                              id: set_sub_net_4
+                              styles: [button_style, flat_button_style]
+                              checked:
+                                styles: checked_style
+                              hidden: true
+                              width: 100%
+                              height: 40
+                              pad_left: 48
+                              pad_right: 12
+                              layout:
+                                type: flex
+                                flex_flow: row
+                                flex_align_cross: center
+                                flex_align_track: center
+                                pad_column: 10
+                              on_click:
+                                - script.execute:
+                                    id: net_click
+                                    code: 16004
+                              widgets:
+                                - obj:
+                                    id: set_sub_net_4_dot
+                                    styles: idle_dot_style
+                                    checked:
+                                      styles: ok_dot_style
+                                    width: 8
+                                    height: 8
+                                    scrollable: false
+                                    clickable: false
+                                - label:
+                                    id: set_sub_net_4_name
+                                    styles: caption_style
+                                    checked:
+                                      styles: checked_text_style
+                                    long_mode: dot
+                                    flex_grow: 1
+                                    text: ""
+                          - button:
                               id: set_nav_shares
                               hidden: true
                               styles: [button_style, flat_button_style]
@@ -7674,6 +7712,157 @@ lvgl:
                                       - script.execute:
                                           id: net_click
                                           code: 16003
+                                    widgets:
+                                      - label:
+                                          align: center
+                                          text: "Settings  \uF054"
+                          - obj:
+                              id: set_net_row_4
+                              styles: row_style
+                              hidden: true
+                              width: 100%
+                              height: size_content
+                              min_height: 92
+                              pad_left: 12
+                              pad_right: 12
+                              pad_top: 8
+                              pad_bottom: 8
+                              scrollable: false
+                              clickable: false
+                              layout:
+                                type: flex
+                                flex_flow: row
+                                flex_align_cross: center
+                                flex_align_track: center
+                                pad_column: 12
+                              widgets:
+                                - obj:
+                                    styles: plain_style
+                                    width: size_content
+                                    height: size_content
+                                    scrollable: false
+                                    clickable: false
+                                    layout:
+                                      type: flex
+                                      flex_flow: column
+                                      pad_row: 4
+                                    widgets:
+                                      - button:
+                                          id: set_net_row_4_up
+                                          styles: button_style
+                                          width: 40
+                                          height: 30
+                                          pad_all: 0
+                                          on_click:
+                                            - script.execute:
+                                                id: net_click
+                                                code: 16104
+                                          widgets:
+                                            - label:
+                                                align: center
+                                                text: "\uF077"
+                                      - button:
+                                          id: set_net_row_4_down
+                                          styles: button_style
+                                          width: 40
+                                          height: 30
+                                          pad_all: 0
+                                          on_click:
+                                            - script.execute:
+                                                id: net_click
+                                                code: 16114
+                                          widgets:
+                                            - label:
+                                                align: center
+                                                text: "\uF078"
+                                - label:
+                                    id: set_net_row_4_n
+                                    styles: caption_style
+                                    width: 24
+                                    text_align: center
+                                    text: "5"
+                                - label:
+                                    id: set_net_row_4_icon
+                                    styles: dim_icon_style
+                                    checked:
+                                      styles: accent_icon_style
+                                    text_font: font_mdi_26
+                                    text: " "
+                                - obj:
+                                    styles: plain_style
+                                    width: 1
+                                    height: size_content
+                                    scrollable: false
+                                    clickable: false
+                                    flex_grow: 1
+                                    layout:
+                                      type: flex
+                                      flex_flow: column
+                                      pad_row: 4
+                                    widgets:
+                                      - obj:
+                                          styles: plain_style
+                                          width: 100%
+                                          height: size_content
+                                          scrollable: false
+                                          clickable: false
+                                          layout:
+                                            type: flex
+                                            flex_flow: row
+                                            flex_align_cross: center
+                                            flex_align_track: center
+                                            pad_column: 10
+                                          widgets:
+                                            - label:
+                                                id: set_net_row_4_name
+                                                text: ""
+                                            - label:
+                                                id: set_net_row_4_route
+                                                styles: chip_style
+                                                hidden: true
+                                                text: "Carries the traffic"
+                                      - label:
+                                          id: set_net_row_4_state
+                                          styles: caption_style
+                                          checked:
+                                            styles: ok_text_style
+                                          width: 100%
+                                          long_mode: dot
+                                          text: ""
+                                      - label:
+                                          id: set_net_row_4_detail
+                                          styles: caption_style
+                                          width: 100%
+                                          long_mode: dot
+                                          text: ""
+                                - button:
+                                    id: set_net_row_4_on
+                                    styles: button_style
+                                    checked:
+                                      styles: checked_style
+                                    width: 88
+                                    height: 44
+                                    on_click:
+                                      - script.execute:
+                                          id: net_click
+                                          code: 16124
+                                    widgets:
+                                      - label:
+                                          id: set_net_row_4_on_text
+                                          align: center
+                                          checked:
+                                            styles: checked_text_style
+                                          text: "Off"
+                                - button:
+                                    id: set_net_row_4_page
+                                    styles: button_style
+                                    height: 48
+                                    pad_left: 16
+                                    pad_right: 16
+                                    on_click:
+                                      - script.execute:
+                                          id: net_click
+                                          code: 16004
                                     widgets:
                                       - label:
                                           align: center
@@ -17390,11 +17579,11 @@ script:
       - lambda: |-
           if (!id(ui_ready) || id(lvgl_ui).is_paused())
             return;
-          lv_obj_t *const subs[] = {id(set_sub_net_0), id(set_sub_net_1), id(set_sub_net_2), id(set_sub_net_3)};
-          lv_obj_t *const dots[] = {id(set_sub_net_0_dot), id(set_sub_net_1_dot), id(set_sub_net_2_dot), id(set_sub_net_3_dot)};
-          lv_obj_t *const names[] = {id(set_sub_net_0_name), id(set_sub_net_1_name), id(set_sub_net_2_name), id(set_sub_net_3_name)};
+          lv_obj_t *const subs[] = {id(set_sub_net_0), id(set_sub_net_1), id(set_sub_net_2), id(set_sub_net_3), id(set_sub_net_4)};
+          lv_obj_t *const dots[] = {id(set_sub_net_0_dot), id(set_sub_net_1_dot), id(set_sub_net_2_dot), id(set_sub_net_3_dot), id(set_sub_net_4_dot)};
+          lv_obj_t *const names[] = {id(set_sub_net_0_name), id(set_sub_net_1_name), id(set_sub_net_2_name), id(set_sub_net_3_name), id(set_sub_net_4_name)};
           const bool here = id(settings_section) == 16;
-          for (size_t i = 0; i < 4; i++) {
+          for (size_t i = 0; i < 5; i++) {
             bool shown = false;
           #ifdef USE_NETWORK_DEFAULT_ROUTE
             auto *net = network::global_network_component;
@@ -17404,6 +17593,7 @@ script:
               const bool ethernet = interface == network::NetworkInterface::NETWORK_INTERFACE_ETHERNET;
               const bool usb = interface == network::NetworkInterface::NETWORK_INTERFACE_USB_ETHERNET;
               const bool usb_wifi = interface == network::NetworkInterface::NETWORK_INTERFACE_USB_WIFI;
+              const bool spi = interface == network::NetworkInterface::NETWORK_INTERFACE_SPI_ETHERNET;
               bool connected = false;
               if (ethernet && network::addon_ethernet != nullptr)
                 connected = network::addon_ethernet->connected();
@@ -17411,10 +17601,12 @@ script:
                 connected = network::addon_usb_ethernet->connected();
               if (usb_wifi && network::addon_usb_wifi != nullptr)
                 connected = network::addon_usb_wifi->connected();
-              if (!ethernet && !usb && !usb_wifi && network::addon_wifi != nullptr)
+              if (spi && network::addon_spi_ethernet != nullptr)
+                connected = network::addon_spi_ethernet->connected();
+              if (!ethernet && !usb && !usb_wifi && !spi && network::addon_wifi != nullptr)
                 connected = network::addon_wifi->connected();
               const bool chosen = id(net_chosen) == static_cast<int>(interface);
-              lv_label_set_text(names[i], usb ? "USB Ethernet" : usb_wifi ? "USB WiFi" : ethernet ? runtime_language::tr("Ethernet") : runtime_language::tr("WiFi"));
+              lv_label_set_text(names[i], usb ? "USB Ethernet" : usb_wifi ? "USB WiFi" : spi ? "SPI Ethernet" : ethernet ? runtime_language::tr("Ethernet") : runtime_language::tr("WiFi"));
               lv_obj_set_state(subs[i], LV_STATE_CHECKED, chosen);
               lv_obj_set_state(names[i], LV_STATE_CHECKED, chosen);
               lv_obj_set_state(dots[i], LV_STATE_CHECKED, connected);
@@ -17433,19 +17625,19 @@ script:
       - lambda: |-
           if (!id(ui_ready) || id(lvgl_ui).is_paused() || id(settings_section) != 16 || id(net_chosen) != 0)
             return;
-          lv_obj_t *const rows[] = {id(set_net_row_0), id(set_net_row_1), id(set_net_row_2), id(set_net_row_3)};
-          lv_obj_t *const ups[] = {id(set_net_row_0_up), id(set_net_row_1_up), id(set_net_row_2_up), id(set_net_row_3_up)};
-          lv_obj_t *const downs[] = {id(set_net_row_0_down), id(set_net_row_1_down), id(set_net_row_2_down), id(set_net_row_3_down)};
-          lv_obj_t *const icons[] = {id(set_net_row_0_icon), id(set_net_row_1_icon), id(set_net_row_2_icon), id(set_net_row_3_icon)};
-          lv_obj_t *const names[] = {id(set_net_row_0_name), id(set_net_row_1_name), id(set_net_row_2_name), id(set_net_row_3_name)};
-          lv_obj_t *const routes[] = {id(set_net_row_0_route), id(set_net_row_1_route), id(set_net_row_2_route), id(set_net_row_3_route)};
-          lv_obj_t *const states[] = {id(set_net_row_0_state), id(set_net_row_1_state), id(set_net_row_2_state), id(set_net_row_3_state)};
-          lv_obj_t *const details[] = {id(set_net_row_0_detail), id(set_net_row_1_detail), id(set_net_row_2_detail), id(set_net_row_3_detail)};
-          lv_obj_t *const ons[] = {id(set_net_row_0_on), id(set_net_row_1_on), id(set_net_row_2_on), id(set_net_row_3_on)};
-          lv_obj_t *const on_texts[] = {id(set_net_row_0_on_text), id(set_net_row_1_on_text), id(set_net_row_2_on_text), id(set_net_row_3_on_text)};
-          lv_obj_t *const pages[] = {id(set_net_row_0_page), id(set_net_row_1_page), id(set_net_row_2_page), id(set_net_row_3_page)};
+          lv_obj_t *const rows[] = {id(set_net_row_0), id(set_net_row_1), id(set_net_row_2), id(set_net_row_3), id(set_net_row_4)};
+          lv_obj_t *const ups[] = {id(set_net_row_0_up), id(set_net_row_1_up), id(set_net_row_2_up), id(set_net_row_3_up), id(set_net_row_4_up)};
+          lv_obj_t *const downs[] = {id(set_net_row_0_down), id(set_net_row_1_down), id(set_net_row_2_down), id(set_net_row_3_down), id(set_net_row_4_down)};
+          lv_obj_t *const icons[] = {id(set_net_row_0_icon), id(set_net_row_1_icon), id(set_net_row_2_icon), id(set_net_row_3_icon), id(set_net_row_4_icon)};
+          lv_obj_t *const names[] = {id(set_net_row_0_name), id(set_net_row_1_name), id(set_net_row_2_name), id(set_net_row_3_name), id(set_net_row_4_name)};
+          lv_obj_t *const routes[] = {id(set_net_row_0_route), id(set_net_row_1_route), id(set_net_row_2_route), id(set_net_row_3_route), id(set_net_row_4_route)};
+          lv_obj_t *const states[] = {id(set_net_row_0_state), id(set_net_row_1_state), id(set_net_row_2_state), id(set_net_row_3_state), id(set_net_row_4_state)};
+          lv_obj_t *const details[] = {id(set_net_row_0_detail), id(set_net_row_1_detail), id(set_net_row_2_detail), id(set_net_row_3_detail), id(set_net_row_4_detail)};
+          lv_obj_t *const ons[] = {id(set_net_row_0_on), id(set_net_row_1_on), id(set_net_row_2_on), id(set_net_row_3_on), id(set_net_row_4_on)};
+          lv_obj_t *const on_texts[] = {id(set_net_row_0_on_text), id(set_net_row_1_on_text), id(set_net_row_2_on_text), id(set_net_row_3_on_text), id(set_net_row_4_on_text)};
+          lv_obj_t *const pages[] = {id(set_net_row_0_page), id(set_net_row_1_page), id(set_net_row_2_page), id(set_net_row_3_page), id(set_net_row_4_page)};
           char ip[network::IP_ADDRESS_BUFFER_SIZE];
-          for (size_t i = 0; i < 4; i++) {
+          for (size_t i = 0; i < 5; i++) {
             bool shown = false;
           #ifdef USE_NETWORK_DEFAULT_ROUTE
             auto *net = network::global_network_component;
@@ -17493,6 +17685,24 @@ script:
                             : usb_eth->link_up()   ? "Waiting for an address"
                                                    : "No link";
                   }
+                }
+              } else if (interface == network::NetworkInterface::NETWORK_INTERFACE_SPI_ETHERNET) {
+                name = "SPI Ethernet";
+                icon = "\U000F1CD1";
+                if (auto *spi_eth = network::addon_spi_ethernet) {
+                  enabled = true;
+                  connected = spi_eth->connected();
+                  if (connected) {
+                    icon = "\U000F0200";
+                    state = "Connected";
+                    detail = spi_eth->addresses()[0].str_to(ip);
+                  } else {
+                    state = net->is_held(interface) ? "Standby: same subnet as a preferred adapter"
+                            : spi_eth->link_up()   ? "Waiting for an address"
+                                                   : "No link";
+                  }
+                } else {
+                  state = "Not installed";
                 }
               } else if (interface == network::NetworkInterface::NETWORK_INTERFACE_USB_WIFI) {
                 name = "USB WiFi";
@@ -17545,7 +17755,8 @@ script:
               id(kit_checked)(ons[i], enabled);
               lv_label_set_text(on_texts[i], enabled ? runtime_language::tr("On") : runtime_language::tr("Off"));
               const bool fixed = interface == network::NetworkInterface::NETWORK_INTERFACE_USB_ETHERNET ||
-                                 interface == network::NetworkInterface::NETWORK_INTERFACE_USB_WIFI;
+                                 interface == network::NetworkInterface::NETWORK_INTERFACE_USB_WIFI ||
+                                 interface == network::NetworkInterface::NETWORK_INTERFACE_SPI_ETHERNET;
               if (lv_obj_is_hidden(ons[i]) != fixed)
                 lv_obj_set_hidden(ons[i], fixed);
               if (lv_obj_is_hidden(pages[i]) != fixed)
@@ -18210,7 +18421,8 @@ script:
             if (interface == network::NetworkInterface::NETWORK_INTERFACE_NONE)
               return;
             if ((interface == network::NetworkInterface::NETWORK_INTERFACE_USB_ETHERNET ||
-                 interface == network::NetworkInterface::NETWORK_INTERFACE_USB_WIFI) && (code < 16100 || code >= 16120))
+                 interface == network::NetworkInterface::NETWORK_INTERFACE_USB_WIFI ||
+                 interface == network::NetworkInterface::NETWORK_INTERFACE_SPI_ETHERNET) && (code < 16100 || code >= 16120))
               return;
             const bool ethernet = interface == network::NetworkInterface::NETWORK_INTERFACE_ETHERNET;
             if (code < 16100) {

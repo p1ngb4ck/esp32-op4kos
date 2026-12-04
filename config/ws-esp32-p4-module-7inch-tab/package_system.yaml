@@ -459,6 +459,24 @@ package_manager:
       title: USB Ethernet
       section: Drivers
       depends: [usb_host]
+    spi_ethernet:
+      file: ws-esp32-p4-module-7inch-tab/packages/spi_ethernet.yaml
+      start: driver
+      basic_options: [spi_ethernet.0.type, spi_ethernet.0.spi_id, spi_ethernet.0.cs_pin,
+                      spi_ethernet.0.interrupt_pin, spi_ethernet.0.reset_pin, spi_ethernet.0.clock_speed]
+      title: SPI Ethernet
+      section: Drivers
+      features:
+        ui:
+          title: Settings page
+          default: true
+          depends: [spi_ethernet_ui]
+    spi_ethernet_ui:
+      file: ws-esp32-p4-module-7inch-tab/packages/spi_ethernet_ui.yaml
+      start: ui
+      title: SPI Ethernet settings page
+      section: Libraries
+      depends: [spi_ethernet, ui]
     display_dsi:
       file: ws-esp32-p4-module-7inch-tab/packages/display_dsi.yaml
       title: MIPI DSI display

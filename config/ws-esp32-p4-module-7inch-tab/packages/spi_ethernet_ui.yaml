@@ -1,0 +1,160 @@
+lvgl:
+  top_layer:
+    widgets:
+      - button:
+          id: set_nav_spi_eth
+          styles: [button_style, flat_button_style]
+          checked:
+            styles: checked_style
+          width: 100%
+          height: 48
+          pad_left: 14
+          layout:
+            type: flex
+            flex_flow: row
+            flex_align_cross: center
+            flex_align_track: center
+            pad_column: 12
+          on_click:
+            - lvgl.widget.hide: [set_mice_page, set_remotes_page, set_pads_page, set_pad_page, set_net_page, set_wifi_page, set_eth_page, set_sp_page]
+            - lvgl.widget.show: settings_body
+            - lvgl.settings_page.open:
+                script: settings_show
+                page: set_spi_eth_page
+          widgets:
+            - label:
+                styles: dim_icon_style
+                checked:
+                  styles: checked_icon_style
+                text_font: font_mdi_22
+                text: "\U000F1CD1"
+            - label:
+                text: "SPI Ethernet"
+      - obj:
+          id: set_spi_eth_page
+          styles: plain_style
+          width: 100%
+          pad_all: 20
+          scroll_dir: VER
+          hidden: true
+          layout:
+            type: flex
+            flex_flow: column
+            pad_row: 12
+          widgets:
+            - label:
+                styles: caption_style
+                width: 100%
+                long_mode: wrap
+                text: "An Ethernet chip on an SPI bus. Its bus, chip select, interrupt and reset pin, chip type and speed are its package options."
+            - obj:
+                styles: list_style
+                width: 100%
+                height: size_content
+                scrollable: false
+                clickable: false
+                layout:
+                  type: flex
+                  flex_flow: column
+                widgets:
+                  - obj:
+                      styles: row_style
+                      width: 100%
+                      height: size_content
+                      min_height: 56
+                      pad_left: 16
+                      pad_right: 12
+                      pad_top: 8
+                      pad_bottom: 8
+                      scrollable: false
+                      clickable: false
+                      layout:
+                        type: flex
+                        flex_flow: row
+                        flex_align_cross: center
+                        flex_align_track: center
+                        pad_column: 14
+                      widgets:
+                        - label:
+                            styles: dim_icon_style
+                            width: 90
+                            text: "State"
+                        - label:
+                            id: set_spi_eth_state
+                            flex_grow: 1
+                            long_mode: dot
+                            text: ""
+                  - obj:
+                      styles: row_style
+                      width: 100%
+                      height: size_content
+                      min_height: 56
+                      pad_left: 16
+                      pad_right: 12
+                      pad_top: 8
+                      pad_bottom: 8
+                      scrollable: false
+                      clickable: false
+                      layout:
+                        type: flex
+                        flex_flow: row
+                        flex_align_cross: center
+                        flex_align_track: center
+                        pad_column: 14
+                      widgets:
+                        - label:
+                            styles: dim_icon_style
+                            width: 90
+                            text: "Address"
+                        - label:
+                            id: set_spi_eth_ip
+                            flex_grow: 1
+                            long_mode: dot
+                            text: ""
+
+script:
+  - id: spi_eth_settings_show
+    then:
+      - delay: 0ms
+      - spi_ethernet.read:
+          id: spi_ethernet_adapter
+          on_read:
+            - if:
+                condition:
+                  not:
+                    - lvgl.is_paused:
+                then:
+                  - lvgl.label.update:
+                      id: set_spi_eth_state
+                      text: !lambda 'return state;'
+                  - lvgl.label.update:
+                      id: set_spi_eth_ip
+                      text: !lambda 'return ip;'
+
+esphome:
+  on_boot:
+    - priority: -100
+      then:
+        - lvgl.widget.embed:
+            id: set_nav_spi_eth
+            into: set_group_4
+        - lvgl.settings_page.attach:
+            page: set_spi_eth_page
+            beside: settings_body
+            nav: set_nav_spi_eth
+            title: "SPI Ethernet"
+            group: 4
+            tables: &spi_eth_settings_tables
+              fn: settings_ext_fn
+              nav: settings_ext_nav
+              title: settings_ext_title
+              group: settings_ext_group
+              page: settings_ext_page
+            on_fill:
+              - script.execute: spi_eth_settings_show
+  on_shutdown:
+    - then:
+        - lvgl.settings_page.detach:
+            page: set_spi_eth_page
+            tables: *spi_eth_settings_tables
+        - lvgl.widget.release: set_nav_spi_eth
