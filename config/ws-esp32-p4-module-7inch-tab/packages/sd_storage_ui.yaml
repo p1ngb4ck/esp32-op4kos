@@ -13,57 +13,6 @@ lvgl:
                     flex_flow: column
                     pad_row: 12
                   widgets:
-                    - obj:
-                        id: set_sd_slot_row
-                        styles: plain_style
-                        hidden: true
-                        width: 100%
-                        height: size_content
-                        scrollable: false
-                        clickable: false
-                        layout:
-                          type: flex
-                          flex_flow: row
-                          flex_align_cross: center
-                          flex_align_track: center
-                          pad_column: 12
-                        widgets:
-                          - label:
-                              styles: caption_style
-                              width: 120
-                              text: "Card slot"
-                          - button:
-                              id: set_sd_onboard
-                              styles: button_style
-                              checked:
-                                styles: checked_style
-                              flex_grow: 1
-                              height: !lambda 'return esphome::lvgl_layout::value("button_height");'
-                              on_click:
-                                - globals.set:
-                                    id: sd_ui_card
-                                    value: '0'
-                                - script.execute: sd_card_view
-                              widgets:
-                                - label:
-                                    align: center
-                                    text: "Onboard slot (SD_MMC)"
-                          - button:
-                              id: set_sd_adapter
-                              styles: button_style
-                              checked:
-                                styles: checked_style
-                              flex_grow: 1
-                              height: !lambda 'return esphome::lvgl_layout::value("button_height");'
-                              on_click:
-                                - globals.set:
-                                    id: sd_ui_card
-                                    value: '1'
-                                - script.execute: sd_card_view
-                              widgets:
-                                - label:
-                                    align: center
-                                    text: "SPI adapter (SD-SPI)"
                     - label:
                         id: set_sd_no_slot
                         styles: caption_style
@@ -132,6 +81,7 @@ lvgl:
                                     pad_right: 14
                                     options:
                                       - "SPI2"
+                                      - "SPI3"
                                     dropdown_list: &sd_dropdown_list
                                       styles: [dropdown_list_style, dropdown_rows_style, dropdown_gap_style]
                                       selected:
@@ -285,6 +235,7 @@ lvgl:
                                     long_mode: dot
                                     text: ""
                                 - button:
+                                    id: set_sd_cancel
                                     styles: button_style
                                     width: 100
                                     height: !lambda 'return esphome::lvgl_layout::value("button_height");'
@@ -295,6 +246,7 @@ lvgl:
                                           align: center
                                           text: "Cancel"
                                 - button:
+                                    id: set_sd_apply
                                     styles: [button_style, checked_style]
                                     width: 100
                                     height: !lambda 'return esphome::lvgl_layout::value("button_height");'
@@ -313,9 +265,6 @@ lvgl:
                         text: ""
 
 globals:
-  - id: sd_ui_card
-    type: int
-    initial_value: '1'
   - id: sd_ui_board_slot
     type: bool
     initial_value: 'false'
@@ -330,25 +279,20 @@ script:
               - lvgl.is_paused:
           then:
             - lvgl.widget.update:
-                id: set_sd_slot_row
-                hidden: !lambda 'return !id(sd_ui_board_slot);'
-            - lvgl.widget.update:
                 id: set_sd_no_slot
                 hidden: !lambda 'return id(sd_ui_board_slot);'
             - lvgl.widget.update:
-                id: set_sd_onboard
-                state:
-                  checked: !lambda 'return id(sd_ui_card) == 0;'
-            - lvgl.widget.update:
-                id: set_sd_adapter
-                state:
-                  checked: !lambda 'return id(sd_ui_card) == 1;'
-            - lvgl.widget.update:
                 id: set_sd_onboard_box
-                hidden: !lambda 'return id(sd_ui_card) != 0;'
+                hidden: !lambda 'return !id(sd_ui_board_slot);'
             - lvgl.widget.update:
                 id: set_sd_spi_box
-                hidden: !lambda 'return id(sd_ui_card) != 1;'
+                hidden: !lambda 'return id(sd_ui_board_slot);'
+            - lvgl.widget.update:
+                id: set_sd_cancel
+                hidden: !lambda 'return id(sd_ui_board_slot);'
+            - lvgl.widget.update:
+                id: set_sd_apply
+                hidden: !lambda 'return id(sd_ui_board_slot);'
 
   - id: sd_show
     then:
@@ -362,14 +306,14 @@ script:
             - globals.set:
                 id: sd_ui_board_slot
                 value: !lambda 'return board_slot;'
-            - globals.set:
-                id: sd_ui_card
-                value: !lambda 'return board_slot ? card : 1;'
             - if:
                 condition:
                   not:
                     - lvgl.is_paused:
                 then:
+                  - lvgl.dropdown.update:
+                      id: set_sd_bus
+                      selected_index: !lambda 'return bus == 2 ? 1 : 0;'
                   - lvgl.dropdown.update:
                       id: set_sd_cs
                       selected_index: !lambda 'return cs_pin < 0 ? 0 : cs_pin;'
@@ -397,12 +341,15 @@ script:
   - id: sd_apply
     then:
       - delay: 0ms
-      - sd_storage.spi_save:
-          id: sd_card_spi
-          card: !lambda 'return id(sd_ui_card);'
-          bus: 1
-          cs_pin: !lambda 'return static_cast<int>(lv_dropdown_get_selected(id(set_sd_cs)->obj));'
-          frequency: !lambda 'static const uint32_t KHZ[] = {400, 4000, 10000, 20000, 40000}; const uint32_t index = lv_dropdown_get_selected(id(set_sd_khz)->obj); return KHZ[index < 5 ? index : 2];'
+      - package_manager.options_save:
+          name: sd_storage
+          options:
+            - path: sd_storage.1.cs_pin
+              value: !lambda 'return "GPIO" + std::to_string(lv_dropdown_get_selected(id(set_sd_cs)->obj));'
+            - path: sd_storage.1.spi_id
+              value: !lambda 'return std::string(lv_dropdown_get_selected(id(set_sd_bus)->obj) == 1 ? "spi_bus_b" : "spi_bus_id");'
+            - path: sd_storage.1.mhz
+              value: !lambda 'static const char *const MHZ[] = {"0.4", "4.0", "10.0", "20.0", "40.0"}; const uint32_t index = lv_dropdown_get_selected(id(set_sd_khz)->obj); return std::string(MHZ[index < 5 ? index : 2]);'
           on_saved:
             - script.execute: sd_show
           on_error:

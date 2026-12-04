@@ -5721,6 +5721,18 @@ lvgl:
                                 - label:
                                     align: center
                                     text: "Add"
+                          - button:
+                              id: set_bus_add_spi_b
+                              styles: button_style
+                              hidden: true
+                              width: 88
+                              height: 44
+                              on_click:
+                                - script.execute: bus_edit_spi_b
+                              widgets:
+                                - label:
+                                    align: center
+                                    text: "Add"
                     - obj:
                         styles: list_style
                         width: 100%
@@ -5786,6 +5798,61 @@ lvgl:
                                       - label:
                                           align: center
                                           text: "Remove"
+                          - obj:
+                              id: set_bus_spi_b_row
+                              styles: row_style
+                              hidden: true
+                              width: 100%
+                              height: 56
+                              pad_left: 16
+                              pad_right: 8
+                              scrollable: false
+                              clickable: false
+                              layout:
+                                type: flex
+                                flex_flow: row
+                                flex_align_cross: center
+                                flex_align_track: center
+                                pad_column: 12
+                              widgets:
+                                - label:
+                                    width: 80
+                                    text: "SPI3"
+                                - label:
+                                    id: set_bus_spi_b_pins
+                                    styles: caption_style
+                                    flex_grow: 1
+                                    long_mode: dot
+                                    text: ""
+                                - label:
+                                    id: set_bus_spi_b_board
+                                    styles: caption_style
+                                    hidden: true
+                                    text: "board"
+                                - button:
+                                    id: set_bus_spi_b_edit
+                                    styles: button_style
+                                    hidden: true
+                                    width: 88
+                                    height: 44
+                                    on_click:
+                                      - script.execute: bus_edit_spi_b
+                                    widgets:
+                                      - label:
+                                          align: center
+                                          text: "Edit"
+                                - button:
+                                    id: set_bus_spi_b_remove
+                                    styles: button_style
+                                    hidden: true
+                                    width: 100
+                                    height: 44
+                                    on_click:
+                                      - script.execute: bus_remove_spi_b
+                                    widgets:
+                                      - label:
+                                          align: center
+                                          text: "Remove"
                     - obj:
                         id: set_bus_spi_card
                         styles: box_style
@@ -5800,6 +5867,7 @@ lvgl:
                           pad_row: 8
                         widgets:
                           - label:
+                              id: set_bus_spi_title
                               text: "SPI2"
                           - obj:
                               styles: plain_style
@@ -5947,11 +6015,26 @@ lvgl:
                                           align: center
                                           text: "Cancel"
                                 - button:
+                                    id: set_bus_save_spi
                                     styles: [button_style, checked_style]
+                                    hidden: true
                                     width: 100
                                     height: 44
                                     on_click:
                                       - script.execute: bus_save_spi
+                                    widgets:
+                                      - label:
+                                          align: center
+                                          styles: checked_text_style
+                                          text: "Save"
+                                - button:
+                                    id: set_bus_save_spi_b
+                                    styles: [button_style, checked_style]
+                                    hidden: true
+                                    width: 100
+                                    height: 44
+                                    on_click:
+                                      - script.execute: bus_save_spi_b
                                     widgets:
                                       - label:
                                           align: center
@@ -13842,6 +13925,9 @@ script:
       - lvgl.widget.update:
           id: set_bus_add_spi
           hidden: !lambda 'return (id(bus_free) & 4) == 0;'
+      - lvgl.widget.update:
+          id: set_bus_add_spi_b
+          hidden: !lambda 'return (id(bus_free) & 4) != 0 || (id(bus_free) & 8) == 0;'
 
   - id: bus_error
     parameters:
@@ -13949,6 +14035,37 @@ script:
                     - '(id(bus_pending) & 4) != 0 ? " · after restart" : ""'
             - script.execute: bus_add_show
 
+  - id: bus_row_spi_b
+    parameters:
+      clk: int
+      mosi: int
+      miso: int
+      board: bool
+      configured: bool
+    then:
+      - if:
+          condition:
+            not:
+              - lvgl.is_paused:
+          then:
+            - lvgl.widget.update:
+                id: set_bus_spi_b_row
+                hidden: !lambda 'return clk < 0 && !configured;'
+            - lvgl.widget.update:
+                id: set_bus_spi_b_board
+                hidden: !lambda 'return !board;'
+            - lvgl.widget.update:
+                id: [set_bus_spi_b_edit, set_bus_spi_b_remove]
+                hidden: !lambda 'return board || clk < 0;'
+            - lvgl.label.update:
+                id: set_bus_spi_b_pins
+                text:
+                  format: "%s%s"
+                  args:
+                    - 'clk < 0 ? std::string("Removed") : (miso < 0 ? str_sprintf("CLK %d · MOSI %d", clk, mosi) : str_sprintf("CLK %d · MOSI %d · MISO %d", clk, mosi, miso))'
+                    - '(id(bus_pending) & 8) != 0 ? " · after restart" : ""'
+            - script.execute: bus_add_show
+
   - id: bus_read_i2c0
     then:
       - i2c.bus_read:
@@ -14004,10 +14121,32 @@ script:
                 miso: !lambda 'return miso;'
                 board: !lambda 'return board;'
                 configured: !lambda 'return configured;'
+            - script.execute: bus_read_spi_b
           on_error:
             - script.execute:
                 id: bus_error
                 text: !lambda 'return "SPI2: " + error;'
+            - script.execute: bus_read_spi_b
+
+  - id: bus_read_spi_b
+    then:
+      - spi.bus_read:
+          bus: spi_bus_b
+          on_read:
+            - globals.set:
+                id: bus_free
+                value: !lambda 'return clk < 0 && !configured ? (id(bus_free) | 8) : (id(bus_free) & ~8);'
+            - script.execute:
+                id: bus_row_spi_b
+                clk: !lambda 'return clk;'
+                mosi: !lambda 'return mosi;'
+                miso: !lambda 'return miso;'
+                board: !lambda 'return board;'
+                configured: !lambda 'return configured;'
+          on_error:
+            - script.execute:
+                id: bus_error
+                text: !lambda 'return "SPI3: " + error;'
 
   - id: bus_i2c_fill
     parameters:
@@ -14096,7 +14235,11 @@ script:
   - id: bus_edit_spi
     then:
       - delay: 0ms
-      - lvgl.widget.hide: [set_bus_i2c_card, set_bus_spi_card]
+      - lvgl.widget.hide: [set_bus_i2c_card, set_bus_spi_card, set_bus_save_spi_b]
+      - lvgl.widget.show: set_bus_save_spi
+      - lvgl.label.update:
+          id: set_bus_spi_title
+          text: "SPI2"
       - lvgl.label.update:
           id: set_bus_error
           text: ""
@@ -14122,6 +14265,40 @@ script:
             - script.execute:
                 id: bus_error
                 text: !lambda 'return "SPI2: " + error;'
+
+  - id: bus_edit_spi_b
+    then:
+      - delay: 0ms
+      - lvgl.widget.hide: [set_bus_i2c_card, set_bus_spi_card, set_bus_save_spi]
+      - lvgl.widget.show: set_bus_save_spi_b
+      - lvgl.label.update:
+          id: set_bus_spi_title
+          text: "SPI3"
+      - lvgl.label.update:
+          id: set_bus_error
+          text: ""
+      - spi.bus_read:
+          bus: spi_bus_b
+          on_read:
+            - if:
+                condition:
+                  not:
+                    - lvgl.is_paused:
+                then:
+                  - lvgl.dropdown.update:
+                      id: set_bus_clk
+                      selected_index: !lambda 'return clk < 0 ? 0 : clk;'
+                  - lvgl.dropdown.update:
+                      id: set_bus_mosi
+                      selected_index: !lambda 'return mosi < 0 ? 0 : mosi;'
+                  - lvgl.dropdown.update:
+                      id: set_bus_miso
+                      selected_index: !lambda 'return miso < 0 ? 0 : miso + 1;'
+                  - lvgl.widget.show: set_bus_spi_card
+          on_error:
+            - script.execute:
+                id: bus_error
+                text: !lambda 'return "SPI3: " + error;'
 
   - id: bus_restart_ask
     parameters:
@@ -14210,6 +14387,28 @@ script:
                 id: bus_error
                 text: !lambda 'return "SPI2: " + error;'
 
+  - id: bus_save_spi_b
+    then:
+      - delay: 0ms
+      - spi.bus_save:
+          bus: spi_bus_b
+          clk: !lambda 'return static_cast<int>(lv_dropdown_get_selected(id(set_bus_clk)->obj));'
+          mosi: !lambda 'return static_cast<int>(lv_dropdown_get_selected(id(set_bus_mosi)->obj));'
+          miso: !lambda 'return static_cast<int>(lv_dropdown_get_selected(id(set_bus_miso)->obj)) - 1;'
+          on_saved:
+            - globals.set:
+                id: bus_pending
+                value: !lambda 'return id(bus_pending) | 8;'
+            - script.execute: bus_read_spi_b
+            - script.execute:
+                id: bus_restart_ask
+                name: "SPI3"
+                removed: false
+          on_error:
+            - script.execute:
+                id: bus_error
+                text: !lambda 'return "SPI3: " + error;'
+
   - id: bus_remove_i2c0
     then:
       - delay: 0ms
@@ -14266,6 +14465,25 @@ script:
             - script.execute:
                 id: bus_error
                 text: !lambda 'return "SPI2: " + error;'
+
+  - id: bus_remove_spi_b
+    then:
+      - delay: 0ms
+      - spi.bus_remove:
+          bus: spi_bus_b
+          on_removed:
+            - globals.set:
+                id: bus_pending
+                value: !lambda 'return id(bus_pending) | 8;'
+            - script.execute: bus_read_spi_b
+            - script.execute:
+                id: bus_restart_ask
+                name: "SPI3"
+                removed: true
+          on_error:
+            - script.execute:
+                id: bus_error
+                text: !lambda 'return "SPI3: " + error;'
 
   # The screencast's notice: shown while LVGL draws (on_resume shows one that came while paused).
   - id: !extend capture_notice_show
