@@ -1,1475 +1,1507 @@
 {
  "config": "esp32-p4-max-rev3",
  "fork": {
-  "commit": "3bb684088ce04aa9dc2f59218b361d71f7faaa36",
-  "date": "2026-12-02T16:42:14+01:00",
-  "subject": "relay_link: ask for the channel list when the relay hands over its URL - on_set() with a URL requests the list; before, the list was asked for once at the first loop pass with network and a request without a URL failed silently and was never repeated (Olli 2026-12-02: 'auch die tv senderliste wird nicht mehr geladen vom relay', 'ja umsetzen')"
+  "commit": "7d0bdfc8107e6cceb423eb564e78e06175db5fc9",
+  "date": "2026-12-04T21:04:27+01:00",
+  "subject": "spi_ethernet: install_driver_ takes the global SPIInterface alias of spi.h - spi::SPIInterface does not exist (spi.h declares it before namespace esphome::spi, as sd_storage_spi.h uses it); the package compile comp_spi_ethernet failed (max build rev3: 'esphome::spi::SPIInterface has not been declared')"
  },
  "chip_revision": {
   "min": 300,
   "max": 399
  },
- "packages": 359,
+ "packages": 367,
  "files": {
   "build/firmware.factory.bin": {
-   "size": 2934384,
-   "sha256": "32f79d8757c83a537c2210d26eb310370c0f30ff9cbdc9cefb144513e8f0bf7d"
+   "size": 2938624,
+   "sha256": "56f963cf596f7b7cf211cbe71891d3a25036168eea47f3d8bdfbe8bb68785908"
   },
   "build/firmware.ota.bin": {
-   "size": 2868848,
-   "sha256": "f5bae81559ffb926f16b26ac78449e793dfd152d028e262167d7092c1da19eb5"
+   "size": 2873088,
+   "sha256": "4a7ef13c1c7ae587cb2e0b9159a873d96cd64cb3f81d36872d2f45d346700d64"
   },
   "build/partition_table/partition-table.bin": {
    "size": 3072,
    "sha256": "b33b8187256cf413046befcfb8e9ae0330905ea144137f2dc260b774989ef46d"
   },
   "component_libs/manifest.json": {
-   "size": 513116,
-   "sha256": "82d5699832141af74922ccfa0d640616b288b1262ff9739c6854a8e8a543197b"
+   "size": 518173,
+   "sha256": "599c0775e6751bd23391d061ed4938961c0ba3dc33fb4c99e18e81c77cc8fa58"
   },
   "build/packages/install_order.json": {
-   "size": 26406,
-   "sha256": "a06b1dd3d95d3f72f3955e9cfeb9260019e25ab790a1a1e7145da71ecad502de"
+   "size": 26956,
+   "sha256": "9d2cf5c274a117f10df981442a96de30b713de61011382eebfbc83bd50bb2a9a"
   },
   "build/packages/packages.tree": {
-   "size": 12745,
-   "sha256": "f9ef6d46409ca13d3f366da4897ffd05e803805ae809e4753771f80d70e39746"
+   "size": 12965,
+   "sha256": "e9788f968371926df03c8654ab5429662e333513c2c628d8dba11ae04a5b7aa2"
   },
   "build/packages/adc-input_0+7d692224_esp32p4.ipk": {
-   "size": 4552,
-   "sha256": "fa452690b068b3f59233fd79607018d3475a243d5cf5ad57113978d0e29a1ac9"
+   "size": 4554,
+   "sha256": "72609ad5ab63ce4d4a96e04a48c59eac6e004010abe09cb1a6d4232d44da10ef"
   },
   "build/packages/ads1115_0+4af9fc8a_esp32p4.ipk": {
    "size": 4622,
-   "sha256": "67ad73f5fc2ad70438023db7dc197db2b75e99897819f23504e1b7406ef94445"
+   "sha256": "182cf3e66200583abe941dcbe450b189ab6bf073ed8b04222f43ea94507d4390"
   },
   "build/packages/aht20_0+1e9b08fc_esp32p4.ipk": {
    "size": 4730,
-   "sha256": "fff1f21164a0100a724638cfa2a21064bba22f7eb4e637d04236c0c691cd8227"
+   "sha256": "c131450ac92fadd2dd6880a791d2944717dfad4a753992ddfec4b9c0dec249d4"
   },
   "build/packages/api-core_0+3398e4a1_esp32p4.ipk": {
-   "size": 108326,
-   "sha256": "d3b710bccb9157d80e83b218b4dbd4e651ce17e06b6ed81824cf1710037b334b"
+   "size": 108306,
+   "sha256": "ede08bd1edc4b69a3f01d94db36ace1189291ad98a0ae3fc9210a7afd2d5570b"
   },
   "build/packages/audio_0+7a1025bf_esp32p4.ipk": {
-   "size": 61934,
-   "sha256": "1e347671c5767f862e647d3e535957b3f4424130698dda4711a1c354303b028f"
+   "size": 61924,
+   "sha256": "1701ab55bc9f90f35e39e9e87000224168941ca76be16a42573cd08bedfbb67d"
   },
   "build/packages/bh1750_0+78021c0b_esp32p4.ipk": {
    "size": 4306,
-   "sha256": "767ec94526b4b96db3322993d844ae6425b2a494ebbb374bdf5ec6026fbeaace"
+   "sha256": "f1f99ced348cdcdbb024b74937a2d09adb9ada5479b7578ab577451448734a02"
   },
   "build/packages/bluetooth_0+1b39610d_esp32p4.ipk": {
-   "size": 24928,
-   "sha256": "9adfafcfeded11a133e37a9aff3e4db616746e9213d268367f4cc32193c85a3e"
+   "size": 24926,
+   "sha256": "68795468b1c6f7420428c73c0d793e52f0ba8cb4e26d26d94ee23830b5154f8a"
   },
   "build/packages/bluetooth-ui_0+547e36ff_esp32p4.ipk": {
-   "size": 55240,
-   "sha256": "78538f27a9ece96a83ea2d79dc0c3251687325d7de70fbe51c0ece9ed2eb644a"
+   "size": 55254,
+   "sha256": "f63cb23ac26b2855e9ad793087cd8d6fd67923d0ca13651a978aba1d327f6aa3"
   },
   "build/packages/bme280_0+3047e2fd_esp32p4.ipk": {
-   "size": 5294,
-   "sha256": "356937feaa147e8a2ade1176f8386f286d746034930be8abdabcb1f29ca5e214"
+   "size": 5292,
+   "sha256": "da3b43595c0da2531c1354c075569745d0fa90fa104caaec0f630e951f57b694"
   },
   "build/packages/bme680_0+4737ee8a_esp32p4.ipk": {
-   "size": 5616,
-   "sha256": "4a970ea70a56e98b657613b104dfee7afa174fa3b4ec61e21571e0c66c18332e"
+   "size": 5614,
+   "sha256": "b97471e8172388d1e6c9a800a3234785ac6ed805eaf4a5d8580e52fc15bd4918"
   },
   "build/packages/bmp280_0+841520f0_esp32p4.ipk": {
    "size": 4992,
-   "sha256": "4cc819e2081b065843e2b577539204d34962057ee93ffd9aec61e71c9f0a4d2e"
+   "sha256": "7e6fe7cc867ff6651f6836c0f1f41083544746adef599ba0f71666daf9a51750"
   },
   "build/packages/board-audio-aic3204_0+9774e4ee_esp32p4.ipk": {
    "size": 5482,
-   "sha256": "45e114aedc6e89ce0c2e0f3b3f411ea31c3be1bac4d27744efec62fb9512f07a"
+   "sha256": "11a848caf06d5b48457ea9c08b9b3baf19f3c5ca6553c14a4d58aa6497408d8d"
   },
   "build/packages/board-audio-es8156_0+5d46fe89_esp32p4.ipk": {
-   "size": 5492,
-   "sha256": "f217d1eb2e65bb47d8af8a90db95fe3aa33fa72fa6fa1eab66dfec84f8a31fbb"
+   "size": 5490,
+   "sha256": "3ce319daedb2bf559c1fd6f116b1627136a401ed6ef15cb682b5cab32c9fffa9"
   },
   "build/packages/board-audio-es8311_0+b5464d77_esp32p4.ipk": {
-   "size": 13394,
-   "sha256": "b4d8bd4a0c8334c21e16d44f039af951167618ff4c151b56a7e20e956644d065"
+   "size": 13392,
+   "sha256": "9eb9790f3601f461f629e72b7c18dfa309df2b0c87020b717eeb29fbac750425"
   },
   "build/packages/board-audio-es8388_0+0270d6a9_esp32p4.ipk": {
    "size": 9560,
-   "sha256": "b446f42822ac7f7a15b3f604487068b12394b7cd909939d473e249542a498379"
+   "sha256": "8279a29ebd11ef54b139f00d2dbe1913e3449bfa7eca1543810883cf635957c0"
   },
   "build/packages/board-audio-es9038q2m_0+f31501bd_esp32p4.ipk": {
    "size": 5754,
-   "sha256": "d1fb9613b6229be39287092c4b5d026cab3c8c79fb20c309538f9c78c4acdbb0"
+   "sha256": "6321cbc1ee42ecaf110d3dfc0cb95beeff9db15683eeb63d99a996ca392f9466"
   },
   "build/packages/board-audio-i2s_0+f0e6e84d_esp32p4.ipk": {
-   "size": 5120,
-   "sha256": "0e8348fa1397550468f6e20d817ab2d96e64db6f25558c69f656b8bade9c82ec"
+   "size": 5118,
+   "sha256": "5be268e93ce138e30ab158930f7d730413ada7efe481191c458af676dac71d3b"
   },
   "build/packages/board-audio-pcm5122_0+06d40fa4_esp32p4.ipk": {
    "size": 5744,
-   "sha256": "5831534ab5e4787c29a4ef8761320b8afdb2cdb3c3521081c7d10e50252f89b9"
+   "sha256": "987f30708255448038739de44bc347c824038595cb572feff8726babd78d2180"
   },
   "build/packages/board-audio-tas2780_0+17b9639e_esp32p4.ipk": {
-   "size": 5652,
-   "sha256": "4db15ddd6dbf00d29b5b4ab8a8ff2bc060c42961b97c422218c9c943119f4990"
+   "size": 5650,
+   "sha256": "485855b91d40487ddcf6b75be4c56c33404319c3a70af8647bc6232c05cb179f"
   },
   "build/packages/board-audio-tas5805m_0+e6e58049_esp32p4.ipk": {
-   "size": 6248,
-   "sha256": "57c86a875ad0ed345986907e384112e1da8a1fa52a316f197a79f45494c4ad94"
+   "size": 6246,
+   "sha256": "9c326874cfd434e9391a4333eedfbe20970c0ca0d095f22850002eefe1ef4404"
   },
   "build/packages/board-audio-tas5825m_0+ef3d2179_esp32p4.ipk": {
-   "size": 6264,
-   "sha256": "2cf1606a0477a036c5d4285c001a88b5d2d566463fa2570978966819ff6f62be"
+   "size": 6262,
+   "sha256": "b3c6c4dd671cbfd6b8e3abd36f459b7a30824d9a5ee151a385d3481f9c306542"
   },
   "build/packages/bt-audio_0+a899cb78_esp32p4.ipk": {
-   "size": 24172,
-   "sha256": "5630e4870082ae125ecc31fb0a284f985b4bf6e2f206b1e92d2272ddb07d0e84"
+   "size": 24166,
+   "sha256": "2413ed40ab72f6aefa861fd8c2632911b1d27d35bd9965c6f08bb4e459e440e0"
   },
   "build/packages/call-audio_0+d2980587_esp32p4.ipk": {
-   "size": 95990,
-   "sha256": "9e6f80198de9ca912209816492845ade6c2d7bf8f550b3535ab3c1130435ef6f"
+   "size": 95986,
+   "sha256": "6c365143b8bbcf50aa46e42706f00a200100d70cbdff4aedee7d80c42aaf32cf"
   },
   "build/packages/camera_0+5ca8337e_esp32p4.ipk": {
-   "size": 49378,
-   "sha256": "a8699749a4be5c89818f31e50a02d1496eade3586395dec25b62151113220781"
+   "size": 49384,
+   "sha256": "67c2679f85be2ee281f1d550319e086a1aec75f451645b0b012e3da0f144073e"
   },
   "build/packages/capture_0+6c4f74aa_esp32p4.ipk": {
-   "size": 14598,
-   "sha256": "0d7c494e553c3371f45012ebe44b7520435da784eba96add88daf8a1f2b5a884"
+   "size": 14600,
+   "sha256": "937bc0a9e560bd90a4499a2fac901790b1a2e0c284200734857be3e3b6c230aa"
   },
   "build/packages/ccs811_0+a1fdfd10_esp32p4.ipk": {
    "size": 4720,
-   "sha256": "92ed8fbdee8ca3b35160dc70326393e9432fb4e44d7a404d87da7fd73775312c"
+   "sha256": "3a24dadaf9d24d3538b9e31d8b78cbddbb60e4339d971bc9e152db45f9ca2070"
   },
   "build/packages/cert-store_0+d4baacf9_esp32p4.ipk": {
-   "size": 2324,
-   "sha256": "c91e07f31bf6a258f7ce9d58371948e23ca5db45b60ae4c7645d359d36c30cb2"
+   "size": 2326,
+   "sha256": "e98b4a174c4edd7231f285d00c0f3326476dac16926a1c9656ea69123ca2f0a8"
   },
   "build/packages/cert-store-ui_0+906d47e5_esp32p4.ipk": {
-   "size": 39952,
-   "sha256": "dd1e7c48b31d53120d1dea87aa0dc2b8403fde9c54c07dd6925ac2fe4229ad36"
+   "size": 39958,
+   "sha256": "5a8636558315807a28b9c6be2d30341899f85e190db54b191bacfc017c05b5f8"
   },
   "build/packages/codec-flac_0+8d7c74c8_esp32p4.ipk": {
    "size": 2134,
-   "sha256": "76f8dd1fa90cb4554bd45ea7da14d09fd16533d83328522ef26a108829d49dc1"
+   "sha256": "8304f92ac92e6a8efb1449cd317b0aab7af7b4a7f898f109aebddb283cdedbcb"
   },
   "build/packages/codec-mp3_0+ce48f6e4_esp32p4.ipk": {
-   "size": 2144,
-   "sha256": "820aad103a630739c71760263b4fac417f4588d2fc6afc93ab97b5517fccac38"
+   "size": 2146,
+   "sha256": "0c1ffc063f2de6d16b2b6f897120bfb5bcd9ea792e0af8a643ae1f24fda74eb9"
   },
   "build/packages/codec-opus_0+02356dac_esp32p4.ipk": {
    "size": 2136,
-   "sha256": "1c0c55a54eff11e554d406745aa87981839d958fae374e25b26d66d982672b32"
+   "sha256": "10fc50a0acd2d296d44bac07b32a917648e11c277b30d22ec1e24e947af8abf4"
   },
   "build/packages/codec-wav_0+b8a28195_esp32p4.ipk": {
    "size": 2148,
-   "sha256": "fbd8269fd2558194f9c747e4a3b2d69af065fb640c1b93d2faa8640f5ad6083b"
+   "sha256": "d3f5b531555a96bb2b1be17f4c2938dac52e6b67ec7f565e0bc6b203f7c99e6d"
   },
-  "build/packages/comp-adc_0+0de32d51_esp32p4.ipk": {
+  "build/packages/comp-adc_0+72b39121_esp32p4.ipk": {
    "size": 3810,
-   "sha256": "95f387910d9503e17ff9babc8bc58d4301ffb8f29186405ef72e1c6ef4ba43c5"
+   "sha256": "ed65a47bc9fc0dc2becbfb14d5cd243b812fa679fdc5c50680cf8bb6dd79b9af"
   },
-  "build/packages/comp-ads1115_0+9de8199a_esp32p4.ipk": {
-   "size": 3488,
-   "sha256": "dceca47ba96d739df4bd3a531734dee0c87b3493ef44e98d27e81e3f85b6ff29"
+  "build/packages/comp-ads1115_0+41872c37_esp32p4.ipk": {
+   "size": 3490,
+   "sha256": "17ea4c1625e051b159942456cee8202a8220a5f3ec797521fb9f401fda07a27b"
   },
-  "build/packages/comp-ads1xxx_0+73d1413e_esp32p4.ipk": {
-   "size": 900,
-   "sha256": "b951a3f5db534a473bf32f45aec303d4ddc27e43275ce3dc3dafd00f3631d968"
-  },
-  "build/packages/comp-aht10_0+b4eda616_esp32p4.ipk": {
-   "size": 3026,
-   "sha256": "98aa222c23b4e56ad5efb408c0292fa65aa251b827cd89d42b0c53a280689042"
-  },
-  "build/packages/comp-aic3204_0+70319721_esp32p4.ipk": {
-   "size": 2404,
-   "sha256": "6f87eedb7091dc91fad279b0ec1f33649a92a42809f9c30976d35024113e5c33"
-  },
-  "build/packages/comp-api_0+e91df849_esp32p4.ipk": {
-   "size": 58128,
-   "sha256": "2ecffcaec06d530f4b6602e16fa9bac4147da01b450cb2a2cabac2ef9a7d43e0"
-  },
-  "build/packages/comp-audio-adc_0+73d1413e_esp32p4.ipk": {
+  "build/packages/comp-ads1xxx_0+845b3cc7_esp32p4.ipk": {
    "size": 902,
-   "sha256": "1b60d8288e011cdbff595c2dc2288c9daa9f9340806e272f19eae551cb430361"
+   "sha256": "4af175060a40d49f74f3ee8a3451758f355d54bdf45cf8a0edacf4cbfca0c64e"
   },
-  "build/packages/comp-audio-codec-flac_0+47e6af49_esp32p4.ipk": {
+  "build/packages/comp-aht10_0+73350862_esp32p4.ipk": {
+   "size": 3028,
+   "sha256": "9cfb190146f8223ec35b1df9fd200d4d448f5bd3f1ccd71e044003b3ca7c07fa"
+  },
+  "build/packages/comp-aic3204_0+59e2feff_esp32p4.ipk": {
+   "size": 2406,
+   "sha256": "3e8df47ca009fc44056b5466bf54aa54a623c53e1d6d25449fbd1403de3d5675"
+  },
+  "build/packages/comp-api_0+52ae9c20_esp32p4.ipk": {
+   "size": 58176,
+   "sha256": "5ac5838d0252c93008cbcdfe6df5d872407314213377dbf08ebf25caefcaa8de"
+  },
+  "build/packages/comp-audio-adc_0+845b3cc7_esp32p4.ipk": {
+   "size": 904,
+   "sha256": "0e73ecf4ceb7c374c701091f9c21daa4ab2b49b421de03ef631c9099f2c89052"
+  },
+  "build/packages/comp-audio-codec-flac_0+89114c4e_esp32p4.ipk": {
    "size": 2038,
-   "sha256": "117e9bf6d984bcacd2cf8652bf478d129d0c4d557dfb63d537fcf8df1793decb"
+   "sha256": "6f1accb7173d1c2636b4a18e06e9f8f2bb254a9bd50affa82d0236f36e6683e0"
   },
-  "build/packages/comp-audio-codec-mp3_0+1eddb68e_esp32p4.ipk": {
+  "build/packages/comp-audio-codec-mp3_0+8ac55848_esp32p4.ipk": {
    "size": 2126,
-   "sha256": "bc0c59115465ce5d52816fc9113d39dd30205e3aa2ae1958f8c1b525d9e71bcf"
+   "sha256": "4255a7702eaeee69d0098d9060dcd4366459d75d89b292ebf4e7ee0d87aef798"
   },
-  "build/packages/comp-audio-codec-opus_0+fbacaba4_esp32p4.ipk": {
-   "size": 2592,
-   "sha256": "ad0a04401e29a08eb3e51bb1632c78e76edcc076352e516056dc818f524c5791"
+  "build/packages/comp-audio-codec-opus_0+6ef9b98b_esp32p4.ipk": {
+   "size": 2594,
+   "sha256": "17e99a987dc8a41b21d9a239ccdb4856d7af75c59f8991669292168d1405cc79"
   },
-  "build/packages/comp-audio-codec-wav_0+7d73552f_esp32p4.ipk": {
-   "size": 1928,
-   "sha256": "afc2690dd1f17bdc1fa40924bab077348bda7406914e67bb653b35363248e48d"
+  "build/packages/comp-audio-codec-wav_0+ccd8bd1d_esp32p4.ipk": {
+   "size": 1926,
+   "sha256": "e269c5ea56e92147b26359520ddebc12be87a03b18f6bfb39ef5246a8ce06e11"
   },
-  "build/packages/comp-audio-devices_0+7116b42c_esp32p4.ipk": {
+  "build/packages/comp-audio-devices_0+e6f664bc_esp32p4.ipk": {
    "size": 14132,
-   "sha256": "6407013bf7b27ca370ee24afd907e67fc71159e23a7966d107fd25194c7c6c48"
+   "sha256": "8deff99600a7e7c848d8422ccbe64cc525d172f4f3351ef94e0e440503d0c772"
   },
-  "build/packages/comp-audio-port_0+574a8dfe_esp32p4.ipk": {
-   "size": 2250,
-   "sha256": "5f490136874dde9089446fac4722c28bef635daa748c111a9d709452cbc71e8a"
+  "build/packages/comp-audio-port_0+7690b795_esp32p4.ipk": {
+   "size": 2252,
+   "sha256": "4365ebf76b250002062f5ca43ab23ce28c2fd2d84c2b3e2cf733dedf133c588e"
   },
-  "build/packages/comp-avi_0+a5955093_esp32p4.ipk": {
-   "size": 22936,
-   "sha256": "99ef3d983800ecb30ae7437bb43200c52191a78755d5e4cf9ea988cc8f0cb891"
+  "build/packages/comp-avi_0+16ec96c7_esp32p4.ipk": {
+   "size": 22938,
+   "sha256": "f74183efbed6bfc4f0d72039b286c7d23642ebec5faf1c90732091f097f1e518"
   },
-  "build/packages/comp-bh1750_0+d5ff8afe_esp32p4.ipk": {
-   "size": 2986,
-   "sha256": "4bf27505c7d2019f245a666e9bd06a796f4fdd2eb5523e3fc954a30ad5593f67"
+  "build/packages/comp-bh1750_0+a3d6bbd1_esp32p4.ipk": {
+   "size": 2988,
+   "sha256": "1d964972808007bed95a7fe94741db2f9d4abe3660311b4bc8fe849fcea0b968"
   },
-  "build/packages/comp-bme280-base_0+b950f8ea_esp32p4.ipk": {
-   "size": 4022,
-   "sha256": "e92dd28fc43f4528d63de93209a9752b4a7eb45afe6b37f4451d65ac8755d829"
+  "build/packages/comp-bme280-base_0+2575455b_esp32p4.ipk": {
+   "size": 4020,
+   "sha256": "6d0962f5557da8462f174e51cd90d26b418bc638fdd1863df18c5787805f1f62"
   },
-  "build/packages/comp-bme280-i2c_0+31f952c7_esp32p4.ipk": {
-   "size": 1782,
-   "sha256": "438988c2acca4bb482e663fb2b17710fbf57f08a3ca6eaba7bf3014a3a7f4fdf"
+  "build/packages/comp-bme280-i2c_0+612a697d_esp32p4.ipk": {
+   "size": 1784,
+   "sha256": "cf716f7711e80872d4841cbe014e27b9453827da5f7410c9f247fdfc348eba3b"
   },
-  "build/packages/comp-bme680_0+f7539bf2_esp32p4.ipk": {
-   "size": 4738,
-   "sha256": "2548a50c942086c45eea417051ef93ee1b3a0f10c69fdee461d8fa6608ef602c"
+  "build/packages/comp-bme680_0+a9efbba4_esp32p4.ipk": {
+   "size": 4736,
+   "sha256": "1a64592a15301d39d297f867120e911909f157f26b4f23ff82bd717b74408c46"
   },
-  "build/packages/comp-bmp280-base_0+e04ba96e_esp32p4.ipk": {
-   "size": 3578,
-   "sha256": "8bf5173a61988186d008d2bbe4074d4124297d8d8ce4c9c882a8a23188091ce5"
+  "build/packages/comp-bmp280-base_0+38855547_esp32p4.ipk": {
+   "size": 3580,
+   "sha256": "ad2350ab2df186b6d6d5a439e0ae358ce97e9547ddb5678f00562ca6f0eec52a"
   },
-  "build/packages/comp-bmp280-i2c_0+22cac645_esp32p4.ipk": {
-   "size": 1778,
-   "sha256": "1e9e690b347625d974a744adf52b309df196cf7eaaaee93f79ce85009a6b85fc"
+  "build/packages/comp-bmp280-i2c_0+a38d5cac_esp32p4.ipk": {
+   "size": 1780,
+   "sha256": "25d4c5735676a92ff795e4dbeec16d5760fabf891d84fe17e4ff11c240da9128"
   },
-  "build/packages/comp-boot-announce_0+a24ed5cc_esp32p4.ipk": {
-   "size": 2886,
-   "sha256": "ca17c0be6c2d4bd86758f68b41bfb8bcee275308471c4aa0da71f2080e3c7695"
+  "build/packages/comp-boot-announce_0+5eca9c2c_esp32p4.ipk": {
+   "size": 2906,
+   "sha256": "98ab0b4351b69ad585bf607af4fe45892703d1d7362196d731ee1f2d7ff3112b"
   },
-  "build/packages/comp-browser_0+73d1413e_esp32p4.ipk": {
-   "size": 918,
-   "sha256": "5f0d7fd5c67cf5c6b8132f8281c6e2c5e70da0b6a25dc92b2fc27f1cbafee13a"
+  "build/packages/comp-browser_0+845b3cc7_esp32p4.ipk": {
+   "size": 920,
+   "sha256": "2744281cd62d537326a346bb1369a7f1b53386991c8be51043379a3e2ed01254"
   },
-  "build/packages/comp-bt-host_0+fbbedcd9_esp32p4.ipk": {
-   "size": 4634,
-   "sha256": "d47f7207490e2b580e351e6786a56f7c217e0aade9060c5c74d6f069fe94e55c"
+  "build/packages/comp-bt-host_0+d2f8f1d6_esp32p4.ipk": {
+   "size": 4632,
+   "sha256": "c10edffde02be9b66a7d4609f161afcc478c8ccff58a820981aa5f70ce72e583"
   },
-  "build/packages/comp-bt-offload_0+e148580d_esp32p4.ipk": {
+  "build/packages/comp-bt-offload_0+3677e393_esp32p4.ipk": {
    "size": 26948,
-   "sha256": "dc61d23fa6674a6e854df4c6ff811e0239dd0188417380fcfb3b14a2108a6f14"
+   "sha256": "bf2fd7ae44b00f4be22ebf1e2db5064b336b5c97c65f1b03db43d1406befaa78"
   },
-  "build/packages/comp-bytebuffer_0+73d1413e_esp32p4.ipk": {
-   "size": 906,
-   "sha256": "284d56959df67071fb8335f2317d57e5ac513a0424983c72ed1e186f5d5cf30c"
+  "build/packages/comp-bytebuffer_0+845b3cc7_esp32p4.ipk": {
+   "size": 908,
+   "sha256": "b2d4f394b291055a9200049f96522eddda10189370c8382e1ee7619dd4620f00"
   },
-  "build/packages/comp-camera_0+b405efcc_esp32p4.ipk": {
+  "build/packages/comp-camera_0+ea7e6998_esp32p4.ipk": {
    "size": 3694,
-   "sha256": "5192f242c27d0645d265445c3d82d01767f835ab8bb1d7a922bc7339ecfb745a"
+   "sha256": "96c3490d6cd3f5a3601e2543b27a79d765a5c65dcd049f4f6c214411d5fdab9e"
   },
-  "build/packages/comp-ccs811_0+91c013e5_esp32p4.ipk": {
+  "build/packages/comp-ccs811_0+32c155a3_esp32p4.ipk": {
    "size": 3916,
-   "sha256": "182fe06910e4786a80118f356f2ebf84c56c3bfe2a984522c2663680919b9497"
+   "sha256": "c2c190af24d3b9a7ffce15c0feeec3df76f9c4c54614960516583869a31f714e"
   },
-  "build/packages/comp-cert-store_0+99410253_esp32p4.ipk": {
-   "size": 9694,
-   "sha256": "4c1fa5c6ba3bd73944df97ba1ce1f16e6934e6e4934d3ced70edf876c406cb67"
+  "build/packages/comp-cert-store_0+44e62181_esp32p4.ipk": {
+   "size": 9692,
+   "sha256": "52e21da6018b1938e418f64f7d5de47daf0ed3491f2fbf5e7e82dfaada8a65b6"
   },
-  "build/packages/comp-debug_0+1d5f9794_esp32p4.ipk": {
-   "size": 5484,
-   "sha256": "e712ac2530336bbcfb6b12eeca0732b964215550043f60468e858ca48a528d72"
+  "build/packages/comp-debug_0+90d90248_esp32p4.ipk": {
+   "size": 5482,
+   "sha256": "07566d43b36fb56f7e804e830a4e7f241c3091c087503b623223b95a5d10b4d9"
   },
-  "build/packages/comp-display_0+73d1413e_esp32p4.ipk": {
-   "size": 912,
-   "sha256": "2c6d5bf6efa8641bad4523aa617bd6a3f831fa88df674f27c1d5e5d4b401cd39"
+  "build/packages/comp-display_0+845b3cc7_esp32p4.ipk": {
+   "size": 914,
+   "sha256": "c6e64261a416da72feca2c61db0eea220995c8c438ec471f4850a8c48e3f154d"
   },
-  "build/packages/comp-emulator_0+7617cad4_esp32p4.ipk": {
-   "size": 24000,
-   "sha256": "af5f2064d0da8fbddb47bf8b346d71137cda9733dfa1ffb8a8aa020324d3493d"
+  "build/packages/comp-emulator_0+42b56db0_esp32p4.ipk": {
+   "size": 24002,
+   "sha256": "42bdddb6cc51fe6b7b788629ce9c3a86343e6310a5df7070ba29480e698f93d5"
   },
-  "build/packages/comp-ens160-base_0+1e31209c_esp32p4.ipk": {
-   "size": 3276,
-   "sha256": "81dd1ce0eac9787dd27c5049a68cb9c95531c2345e3c775a6517efe2e5b16953"
+  "build/packages/comp-ens160-base_0+de328f97_esp32p4.ipk": {
+   "size": 3278,
+   "sha256": "37e8fa481540ca37cc2dc91504d8614705c19c7e2b8ce7431b6e03ba0e340fa4"
   },
-  "build/packages/comp-ens160-i2c_0+181a57b9_esp32p4.ipk": {
+  "build/packages/comp-ens160-i2c_0+189af20b_esp32p4.ipk": {
    "size": 1768,
-   "sha256": "895c678223eb1000aa550c46c109345f02f7c1fd3641d654cd31136abc160aab"
+   "sha256": "5d716120f2412897b35a82956928ac7f566a656f82167a5c74c88ce433da9103"
   },
-  "build/packages/comp-es7210_0+0657dff3_esp32p4.ipk": {
+  "build/packages/comp-es7210_0+21f7204a_esp32p4.ipk": {
    "size": 3038,
-   "sha256": "8618c6f7890f500e91ef116baf574b25378a9fce57bcc3f6efbeb1868fb18a87"
+   "sha256": "2e7193eab6277e9d0bd41ef8ec88c0ff05baa90fc0c61fb7d9da6657a26c20b2"
   },
-  "build/packages/comp-es7243_0+b22035ee_esp32p4.ipk": {
-   "size": 2210,
-   "sha256": "6788ed72e7db637bf81aada73aed19bf3d56dd0b1c4f157949d77f8f0afdf2cb"
+  "build/packages/comp-es7243_0+9ffd3f3d_esp32p4.ipk": {
+   "size": 2212,
+   "sha256": "b554c06b5906ede1c8fd468feacdf2067e79b09fc11d4105ba4cc4cbc92766c1"
   },
-  "build/packages/comp-es7243e_0+e6718bd4_esp32p4.ipk": {
+  "build/packages/comp-es7243e_0+6c16f188_esp32p4.ipk": {
    "size": 1976,
-   "sha256": "2f61704c557f5ae0e01add48354a01e8c630147851b9ce8ddfe2981c74c36af0"
+   "sha256": "24047300af8961009af485e84f2ded8e01c017f872bd62cf67968eadd8f4e23f"
   },
-  "build/packages/comp-es8156_0+88190f03_esp32p4.ipk": {
-   "size": 1918,
-   "sha256": "30a6d7f5a44acb7b9f6e94faa62632b763e4bcd6d1a1555a503fc3658e5276e8"
+  "build/packages/comp-es8156_0+09b8c7f1_esp32p4.ipk": {
+   "size": 1920,
+   "sha256": "97e3fedaa97f5d9bcf80ad4ae01e9985a9c6eaf778efc5c1f6076af5f504dbe5"
   },
-  "build/packages/comp-es8311_0+09c01ad3_esp32p4.ipk": {
+  "build/packages/comp-es8311_0+eabcfab4_esp32p4.ipk": {
    "size": 3414,
-   "sha256": "89e0a191005396e037e5aca9f53e203464cfd7f3d3bc7b961fb5b82a74513f27"
+   "sha256": "c8c1bd164107f9e55c23953455b26c3672d37c765751896ccb94d3669f40f148"
   },
-  "build/packages/comp-es8388_0+9b562264_esp32p4.ipk": {
-   "size": 3426,
-   "sha256": "0ec57b132a3f3103ab67e82631644e957e4143452564162e458041683a1f9979"
+  "build/packages/comp-es8388_0+048a8fb9_esp32p4.ipk": {
+   "size": 3428,
+   "sha256": "12fa4aac4379c69792e697affd4a262656795e5348f193de6bd9e67c3fc49407"
   },
-  "build/packages/comp-es9038q2m-katana_0+e1e2817c_esp32p4.ipk": {
-   "size": 2734,
-   "sha256": "b25f11cd0d9e6005a15d1a54edc1896e342d1c0a5db4150df55be2a70cda3b9a"
+  "build/packages/comp-es9038q2m-katana_0+c72b82bb_esp32p4.ipk": {
+   "size": 2736,
+   "sha256": "30d351f6fb7368f6165e2182aa4c01bec46c40278b6e19fd5129a1619f425aa1"
   },
-  "build/packages/comp-esp32-hosted_0+d33ae64e_esp32p4.ipk": {
-   "size": 30584,
-   "sha256": "164855e7345300daac055686c1edae65e1bb9b076b40e6192d28d01fdd262cff"
+  "build/packages/comp-esp32-hosted_0+4c7ff440_esp32p4.ipk": {
+   "size": 30644,
+   "sha256": "7bde44a70582e1e6f45b462c21efab5612a566319b7732ec94d30beb3692eb6d"
   },
-  "build/packages/comp-esp32-rmt-led-strip_0+9106f2b7_esp32p4.ipk": {
-   "size": 3610,
-   "sha256": "bc42362335aec3887d6e6ce49bea5f72e250fe429daddc08f7eb317632cbf5a1"
+  "build/packages/comp-esp32-rmt-led-strip_0+bf9cc006_esp32p4.ipk": {
+   "size": 3608,
+   "sha256": "7fae08ebc43d0f3b7bc8c2c75a554897bfe59567685c93b6832689e4facffff3"
   },
-  "build/packages/comp-ethernet_0+246b3bf1_esp32p4.ipk": {
-   "size": 12142,
-   "sha256": "1489bd821f9c98476dd127b0ed92d95878f7bb3573994efd9e027a4be1baa5e0"
+  "build/packages/comp-ethernet_0+74756b17_esp32p4.ipk": {
+   "size": 12130,
+   "sha256": "af48d011e888cd82609347f3db51dc6b64462379d65b18498ff54657f287bb65"
   },
-  "build/packages/comp-fixed-containers_0+73d1413e_esp32p4.ipk": {
-   "size": 916,
-   "sha256": "8dde688f2f264fde1006df0a55ee5a8f6a010067823696afd1f085a1d6af2469"
+  "build/packages/comp-fixed-containers_0+845b3cc7_esp32p4.ipk": {
+   "size": 918,
+   "sha256": "287791356d48e55d3dc7c28bc52f65f1ef803e2d2d755c29ce28aa11392b9550"
   },
-  "build/packages/comp-font_0+af66926a_esp32p4.ipk": {
+  "build/packages/comp-font_0+9260d162_esp32p4.ipk": {
    "size": 2788,
-   "sha256": "9be840df97ef89d226655719ee25491a615ab5e24e9862d033137352b28bd481"
+   "sha256": "89d61f6d95002ca80ffa8e7db979726ec97e3cd995f74f8e43ec3fa89f0946e2"
   },
-  "build/packages/comp-ft5x06_0+d2cffdfe_esp32p4.ipk": {
-   "size": 2972,
-   "sha256": "fa093d74f98df0875ca1f503adf7c7ca4ed5e96aff6740a90b451e24d6694a29"
+  "build/packages/comp-ft5x06_0+724c47b1_esp32p4.ipk": {
+   "size": 2974,
+   "sha256": "e694a48207f38c310557e865adde68395db04758af0c666a8fa068e7e3348207"
   },
-  "build/packages/comp-ftp-client_0+7ed2a49d_esp32p4.ipk": {
-   "size": 15596,
-   "sha256": "43212e443a58400bf86becbf68a6768d1d16ac235b0fe473217c85bfc06d2cd0"
+  "build/packages/comp-ftp-client_0+d113b4a9_esp32p4.ipk": {
+   "size": 15626,
+   "sha256": "6e8020336a7065c20fd2ee84bd90caa3426ff13bef96bc9e90157ca3f0698747"
   },
-  "build/packages/comp-ftp-server_0+c4196d4f_esp32p4.ipk": {
-   "size": 14682,
-   "sha256": "377a3b568205b4076114ce4919e16f4ca08229621b676f53e61e4711fae75482"
+  "build/packages/comp-ftp-server_0+40ac383d_esp32p4.ipk": {
+   "size": 14684,
+   "sha256": "bc06a04d0a43c2801d3f19f9043bc209d05ace096e3a45c43d61ec732eab25ec"
   },
-  "build/packages/comp-gpio_0+6f4b70ce_esp32p4.ipk": {
-   "size": 2840,
-   "sha256": "c8a2433b342f652dd2d21cce32fe84542efe7dbca9e9d31b3b737b7842708bb0"
+  "build/packages/comp-gpio_0+bb29c5d5_esp32p4.ipk": {
+   "size": 2842,
+   "sha256": "90dc04b8c0f6f6d9b2c1bf5e648848b83d0a571c9b3128dc1c3275bd0fb18cdb"
   },
-  "build/packages/comp-gsl3680_0+53898b65_esp32p4.ipk": {
-   "size": 33708,
-   "sha256": "d225db73d2f9f929662160bda33c54e855425862ff3ad8b649c62e2cd5e10a86"
+  "build/packages/comp-gsl3680_0+afb1bdbc_esp32p4.ipk": {
+   "size": 33706,
+   "sha256": "7abf102c881e638f563bd702bbe32d1ce4f7cf79d49187b07b8180110f862fb9"
   },
-  "build/packages/comp-gt911_0+451e77ae_esp32p4.ipk": {
+  "build/packages/comp-gt911_0+2558beec_esp32p4.ipk": {
    "size": 3062,
-   "sha256": "f5680d1c9887336aeb4b213fa4eb5622bbc6420939db69bc6b41b8aac007d459"
+   "sha256": "3f9810f6c7444c21b5471fea73422b06c9893505c548308bb6ec06cc2f8290c6"
   },
-  "build/packages/comp-hdc1080_0+eff1bbdb_esp32p4.ipk": {
-   "size": 2464,
-   "sha256": "76625d8df94d3923c24c70cd89d6ff8d6d51392f179cdab97cc478df9aab1925"
+  "build/packages/comp-hdc1080_0+b2ced65a_esp32p4.ipk": {
+   "size": 2466,
+   "sha256": "ac12425c08f958c67cc0cbbaf4ed3fb51b871ba1efc767358c9ecefab1ab802d"
   },
-  "build/packages/comp-hid_0+d805a293_esp32p4.ipk": {
-   "size": 57416,
-   "sha256": "4ec9608c77e026e37a4c61cf7cddf46fd65e640809f387f8aac4244b458bc291"
+  "build/packages/comp-hid_0+bec284c2_esp32p4.ipk": {
+   "size": 57414,
+   "sha256": "cd8dbef38b704602f1416ed7051c836b8f69e9db5a5e36f802b1202d31ac94ba"
   },
-  "build/packages/comp-hmac-sha256_0+1c330c72_esp32p4.ipk": {
+  "build/packages/comp-hmac-sha256_0+c494b160_esp32p4.ipk": {
    "size": 1470,
-   "sha256": "45408a3c612350e23bda82882a6bf9d41e4246d110dd4c97e481437a1000d7a3"
+   "sha256": "0c54785bd8efaf8e7977ad2a5467d9bede1d366578ec54511be519e042ebdc2e"
   },
-  "build/packages/comp-homeassistant_0+f92e62f9_esp32p4.ipk": {
+  "build/packages/comp-homeassistant_0+7570599b_esp32p4.ipk": {
    "size": 1794,
-   "sha256": "6a4c710bef1e733f764a8178786b66b3bdcd273c0e6c850c577982979338d4ad"
+   "sha256": "b59a9cfd78f9813c5a6ee8d3b09b07e3e240d8d986a61869514bd219238ca4de"
   },
-  "build/packages/comp-htu21d_0+c3c9c840_esp32p4.ipk": {
-   "size": 2846,
-   "sha256": "4e0f4b1310a70e649159402461ed6fbdd4807da327e3853de6cd40238546f873"
+  "build/packages/comp-htu21d_0+32f2406a_esp32p4.ipk": {
+   "size": 2848,
+   "sha256": "6a668edf031c435bd9c5c18540c68f9a078545364b7114abb9074b0163953b6d"
   },
-  "build/packages/comp-i2c-device_0+7659b5f7_esp32p4.ipk": {
+  "build/packages/comp-i2c-device_0+44984207_esp32p4.ipk": {
    "size": 1378,
-   "sha256": "5555b96cfb1c509be8216b36e108f8a53304abd339d2c3537c7cbadd09eece1f"
+   "sha256": "850ed4d561014ba23a8464d643d9f168346374d25150f36b8e3800163d4f7a8b"
   },
-  "build/packages/comp-i2s-audio_0+376ba8d3_esp32p4.ipk": {
+  "build/packages/comp-i2s-audio_0+b70e423f_esp32p4.ipk": {
    "size": 14646,
-   "sha256": "5a7096d2509d5d02b3df80a8b902819d070990d4712787f88d32bae04de042cc"
+   "sha256": "083e82609490700a5df53902e759821e784bd0def5499bcdb1ee0df04b5ef470"
   },
-  "build/packages/comp-ina219_0+ff3b94e3_esp32p4.ipk": {
-   "size": 3152,
-   "sha256": "17aff33f7e6d3846db0c67f184983a917d0ce68c118c93c7bf2895ee31188a37"
+  "build/packages/comp-ina219_0+25fd25cc_esp32p4.ipk": {
+   "size": 3154,
+   "sha256": "8bda87e2c1e9c3c10538b979f2ae6f6870d8a3fe2963ea6fec6ee4212c7c7126"
   },
-  "build/packages/comp-ina226_0+6b0c2f2e_esp32p4.ipk": {
-   "size": 2724,
-   "sha256": "3cfe6fe51bdec6b2c0588839c4fb74f25e6200a9c1f455c9a59ee3719b02fa2d"
+  "build/packages/comp-ina226_0+d271ac3a_esp32p4.ipk": {
+   "size": 2726,
+   "sha256": "b12f8f3826595b4d722b36ae198b260d15105c228817d39c41a4e0d58444095e"
   },
-  "build/packages/comp-internal-temperature_0+e96620b0_esp32p4.ipk": {
-   "size": 2134,
-   "sha256": "17f4c21792125b7e8bf98130f53fcb58eaec8f1e2ff98bac910da9956533710e"
+  "build/packages/comp-internal-temperature_0+229d4938_esp32p4.ipk": {
+   "size": 2136,
+   "sha256": "0d00df3539204cd70bbbdf3fefec6f064e451ce8810528248974ce9b3c0a5023"
   },
-  "build/packages/comp-interval_0+19ebc84d_esp32p4.ipk": {
+  "build/packages/comp-interval_0+037a8cc3_esp32p4.ipk": {
    "size": 902,
-   "sha256": "561effcd1cc3195e25c8959b5c0ff23adc67cbf4fda8869efae1122e586a6dee"
+   "sha256": "9f93eb208b7527169136bc9ecdc859d26d895cecffaeb13525d6a974c7df3e82"
   },
-  "build/packages/comp-ir-remotes_0+2546b072_esp32p4.ipk": {
-   "size": 21322,
-   "sha256": "cb9641d783a89a71785d1a4029fa364720be3561e01f3038ce856a2a6ec42cfd"
+  "build/packages/comp-ir-remotes_0+297c88ca_esp32p4.ipk": {
+   "size": 21320,
+   "sha256": "4da4e06b7f0686b7699f576ca5f7c50691dc1b8637a1352459e9597113b6a094"
   },
-  "build/packages/comp-irtoy_0+5319d0d4_esp32p4.ipk": {
+  "build/packages/comp-irtoy_0+6143334f_esp32p4.ipk": {
    "size": 4608,
-   "sha256": "c09edda7cb4c9004cc83eafc9fe0ae7346e90851aedabb0ecf21f9ab720dcf26"
+   "sha256": "2d6c28c7cddece68ab288d490f25deb4cad830d23a12538522c3aeca3f6a1127"
   },
-  "build/packages/comp-key-provider_0+f890df44_esp32p4.ipk": {
-   "size": 1186,
-   "sha256": "0cca5cc427d699bac2fcf37172a851d5a0b27c03af3e0990e7ef2ed4373cc61c"
+  "build/packages/comp-key-provider_0+2bedb73b_esp32p4.ipk": {
+   "size": 1188,
+   "sha256": "1c8a0b08e8afe8354b064d556f853f07db3331c7686354e0e7cc747bc935b8c8"
   },
-  "build/packages/comp-keyboard-layouts_0+469f31e4_esp32p4.ipk": {
+  "build/packages/comp-keyboard-layouts_0+32fe39ff_esp32p4.ipk": {
    "size": 20108,
-   "sha256": "9acba88b9160287d10811bd537eaaf6ce0bb324be806bf3160ba08c8ba8b1b4d"
+   "sha256": "6f1297ec52b7a3287e3c783cce1babace97bd53b22e91b86c00ba0eed44261c9"
   },
-  "build/packages/comp-ledc_0+19dc87ef_esp32p4.ipk": {
+  "build/packages/comp-ledc_0+7f2b23a1_esp32p4.ipk": {
    "size": 3458,
-   "sha256": "324f5086898f4cb50a9d60301f87491478146b2bf3e3161dc4d532905a383de1"
+   "sha256": "1156769d31034a5f1f729fcff72eecbbcfeea898409a0f2a08e5b87533c0706b"
   },
-  "build/packages/comp-ltr390_0+13abb198_esp32p4.ipk": {
-   "size": 2938,
-   "sha256": "76762cd9753fdc9c19df2f215420b43c4bfd97bca6110a04593da54a4aaa1b71"
+  "build/packages/comp-ltr390_0+bd947e0f_esp32p4.ipk": {
+   "size": 2940,
+   "sha256": "908daaa4ccb82879ae647003f2748df3c0f3320dd782ea0949b9fdb8b46d1ed9"
   },
-  "build/packages/comp-lvgl_0+0e8c1a8b_esp32p4.ipk": {
+  "build/packages/comp-lvgl_0+886ef5e4_esp32p4.ipk": {
    "size": 50324,
-   "sha256": "37441a2d21dd9123d164a983cc789c43bb37a982edea4462d24f862478e67d47"
+   "sha256": "051453a9dbb8534d9ca7a2a8477ebea0d2f68f99aa07a0d31bfbe9e69f9c8439"
   },
-  "build/packages/comp-max44009_0+a7cc0d2a_esp32p4.ipk": {
-   "size": 2502,
-   "sha256": "26f4f1bb1c6fe523c759c157016765d8f974d57e6eea0e5e046c6724a5ba2215"
+  "build/packages/comp-max44009_0+2cfa5a88_esp32p4.ipk": {
+   "size": 2504,
+   "sha256": "ebc40a02ca49d9e14f5cbc2d49e8d08a13b0e72ab4e01f5d475dce2f355f9dd4"
   },
-  "build/packages/comp-media-player-controls_0+a618642d_esp32p4.ipk": {
+  "build/packages/comp-media-player-controls_0+ebf69998_esp32p4.ipk": {
    "size": 16574,
-   "sha256": "e7130e0f1ee8ea7226878e11cc10b3fc842a107c8f7df5841f9592b3e54f08cd"
+   "sha256": "70574205fd59677288a8cccf820b6a4323896bd4454bcc5ba3467c7b85a20e7b"
   },
-  "build/packages/comp-media-player-extended-api_0+83bc2ae0_esp32p4.ipk": {
-   "size": 9458,
-   "sha256": "66abe02ee00fd24cb514ef5ad5007de7c7d451467d22b98a3991601f9d6a3adc"
+  "build/packages/comp-media-player-extended-api_0+fe3e0ede_esp32p4.ipk": {
+   "size": 9456,
+   "sha256": "624546f9f621fe84ecbf760a5d27288b8c85d6c019de3e12368569d9fad30767"
   },
-  "build/packages/comp-media-player-pictures_0+270f0e34_esp32p4.ipk": {
-   "size": 10406,
-   "sha256": "eebc3f87c367ef297e426ac5be6fa32dc86d673677702deded36661cb0f11138"
+  "build/packages/comp-media-player-pictures_0+99082406_esp32p4.ipk": {
+   "size": 10404,
+   "sha256": "a46a395d5f7858314db560e5d41602a0dc55070fb10785d9eeef46e447c62119"
   },
-  "build/packages/comp-media-player-queue_0+6b0b80bc_esp32p4.ipk": {
-   "size": 8576,
-   "sha256": "a50cbbac606c6a2e2706413b733d81c0624dbc96c4cd5cf101102d5b2984b3c9"
+  "build/packages/comp-media-player-queue_0+10712777_esp32p4.ipk": {
+   "size": 8574,
+   "sha256": "dd359122f3596a5defe39723d707b949abb5d6a466b2ebb75de77d117c623124"
   },
-  "build/packages/comp-messenger_0+4c5c0a42_esp32p4.ipk": {
-   "size": 73744,
-   "sha256": "741359ce2fb5eff764373a8c1911d9f7d98a85ce55716a26e37761ab43cbfd81"
+  "build/packages/comp-messenger_0+14ca9c3b_esp32p4.ipk": {
+   "size": 73820,
+   "sha256": "bf990d42c0308125c87c80250020dcb545312da76e31eeba0d216352e2ae5d57"
   },
-  "build/packages/comp-micro-wake-word_0+33f065ed_esp32p4.ipk": {
+  "build/packages/comp-micro-wake-word_0+2176b6c8_esp32p4.ipk": {
    "size": 13430,
-   "sha256": "8a7441d7bba1408205da8aa2eb84b8dc11067da93aee75be35c3f10442038549"
+   "sha256": "886c05ff371a43e26085ad3efdf928234259796034cdb1cefcc63d030eb1aeb2"
   },
-  "build/packages/comp-microphone_0+72cf60a8_esp32p4.ipk": {
+  "build/packages/comp-microphone_0+db097d9a_esp32p4.ipk": {
    "size": 2098,
-   "sha256": "ef1c3da7d4cceb5b9c802913c78bd02d1a77dd8f30bc62574571c858756b07a8"
+   "sha256": "0447e49028ca342a7efd04db44bf204e820811bc4fb2c162b707dce4bec4735e"
   },
-  "build/packages/comp-mipi-csi_0+47b28327_esp32p4.ipk": {
+  "build/packages/comp-mipi-csi_0+5b394826_esp32p4.ipk": {
    "size": 14170,
-   "sha256": "f4695aa9f017925e999627fa81804281ed4009768fa8571323fe7f931215bfb5"
+   "sha256": "d39b2dac0f7753c43217da1170d02fc26e257266e3749d7f5b77e16396e1385e"
   },
-  "build/packages/comp-mipi-dsi_0+853fca44_esp32p4.ipk": {
-   "size": 10336,
-   "sha256": "5f6c43d36ac1dc900d5f81820cae290660b3b87e552704e369fcbf22d60ee4c6"
+  "build/packages/comp-mipi-dsi_0+e9484d7f_esp32p4.ipk": {
+   "size": 10334,
+   "sha256": "640300df1572118d4c7f97c3a93db720e538d6e81868734b3cccdd46a4989866"
   },
-  "build/packages/comp-monochromatic_0+73d1413e_esp32p4.ipk": {
-   "size": 906,
-   "sha256": "5eda0ec10da499eed0fc4cabc88b07f64803a253a062a19cf26276631f8db597"
+  "build/packages/comp-monochromatic_0+845b3cc7_esp32p4.ipk": {
+   "size": 908,
+   "sha256": "370f131348f751e00ec4f4ba88d81133a15ea1ccacf55613b95cd161d8b4e488"
   },
-  "build/packages/comp-mpu6050_0+fd741264_esp32p4.ipk": {
-   "size": 2720,
-   "sha256": "826ed8811ef3e541394032d2f7068ff771885f60ed348f4a20b776c03250e80d"
+  "build/packages/comp-mpu6050_0+a67b23fc_esp32p4.ipk": {
+   "size": 2722,
+   "sha256": "412c1bcd157e2bf01c37c5d59be94b8b5431be578fa11e89ea31fdbb231d8b33"
   },
-  "build/packages/comp-mtproto_0+8a241a2f_esp32p4.ipk": {
+  "build/packages/comp-mtproto_0+01ba1878_esp32p4.ipk": {
    "size": 59188,
-   "sha256": "a1d9470388b99135282c350c1cc5e6bd5ca4c46e3d86fbcb5f09e88fd9b31be3"
+   "sha256": "75351f26884da5b39e000e199455d7eea111831be7ae185078cb3af202ec9b21"
   },
-  "build/packages/comp-network-services_0+e96852f2_esp32p4.ipk": {
+  "build/packages/comp-network-services_0+b34fbd71_esp32p4.ipk": {
    "size": 1274,
-   "sha256": "e61e597c06383757705685286bd67c94cbeb7b2624b3c818b1a083df44c90a30"
+   "sha256": "b76ca4804a010debb30a162b4b1d5c827e14dac8ba653d9a9f2443af157defca"
   },
-  "build/packages/comp-network-shares_0+5e1b0843_esp32p4.ipk": {
-   "size": 5208,
-   "sha256": "4cfc9198a4cf4216c5fb28fd596991851a8d27e2e0178d114b8bdd0860d37e96"
+  "build/packages/comp-network-shares_0+977cad05_esp32p4.ipk": {
+   "size": 5210,
+   "sha256": "f9feb43b3649cec9859cab7b1efec9ccefae92ff6bdb3a48ed1d8fa529feac0a"
   },
-  "build/packages/comp-nfs-client_0+a826e7bd_esp32p4.ipk": {
-   "size": 19186,
-   "sha256": "37cc8cc28f78ffed11a872f34b7ab43b7cd3f9fed28d1a5bd39c9e1223a7fdbf"
+  "build/packages/comp-nfs-client_0+222d7ec4_esp32p4.ipk": {
+   "size": 19230,
+   "sha256": "04ceaa92876f5a1752a1bcd32a08ff381c7834709b80d8178a38adefc9a76488"
   },
-  "build/packages/comp-online-image_0+e763ec4d_esp32p4.ipk": {
-   "size": 10696,
-   "sha256": "11efe2aa204c6f3abaa54aec047ba3cf318ccb3bb62b130ac4d23fee7fa28e16"
+  "build/packages/comp-online-image_0+18ee12ec_esp32p4.ipk": {
+   "size": 10694,
+   "sha256": "35e0feddb32c76fb9bac01a191dbdc90d673e7e8747dc4d7adf6ed290de2d1ed"
   },
-  "build/packages/comp-pcm1863_0+9c7fbc83_esp32p4.ipk": {
+  "build/packages/comp-pcm1863_0+8d8919eb_esp32p4.ipk": {
    "size": 2372,
-   "sha256": "e2584fe89cb99e90eefcede3a18a6751d621a6b8d24d6a93334702eb771be82b"
+   "sha256": "481baa33d2cc9cfdabf25e45d16a8a4ee6987e220e209d041c0f68e46a31a3a7"
   },
-  "build/packages/comp-pcm5122_0+c9f81573_esp32p4.ipk": {
+  "build/packages/comp-pcm5122_0+56dd35a9_esp32p4.ipk": {
    "size": 3022,
-   "sha256": "102d2916cb7803ed52145f74a9c68c1864a6eafdd722a216aba2cffd72b1e47c"
+   "sha256": "5b95b23b8c375bc8758a0883e420ddd348604e0b97f1af2bc37a4230cb229eb8"
   },
-  "build/packages/comp-pulse-counter_0+df25f4f9_esp32p4.ipk": {
+  "build/packages/comp-pulse-counter_0+eb8d6140_esp32p4.ipk": {
    "size": 3822,
-   "sha256": "4b504a11fa8e8daf6475d5473d5975c1cfe15a91bd765f8d07dca6eed39dc345"
+   "sha256": "8a79d53f4da760ed987cc7f53c24e00f3636e23439885db96c3c9e19292c2177"
   },
-  "build/packages/comp-qmc5883l_0+2b44ba9a_esp32p4.ipk": {
-   "size": 3340,
-   "sha256": "a0ae1fc13ffc89f776b8754bcc74d0d816756c6dfdefc047750cd29c34fb2ca3"
+  "build/packages/comp-qmc5883l_0+9357ad5b_esp32p4.ipk": {
+   "size": 3342,
+   "sha256": "1f86665219d4fbeed2ffb597c6d619bef8bed5194dd2f15fb8d73c1b1eb5d639"
   },
-  "build/packages/comp-relay-link_0+bb90c1cf_esp32p4.ipk": {
-   "size": 17278,
-   "sha256": "7c5f8092ff0bdcce3ebc13446a1d9dffcddb491295d53c9ceacb13722df119f3"
+  "build/packages/comp-relay-link_0+20684fc2_esp32p4.ipk": {
+   "size": 17350,
+   "sha256": "d0fb799947a11087ae74e024030393b0a012db8b02278873073920c540dc8376"
   },
-  "build/packages/comp-remote-desktop_0+9bf07d2c_esp32p4.ipk": {
-   "size": 45908,
-   "sha256": "b29deca7f578e626379bfc189407ed9e3c44886aa183cc6d063cc9f2eeb941e6"
+  "build/packages/comp-remote-desktop_0+280e428a_esp32p4.ipk": {
+   "size": 45906,
+   "sha256": "ec2bf5c3a7c455b1f343c6fe25b507ae24428f2238a7c74754dc0b4bd71f8ad2"
   },
-  "build/packages/comp-resampler_0+04ffa6a7_esp32p4.ipk": {
+  "build/packages/comp-resampler_0+1f022fc1_esp32p4.ipk": {
    "size": 20536,
-   "sha256": "10e65597da0ffdf857d77aeadcc413a56065ea9df37ec4b5810e460d9ad499db"
+   "sha256": "a9eee955ec529a7a1442eba939793b4ac65124e655367ff8ff3fba9573939b91"
   },
-  "build/packages/comp-rgb_0+73d1413e_esp32p4.ipk": {
+  "build/packages/comp-rgb_0+845b3cc7_esp32p4.ipk": {
    "size": 894,
-   "sha256": "e306fc4eda3667689ff735d9cd7942f5369b071b074e690a736371dc9e5f43a8"
+   "sha256": "d4b684f3b1d9e448e0fbf632e262b53833e569c2dfc91d19740dd0eb5b981bf4"
   },
-  "build/packages/comp-rgbw_0+73d1413e_esp32p4.ipk": {
-   "size": 896,
-   "sha256": "216673d0fe7972c44a3f2ccc21d13bb2b03f7bf6b14be630c9be6c67d4538638"
+  "build/packages/comp-rgbw_0+845b3cc7_esp32p4.ipk": {
+   "size": 898,
+   "sha256": "5c8f85c3ac210dc93099b33af1ce37ef0429d110f10637c1e0b6455642ecb9a3"
   },
-  "build/packages/comp-rtsp-server_0+b77e3628_esp32p4.ipk": {
-   "size": 8696,
-   "sha256": "2e9d2c56e4912be6e5f934103b9be40a14f337e337931806a8b12d875793298a"
+  "build/packages/comp-rtsp-server_0+d944b726_esp32p4.ipk": {
+   "size": 8730,
+   "sha256": "6dcf1c15bd519d494433c77785349dfc7f9bc14f829d2ffb2e72444971efa9c2"
   },
-  "build/packages/comp-runtime-image_0+3f1d6f2a_esp32p4.ipk": {
+  "build/packages/comp-runtime-image_0+4e05f5a7_esp32p4.ipk": {
    "size": 10750,
-   "sha256": "eb3bc2818551131ca5607d434bed347f6fca351dfd17bf87b445a78fe69f4187"
+   "sha256": "d3727e6251c91fbfd5917206cc71a1224cc67303e19e3ad1f0c30a4bd8e98d4b"
   },
-  "build/packages/comp-runtime-language_0+c7897d56_esp32p4.ipk": {
-   "size": 10182,
-   "sha256": "75432e078886b8a3d84251a4cef147cdc2a5bb2041831d3f06a2c681c92b9c71"
+  "build/packages/comp-runtime-language_0+58a405a0_esp32p4.ipk": {
+   "size": 10180,
+   "sha256": "88e4f3539a466f6d9021560f7eb8118f29ab0c826d0e3959d2c636f8cce2306d"
   },
-  "build/packages/comp-s3-client_0+e33904e1_esp32p4.ipk": {
-   "size": 19362,
-   "sha256": "22c182f6bb4002c36bcc83158ac99948afb96502006ba03f5baff1b7de04e97e"
+  "build/packages/comp-s3-client_0+2a2099ec_esp32p4.ipk": {
+   "size": 19394,
+   "sha256": "c453ad126b4ea9508a407360a0824ff12f06377910ed50e7d8c2a615f1895fcd"
   },
-  "build/packages/comp-scd4x_0+db9ba92d_esp32p4.ipk": {
-   "size": 4022,
-   "sha256": "5f8b10b901f916b4744a39304c3fd87d08d2ce56769a4ba15bfe698342bd9029"
+  "build/packages/comp-scd4x_0+f15541f5_esp32p4.ipk": {
+   "size": 4020,
+   "sha256": "a026febd5f58375388cbeec4ca6287e032d3909c14d43c3f6e02c0fac99f5c04"
   },
-  "build/packages/comp-screen-capture_0+580467d9_esp32p4.ipk": {
-   "size": 22444,
-   "sha256": "0290cf91e299fa982dfea54f9d4eef4613f6c101f93a5a7024bc1e74dff59d6d"
+  "build/packages/comp-screen-capture_0+2f788699_esp32p4.ipk": {
+   "size": 22446,
+   "sha256": "e4057c192f2d1d687acffc6a37c9332d49b6870d527b1b33be0872e9a77f177b"
   },
-  "build/packages/comp-script_0+9b575a21_esp32p4.ipk": {
-   "size": 1044,
-   "sha256": "2278e84dd5f4578ba3d983a10ce46803539e18ee494b514ec4e37b1d4f1e0089"
+  "build/packages/comp-script_0+e9068f14_esp32p4.ipk": {
+   "size": 1046,
+   "sha256": "42a074a4e0d4ea25d946f2d5cdc5c820f09882b9f670f1f9c00715f09828e77d"
   },
-  "build/packages/comp-sd-storage_0+aadb5d9c_esp32p4.ipk": {
-   "size": 20798,
-   "sha256": "8f81985ffa86fbefe662aae40af4bf179bc2f96e960798e75e7a243ace93e6c4"
+  "build/packages/comp-sd-storage_0+16feb4fb_esp32p4.ipk": {
+   "size": 20000,
+   "sha256": "9f8ee65150ede2412e6460363eafe23495054331f2c42e1a77b6481299024f6f"
   },
-  "build/packages/comp-sensirion-common_0+92d939e9_esp32p4.ipk": {
+  "build/packages/comp-sensirion-common_0+bee893a0_esp32p4.ipk": {
    "size": 2016,
-   "sha256": "56785dbdedd574808aca144348a7f592740517e912d963350b5e1d72e666df99"
+   "sha256": "37081895a6202d9e45f41499e9d78de8da19a65aa06176fc933c96996cba2afa"
   },
-  "build/packages/comp-sgp30_0+3cd3f2f4_esp32p4.ipk": {
+  "build/packages/comp-sgp30_0+16d8847e_esp32p4.ipk": {
    "size": 5144,
-   "sha256": "781de7fda3d0747e7e2f02797d92a9691cc90bcaad18b5ed2724a0ba69e25c2d"
+   "sha256": "a3bd1bce7a1c029983c25869873f9954f1c6a1773c745dbcfcbcd030c414c99a"
   },
-  "build/packages/comp-sgp4x_0+bad20889_esp32p4.ipk": {
+  "build/packages/comp-sgp4x_0+47479e47_esp32p4.ipk": {
    "size": 4904,
-   "sha256": "72041a9645a5bc374a8106218edddb18beae2a4617ad502444e3a4c4aeeb61f6"
+   "sha256": "feee9d63ba335e0ca28a0b2ef9c12f5047698cf349caffd0a60f2fdcea75ae0c"
   },
-  "build/packages/comp-sht3xd_0+d0438771_esp32p4.ipk": {
+  "build/packages/comp-sht3xd_0+ce03c6b9_esp32p4.ipk": {
    "size": 2904,
-   "sha256": "2dd240c5f045c2d374c0387e40e1d19a47a741481257f3a6ace098fba0648a9f"
+   "sha256": "76d01af02a9d336bb9a858b0a115a7e9a30ee5d7e011f4b15c2daae167f09314"
   },
-  "build/packages/comp-sht4x_0+dae3078d_esp32p4.ipk": {
-   "size": 2962,
-   "sha256": "1a26b6443e05efaa95be168acc812797274c6b732d5016d325c45da4711316d2"
+  "build/packages/comp-sht4x_0+40d52864_esp32p4.ipk": {
+   "size": 2964,
+   "sha256": "3ec75d483f075c869eafd2a28ee8e370c637202a3f68bcc666482f57f9962773"
   },
-  "build/packages/comp-sip-phone_0+04a33c33_esp32p4.ipk": {
+  "build/packages/comp-sip-phone_0+da17c9db_esp32p4.ipk": {
    "size": 37706,
-   "sha256": "0acb2f6ec45e6435693d08705d4745ef1cc99caa2d60480da6fa90c0a12cdfc3"
+   "sha256": "a84886a1d89114e59a86ff44b491147e2a10a8f038f2d42596b9e6b392f4437d"
   },
-  "build/packages/comp-speaker_0+4c68c3fa_esp32p4.ipk": {
+  "build/packages/comp-speaker_0+52bd71d8_esp32p4.ipk": {
    "size": 12850,
-   "sha256": "72f6129d3be5a6dc533ec536d6dd677fe1717496dfd7d947321bbbd4f532625d"
+   "sha256": "5c759ade0e8e14778fd7e2d66cc08fb29072d5de652050c9be971e12ba2b7113"
   },
-  "build/packages/comp-stream-receiver_0+76dd0df9_esp32p4.ipk": {
-   "size": 10872,
-   "sha256": "d205cb251343c6915f9d3d3356533e8412ad776ce43f568d51d34aa6285748a4"
+  "build/packages/comp-spi-ethernet_0+ea0ae5ea_esp32p4.ipk": {
+   "size": 7096,
+   "sha256": "594334531f2270865fb3ee57fbfa3be01615e23ed686a08cc893bcc6d6c9e037"
   },
-  "build/packages/comp-tas2780_0+5bade215_esp32p4.ipk": {
+  "build/packages/comp-stream-receiver_0+2fcc92e5_esp32p4.ipk": {
+   "size": 10870,
+   "sha256": "b2fe58d850bbb9f88e5390116c48adbff6d7d33e84d030d55c9d7f7aff46f1b7"
+  },
+  "build/packages/comp-tas2780_0+7e8e15a2_esp32p4.ipk": {
    "size": 4544,
-   "sha256": "2dd64ef769f9bbf6592a30ad56e9e229769e7546d7a0329f8a8941714214673e"
+   "sha256": "e0cd1726d0aa92aa709215034f7d25d1ba1321a64e68220c775d88c3abfdc2dd"
   },
-  "build/packages/comp-tas58xx_0+8cd2d9f6_esp32p4.ipk": {
-   "size": 5744,
-   "sha256": "5a11d4b3a325ad3b945148625750f7ef9fb76e9cc442a164bc7809408a04383c"
+  "build/packages/comp-tas58xx_0+d7980d01_esp32p4.ipk": {
+   "size": 5742,
+   "sha256": "8d4629a601512ba7cad25f489b820d11cf43889e71a4f7f615b2c41796211e4b"
   },
-  "build/packages/comp-template_0+e4d6956c_esp32p4.ipk": {
+  "build/packages/comp-template_0+8fef6f1b_esp32p4.ipk": {
    "size": 4062,
-   "sha256": "a859ab566215c3e682d583141caf294dc7f5cb5315ba2e71d500bb752bb569bc"
+   "sha256": "fcd7fefd79b76297248c6c49bbb2642d9212693d137a4a6dbcc5849b55e1e463"
   },
-  "build/packages/comp-tmp102_0+25f08f6d_esp32p4.ipk": {
-   "size": 2204,
-   "sha256": "85489742d68c2234b81e32892d0f6c5933bf3ece375cb79639504be93a165cde"
+  "build/packages/comp-tmp102_0+2d385e0d_esp32p4.ipk": {
+   "size": 2206,
+   "sha256": "b26ba357434439f362a41bcc6d77cc32d399f8c923b8a403436d464453f4a6ed"
   },
-  "build/packages/comp-touchscreen_0+929360b1_esp32p4.ipk": {
+  "build/packages/comp-touchscreen_0+beae838b_esp32p4.ipk": {
    "size": 4358,
-   "sha256": "d4216899aad962f21e9ee6bff53a67502518da7ce8d2ac7303f8d59bc3b8d690"
+   "sha256": "fab8226125ecfa39547380b63ad9fde095aa9684dfecbe0004068afb592f2fc5"
   },
-  "build/packages/comp-tsl2561_0+f823f4ac_esp32p4.ipk": {
-   "size": 3084,
-   "sha256": "1152a080450e400c870a6e2913410fa4931f60b36e54049dd90fd2bad7ddcd67"
+  "build/packages/comp-tsl2561_0+273719b7_esp32p4.ipk": {
+   "size": 3086,
+   "sha256": "7b786c60ce82f4ee38c07b2c28d077791b9f154367197d72e473684b4d35db33"
   },
-  "build/packages/comp-udp_0+39d4f1c0_esp32p4.ipk": {
-   "size": 4266,
-   "sha256": "c83059173ff9fe7f3a2e6d04849f9438069f5772330a70330da2a4c0c5e5a7bd"
+  "build/packages/comp-udp_0+c2dc1ea2_esp32p4.ipk": {
+   "size": 4292,
+   "sha256": "732389ccc4196080eba8025b97e6e032614a77f5a6b5e4e7ecb5de5f3136cc94"
   },
-  "build/packages/comp-unicode_0+8a6dbec2_esp32p4.ipk": {
+  "build/packages/comp-unicode_0+93cc0713_esp32p4.ipk": {
    "size": 1136,
-   "sha256": "657ef6d92295dad9896df762758e8f20729aaab9355a06932e84a1d2135042f0"
+   "sha256": "1415716c3c4367c6a61676ac56ddf05987e37dd3aca94e7244f725c23f8f8b29"
   },
-  "build/packages/comp-usb-audio_0+5ceb2d33_esp32p4.ipk": {
-   "size": 30420,
-   "sha256": "ddc1052cbd2a940a0002a5cb35ecf4640423cd0085bd6eec5da90a6acbc55fbe"
+  "build/packages/comp-usb-audio_0+c78a0d03_esp32p4.ipk": {
+   "size": 30418,
+   "sha256": "1d88bf7c7a2a2408d7cd42729460a18cb538803c7e797c983996037ee4dca9d3"
   },
-  "build/packages/comp-usb-bluetooth_0+6773b74e_esp32p4.ipk": {
+  "build/packages/comp-usb-bluetooth_0+add6a4a4_esp32p4.ipk": {
    "size": 10340,
-   "sha256": "c8a1fa5055d05cd1c45540c1ab425d8be9eaca18d62d6d184f4f8f20f34a6513"
+   "sha256": "11db2c807157bddde5ebd8233e99aaafcfcfec9007bbd640dbcfb3f60a1976eb"
   },
-  "build/packages/comp-usb-cdrom_0+84519242_esp32p4.ipk": {
+  "build/packages/comp-usb-cdrom_0+a556b9d2_esp32p4.ipk": {
    "size": 8150,
-   "sha256": "6518d46f4ad6b3b604cf81034333b5276029afcbd07c4ab6a76153acf6d48464"
+   "sha256": "05e64d310fcc90c099782653ab0c62ed397c80d4c2e182c816d574e7813c3ccd"
   },
-  "build/packages/comp-usb-ethernet_0+c398a0e1_esp32p4.ipk": {
+  "build/packages/comp-usb-ethernet_0+22b5e693_esp32p4.ipk": {
    "size": 24794,
-   "sha256": "e426d8f3a9cc05793185433bc9c2ba998c467290be4936f93e587c814d08e6d2"
+   "sha256": "8e36b828227386a74f5f781165b71c9f8e4a3770b068c287a8b3932074054476"
   },
-  "build/packages/comp-usb-hid_0+f99dbc76_esp32p4.ipk": {
-   "size": 18814,
-   "sha256": "cdd81c8ab54883d9d5ffb5d9e9234e8007fcae52d4843c8e69cc14fed82fd298"
+  "build/packages/comp-usb-hid_0+cd44520e_esp32p4.ipk": {
+   "size": 18812,
+   "sha256": "63c821a48e93c63dc72e0b663fa0115882df8f0b97fe3c8e6146edacb9ddc40d"
   },
-  "build/packages/comp-usb-host_0+378799c0_esp32p4.ipk": {
-   "size": 22858,
-   "sha256": "cf9acf41e70ea19dce7d09e26e1b38d2f59b28bfa101b394cf5e1e3be7d67700"
+  "build/packages/comp-usb-host_0+4e15d5f3_esp32p4.ipk": {
+   "size": 22860,
+   "sha256": "d99f3ce01ee31d5b25fcf6295188da1a23818817ced2fbf5182c8cfc62865b11"
   },
-  "build/packages/comp-usb-storage_0+353dddd6_esp32p4.ipk": {
+  "build/packages/comp-usb-storage_0+0c285261_esp32p4.ipk": {
    "size": 14914,
-   "sha256": "ca4672e77413d19260a18290c5a93314095c0842d4efcc064e2b55a1b4900bc6"
+   "sha256": "c0e0f804f84b4fcc351e9828510b7015dadd1f61173ad5aee93f48a8088b15cf"
   },
-  "build/packages/comp-usb-uart_0+2cd42366_esp32p4.ipk": {
+  "build/packages/comp-usb-uart_0+fb870fbe_esp32p4.ipk": {
    "size": 13540,
-   "sha256": "e9f324275dec5255029984a5ccceea62480a5eedf58e22a79213674f37d6b767"
+   "sha256": "5b510b96525e951fe34a81e2828d7df7f691fc2d074b8f2205265b4d3a94e4f9"
   },
-  "build/packages/comp-usb-uart-ch34x_0+830cf0bb_esp32p4.ipk": {
-   "size": 3298,
-   "sha256": "fcd76d89a4bd16ed037dd705e6d74f4bbcb6079a93f79874ae4a8cf93f7cbfc8"
+  "build/packages/comp-usb-uart-ch34x_0+792c4a6a_esp32p4.ipk": {
+   "size": 3300,
+   "sha256": "e9af33bf68bf80da9309534db30ac1016cfbe1de0dae39d6069e5a1df71c3e87"
   },
-  "build/packages/comp-usb-uart-ch934x_0+c7055c5e_esp32p4.ipk": {
-   "size": 9086,
-   "sha256": "589c77d41a8f3ab92c30fde65f33fa9c62c1dcfeda861b1d93ac12c3f15f3de5"
+  "build/packages/comp-usb-uart-ch934x_0+9873b4b2_esp32p4.ipk": {
+   "size": 9084,
+   "sha256": "93f1aedc680344a7527a4624e7b3dba80664833fa9c656f0df9c16b01f222891"
   },
-  "build/packages/comp-usb-uart-cp210x_0+d0bd68e0_esp32p4.ipk": {
+  "build/packages/comp-usb-uart-cp210x_0+7abf397c_esp32p4.ipk": {
    "size": 4334,
-   "sha256": "196f8d7c8ed1ae97049ac9361f8a7d0173c8fc82d926e0e343a3d40d92ac777e"
+   "sha256": "165ebfbceafd7e7f4f620daa2eaffd10611fe04e03a320dd1a0588e0671411a2"
   },
-  "build/packages/comp-usb-uart-ft23xx_0+a9139df6_esp32p4.ipk": {
-   "size": 5908,
-   "sha256": "653af16e2bcf5e436cec39dbcd9bb58fecaefa662380f8c046500bc589a0e152"
+  "build/packages/comp-usb-uart-ft23xx_0+cbb4fda9_esp32p4.ipk": {
+   "size": 5906,
+   "sha256": "eb63e5ebe7283301666fd36bf95ef7c52aacb5e62f6456b2559631c6d449e699"
   },
-  "build/packages/comp-usb-uart-pl2303_0+3ef08696_esp32p4.ipk": {
-   "size": 3774,
-   "sha256": "54451691e4446430b31cbccbbd5bd7f4abc240a38182cdfd369958d56e527089"
+  "build/packages/comp-usb-uart-pl2303_0+005c0847_esp32p4.ipk": {
+   "size": 3776,
+   "sha256": "c0fcae2a08078ecaabe5b42146d29d7d3e7b9902f3cf9479eae3bb548344aa82"
   },
-  "build/packages/comp-usb-uvc_0+a21c37b5_esp32p4.ipk": {
-   "size": 11338,
-   "sha256": "a30e1fc2451491a7dd200d4db15997aa22e242aecb0bb3d62e6b0c5028ca931f"
+  "build/packages/comp-usb-uvc_0+f2d4d5d7_esp32p4.ipk": {
+   "size": 11336,
+   "sha256": "3480f47534496ddbcca30205081f937c9b838a9748588eb3a28ebb05bfe54c42"
   },
-  "build/packages/comp-usb-wifi_0+b5784551_esp32p4.ipk": {
-   "size": 52478,
-   "sha256": "8a653fdc5454e4cad7dd7b4df56d24a416b2bf869d30d384edca6fe26457aa18"
+  "build/packages/comp-usb-wifi_0+4ebb2cb4_esp32p4.ipk": {
+   "size": 52476,
+   "sha256": "993eaa4871dab55806a9ea143b3e64fcab90433695b86dfb228adc95e0f8afe2"
   },
-  "build/packages/comp-veml7700_0+33001ada_esp32p4.ipk": {
+  "build/packages/comp-veml7700_0+5eba6dc2_esp32p4.ipk": {
    "size": 4194,
-   "sha256": "79839e4214e024e196e5e521899bacf5af365e0f6e198ce5191516d0902a581d"
+   "sha256": "d9d04b323883304682483911954fd2f467ebd728ff70eefd5c9e473f31bcde94"
   },
-  "build/packages/comp-voice-assistant_0+2ddc3dec_esp32p4.ipk": {
+  "build/packages/comp-voice-assistant_0+a74e191c_esp32p4.ipk": {
    "size": 15888,
-   "sha256": "9882cd552c5629acdee7555a3deb6c077197995840ee0053ca5ebf97bd9e048f"
+   "sha256": "b90f7f0454208a4ca0e4e371b9b4cb73d7115459d6f24ffbc6951c1174344bac"
   },
-  "build/packages/comp-voltage-sampler_0+73d1413e_esp32p4.ipk": {
+  "build/packages/comp-voltage-sampler_0+845b3cc7_esp32p4.ipk": {
    "size": 916,
-   "sha256": "d2bba6d9fe72d9fca2c28dc0361e29f4537b7026c09d219a000901bd061f455e"
+   "sha256": "fdb4eca9ecf4b8a5c6a0cca458b24707057e69cbb47a601a2d2f94097d22ca67"
   },
-  "build/packages/comp-web-file-api_0+62bc6232_esp32p4.ipk": {
-   "size": 21574,
-   "sha256": "1ada7a337c5f411c183168a83bd38e9a9dda1bbe6ef1bddcd45a0117700cdafb"
+  "build/packages/comp-web-file-api_0+8a58a75e_esp32p4.ipk": {
+   "size": 21576,
+   "sha256": "2277ffc04b2c09eb850ff2cdaf37f0fd3d0fb35f480fde95504ebcc5e31f8947"
   },
-  "build/packages/comp-web-file-browser_0+2a0e7e38_esp32p4.ipk": {
-   "size": 4268,
-   "sha256": "e8d4ae9adef88c85466f5702550bcb68fad736097175c89d4f1ca77a8e549e7d"
+  "build/packages/comp-web-file-browser_0+8f548004_esp32p4.ipk": {
+   "size": 4270,
+   "sha256": "c3963bc6fcc64519384950b45d29c2d6f8a92c26d57afc8ef8594520405154bb"
   },
-  "build/packages/comp-web-server_0+5b84cf8f_esp32p4.ipk": {
+  "build/packages/comp-web-server_0+33dfb9a5_esp32p4.ipk": {
    "size": 41214,
-   "sha256": "73bc297d6fddfcf5f49622b80edbe7b534bfbf155ab1fbc5099830652edf4cb0"
+   "sha256": "d6a7aef0e27c611eb05b26b7fae554b538e1bb5ace3f542f4bab2285a4362196"
   },
-  "build/packages/comp-web-server-base_0+473f2b99_esp32p4.ipk": {
+  "build/packages/comp-web-server-base_0+9b4c1b01_esp32p4.ipk": {
    "size": 4724,
-   "sha256": "c524a70674abd6262ff1e57163eaaeb9396e75d837a28d42024ee5df29949e52"
+   "sha256": "ca934e37f6f2f328daeefaff544b9247284f9a60ca057e8609b6bd0bdefdf2e8"
   },
-  "build/packages/comp-web-server-idf_0+40297e9c_esp32p4.ipk": {
-   "size": 15320,
-   "sha256": "2e2180618fde74e4ae9694c5bd619741875f7e0515efc2d6522e91852f572337"
+  "build/packages/comp-web-server-idf_0+aeae0f50_esp32p4.ipk": {
+   "size": 15322,
+   "sha256": "108056d9902db4e2efc395c4e8bcd0535ef0b6c9fb66d2f1c850942aca57eee6"
   },
-  "build/packages/comp-web-settings_0+f7c2c685_esp32p4.ipk": {
-   "size": 1496,
-   "sha256": "e2c7aebb6018d6a6215a7d53c36f791818455a767e65a13a12838126399ca3db"
+  "build/packages/comp-web-settings_0+8604f21b_esp32p4.ipk": {
+   "size": 1498,
+   "sha256": "e0dcfc85353bb086fe6585f5cdfa5f3d3164a6839da474a0c2fc8a4b13a06ee7"
   },
-  "build/packages/comp-webdav-server_0+a826214a_esp32p4.ipk": {
-   "size": 9578,
-   "sha256": "888680d7e3bf6da5fe6ce74819bd716b0ce384df298a92e2b04ec8cbc223241a"
+  "build/packages/comp-webdav-server_0+9034c1a2_esp32p4.ipk": {
+   "size": 9576,
+   "sha256": "62ec7dd4fe2eae81f577948f4b9e891f2a790c19f94735cee2358cd5abe3e7cd"
   },
-  "build/packages/comp-wifi_0+03dfe655_esp32p4.ipk": {
+  "build/packages/comp-wifi_0+8de00a9d_esp32p4.ipk": {
    "size": 27246,
-   "sha256": "10e272fd7c4a71311a521d4bdbd701e46f708ba2d36c93fb341133eea15a23d7"
+   "sha256": "d56a5fb8c091c7f960338aaded6fb8243a7b65bab55db4b4d55080c0348f4fcb"
   },
-  "build/packages/comp-wifi-info_0+f336ceac_esp32p4.ipk": {
-   "size": 2298,
-   "sha256": "e68379356ffce298a21c582f9a310e7f01cf048f13b34c80a0f03c9a171211ae"
+  "build/packages/comp-wifi-info_0+eb7bd309_esp32p4.ipk": {
+   "size": 2300,
+   "sha256": "d908edec837ce6d5110208b152924f02cdaaa308a19155b2456999d07bf491e5"
   },
-  "build/packages/comp-wifi-signal_0+1d0399d2_esp32p4.ipk": {
-   "size": 2148,
-   "sha256": "603749f946bfd39fbf7a37a9378aa04a42340b4ddad7534563feb9554627f3bf"
+  "build/packages/comp-wifi-signal_0+9531f395_esp32p4.ipk": {
+   "size": 2150,
+   "sha256": "ceb5bcecb28c9b1b326fd56ca5fc267859b938d056dfe1181da963ae757caf45"
   },
   "build/packages/csi-camera_0+f3f9a83c_esp32p4.ipk": {
-   "size": 7230,
-   "sha256": "de1666ed587a7257b9c84629339460bbc0a6fa734a15b8b7c70e914123b77c36"
+   "size": 7228,
+   "sha256": "fa4b91245fb5dfd36d82f9e17a1f05f60d5612431e6911a591703b24c496513a"
   },
   "build/packages/dashboard_0+509edb5d_esp32p4.ipk": {
-   "size": 23160,
-   "sha256": "33febad988bf4713e4e7bd7102441ffcfaf1be885f03c3a2cad4dbdd0aaa0f15"
+   "size": 23158,
+   "sha256": "b66cb9724b1c9f89e21310b3d554558182c7eb54832c249d5b2495f7fb36aa94"
   },
   "build/packages/debug_0+acbf4c26_esp32p4.ipk": {
-   "size": 5606,
-   "sha256": "f5e699603272503767e33e4505b910d720ad6efe50bb9a96a48b9056833f4605"
+   "size": 5604,
+   "sha256": "456b76a3c716d27b323c0ee1313df146adc5177b9f9270ebc2eabb32634e42a7"
   },
   "build/packages/devctl_0+da787f74_esp32p4.ipk": {
-   "size": 18014,
-   "sha256": "256c66b95f1bb72bebe3ba3c2e407b5d8eb622258dde982c604cf345d3ea775c"
+   "size": 18010,
+   "sha256": "f76accd6c401403602dd3347059091208544154f291bba5f8712101ca37ed5e0"
   },
   "build/packages/display-backlight_0+83f64a69_esp32p4.ipk": {
-   "size": 6378,
-   "sha256": "2f13ce8f81a4f04816b73e11f20e9f601b368880890a4c824a83c3a34bcd54e4"
+   "size": 6376,
+   "sha256": "c10addd472e74d2a18444549d1ac6ff8638c83c476197181f1173dbf3e97551e"
   },
   "build/packages/display-dsi_0+c950494c_esp32p4.ipk": {
    "size": 21226,
-   "sha256": "1ddd41dd78b8056dd5a1c1307ed5c55d3a1b29f1f4c2be142d19e0ed48e11b4d"
+   "sha256": "3e2c023f1708de5c4ff63db604fbda402e801e65e3661bf61671ae36ebbd7f28"
   },
   "build/packages/dsi-dfr0550_0+2e386c1a_esp32p4.ipk": {
    "size": 4648,
-   "sha256": "400f5f55eef2c27f9ef2c78c766aeb39fbce0d49c6ee847038f23882f3d9660a"
+   "sha256": "c37e78a9471c3177fb6ac93813a3d42bb46b317584ce794ef6a2ee4fcfd0e32c"
   },
   "build/packages/dsi-eca20-mha1-i_0+ad72ed72_esp32p4.ipk": {
-   "size": 2490,
-   "sha256": "a89ce24de1f1a9c274d84a1417db29b53bc513dd0933c6a31f3717be748c9b12"
+   "size": 2492,
+   "sha256": "9bc59802a5b7174c233ed41c85ae413dc199bdb5c0d90ace3351ecbab2acc653"
   },
   "build/packages/dsi-elecrow-p4-7_0+e9c08b78_esp32p4.ipk": {
    "size": 5696,
-   "sha256": "2341a58334b245dc16a137632efb6d78659c677fd61678c992275fe5e1cbcdd0"
+   "sha256": "6fb74c9321ad6de15e67b036422ff40d0050d1d2ad45a6cd32252462083cba05"
   },
   "build/packages/dsi-jc1060p470_0+ba58bb3f_esp32p4.ipk": {
-   "size": 4820,
-   "sha256": "3afaf7bd479a443711bcc0995a4643ffc24d8c9f7f17b69bf0ada0d90ebd3c5f"
+   "size": 4824,
+   "sha256": "76193950d91afc0e0c78d566a081fa51fe07170c368e787a92e845c8855c36fb"
   },
   "build/packages/dsi-jc1060p470-v2_0+99a0b08c_esp32p4.ipk": {
-   "size": 4968,
-   "sha256": "116982a93bb91ea4e76c7bf66afa21f716b035745486a0940300d929fbaca1f9"
+   "size": 4964,
+   "sha256": "3843d23c6820fc0a79346295b83b7b554d540925b17ad62159923361e8dc57bb"
   },
   "build/packages/dsi-jc4880p443_0+339ce269_esp32p4.ipk": {
-   "size": 5162,
-   "sha256": "d40ec55d637f031d8699efaf26cf3d8acb24f3575abe4fcab7796e8f7de4c56b"
+   "size": 5160,
+   "sha256": "05d018b75fdd4ca2a1e9977169be8dbd685a3c70b7748be5bf8eec3936a938ef"
   },
   "build/packages/dsi-jc8012p4a1_0+0586a02a_esp32p4.ipk": {
-   "size": 5550,
-   "sha256": "32e71430498b5e71c299bc81125168b46bcfff454debcfc58b1902f2d561930c"
+   "size": 5552,
+   "sha256": "d9a2977ab6a076466f805c7911db47e5353aaf3485b97c31df051bc210470125"
   },
   "build/packages/dsi-jc8012p4a1-v2_0+80321a91_esp32p4.ipk": {
    "size": 5584,
-   "sha256": "ea77fe0466a1a028ed9de8d2a81a6e9d439586eb7fa22ca67da494e9bf219fce"
+   "sha256": "aa80c3ceb5b2038a8234f5b70efca711810a9e415fb63a772c19f7231d2bc7b2"
   },
   "build/packages/dsi-rpi-7inch-v1_0+69b6c0f5_esp32p4.ipk": {
    "size": 5558,
-   "sha256": "99001175c2c45e6aa5c3553b8ce64f2272f24c9ab8e96dab545dc52f68003c57"
+   "sha256": "20492c9f1b1e78e945ad4d95de43b4e537d031bc1e4a697fe724165a15927c38"
   },
   "build/packages/dsi-ws-10-1-t-a_0+9f030678_esp32p4.ipk": {
-   "size": 5180,
-   "sha256": "b539eca5803cf88310b2bac65ba899725ed48990519b857b12639ce09b0f7624"
+   "size": 5182,
+   "sha256": "7c0fc6db28c48c547acb2bc600550d128eb23e4ab114be48c53e546491502b12"
   },
   "build/packages/dsi-ws-3-4-t-c_0+212315f8_esp32p4.ipk": {
    "size": 5166,
-   "sha256": "fe0cf5fa054054b28cf74abaf0af129fd89ea5e8945bec8f09db9fec13b94305"
+   "sha256": "934a471dfb4d8955fa07b2d38690e5cca012cccad26d0f5c40f2c51464ad35c4"
   },
   "build/packages/dsi-ws-4-3-dsi_0+2b03be84_esp32p4.ipk": {
-   "size": 4678,
-   "sha256": "7a4bb4beed1470d25d8d2bd5258fa63355b0eaaecf427cf25cd39e919ef433db"
+   "size": 4676,
+   "sha256": "dcb9bf6fe173710695ad4c2448f97160fb0da6cbb5a28e91073a587ab158fd6a"
   },
   "build/packages/dsi-ws-4-t-c_0+bccd424f_esp32p4.ipk": {
    "size": 5160,
-   "sha256": "54d028710f78e3808f9a9bd4bdf47fc93b532fe2b8646f4aa896698085ee74fc"
+   "sha256": "362d8b4f79a21a3102c35f6c3a8a5b15be049404c5b39912f86a431664341611"
   },
   "build/packages/dsi-ws-7-t-a_0+ea5bbdf3_esp32p4.ipk": {
    "size": 5156,
-   "sha256": "7eb4dab9c1d6324fc66c0e67d23f5850f268dd5ff834c6b80ecca9cbad3c351e"
+   "sha256": "5f35a0efad8a962a5b6aa6d40408e8728fc290121f22af2ad70aa7ff85dc702e"
   },
   "build/packages/dsi-ws-8-t-a_0+2197496c_esp32p4.ipk": {
-   "size": 5110,
-   "sha256": "3cf355d6990a8fd57042f8fd5da9e34a9292d84d33c2141db6d1fa32343b08ff"
+   "size": 5108,
+   "sha256": "f577b0740f4bd96356e74de8209ef64957b18c069a1048200c94148a89c0e743"
   },
   "build/packages/dsi-ws-p4-86-panel_0+4a6909c8_esp32p4.ipk": {
-   "size": 5002,
-   "sha256": "ec88cd5decf4b0b4d4b3f6012acddcc01d1917823d1b532b0379096e495cdabc"
+   "size": 5006,
+   "sha256": "3d49c6cd24d1502c6b08ca2eabed2fbcbac084c2d79b0d3d56c9f7dcbc923718"
   },
   "build/packages/dsi-ws-p4-nano-10-1_0+a47fa9d9_esp32p4.ipk": {
-   "size": 5182,
-   "sha256": "ce4425db5c84ff5bdf7ced9395df411beda66ce972f6b5ce5a48cd98a537a5f8"
+   "size": 5180,
+   "sha256": "5c8466f802b3994d5be13d25f913ec509f4c443689ad0707ad51ec11657b27a4"
   },
   "build/packages/dsi-ws-p4lcd-3-4c_0+792f8438_esp32p4.ipk": {
    "size": 5184,
-   "sha256": "1602b7f222d9253a16b44fc9288a1b84c7803b56de6cb285912b85bec5c5c25a"
+   "sha256": "c2e49437cad4ecc2d5874b988bc7e3958797082aa826e8392bed387ce856583b"
   },
   "build/packages/dsi-ws-p4lcd-4c_0+53e70757_esp32p4.ipk": {
-   "size": 5182,
-   "sha256": "bb7df56dec3f40b0dd88ad45aa76929e05cdaf8363a7fb5c30d812fc20d0c059"
+   "size": 5184,
+   "sha256": "05c8f59b493f0ce7427e25acc3a912a707e134b110b9444e82b584d90597f185"
   },
   "build/packages/dsi-ws-p4lcd-7b_0+00303449_esp32p4.ipk": {
-   "size": 4802,
-   "sha256": "7a3e88fb7bbf3ff18f19bf4ea78af92d2bd0475f875a4ba1b590e5725f4153f4"
+   "size": 4804,
+   "sha256": "11ecc4a45f856db62b270870b9d228c5e8a52f1f4765cb976c65b4d0bb551687"
   },
   "build/packages/editor_0+7e993c9f_esp32p4.ipk": {
-   "size": 36308,
-   "sha256": "0330895f920c044d46fbc637e4f75bc40381ab4e0d6ad71c80ddfa4587a02f30"
+   "size": 36300,
+   "sha256": "299c55ce88f037708a3d675d9effc49c0929d9b956ec3d9053b7cb6309c45827"
   },
-  "build/packages/emu-gb_0+f7e9a0c5_esp32p4.ipk": {
-   "size": 37966,
-   "sha256": "9759d5a50785ec9d321b73a5579a2992c222390aaac236c4fbbe49023e9ae768"
+  "build/packages/emu-gb_0+5488fde7_esp32p4.ipk": {
+   "size": 37964,
+   "sha256": "aead5011e65a96e69aabd803e3c593f7bc8a5207b70693bd8d80bc6f9546c439"
   },
-  "build/packages/emu-gw_0+a5cc4ef2_esp32p4.ipk": {
+  "build/packages/emu-gw_0+0984c1eb_esp32p4.ipk": {
    "size": 21984,
-   "sha256": "9c76cf4f2653b901cbf9e645709bd0c248d7b8c064436d9d7f2513f5b0668afe"
+   "sha256": "e3b7493ee5dd81e9cf93627d1a92e9abbba3922a4fcca89a93fe2615529ab467"
   },
-  "build/packages/emu-lynx_0+594c15b9_esp32p4.ipk": {
-   "size": 57906,
-   "sha256": "c49da705061be71b2f6a76ccfb9a8a143c7f4e15cac4040636f29ed482ad1f71"
+  "build/packages/emu-lynx_0+0528ceca_esp32p4.ipk": {
+   "size": 57902,
+   "sha256": "3b58062dd10c6418f957b111a40179652ed94e64bdfd0f16acc05b00f57b9560"
   },
-  "build/packages/emu-md_0+cf7efbea_esp32p4.ipk": {
+  "build/packages/emu-md_0+bb04c9be_esp32p4.ipk": {
    "size": 128554,
-   "sha256": "e576815e45835dc93133a447176ca3e1dfa16340270292d72df896cd8c1d4b56"
+   "sha256": "d9df6eacfb45c528516ed9d13bb27216dac03e9e6ced840e35b61b9d5d150875"
   },
-  "build/packages/emu-msx_0+5e30734c_esp32p4.ipk": {
-   "size": 119956,
-   "sha256": "1c4a17338ee7df58cfecef9a08f64ab3c599266a804ec24763466251fbb8703e"
+  "build/packages/emu-msx_0+2eefabed_esp32p4.ipk": {
+   "size": 119946,
+   "sha256": "fe2f5dd5fe1a84985bdbe4d5ba7c4f558b920e96bfbdcabb8675dc4ce7a5521f"
   },
-  "build/packages/emu-nes_0+b9cf8cd0_esp32p4.ipk": {
+  "build/packages/emu-nes_0+f16379fd_esp32p4.ipk": {
    "size": 77500,
-   "sha256": "f2a5fb74ef98b72193e06bf09e3a0d748e6097fd8e2d9da5cd8b43088cfa46a6"
+   "sha256": "c4159b251b3859c7491c1096b738ef20d164356949afa710dd03e001475eca32"
   },
-  "build/packages/emu-pce_0+6ff28a31_esp32p4.ipk": {
-   "size": 29888,
-   "sha256": "0b01b04f3232b7d2ebecd32d0d85d18a6c56dcb07a558d04854b1e667e1ba039"
+  "build/packages/emu-pce_0+92a02402_esp32p4.ipk": {
+   "size": 29890,
+   "sha256": "3f901f4de725fae5a43c51af967242727bd7c240c7a6e11c374d94a8cbea9ec5"
   },
-  "build/packages/emu-sms_0+cfc2b532_esp32p4.ipk": {
+  "build/packages/emu-sms_0+0f55fa5b_esp32p4.ipk": {
    "size": 53004,
-   "sha256": "14413cd1f0db49df22c2df83f03e4aef6a724f7a53dd7010e3bfccac08e008dc"
+   "sha256": "9708ef2885de076ae10fac295f182dcf335e75a67e8f0c526a6a8e50fd7442ca"
   },
-  "build/packages/emu-snes_0+1ab97a7f_esp32p4.ipk": {
-   "size": 131854,
-   "sha256": "b56bc00493eefd7be30724204700ca1c4f6103ceee6dfe5115e47b433f0f4bc7"
+  "build/packages/emu-snes_0+1b2dc7d9_esp32p4.ipk": {
+   "size": 131852,
+   "sha256": "4a9da72459c38bc3af29333a65278f05772b874c705f5888cb457bb1ed11b5b4"
   },
   "build/packages/emulator_0+a1ddade3_esp32p4.ipk": {
-   "size": 52036,
-   "sha256": "e0a1b7825afa4806a7cbf4a0a06343f7fa573a8ca56994ce17bd43a57eaf6541"
+   "size": 52030,
+   "sha256": "fb563186a73f391a3a6c3adb38d69988e6fd5af899589137c2f5c73192c94eac"
   },
   "build/packages/emulator-ui_0+8230aa30_esp32p4.ipk": {
    "size": 19996,
-   "sha256": "8c31c8105acaf3ac78a543165b899100cc6023581c4af4a285172beb84dca074"
+   "sha256": "f50de064d3c2bfa0013961eb80e74fe56c1e696edec66b41fbdce55c36949a0b"
   },
   "build/packages/ens160_0+e0d110de_esp32p4.ipk": {
    "size": 5016,
-   "sha256": "0af35c5bb9d3feda617bb3b1a11ebd22e0770386f54932ba34067918b25efc8d"
+   "sha256": "503bfcf57496d9aaf29e8e74a8aab65240d4f2fe3d1ff6403e64822e1c55bca6"
   },
   "build/packages/esp32-hosted_0+1437f944_esp32p4.ipk": {
    "size": 12630,
-   "sha256": "d8e82c0bfa435bf3345c3c74638c7634d496e3f73fb776c886e3ec0465786aa6"
+   "sha256": "928bae7950be334e7472f12c7a74a8c4b4d5af99958386e3b998a5581d104412"
   },
   "build/packages/esp32-hosted-ui_0+92614193_esp32p4.ipk": {
-   "size": 10638,
-   "sha256": "60960e25298a9ac71840facaafaa4ad715e4e7a8be4c255abad7d6897d30368a"
+   "size": 10646,
+   "sha256": "5692b0487ce66399f35a696649703a7e43bbc153ba9e192caf24b26a8fc04226"
   },
   "build/packages/ethernet_0+55b48e0b_esp32p4.ipk": {
    "size": 4060,
-   "sha256": "cdf3bf8df258d4508ef587ed2d309d58af3b70f6d481f94c0d210ac41be039e0"
+   "sha256": "83faa49dc4d3644734c5aee3a8d78bff36d947c98bfc8d6edc050d36c32437b3"
   },
   "build/packages/file-manager_0+07a4f3ef_esp32p4.ipk": {
-   "size": 42820,
-   "sha256": "825498ae202c9749a9d48ce9a04c3861cea2142b6ff87d30df97818b097873a2"
+   "size": 42810,
+   "sha256": "031843aa73fbd00cfca3584352665f13e3c041462a814fa9f1604914c768fbce"
   },
   "build/packages/flash-programmer_0+9cf9aa36_esp32p4.ipk": {
-   "size": 21520,
-   "sha256": "bac53a32e4673a670ce70e2108fc69637bf3c9e14e9cf1edc1f0ed57a7342176"
+   "size": 21530,
+   "sha256": "c00aa8ce1b42b089cfadd4d941348e40f16f6078bd24acc08d63f243a7335858"
   },
   "build/packages/ftp-client_0+572532c4_esp32p4.ipk": {
-   "size": 2834,
-   "sha256": "5dd72b87ad1be257df45d69251e00b366b70bc14c2fa656171ff0f80b593a157"
+   "size": 2836,
+   "sha256": "bdb19857113725db86ce3a5e28de6294b5938be9c3a6622bf5c3291568aedd57"
   },
   "build/packages/ftp-server_0+266bfcc3_esp32p4.ipk": {
-   "size": 3348,
-   "sha256": "032f93a8d39e35a0487584cd0b367ff989aedad41048afd1275972004b6e0ebc"
+   "size": 3350,
+   "sha256": "f84e6407fb29518e8e284a66a380439122c6abd98a3257903a46f41e9b12bac3"
   },
   "build/packages/gamepad-dualsense_0+dbef8f2e_esp32p4.ipk": {
    "size": 28660,
-   "sha256": "b8d745f304dab1ac0482591a3df5eb45caeeba0ff97882254d10dd2ff2a4703d"
+   "sha256": "3929d47c2274889eb5c1630bfec392c49a6121140a0b2ff0a767f03513fc276a"
   },
   "build/packages/gamepad-dualshock3_0+b242f62a_esp32p4.ipk": {
-   "size": 29544,
-   "sha256": "680303d0b39f63b8395cbe297d32339ae422ba74e009dfc5d2b4390d3221f686"
+   "size": 29546,
+   "sha256": "75ae0e2ec21cb72e2d318fc66258977d9827cf5a82e453d3a6e807e0208dcd71"
   },
   "build/packages/gamepad-dualshock4_0+38e9d6b3_esp32p4.ipk": {
-   "size": 29830,
-   "sha256": "b65dc0340abb5d49d935843202f72a691e1f6ceb7aa1dc90c58deff0b783f04d"
+   "size": 29836,
+   "sha256": "a7da2450961adaf15680aa9970b608681b10f92da8b2083deab9070a7b5bf923"
   },
   "build/packages/gamepad-generic_0+139d0769_esp32p4.ipk": {
    "size": 24718,
-   "sha256": "ea3a8949065f3e799d9d1b548b35ae51cfe673fd7ae5f6cf549ba03dae60395f"
+   "sha256": "8eb922336deb17dbe223f216c5f02aba29d4ca724a042f51e2483ff72b8c9d59"
   },
   "build/packages/gamepad-switch-pro_0+0616f407_esp32p4.ipk": {
-   "size": 28568,
-   "sha256": "5537193607573b5a61dae762671df64940cffadab4edac5144820d585841de47"
+   "size": 28570,
+   "sha256": "82d6b49c3f4c61e0fd411ef403ff37b3ae4fe4d5a20338699e3222bb7b2682a7"
   },
   "build/packages/gamepad-xbox_0+322e6255_esp32p4.ipk": {
-   "size": 28326,
-   "sha256": "34c79e04596a8f5ad64a76e96c4a3b114aba058d5523499061368c325d2df8dd"
+   "size": 28322,
+   "sha256": "05f435614fd6bc7c1532a43bed8e3ce2e5d6c330db7c867f875329f99f4873d7"
   },
   "build/packages/gamepad-xbox-one_0+16aa4271_esp32p4.ipk": {
    "size": 27748,
-   "sha256": "03786b57a86080a422e9292e81f944d90a138e9d56592627a11b29f6e04ab7ac"
+   "sha256": "e9dbbc008fd7cd032a04f9a9a2f0a2df9a9540955d331346afe59fc4676e94bd"
   },
   "build/packages/gpio-input_0+15a5488d_esp32p4.ipk": {
    "size": 4112,
-   "sha256": "85495a0658fae45c68a094ce67186d0207cd494565098547986ecc8c6b9c54d2"
+   "sha256": "adb2b25e9767bad90ec210e1594adf60935c67512632e9cd218acbb117f5b739"
   },
   "build/packages/gpio-switch_0+d2965cf8_esp32p4.ipk": {
    "size": 3890,
-   "sha256": "529b76ec6070a0d810dac8fbecb15d779870d56956f8d6fa26a08138fc9eabe1"
+   "sha256": "c5b6a29b03d3da2debe1b936dcea07bff0819e52a621b27799e00cb4f2008364"
   },
   "build/packages/ha-api_0+626fe575_esp32p4.ipk": {
-   "size": 4590,
-   "sha256": "7c2c28924776d9c01183908929302eea350965d5eb89a1c0faae2dac591360d1"
+   "size": 4592,
+   "sha256": "609f11b5481db656cd3e43c72e1227897c5f58b7b5ec01155e22934af1d3f484"
   },
   "build/packages/hdc1080_0+f00e0342_esp32p4.ipk": {
    "size": 4644,
-   "sha256": "f7dfa5bd89e7fb996233523e8aea5c075b6a81c613c43066eb34da635a1a85de"
+   "sha256": "238a57b97bbb21cd1c287f38f250fd71492346f3fc29b4b55f85ec98cdb921c8"
   },
   "build/packages/htu21d_0+9690ae19_esp32p4.ipk": {
    "size": 4682,
-   "sha256": "f74baab1bc0a28cd2c47100eff6b6cf09d9c4700d16e74a34ab0cd9aedcffc00"
+   "sha256": "8cdceb018e1a8860240263c34721bd168d3f84333945c1840700cca298c1e353"
   },
   "build/packages/ina219_0+ae7c5c68_esp32p4.ipk": {
    "size": 4950,
-   "sha256": "e5f397582e02883bded88cddf2440e52e9803b602baf1e21a24026e429f4a65b"
+   "sha256": "01a8a92bdb013c5d7a4c12b6bee55e41aabc0a51d6864eb03ea407131e85fb31"
   },
   "build/packages/ina226_0+18559c5a_esp32p4.ipk": {
    "size": 4978,
-   "sha256": "0abb919b0055ed7ecfd12c2d497321cbd60053cd6dd50d0fb51cdc13891aaade"
+   "sha256": "a98a3eabc4b7289d0b3731d3706b001df7d473f0f9587d1eee3ea94f76582feb"
   },
   "build/packages/internal-temperature_0+c10b8952_esp32p4.ipk": {
    "size": 4054,
-   "sha256": "d473d3a5b7c481e4ec86d24d88c08dae4201a31d20350cd285d3f41d7076c544"
+   "sha256": "7f99b1b687fe047d0b38b18a1cec5f96ea729bec8a8bdbc5bad5b9e73d733b5f"
   },
   "build/packages/ir-remotes_0+3bf632b2_esp32p4.ipk": {
-   "size": 78474,
-   "sha256": "7ea02ec8581811859078f77c8046e5c7db526db03797c72325e62946b476440a"
+   "size": 78484,
+   "sha256": "1baaf9b5d6c3ab5a8c3092dbd3f4fa4ef9541b5a22b468bee5a0786de97a1221"
   },
   "build/packages/irtoy_0+8c0fb5da_esp32p4.ipk": {
    "size": 2400,
-   "sha256": "e2e3dc9d0f21124189d65eded298a48adb85805cac20bdf3ea8c59be52290211"
+   "sha256": "56704f0685f4331646f5985ef72ac22d2489bee9165a680533aeabb9a1871bf3"
   },
   "build/packages/kbd-layout-commands_0+b9620879_esp32p4.ipk": {
-   "size": 3570,
-   "sha256": "c038b0c4b3a96e036e2b2d29eb833f256d2a9152c9a0dc51640e9e4edb799a19"
+   "size": 3574,
+   "sha256": "eb18ef1c7ceb2ef16f5cf5e806566033cc416cd3ba09b07330c9794546ccf13c"
   },
   "build/packages/key-binding-commands_0+f539ba7b_esp32p4.ipk": {
    "size": 7750,
-   "sha256": "7375526ff6e75532a73c3dcaf8b030c647e1adf0e273f5d7586d22cfe1202192"
+   "sha256": "ff7b2acf7dded427df07fb6e8432bc020bc59fb64be97fc3b5503b4d20f57afe"
   },
   "build/packages/keyboard-layouts_0+e91ba9d5_esp32p4.ipk": {
-   "size": 52200,
-   "sha256": "06d690abf6b9ab165e97b14c17622bd0b1c5376c9b74801a2b8eca6a03898f9f"
+   "size": 52202,
+   "sha256": "eb2fca2c53c10504b7ca606703cbca60d96f3353d3f915bdf8b1251f522d8ccc"
   },
   "build/packages/lib-arduino-gas-index-a_0+03b75b52_esp32p4.ipk": {
    "size": 2890,
-   "sha256": "4a328e45164cd308d994324ce2d59a9e23569d63c5c5a2612eeff26468b8d535"
+   "sha256": "a0f231dc385218c1cfe83ec82a336a164aeb8d6e520d4ad0cfd628c4e082652c"
+  },
+  "build/packages/lib-ch390_0+fd7ab66a_esp32p4.ipk": {
+   "size": 8624,
+   "sha256": "2597e3902461110d7321b7ab4304eaefa38717e3bbdb5703b9dd5881a3a39680"
   },
   "build/packages/lib-dl-lib-esp-audio-pr_0+73cbf15a_esp32p4.ipk": {
-   "size": 36070,
-   "sha256": "da99f68292b9cd56e798eb6fe6e714adc50049894cb5e3d3cf87bb4eff28ec1f"
+   "size": 36074,
+   "sha256": "b6f6d17acc7631b9542ba276e1cceb3092fef242c4234b5e3b29767e03997fe8"
+  },
+  "build/packages/lib-dm9051_0+38732831_esp32p4.ipk": {
+   "size": 9610,
+   "sha256": "b2900f3a00c4c22d2e8dbb2e29cec9b80c364e78558e8b4fde13c46209f4161a"
   },
   "build/packages/lib-dp83848_0+c3b136ac_esp32p4.ipk": {
-   "size": 2388,
-   "sha256": "f03055e5bb02903b9d6f7fd6cca65e13e20f8f64c499ff7852f3feca5ba4bf39"
+   "size": 2390,
+   "sha256": "40c66fcb80628175228b21cefe75d0fbc02eed886475b3c8fdc9aa3e9b4f57c5"
+  },
+  "build/packages/lib-enc28j60_0+fc032ee6_esp32p4.ipk": {
+   "size": 9198,
+   "sha256": "475e5915d31eb0cfa46722a017c9d16f46a22b19ba486ff752ed1c54433dd1e4"
   },
   "build/packages/lib-esp-cam-sensor_0+3055a252_esp32p4.ipk": {
    "size": 10420,
-   "sha256": "1d6b92b7d9dc3d61ba4d93ca83fc42b958686f7d2480accd974ff41a286863aa"
+   "sha256": "811b780b1dfab7f4c7c181da425a683a9df8fa0a2de77430094821f5fa492211"
   },
   "build/packages/lib-esp-driver-cam_0+c141283c_esp32p4.ipk": {
    "size": 1466,
-   "sha256": "632f8d8a855e726030d5966a0205923698548d9227c2da2d3f0ea827fe5bb12d"
+   "sha256": "e3eb9fd1a2b895d7f688153a1aadc2b8a279b97bed94e585c1825cbf74bfecd3"
   },
   "build/packages/lib-esp-driver-isp_0+cc4fc090_esp32p4.ipk": {
    "size": 8146,
-   "sha256": "f4aa9e09b8ee7dd9b8cbc7977e486cdfa5ae453b0e52142c7007fecf97ae3f15"
+   "sha256": "1ed13ab3fc643645ada25e1471d9232964a7f9fe27aba735632fb33958292335"
   },
   "build/packages/lib-esp-hal-usb_0+37e31ba8_esp32p4.ipk": {
    "size": 4684,
-   "sha256": "854927520f41ce83c1bca65de30dede80433bb069a364c9d87f615375fbc8fca"
+   "sha256": "40ce1dd49bf851df62fbaa9d6535ae122a0842a5c30729ca15198648f1ae0512"
   },
   "build/packages/lib-esp-hw-support_0+21c85e4d_esp32p4.ipk": {
-   "size": 3822,
-   "sha256": "6f718ead8585339ba57fe4c83a6ea08a58591c3930a4583b8a10459d12042c8b"
+   "size": 3820,
+   "sha256": "fb9ad21cab806035cfc7d5c43073674573746b2ff71534362e4a3a3011b4e052"
   },
   "build/packages/lib-esp-lcd_0+70e197ae_esp32p4.ipk": {
-   "size": 3570,
-   "sha256": "c6aa813e36730330043788d974e621e4d84c878d3755ed4d9fd66ccb54ced1c5"
+   "size": 3572,
+   "sha256": "436e8ccae0956e8e9b9c25b4f24386c0c0dc9099714d5ea1a6cb942dfa73fbcc"
   },
   "build/packages/lib-esp-libc_0+8efbd3ba_esp32p4.ipk": {
-   "size": 1094,
-   "sha256": "06092032fbab4f358700c81ccd3bf0f5e524d49207eb4b5910b1513823239ef2"
+   "size": 1096,
+   "sha256": "d64782d9d86783440607ccd5674fe5d79f3bf5955e47c668057e31a460fca0a6"
   },
   "build/packages/lib-esp-micro-speech-fe_0+c47ee006_esp32p4.ipk": {
-   "size": 9844,
-   "sha256": "6d3923dfd24df543c214f78241c5841702dc0036b4ce76af3dd1c0674a2dcf5f"
+   "size": 9842,
+   "sha256": "4bb2051727ec293b1c4b609fe6b58e86b052008792963e7c1a5d1534fd8f3460"
   },
   "build/packages/lib-esp-nn_0+32ece06e_esp32p4.ipk": {
-   "size": 40360,
-   "sha256": "560de4d262896de1db8b1b3e7dfeaff5d92ed81ef4309975a05d0cfb057c99e4"
+   "size": 40358,
+   "sha256": "187043a4634f0fd4835fa684cafee35ae66722442d66577daf8b33fef1b1624e"
   },
   "build/packages/lib-esp-tflite-micro_0+f3a7e268_esp32p4.ipk": {
    "size": 419804,
-   "sha256": "410749b7f61c15209b0437b46e7a9ee0fd8b52f9d3c4abb56d990c0a76a4235f"
+   "sha256": "f96cd64b40a259c88613617ba867a85e9023483f76299048bf09f59fffd82a46"
   },
   "build/packages/lib-esp-video_0+41d6319a_esp32p4.ipk": {
    "size": 43668,
-   "sha256": "2fcd5e6db24f43da945af4d177068111db36a8649c0f3c61899351f6e8442d30"
+   "sha256": "7c09a61c4f0620962c3b7e95dca6c0926725a25385c3a284765a8089e2256c98"
   },
   "build/packages/lib-espressif--esp-h264_0+6f3e1d42_esp32p4.ipk": {
    "size": 11626,
-   "sha256": "4202ba0e9e82b8b59459145cbd4a92f99d81c61f991a040d115926eb007ce58d"
+   "sha256": "365a0cd630b7f2c21c7be1fa35d516c4a0bf27b88cd4a6672b84066ba0cb39c2"
   },
   "build/packages/lib-espressif--esp-ipa_0+c5956c92_esp32p4.ipk": {
    "size": 1458,
-   "sha256": "c1607ddb1d9f74bdb58b80e77dd0f7839a08b97b8fee64d977e979f6b9163ac9"
+   "sha256": "32465e47116e0d3fd44b92a3c8ef5ba9978efe9efafdf7e8f710ba147c60dd3a"
   },
   "build/packages/lib-espressif--esp-sccb_0+0e5de521_esp32p4.ipk": {
    "size": 1442,
-   "sha256": "21f5b1271ef4a77eb3e90bc568fc0a77a3641c649e92c525ec76313fd7eb7e90"
+   "sha256": "a75c1a007bf966e7313b9e3732a89e559b380bc7a4d2cd121ba44633d33d36b3"
   },
   "build/packages/lib-ip101_0+d515e2ce_esp32p4.ipk": {
-   "size": 2110,
-   "sha256": "ad4a346afa1c5b781f2999bf7c226f1d20d3ececd610a4d10c2d02e12bf72270"
+   "size": 2112,
+   "sha256": "a252224cc75fc563f038b9c43192d13bbf0f79a09d6038dee0e46938ff515777"
   },
   "build/packages/lib-ksz80xx_0+5c517a7e_esp32p4.ipk": {
    "size": 2320,
-   "sha256": "f97314b70a619c93773b73a5caeb7b48fe18567addee9a0fce0f0e48445aa719"
+   "sha256": "73ba8f83c4981ebc6df3da0d481a45ce98fb442c54395c4bcd738b899d214d2f"
+  },
+  "build/packages/lib-ksz8851snl_0+9273b4da_esp32p4.ipk": {
+   "size": 9182,
+   "sha256": "ee4261211b315e7f2899bd31b71f38371d8c8d70ec1b109f6b9dbc06fdfab4d5"
   },
   "build/packages/lib-lan867x_0+8d253727_esp32p4.ipk": {
    "size": 1052,
-   "sha256": "517ac116de7ff19fc6c6d3097ba874e32b3bf2b5365f047722032feb8362b143"
+   "sha256": "3b7e1058477d2185b93cbf65980002571bc33d9f30714e300fcb44c44117ea7b"
   },
   "build/packages/lib-lan87xx_0+898b42f0_esp32p4.ipk": {
-   "size": 2614,
-   "sha256": "bf5f99a078694b70a1a4d24aea442b28ad04453786031c976bda9864f036e7de"
+   "size": 2616,
+   "sha256": "5a9b97829d25a770997aa9fcb0c9da526c33c03782c0d488e20dc6c38d0d245d"
   },
   "build/packages/lib-lvgl_0+6b96a8be_esp32p4.ipk": {
    "size": 240390,
-   "sha256": "dfb2042bc8e2f5407790cee1de0fab43d8258e2f71c5973ed7a9b886d6ad3bf6"
+   "sha256": "3ef063366c511bf952c41c522b094e79cf46a0b172f8d2f91c25f8f496cb8b4d"
   },
   "build/packages/lib-lvgl-env_0+72b9d181_esp32p4.ipk": {
    "size": 1524,
-   "sha256": "2a4ee770503f5e44e2f5fe64427548eb3a3179f807674ee91543d102988e003f"
+   "sha256": "50d657bcaa70d06ae85354a033e3ff5d28ea51bb8b95dd37209dc75a3ece8a62"
   },
   "build/packages/lib-micro-flac_0+3f3bccda_esp32p4.ipk": {
-   "size": 66908,
-   "sha256": "5553533084dfa63006be06eef00f1aa1b29cfd2e8264a04116e13914442283c1"
+   "size": 66910,
+   "sha256": "97f02f56cd1a1f279e0b0488ff3ed81d7f17871aee7b4d6d9274a3349adcd6ad"
   },
   "build/packages/lib-micro-mp3_0+fe859d68_esp32p4.ipk": {
    "size": 28354,
-   "sha256": "72cf432ae5c9aad3008997606d6dc17d5d03e3413792ca54afae4d36e962473d"
+   "sha256": "aab98fced840c01c84dad08df39419186bddcb4a5ef77da794c0d17367d8fd84"
   },
   "build/packages/lib-micro-wav_0+bc01d9c1_esp32p4.ipk": {
    "size": 2742,
-   "sha256": "f7c09a49b76310f9949f4fb58489125d2e489453f7838f996b1fcde74ea1b177"
+   "sha256": "ea6d889e4d73a037e781d37258536cc5092518fd8a38321377889e62377190d1"
   },
   "build/packages/lib-mqtt_0+d7e447f1_esp32p4.ipk": {
-   "size": 15218,
-   "sha256": "f8f7f0e72f63a46c384f6ad72f39b13243d434dabd667f9b65a4f7d4ca194475"
+   "size": 15216,
+   "sha256": "bffd014c96d69bf9e2f29adea25ebe98562399c2e5de3f7e636ba4cc768d5510"
   },
   "build/packages/lib-multipart-parser_0+f1ee0077_esp32p4.ipk": {
-   "size": 1886,
-   "sha256": "7ab9cf412528a7f722caf65c92e9aa2761825ddd81fb23b945510823a10d6876"
+   "size": 1884,
+   "sha256": "ab7217a484252d36026c981453c186b04f13cbf7f2e121886e0ce4bcd3af5c03"
   },
   "build/packages/lib-pngle_0+c2f1c944_esp32p4.ipk": {
    "size": 4716,
-   "sha256": "6a86af1c7f877864016181101db233329e2eaaef422f8eacb267cc2f3929e13d"
+   "sha256": "3742820f56822b2dc1606e18a786140a4db8afb41a63a07c681d6d74fb42ac6b"
   },
   "build/packages/lib-rtl8201_0+0afc202e_esp32p4.ipk": {
    "size": 2464,
-   "sha256": "96f54572252e8fb2a37d3a18090b02b48cb5a68647c7a57603927471d738a3d8"
+   "sha256": "4f1b4c6b94ee80f25930f465b7d1b8e6d40f3fce4145ab4829e93d34d64426fe"
   },
   "build/packages/lib-src_0+0d446ce9_esp32p4.ipk": {
-   "size": 55244,
-   "sha256": "6a73f604e0fc27b75b14cb80bdb8f964c2e1cb60877795a60ad8a0d8a0bcef38"
+   "size": 55242,
+   "sha256": "5729cb4f3a64e8c8874aa9a1d34de2a08e82b9b663177354c8742e62da7f74eb"
   },
   "build/packages/lib-tcp-transport_0+ca54d1ad_esp32p4.ipk": {
    "size": 6028,
-   "sha256": "fab668250e10da8ad1c1cc83884d85c35ff0ec444654c358afc56222af282241"
+   "sha256": "07db4b5bb9d58b57a47bb7065fd81798c4a2ca8b3f21e8d1e2ad0f1c91bd0f76"
   },
   "build/packages/lib-usb_0+09d5c4ce_esp32p4.ipk": {
    "size": 43756,
-   "sha256": "ad20043a3cc81f6da9a4fad6da28cffbc7cb6f89a0a361d03833eba653bb7d28"
+   "sha256": "64eeb05d34c367940ad955a537afb1081ff8fd1770f94a6243af6712c7d21ade"
   },
   "build/packages/lib-vfs_0+0ee4f295_esp32p4.ipk": {
    "size": 2992,
-   "sha256": "10ccc478218d0bd49be62ca0238a74b2d88a92c9370af35c8514320d5ff78157"
+   "sha256": "716d028825caea36fca4f4bf80ce9c484b714ace5ae06bd60b8f773233d6f225"
+  },
+  "build/packages/lib-w5500_0+863b6f5a_esp32p4.ipk": {
+   "size": 8924,
+   "sha256": "8d6c99eac921c8dd004078d2e86f7bb2c9c959ca5e738a8a389ed83cec2c6a84"
   },
   "build/packages/light-mono_0+1f1bba66_esp32p4.ipk": {
    "size": 5174,
-   "sha256": "e55cc1ae6aef37ebbd20dd32bf67d0925555a46187a0c1ad4bdaa9aff6f5cb0a"
+   "sha256": "953c0f19ddeb11807e06a831c55fe57702689b7d6f8074436a9b6c1367ffa5ed"
   },
   "build/packages/light-rgb_0+02df2cb4_esp32p4.ipk": {
    "size": 5552,
-   "sha256": "a8fbd9b1ad7f8ddb8cb98feeda109c3b54ed1d704a217e331b0554fc78c9c983"
+   "sha256": "d4437f8b1abc82261f7f87c6e85178a6be2758aafccfc786792de31b4bea352e"
   },
   "build/packages/light-rgbw_0+2f52619e_esp32p4.ipk": {
    "size": 6016,
-   "sha256": "c64d4d0f6c6e216bccf571ffcfb8943dd790d017b0cac773a36450be4e084fb4"
+   "sha256": "38d550ad5b42a9303242d5a58930653ec2c42b119aff6a73b3db63443c4a58b8"
   },
   "build/packages/light-ws2812_0+aeef7d3c_esp32p4.ipk": {
-   "size": 6312,
-   "sha256": "baf17eb89d7340a72cfbea390c428209fb6edb3eaeb6c209c360ce58034ce964"
+   "size": 6310,
+   "sha256": "dad2eb7ebd9318f3a56b87d3401921c50c92a6a66d04b7af84abfdb8d75eaca9"
   },
   "build/packages/lights_0+76ef8fe5_esp32p4.ipk": {
    "size": 39410,
-   "sha256": "12a70f37b55a2d87ea156499ef78412392374b5d4e2043525f938ee7d2644167"
+   "sha256": "0049faebab27250c106ac1934e8bf3f3d3273fa49794c676352859632be91fad"
   },
   "build/packages/log-viewer_0+e79f6b42_esp32p4.ipk": {
    "size": 28956,
-   "sha256": "9cb18c584f26f00f810baf40e961cc817bc89f0a95062e7fd72d54ec3e3c3eb4"
+   "sha256": "24d645cca5de21ec50e74985ab8037e34cc2ebb80e9b3a7f38d628ff99a0f90f"
   },
   "build/packages/ltr390_0+ad93b26a_esp32p4.ipk": {
    "size": 4718,
-   "sha256": "94bd0678da28cf5f66a978fef932b96fe2775e1c19bb9b148940e46f9dcbcc99"
+   "sha256": "e66ff83c2c0fc1cc2a9f5c2e21c9dfd93d558d6427568245c282206b7593a8a3"
   },
   "build/packages/lvgl_0+4e8efe32_esp32p4.ipk": {
-   "size": 111994,
-   "sha256": "68189b95709845cc3f37fa55276c246d2ca5b3b09834497e494aa2cfde532d88"
+   "size": 111990,
+   "sha256": "efccebc8fcfa2b1fae5aa8fc0036aa66942b875ffd441f0857e6c8310139787c"
   },
   "build/packages/max44009_0+dece6436_esp32p4.ipk": {
    "size": 4386,
-   "sha256": "c9bc50f928c512aff6b1b7381997d882806b08ff9d14841a4942d32e589ce42d"
+   "sha256": "5490811f009736a0b9651b43f8ebf66122d720e67ea68c419a161ec9968b6c52"
   },
   "build/packages/media_0+d43a21ab_esp32p4.ipk": {
-   "size": 82638,
-   "sha256": "e619476473950958bf71f895d127de8945681e98814245bfd968b1eec8d951ea"
+   "size": 82642,
+   "sha256": "00db3cb01f3eb9b08e3c2dbc1fac098236ed8e8110943fa76805f742d3250d78"
   },
   "build/packages/messenger_0+b5cf98e8_esp32p4.ipk": {
-   "size": 85452,
-   "sha256": "af8506239f3bc571876f1bd7ba43b33cf85094ee53475decd7089f617490b77a"
+   "size": 85448,
+   "sha256": "2005d63f54006830d38c62265cd1d289bc4e718800a17343557b76fee548aebd"
   },
   "build/packages/mic-es7210_0+884bb587_esp32p4.ipk": {
    "size": 5130,
-   "sha256": "daef6f967dfd6482ee580610003c6697e4e8990900b39d6593b8825936206d1e"
+   "sha256": "8144367a3d32fad6ce57020b31b5064a49962636ca876f8adecb73d335b8981a"
   },
   "build/packages/mic-es7243_0+37769ade_esp32p4.ipk": {
    "size": 5092,
-   "sha256": "1fb7e5f583c62f3dacdd8af9a919421a61ace12ac9316b5abef51ee006dd6dc0"
+   "sha256": "6b624be57525f36ac697736929f91b946df5134443c764b1fd4ad6184cad6c40"
   },
   "build/packages/mic-es7243e_0+4537efd4_esp32p4.ipk": {
-   "size": 5102,
-   "sha256": "1e766ec812c0ff4ea47e2e283758344bf217731b5b839c0ca0143dc3d0893e23"
+   "size": 5104,
+   "sha256": "677b2fc5513df3978579539a971455966b7492b5c904ef32c8f803e0ec03e039"
   },
   "build/packages/mic-i2s_0+c1b6bc2e_esp32p4.ipk": {
    "size": 4578,
-   "sha256": "319179d0400ac92ee27dfb30125f196689be10fb0a0ad9ffc332f81ce2cd3fef"
+   "sha256": "4b6e964e9c1fd78669bcb2587ca9a8ec8a15dd4381c4e9e9fd830bd7042986f4"
   },
   "build/packages/mic-pcm1863_0+efc9e725_esp32p4.ipk": {
    "size": 5278,
-   "sha256": "f439331bf0ebc9497e5d1d4244c65782744e73585dbe1981219876b7ee263310"
+   "sha256": "685e529c8e618de36b3c13f16024af9d1a7f93249a172eb75c4676d7af6db980"
   },
   "build/packages/mic-pdm_0+02131f29_esp32p4.ipk": {
-   "size": 4536,
-   "sha256": "680ec5dac87ab3652578fbedc218a06719abe4193cf24807a8a620fe5d17aeb8"
+   "size": 4538,
+   "sha256": "04c310defdb10a842bd1dec75214503506675653f26d5d9cee73a95589dd3d42"
   },
   "build/packages/mpu6050_0+305f6978_esp32p4.ipk": {
-   "size": 5800,
-   "sha256": "ae7d181ce323b39cea1f34596d1ba51cb4d7448f4402861b758637fda67616b0"
+   "size": 5798,
+   "sha256": "7f7553a34e343e7806188843f989bea73de3528f31acfd9680eb7703d355c250"
   },
   "build/packages/mqtt_0+d7ee3313_esp32p4.ipk": {
-   "size": 55568,
-   "sha256": "d52680deeb39335eaad5411c2f44711e2e6f990ac769c986145a9fe53fe73472"
+   "size": 55644,
+   "sha256": "34157406776b1fb5e8b5f0c836b4024b31973d84639477e7950511d7929c3614"
   },
   "build/packages/network-services_0+62c0ce6b_esp32p4.ipk": {
-   "size": 2158,
-   "sha256": "519f8f7777d3822c19fbc7bd1e7d98ffd5d3f8944ae3bcb352bbd03572843a62"
+   "size": 2160,
+   "sha256": "cef8275eb9954aed06d975b19b45f1e871b148b82d60a3167dbf5371159141cd"
   },
   "build/packages/network-services-ui_0+09e0318f_esp32p4.ipk": {
-   "size": 54284,
-   "sha256": "eab13c42079da77e16baf4046a28dc3f782189b64764a820829f2b5821644bec"
+   "size": 54286,
+   "sha256": "09554ee74cb70babf94ae11bc7e3e63881f3f7b4f17404f10159df1bea535661"
   },
   "build/packages/network-shares_0+3b1107ba_esp32p4.ipk": {
    "size": 2528,
-   "sha256": "0f40c65c74cb18590a4b29c9f2e01df553faf01db3d580cfbcece6a5c9015919"
+   "sha256": "88f5c200c6623e732f8cd61a0ac7b7e3cc16785e3b187847116f8bc4a0bbb59f"
   },
   "build/packages/network-shares-ui_0+7f3496c2_esp32p4.ipk": {
-   "size": 43864,
-   "sha256": "aba04bc0929cf9caf35c71dbc5a15c4abab725d145d04c7d6c6e7f90ba7b245b"
+   "size": 43854,
+   "sha256": "c61c50421b523d08efb6dd7ec08dc7d3a5615ebcea9259956d4dfdfe7e5a8b29"
   },
   "build/packages/nfs-client_0+2d1de420_esp32p4.ipk": {
-   "size": 2340,
-   "sha256": "598d768d11c115b6d56a8da8b3ff444d780521202a01cb109723297c6d74d725"
+   "size": 2342,
+   "sha256": "ae5c90311223a9840aaeeff0e8adb9bcdf8bb5f750c36243fcd331a369ebdeee"
   },
   "build/packages/pulse-counter_0+0a832779_esp32p4.ipk": {
-   "size": 4592,
-   "sha256": "63708e192be0af0ab699f7ab7b907afd019e95749da94c138d8ddf95f2e2b0e1"
+   "size": 4590,
+   "sha256": "933a622fc6f8a96ad5877a07ace360b0369395aaea8efa692ad1fa75c601f38d"
   },
   "build/packages/qmc5883l_0+cd468e03_esp32p4.ipk": {
    "size": 5062,
-   "sha256": "87b51508acb1e08a44dd554f795019cc024f70fe345690ec44f0c9014508c3ba"
+   "sha256": "14819261ddef00e1a03cfc177f1bbf4924046a7423e6af280c80c84417c11322"
   },
   "build/packages/relay_0+3cce6a3a_esp32p4.ipk": {
-   "size": 52236,
-   "sha256": "81717edf271b0aafe07330083a46834af2e3a5051bfabf56794f0b6ac4ecd702"
+   "size": 52230,
+   "sha256": "bd37c7fbb755ce440daa57d426df6e01982e7abf99fedb84111b11bd6775d2d4"
   },
   "build/packages/remote-desktop_0+6ada32f4_esp32p4.ipk": {
    "size": 61970,
-   "sha256": "a96a76e480511bdebe4368d45b8038500479954dd617cc763b18993451d63b0e"
+   "sha256": "ead90b115881bc2f654939667d76a5d789f427027363ff9a7b86f85861585f87"
   },
   "build/packages/rtsp-server_0+839f6ec1_esp32p4.ipk": {
-   "size": 6372,
-   "sha256": "2ae844f010905863f41be47d21c526b918c1be938c1994f042a084fa849869af"
+   "size": 6370,
+   "sha256": "95747678a4c27563d7a5ea6e6ef86d8b575fb30552feaea7681633159e60e5b2"
   },
   "build/packages/s3-client_0+86a66293_esp32p4.ipk": {
-   "size": 2834,
-   "sha256": "73258832a34e139f03ed48be33b9c22d5851e278b03213c1cf225d0755fd3b26"
+   "size": 2836,
+   "sha256": "ef7bd145756eb8c30ac28a17f4afe9df969d990cffe28e90a117177ff4ed859c"
   },
   "build/packages/scd4x_0+5d9cc74a_esp32p4.ipk": {
    "size": 5276,
-   "sha256": "9cfb6ac85ac16647c1e773f119869071ea83003475680d9106a29f44eada2e0b"
+   "sha256": "0fba5285d9f9842339db64065d7b35f15a3d0e8c7e8c2154c12cff2be6a754be"
   },
   "build/packages/screen-capture_0+9fd9b71e_esp32p4.ipk": {
-   "size": 27616,
-   "sha256": "6a60ffb73aa9a2c928a8ae9041f6f3697f186526f1ee7eacc8cbcc687ea8b427"
+   "size": 27626,
+   "sha256": "a50788533719c0a93364a33685ec62d430b53d44b7b54474fcd300554fff9e19"
   },
-  "build/packages/sd-storage_0+ac810eb1_esp32p4.ipk": {
-   "size": 4488,
-   "sha256": "c634bc9607f20cd4cf4e1d3229d9bc6d975fa5bc3d679ad6f20d59dccf821314"
+  "build/packages/sd-storage_0+d4b1a871_esp32p4.ipk": {
+   "size": 5178,
+   "sha256": "97cb6f90503ac893bc16a7a6b8aba0b703979c471b728d1a6687462c2639fe5e"
   },
-  "build/packages/sd-storage-ui_0+f8b17366_esp32p4.ipk": {
-   "size": 12964,
-   "sha256": "7e321363b6de3df9b8452fbab881e7e0ede37065ce02953a4acde4fab3d0eb15"
+  "build/packages/sd-storage-ui_0+eeee9a53_esp32p4.ipk": {
+   "size": 15558,
+   "sha256": "35af9cd56c2ba175644e6426a328767a82f7a25b344fa84124d262e9c7a02153"
   },
   "build/packages/serial-forward-commands_0+56c9a4d2_esp32p4.ipk": {
-   "size": 10822,
-   "sha256": "4948340802cf21ea3252ddad263ffedb57a2eedbef5dbbbaa259e3a725706fa1"
+   "size": 10818,
+   "sha256": "f966c0c149b2d705b53936fc401eb580280c24feb5085319a86f8bafba0922a5"
   },
   "build/packages/serial-forwards_0+381b8325_esp32p4.ipk": {
-   "size": 3272,
-   "sha256": "495919f375808fba369b391322bd8e0c78ef607b2c3eebf47229c7c76bbef702"
+   "size": 3274,
+   "sha256": "2e8aceaf1ed1d46d26bb15b752f350230f37fc513e40406c349b22d33bda95e6"
   },
   "build/packages/sgp30_0+90c1226b_esp32p4.ipk": {
    "size": 4804,
-   "sha256": "e3c067ae415d328506a05606ca1381aaf728474b81d4a23b1bed011c3d221d72"
+   "sha256": "57a659aaadcfda6249b1a5c384a1c3be1653c131bfb556dd42173047f2de5a01"
   },
   "build/packages/sgp4x_0+6ba3a0d9_esp32p4.ipk": {
    "size": 4598,
-   "sha256": "5188e02f6b915e7c33dfd6becf707959e3c8499f64ec48037d4975fa72fb96b3"
+   "sha256": "a620e4e1f49dbc0e75f3e330cb581b429d0c51350673c5e0c6c0a7ab33a463a0"
   },
   "build/packages/sht3xd_0+1a509620_esp32p4.ipk": {
    "size": 4706,
-   "sha256": "e7082eaab70816576898621c358014dbe5d3017efa7e1c3f79ce4bdf01a928b6"
+   "sha256": "054de377f09e8356d864a6c32f934b13dcc456cf7509b6457684c170b2670ec7"
   },
   "build/packages/sht4x_0+b38f6520_esp32p4.ipk": {
    "size": 4768,
-   "sha256": "1dcc3dc3f4466d63faa316feb7373907377a0c95342b65d38ac70628456189e5"
+   "sha256": "0c665e90ce568bf3d34e92af074fbf5830fde34ea4f660d8076e8ee05cae6a82"
   },
   "build/packages/sip-phone_0+2a5d7888_esp32p4.ipk": {
-   "size": 79304,
-   "sha256": "d99bba26183185b894fed8fbc97b40611911e61e422c61a55da3c41533a11c12"
+   "size": 79300,
+   "sha256": "51bd0a08e37e3329e15798d817bc8808c559da8e6549a7bc130922964f8178d0"
+  },
+  "build/packages/spi-ethernet_0+01756d64_esp32p4.ipk": {
+   "size": 3502,
+   "sha256": "584aead9b9d2033b26b7f910f89f13915345020720f728aa3bc702151d44069a"
+  },
+  "build/packages/spi-ethernet-ui_0+b992d83b_esp32p4.ipk": {
+   "size": 9560,
+   "sha256": "7a79bf302fb691146b589478dff5a3e0426c6eceb4b86d109cba21886196979a"
   },
   "build/packages/spice_0+4dfefbfb_esp32p4.ipk": {
-   "size": 2472,
-   "sha256": "57157c4f9d0156042ffc086206755aa6dbe461ac512baa2c85690168d1e75dda"
+   "size": 2474,
+   "sha256": "6067e87e9a896ac239ea4d8a7cc12ab2f0d7a1dee77899de4e180767e23af2ae"
   },
   "build/packages/storage-i2c-eeprom_0+06041e34_esp32p4.ipk": {
    "size": 3354,
-   "sha256": "e6822af7294cf97063b91ec8e355986578c962fd04518f934912597be92cb1b7"
+   "sha256": "3061bdd11c57aa99fc12ff117ce31da480226b59a2a25f4a981666ffeb4093bf"
   },
   "build/packages/storage-i2c-fram_0+0f789726_esp32p4.ipk": {
-   "size": 3370,
-   "sha256": "7c434db9d25a01471e43cb940356528d19bd55fa748a15560b74ef7f6c8000c3"
+   "size": 3372,
+   "sha256": "7c41a5b59478cedbdc7b97e80e9ee678f9abc095bf9be28539f634bc120a5d2b"
   },
   "build/packages/storage-onewire-eeprom_0+47e3b5f0_esp32p4.ipk": {
    "size": 3380,
-   "sha256": "65e187047fb20f83ae26d0ccf3d17fe2cf5a6b62fa604e8c636251844ccfacde"
+   "sha256": "8aa47bb91a7e1f4e494620a42b1888b8441d56e9cb2a2b5950d936550737055f"
   },
   "build/packages/stream-receiver_0+2147cea4_esp32p4.ipk": {
-   "size": 5832,
-   "sha256": "b97b646d53eb40d6b72450e72b5d08968c651c4759b92ef45a8ffcb70adf04f1"
+   "size": 5828,
+   "sha256": "79b6dd204dc6b0688eadf9b75a15a6ac159fcb228f469a5782e59d83df8b7ffa"
   },
   "build/packages/tmp102_0+4c1454e5_esp32p4.ipk": {
    "size": 4280,
-   "sha256": "6cca14cf5c4410b42e71247d82f6b5d170191042a4109e06fd0ad3d84d619ec9"
+   "sha256": "b90d857fbac240bbc1a2d1592e72208282e3c0673574f72ab15aa5d9a673d3db"
   },
   "build/packages/tsl2561_0+e11a162c_esp32p4.ipk": {
    "size": 4460,
-   "sha256": "a95652743dbf5a80c62ea6ec723f402ae3a2b76107ed7b5beb72638c9f2311cb"
+   "sha256": "887b2b85c20bd6431effe3bb04fb44b60032898672bab7f917ebcf262163df6b"
   },
   "build/packages/ui_0+1803ea09_esp32p4.ipk": {
-   "size": 516156,
-   "sha256": "a91001ff386f9d24e7c968fb830ae91a601d0c3268bd29ca57d92d31e34eeb35"
+   "size": 520826,
+   "sha256": "b4d84e438280d631852ec50931808ead2b9f09a99125b8d9a5ea3170f4f71813"
   },
   "build/packages/ui-layout-big_0+f0a5207e_esp32p4.ipk": {
-   "size": 2622,
-   "sha256": "f66a8b4ee8f7ff6b176f14a744c0f542d34caf2e6c63889a2621674b12051d90"
+   "size": 2624,
+   "sha256": "b218ce958a53b799acb7070cea070f03d339758d8557d5791bb22563190261c2"
   },
   "build/packages/ui-layout-medium_0+79b295c9_esp32p4.ipk": {
-   "size": 2630,
-   "sha256": "d47f9922fa03e883c0aa64a3be640ba45c2be75d4e8397c6d8bef9d612bfdcc8"
+   "size": 2632,
+   "sha256": "e7f62753446d2cc06f5e9876ffdbe5526015ecbc20831befd8d884f3e5579414"
   },
   "build/packages/ui-layout-small_0+da9f6c24_esp32p4.ipk": {
-   "size": 2620,
-   "sha256": "1f6843d86304f2f39e5c3901176c79e557f2a81ef30ce440f5c1cdf29be590dd"
+   "size": 2622,
+   "sha256": "ccdd395c53282acf24535b81dd484a426ee49ba9a00175bc76c26cfab85c8014"
   },
   "build/packages/usb-audio_0+00678bfb_esp32p4.ipk": {
-   "size": 10498,
-   "sha256": "14b9cfabeb83c921899d8ec3f2c1afa7bb3d1aa9a13c12e1e90a92d0b3fad29d"
+   "size": 10496,
+   "sha256": "78e7c40f5497b01ca627f208b355b4fa269a7054587630ec7924eedd8cb271a6"
   },
   "build/packages/usb-bluetooth_0+cd1d1390_esp32p4.ipk": {
    "size": 4010,
-   "sha256": "7e5bd895d8b23dc57f0fd09603ac29451166dc81cbe4e4a046d8b4efaea1fa72"
+   "sha256": "7f32a56c6ba1b8cf941e066214cf1bfde060d223f465343f00ca6f1f9251d539"
   },
   "build/packages/usb-cdrom_0+c02f7b64_esp32p4.ipk": {
-   "size": 3094,
-   "sha256": "9fa470c1dad0ab9ab0582fd756d9ddd06d7f40de036342f7b41c1a730a649938"
+   "size": 3096,
+   "sha256": "0dc7c75bd6b4477d6afa8f901f307d2c73ee80221f36a51665484352c20017ea"
   },
-  "build/packages/usb-ethernet_0+ecb6c53b_esp32p4.ipk": {
-   "size": 7038,
-   "sha256": "6d004d3217115f9fb9b2aa6f348293fea52a1a64e39eacaf4d3e6fdf9e055f1a"
+  "build/packages/usb-ethernet_0+9b7a3950_esp32p4.ipk": {
+   "size": 7020,
+   "sha256": "e55ad4c4406c0ce8cba2426787c9b806c9c543e7925474dc9fd0c0487dc7d2ed"
   },
   "build/packages/usb-hid_0+f91bfb87_esp32p4.ipk": {
-   "size": 7032,
-   "sha256": "be2cbb9ee738cd570cf1818b2d06989dbc19fe8703dc705a9d6a74c24763cee7"
+   "size": 7030,
+   "sha256": "2682a5b213f226dd2d1c79436a4d65477bc7a4d6923ebc0f7924a68ebd4a719c"
   },
   "build/packages/usb-host_0+5fb6da3d_esp32p4.ipk": {
-   "size": 6378,
-   "sha256": "228bdc547268f156c971ea999b220000b6391493fad1596e4cccff023d5d6d4a"
+   "size": 6376,
+   "sha256": "47ae13c38a41e64054e16d3ab448b0d1744ec72c574aea567115acf46e131cf8"
   },
   "build/packages/usb-storage_0+a886ae00_esp32p4.ipk": {
-   "size": 4086,
-   "sha256": "3c08cec7025dade2228a2d59a90cdf531278f6aa04bacd63d878777eeda49b49"
+   "size": 4084,
+   "sha256": "ab4fbff4740cebe99b0a1be94b256dace6f74028ad3c143e47a17da2128e0f8f"
   },
   "build/packages/usb-uart_0+b18a5e41_esp32p4.ipk": {
-   "size": 4778,
-   "sha256": "a4a4d9c4a49f32ee26ec7a421630171d4fae79f088c2638822b677c29dbaa5d7"
+   "size": 4776,
+   "sha256": "e426bc4799477b39e0b534acce3346775ec4c3701ff416048a0d5397d6785ce9"
   },
   "build/packages/usb-uart-ch34x_0+89c3b021_esp32p4.ipk": {
-   "size": 2648,
-   "sha256": "103099fcde5c00b03b80ffe351dcc85bfbe565194b031aeafeb240482447f375"
+   "size": 2650,
+   "sha256": "ab79190d503cf0d2bca6239803d571b1d5f6e4ef5b75037dbd70f4733088ce7e"
   },
   "build/packages/usb-uart-ch934x_0+0c1449f5_esp32p4.ipk": {
-   "size": 2656,
-   "sha256": "2afcda2ac34122dde3bf1a79fb5b056f6679b1c369bc47ac2467793340d387d5"
+   "size": 2658,
+   "sha256": "4463e3affbaf23990d82337a83371b6514ab7fa4db7df66c892e4e17557fa8ab"
   },
   "build/packages/usb-uart-cp210x_0+3bc52953_esp32p4.ipk": {
-   "size": 2650,
-   "sha256": "fb4ddab91fcfdfe2ff60b5447d131dafb0c0e89be432b3679c7e3028481d4b1e"
+   "size": 2652,
+   "sha256": "148ccc6948fdd236bc32bd3ef308f764fdbfd25c3d82ecb0ce31a18625b11657"
   },
   "build/packages/usb-uart-ft23xx_0+a52a51ae_esp32p4.ipk": {
-   "size": 2660,
-   "sha256": "4549f65dd4778fe751b9e7d635a6360275c1baee5f7a56cea79a8bb9591d626b"
+   "size": 2662,
+   "sha256": "83f2c4548d1769f2e581a05d48c15f5987c28e9d13621e4dcc6045174d225611"
   },
   "build/packages/usb-uart-pl2303_0+28053a50_esp32p4.ipk": {
-   "size": 2656,
-   "sha256": "9a04504f6dde34e2fc5009665217cfb6cf8c39d70d31520559f034ba89673c98"
+   "size": 2658,
+   "sha256": "2e632de4a86627033698d7918b245d6dabe288714696959961602777d352e4b7"
   },
   "build/packages/usb-uvc_0+9549a4a9_esp32p4.ipk": {
    "size": 4670,
-   "sha256": "44440380736d224f6ae3238daf3c80d2a57e97f95de7332ab1c6ed421dfc55be"
+   "sha256": "a920e694b38f29602241e177760f1e2e1acda689ee507c382aabc7f08a688c8b"
   },
   "build/packages/usb-wifi_0+c4dfe3b4_esp32p4.ipk": {
-   "size": 7674,
-   "sha256": "bba4384522c91fe74ebe3fb939fb97c25c951dbbf724154bb02b209b5a77ff62"
+   "size": 7672,
+   "sha256": "a0cd785d5fe336ddd9ef44192130dc5a30c725cb1ab00568ec9d2e605bcc89d3"
   },
   "build/packages/usb-wifi-ui_0+ffb87129_esp32p4.ipk": {
-   "size": 10636,
-   "sha256": "ae1ec78a917681617ea95ffab56811aa2a0e86cf5b7c0d877b6ac58d6731ad8d"
+   "size": 10644,
+   "sha256": "9f98a31e9a81db56ec6b61cfba5d28b3b07cbf6f2900e91b014b1fc34f86c585"
   },
   "build/packages/veml7700_0+c7b0ecd6_esp32p4.ipk": {
    "size": 4608,
-   "sha256": "342d7143c804feddfce45502a41edfbba25eda8461068b786e447495511b9b65"
+   "sha256": "b631fdbb2e8733457c082b9df10edcf5702194f640a8e948a49d522e8a2e250b"
   },
   "build/packages/video-player_0+df3ef612_esp32p4.ipk": {
-   "size": 5988,
-   "sha256": "cb2512e2e8dbd00f825d2e35c89f1a3d27b2e8a58d70902fb2a5483969b23c17"
+   "size": 5986,
+   "sha256": "ff3724d60730a3e61ef1433d703d9927ad032bc0883303b7cd6f679ddd5a6f9e"
   },
   "build/packages/vnc_0+5fe96314_esp32p4.ipk": {
    "size": 2474,
-   "sha256": "4e40167a0b44df5760eda28dbf071962646d8661b9bc7f82e7c6582e6f796e02"
+   "sha256": "832cf01a14a98c5b9edc9a84837ae908efa6061892b892c478a47cfc7661801e"
   },
   "build/packages/voice_0+cea20e66_esp32p4.ipk": {
    "size": 168210,
-   "sha256": "4cc000d0fc53a8e98f950ff3257aeecabe3c3da0f2ef2cfedc1e9e5e6aa08228"
+   "sha256": "253137010dcfaba3277dd06a54d605e612718b0019a8d8a54e8b9b2b2dc4cea5"
   },
   "build/packages/web-file-api_0+501999ce_esp32p4.ipk": {
    "size": 5436,
-   "sha256": "e4859f9aae74b9558d4775b8d3b4780303ce3cbc65df292f5a5b4f7cad98b48c"
+   "sha256": "a3f110588a8efd77a9dbd4696e5e46ff0c0dbd359125068bdbf88cfe35aed5d1"
   },
   "build/packages/web-file-browser_0+d85e357c_esp32p4.ipk": {
    "size": 91702,
-   "sha256": "5604509e5a1dffc41dea8279179befae3fa659e5fb6b77d711410a2e5b66b4bf"
+   "sha256": "a5663fc0a36d711eba696b90c0723aa3c0a847960fc3a45f07f51a44f856ade0"
   },
   "build/packages/web-packages_0+e0579639_esp32p4.ipk": {
-   "size": 10060,
-   "sha256": "5260b9e32550e2210037a51e4b008df223d61a50598ed009652ac86cf173a4ce"
+   "size": 10058,
+   "sha256": "21ba118ca45221f7c50dd5db375a64daebdc51d566336b38b213570342dbceac"
   },
   "build/packages/web-publishing_0+6da004ab_esp32p4.ipk": {
    "size": 5606,
-   "sha256": "740e3b478ce96fe97821618ecd29b0b4b69c85046a012138244952d22ae8899a"
+   "sha256": "5531a95100ea82e7a559fe9ac120eae8800eeb7d4f982e24533985e2365b5b0a"
   },
   "build/packages/web-server_0+e66b7b47_esp32p4.ipk": {
-   "size": 32348,
-   "sha256": "92f285bceae854e86729fee15857a13cb914a97a25659018f752fb1b8b3c115f"
+   "size": 32346,
+   "sha256": "6171b72448b26f4ca1ff076785dc7c47749aecd8d0af83c98b9be134ba0fb129"
   },
   "build/packages/web-settings_0+38ab07ff_esp32p4.ipk": {
    "size": 6762,
-   "sha256": "7b81a2890f6d6281c5516b6b1da26997d0f9677f78054c7aab22607d080eac3f"
+   "sha256": "7d39e0e6be92a15bc018170749bca65874c8c62e1eaad55c56a71e0d17b79c38"
   },
   "build/packages/webdav_0+6a2251ad_esp32p4.ipk": {
    "size": 2602,
-   "sha256": "c5b211ce11383ed9682c385b50ff8cc4138bdd79cf877955786ab2b827e6ea3f"
+   "sha256": "b16c8748d38db84fc432821e7a5b12689b337bfe919d140b382e9ca5cf3e39ee"
   },
   "build/packages/wifi_0+8be5a321_esp32p4.ipk": {
-   "size": 13528,
-   "sha256": "6f63b602120f7344cc207cadf2135a5e27af86b82e6e10e0602a9d8ff2466377"
+   "size": 13526,
+   "sha256": "edf034b48b76d5f462dd6df0a2f2efa09e7c53acd97a7bedcd11829ff168c047"
   }
  }
 }

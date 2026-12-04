@@ -70,6 +70,9 @@ comp_unicode
 comp_veml7700	
 lib_arduino_gas_index_a	
 comp_sgp4x	comp_sensirion_common,lib_arduino_gas_index_a
+lib_ch390	
+lib_dm9051	
+lib_enc28j60	
 lib_esp_driver_cam	
 lib_esp_driver_isp	
 lib_esp_hal_usb	
@@ -83,6 +86,7 @@ lib_espressif__esp_ipa
 lib_espressif__esp_sccb	
 lib_esp_cam_sensor	lib_espressif__esp_sccb
 lib_esp_video	lib_esp_driver_cam,lib_esp_driver_isp,lib_espressif__esp_ipa,lib_esp_cam_sensor
+lib_ksz8851snl	
 lib_lvgl_env	
 lib_lvgl	lib_lvgl_env
 comp_lvgl	lib_lvgl,comp_hid
@@ -115,6 +119,8 @@ comp_usb_uvc	comp_camera,comp_usb_host,comp_lvgl
 usb_uvc	comp_usb_uvc,usb_host;lvgl
 comp_usb_wifi	comp_usb_host
 irtoy	comp_irtoy,usb_uart
+lib_w5500	
+comp_spi_ethernet	lib_ch390,lib_dm9051,lib_enc28j60,lib_ksz8851snl,lib_w5500
 light_mono	comp_ledc,comp_monochromatic,lib_src
 light_rgb	comp_ledc,comp_rgb,lib_src
 light_rgbw	comp_ledc,comp_rgbw,lib_src
@@ -323,6 +329,8 @@ remote_desktop	comp_browser,comp_resampler,ui;display_dsi,audio,bluetooth,vnc,sp
 esp32_hosted	comp_esp32_hosted,comp_template;esp32_hosted_ui
 esp32_hosted_ui	esp32_hosted,ui
 wifi	comp_wifi_info,comp_wifi_signal,esp32_hosted
+spi_ethernet	comp_spi_ethernet;spi_ethernet_ui
+spi_ethernet_ui	spi_ethernet,ui
 usb_wifi	comp_usb_wifi,usb_host;usb_wifi_ui
 usb_wifi_ui	usb_wifi,ui
 network_services	comp_network_services;network_services_ui
