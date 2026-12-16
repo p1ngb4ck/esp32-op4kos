@@ -86,6 +86,7 @@ lib_espressif__esp_ipa
 lib_espressif__esp_sccb	
 lib_esp_cam_sensor	lib_espressif__esp_sccb
 lib_esp_video	lib_esp_driver_cam,lib_esp_driver_isp,lib_espressif__esp_ipa,lib_esp_cam_sensor
+lib_espressif__wiznet_c	
 lib_ksz8851snl	
 lib_lvgl_env	
 lib_lvgl	lib_lvgl_env
@@ -119,7 +120,7 @@ comp_usb_uvc	comp_camera,comp_usb_host,comp_lvgl
 usb_uvc	comp_usb_uvc,usb_host;lvgl
 comp_usb_wifi	comp_usb_host
 irtoy	comp_irtoy,usb_uart
-lib_w5500	
+lib_w5500	lib_espressif__wiznet_c
 comp_spi_ethernet	lib_ch390,lib_dm9051,lib_enc28j60,lib_ksz8851snl,lib_w5500
 light_mono	comp_ledc,comp_monochromatic,lib_src
 light_rgb	comp_ledc,comp_rgb,lib_src
