@@ -705,6 +705,17 @@ lvgl:
                                     widgets:
                                       - label:
                                           text: "S3"
+                                - button:
+                                    id: nsu_t_smb
+                                    <<: *nsu_ghost
+                                    hidden: true
+                                    on_click:
+                                      - script.execute:
+                                          id: nsu_pick_type
+                                          type: "smb"
+                                    widgets:
+                                      - label:
+                                          text: "SMB"
                           - obj:
                               styles: plain_style
                               width: 100%
@@ -828,6 +839,11 @@ lvgl:
                                           <<: *nsu_caption
                                           hidden: true
                                           text: "Bucket"
+                                      - label:
+                                          id: nsu_l_share
+                                          <<: *nsu_caption
+                                          hidden: true
+                                          text: "Share"
                                       - textarea:
                                           id: nsu_f_path
                                           <<: *nsu_ta
@@ -936,6 +952,23 @@ lvgl:
                                                 id: spice_kb
                                                 backdrops: [folder_backdrop, wifi_edit_backdrop]
                                                 textarea: nsu_f_secret
+                                - obj:
+                                    id: nsu_c_domain
+                                    <<: *nsu_cell
+                                    widgets:
+                                      - label:
+                                          <<: *nsu_caption
+                                          text: "Domain"
+                                      - textarea:
+                                          id: nsu_f_domain
+                                          <<: *nsu_ta
+                                          max_length: 255
+                                          placeholder_text: ""
+                                          on_click:
+                                            - lvgl.keyboard.open:
+                                                id: spice_kb
+                                                backdrops: [folder_backdrop, wifi_edit_backdrop]
+                                                textarea: nsu_f_domain
                                 - obj:
                                     id: nsu_c_base
                                     <<: *nsu_cell
@@ -1079,6 +1112,13 @@ script:
             - globals.set:
                 id: nsu_types
                 value: !lambda 'return id(nsu_types) | 8;'
+      - if:
+          condition:
+            package_manager.running: smb_client
+          then:
+            - globals.set:
+                id: nsu_types
+                value: !lambda 'return id(nsu_types) | 16;'
       - if:
           condition:
             not:
@@ -1404,12 +1444,20 @@ script:
                             id: nsu_type
                             value: '"s3"'
                       else:
-                        - globals.set:
-                            id: nsu_type
-                            value: '""'
+                        - if:
+                            condition:
+                              package_manager.running: smb_client
+                            then:
+                              - globals.set:
+                                  id: nsu_type
+                                  value: '"smb"'
+                            else:
+                              - globals.set:
+                                  id: nsu_type
+                                  value: '""'
       - script.execute:
           id: nsu_fill
-          values: !lambda 'return std::vector<std::string>(15);'
+          values: !lambda 'return std::vector<std::string>(16);'
 
   - id: nsu_edit_open
     parameters:
@@ -1423,7 +1471,7 @@ script:
           name: network_shares
           list: share
           record: !lambda 'return share;'
-          fields: [mount, host, port, path, user, secret, tls, tls_ca, auto, uid, gid, region, base_path, path_style, type]
+          fields: [mount, host, port, path, user, secret, tls, tls_ca, auto, uid, gid, region, base_path, path_style, type, domain]
           on_read:
             - globals.set:
                 id: nsu_secret_set
@@ -1475,6 +1523,9 @@ script:
                 id: nsu_f_secret
                 text: ""
                 placeholder_text: !lambda 'return id(nsu_secret_set) ? std::string("\xE2\x97\x8F\xE2\x97\x8F\xE2\x97\x8F\xE2\x97\x8F\xE2\x97\x8F\xE2\x97\x8F") : std::string();'
+            - lvgl.textarea.update:
+                id: nsu_f_domain
+                text: !lambda 'return values[15];'
             - lvgl.textarea.update:
                 id: nsu_f_uid
                 text: !lambda 'return values[9];'
@@ -1545,12 +1596,17 @@ script:
                 state:
                   checked: !lambda 'return id(nsu_type) == "s3";'
             - lvgl.widget.update:
+                id: nsu_t_smb
+                hidden: !lambda 'return (id(nsu_types) & 16) == 0 && id(nsu_type) != "smb";'
+                state:
+                  checked: !lambda 'return id(nsu_type) == "smb";'
+            - lvgl.widget.update:
                 id: nsu_f_tls
                 state:
                   checked: !lambda 'return id(nsu_tls_unset) ? id(nsu_type) == "s3" : lv_obj_has_state(id(nsu_f_tls), LV_STATE_CHECKED);'
             - lvgl.widget.update:
                 id: nsu_c_path
-                hidden: !lambda 'return id(nsu_type) != "nfs" && id(nsu_type) != "ftp" && id(nsu_type) != "s3";'
+                hidden: !lambda 'return id(nsu_type) != "nfs" && id(nsu_type) != "ftp" && id(nsu_type) != "s3" && id(nsu_type) != "smb";'
             - lvgl.widget.update:
                 id: [nsu_c_region, nsu_c_base, nsu_c_pstyle, nsu_l_endpoint, nsu_l_bucket, nsu_l_access, nsu_l_secret, nsu_l_tls]
                 hidden: !lambda 'return id(nsu_type) != "s3";'
@@ -1558,26 +1614,35 @@ script:
                 id: [nsu_c_uid, nsu_c_gid, nsu_l_export]
                 hidden: !lambda 'return id(nsu_type) != "nfs";'
             - lvgl.widget.update:
-                id: [nsu_l_folder, nsu_l_user, nsu_l_password, nsu_l_ftps]
+                id: [nsu_l_folder, nsu_l_ftps]
                 hidden: !lambda 'return id(nsu_type) != "ftp";'
+            - lvgl.widget.update:
+                id: [nsu_l_user, nsu_l_password]
+                hidden: !lambda 'return id(nsu_type) != "ftp" && id(nsu_type) != "smb";'
+            - lvgl.widget.update:
+                id: [nsu_c_domain, nsu_l_share]
+                hidden: !lambda 'return id(nsu_type) != "smb";'
             - lvgl.widget.update:
                 id: nsu_l_server
                 hidden: !lambda 'return id(nsu_type) == "s3";'
             - lvgl.widget.update:
-                id: [nsu_c_user, nsu_c_secret, nsu_c_tls]
+                id: [nsu_c_user, nsu_c_secret]
+                hidden: !lambda 'return id(nsu_type) != "ftp" && id(nsu_type) != "s3" && id(nsu_type) != "smb";'
+            - lvgl.widget.update:
+                id: nsu_c_tls
                 hidden: !lambda 'return id(nsu_type) != "ftp" && id(nsu_type) != "s3";'
             - lvgl.widget.update:
                 id: nsu_c_cert
                 hidden: !lambda 'return (id(nsu_type) != "ftp" && id(nsu_type) != "s3") || !lv_obj_has_state(id(nsu_f_tls), LV_STATE_CHECKED);'
             - lvgl.widget.update:
                 id: nsu_c_auto
-                hidden: !lambda 'return id(nsu_type) != "nfs" && id(nsu_type) != "ftp" && id(nsu_type) != "tftp";'
+                hidden: !lambda 'return id(nsu_type) != "nfs" && id(nsu_type) != "ftp" && id(nsu_type) != "tftp" && id(nsu_type) != "smb";'
             - lvgl.textarea.update:
                 id: nsu_f_port
-                placeholder_text: !lambda 'return std::string(id(nsu_type) == "nfs" ? "2049" : id(nsu_type) == "ftp" ? "21" : id(nsu_type) == "tftp" ? "69" : id(nsu_type) == "s3" ? "443" : "");'
+                placeholder_text: !lambda 'return std::string(id(nsu_type) == "nfs" ? "2049" : id(nsu_type) == "ftp" ? "21" : id(nsu_type) == "tftp" ? "69" : id(nsu_type) == "s3" ? "443" : id(nsu_type) == "smb" ? "445" : "");'
             - lvgl.textarea.update:
                 id: nsu_f_path
-                placeholder_text: !lambda 'return std::string(id(nsu_type) == "s3" ? "" : "/");'
+                placeholder_text: !lambda 'return std::string(id(nsu_type) == "s3" || id(nsu_type) == "smb" ? "" : "/");'
             - if:
                 condition:
                   package_manager.running: cert_store_ui
@@ -1637,11 +1702,14 @@ script:
               used: !lambda 'return id(nsu_type) != "tftp";'
             - field: user
               value: !lambda 'return std::string(lv_textarea_get_text(id(nsu_f_user)));'
-              used: !lambda 'return id(nsu_type) == "ftp" || id(nsu_type) == "s3";'
+              used: !lambda 'return id(nsu_type) == "ftp" || id(nsu_type) == "s3" || id(nsu_type) == "smb";'
             - field: secret
               value: !lambda 'return std::string(lv_textarea_get_text(id(nsu_f_secret)));'
-              used: !lambda 'return id(nsu_type) == "ftp" || id(nsu_type) == "s3";'
+              used: !lambda 'return id(nsu_type) == "ftp" || id(nsu_type) == "s3" || id(nsu_type) == "smb";'
               keep: true
+            - field: domain
+              value: !lambda 'return std::string(lv_textarea_get_text(id(nsu_f_domain)));'
+              used: !lambda 'return id(nsu_type) == "smb";'
             - field: tls
               value: !lambda 'return std::string(lv_obj_has_state(id(nsu_f_tls), LV_STATE_CHECKED) ? "true" : "false");'
               used: !lambda 'return (id(nsu_type) == "ftp" || id(nsu_type) == "s3") && !id(nsu_tls_unset);'

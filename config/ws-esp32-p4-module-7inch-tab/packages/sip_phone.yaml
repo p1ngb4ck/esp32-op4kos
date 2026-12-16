@@ -20,10 +20,15 @@ sip_phone:
   on_settings:
     - lvgl.settings_page.changed: {page: set_phone_page}
   on_incoming_call:
-    - media_player.speaker.play_on_device_media_file:
-        id: call_player
-        media_file: ring_sound_file
-        announcement: true
+    - if:
+        condition:
+          not:
+            text.is_empty: call_ring_file
+        then:
+          - media_player.play_text:
+              id: call_player
+              text: call_ring_file
+              announcement: true
   on_call_established:
     - package_manager.call:
         name: call_active
@@ -853,6 +858,81 @@ lvgl:
                             long_mode: dot
                             text: "Answer automatically"
             - label:
+                styles: caption_style
+                width: 100%
+                long_mode: wrap
+                text: "Ring sound"
+            - obj:
+                <<: *phone_list
+                widgets:
+                  - obj:
+                      <<: *phone_line64_shown
+                      widgets:
+                        - label:
+                            styles: accent_icon_style
+                            text_font: font_mdi_22
+                            text: "\U000F03F2"
+                        - obj:
+                            <<: *phone_two_lines
+                            widgets:
+                              - label:
+                                  <<: *phone_line1
+                                  text: "Ring sound"
+                              - label:
+                                  id: set_phone_ring
+                                  <<: *phone_line2
+                        - button:
+                            styles: button_style
+                            checked:
+                              styles: checked_style
+                            pressed:
+                              styles: pressed_style
+                            focus_key:
+                              styles: focus_style
+                            width: size_content
+                            height: 48
+                            layout:
+                              type: flex
+                              flex_flow: row
+                              flex_align_main: center
+                              flex_align_cross: center
+                              flex_align_track: center
+                            on_click:
+                              - delay: 0ms
+                              - lvgl.folder_pick:
+                                  script: folder_pick_text
+                                  text: call_ring_file
+                                  title: "Ring sound"
+                                  page: set_phone_page
+                                  type: 17
+                            widgets:
+                              - label:
+                                  text: "Choose..."
+                        - button:
+                            styles: [button_style, ghost_button_style]
+                            checked:
+                              styles: checked_style
+                            pressed:
+                              styles: pressed_style
+                            focus_key:
+                              styles: focus_style
+                            width: size_content
+                            height: 48
+                            layout:
+                              type: flex
+                              flex_flow: row
+                              flex_align_main: center
+                              flex_align_cross: center
+                              flex_align_track: center
+                            on_click:
+                              - delay: 0ms
+                              - text.set:
+                                  id: call_ring_file
+                                  value: ""
+                            widgets:
+                              - label:
+                                  text: "Reset"
+            - label:
                 <<: &phone_caption
                   styles: caption_style
                   width: 100%
@@ -1296,6 +1376,7 @@ script:
                   - lvgl.widget.update: {id: set_phone_no_recent, hidden: !lambda 'return recent != 0;'}
             - script.execute: phone_output_fill
             - script.execute: phone_mic_fill
+            - lvgl.label.text_of: {id: set_phone_ring, text: call_ring_file, empty_text: "Silent"}
             - sip_phone.contact_read: {id: phone, index: 0, on_read: [{lvgl.widget.show: set_phone_contact_0}, {lvgl.label.update: {id: set_phone_contact_0_name, text: !lambda 'return name;'}}, {lvgl.label.update: {id: set_phone_contact_0_uri, text: !lambda 'return uri;'}}], on_missing: [{lvgl.widget.hide: set_phone_contact_0}]}
             - sip_phone.contact_read: {id: phone, index: 1, on_read: [{lvgl.widget.show: set_phone_contact_1}, {lvgl.label.update: {id: set_phone_contact_1_name, text: !lambda 'return name;'}}, {lvgl.label.update: {id: set_phone_contact_1_uri, text: !lambda 'return uri;'}}], on_missing: [{lvgl.widget.hide: set_phone_contact_1}]}
             - sip_phone.contact_read: {id: phone, index: 2, on_read: [{lvgl.widget.show: set_phone_contact_2}, {lvgl.label.update: {id: set_phone_contact_2_name, text: !lambda 'return name;'}}, {lvgl.label.update: {id: set_phone_contact_2_uri, text: !lambda 'return uri;'}}], on_missing: [{lvgl.widget.hide: set_phone_contact_2}]}
@@ -1482,6 +1563,7 @@ esphome:
             page: set_phone_page
             slot: 26
             tables: *phone_settings_tables
+        - lvgl.folder_pick_drop: {script: folder_pick_text_drop, text: call_ring_file}
         - lvgl.widget.release: set_nav_phone
 commands:
   - command: sip_phone_status

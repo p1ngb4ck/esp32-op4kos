@@ -1,3 +1,6 @@
+substitutions:
+  hosted_spi_runtime: "false"
+
 esp32_hosted:
   variant: ESP32C6
   reset_pin: GPIO54
@@ -8,6 +11,7 @@ esp32_hosted:
   d2_pin: GPIO16
   d3_pin: GPIO17
   use_psram: true
+  spi_runtime: ${hosted_spi_runtime}
 
 update:
   - platform: esp32_hosted
@@ -17,12 +21,8 @@ update:
     source: ""
     update_interval: 6h
     serial:
-      uart_num: 2
-      tx_pin: GPIO5
-      rx_pin: GPIO4
-      boot_pin: GPIO33
       baud_rate: 460800
-      enabled: true
+      enabled: false
     on_progress:
       - package_manager.call:
           name: c6_serial_progress

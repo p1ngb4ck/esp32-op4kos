@@ -1,0 +1,196 @@
+lvgl:
+  top_layer:
+    widgets:
+      - button:
+          id: set_nav_timers
+          styles: [button_style, flat_button_style]
+          checked:
+            styles: checked_style
+          width: 100%
+          height: 48
+          pad_left: 14
+          layout:
+            type: flex
+            flex_flow: row
+            flex_align_cross: center
+            flex_align_track: center
+            pad_column: 12
+          on_click:
+            - lvgl.widget.hide: [set_mice_page, set_remotes_page, set_pads_page, set_pad_page, set_net_page, set_wifi_page, set_eth_page, set_sp_page]
+            - lvgl.widget.show: settings_body
+            - lvgl.settings_page.open:
+                script: settings_show
+                page: set_timers_page
+          widgets:
+            - label:
+                styles: dim_icon_style
+                checked:
+                  styles: checked_icon_style
+                text_font: font_mdi_22
+                text: "\U000F051B"
+            - label:
+                text: "Timers"
+      - obj:
+          id: set_timers_page
+          styles: plain_style
+          width: 100%
+          pad_all: 20
+          scroll_dir: VER
+          hidden: true
+          layout:
+            type: flex
+            flex_flow: column
+            pad_row: 12
+          widgets:
+            - label:
+                styles: caption_style
+                width: 100%
+                long_mode: wrap
+                text: "Timers come later; for now the sound a finished timer plays."
+            - label:
+                styles: caption_style
+                width: 100%
+                long_mode: wrap
+                text: "Alarm sound"
+            - obj:
+                styles: list_style
+                width: 100%
+                height: size_content
+                scrollable: false
+                clickable: false
+                layout:
+                  type: flex
+                  flex_flow: column
+                widgets:
+                  - obj:
+                      styles: row_style
+                      width: 100%
+                      height: size_content
+                      min_height: 72
+                      pad_left: 16
+                      pad_right: 12
+                      pad_top: 8
+                      pad_bottom: 8
+                      scrollable: false
+                      clickable: false
+                      layout:
+                        type: flex
+                        flex_flow: row
+                        flex_align_cross: center
+                        flex_align_track: center
+                        pad_column: 14
+                      widgets:
+                        - label:
+                            styles: accent_icon_style
+                            text_font: font_mdi_22
+                            text: "\U000F051B"
+                        - obj:
+                            styles: plain_style
+                            width: 1
+                            flex_grow: 1
+                            height: size_content
+                            scrollable: false
+                            clickable: false
+                            layout:
+                              type: flex
+                              flex_flow: column
+                              pad_row: 4
+                            widgets:
+                              - label:
+                                  width: 100%
+                                  long_mode: dot
+                                  text: "Alarm sound"
+                              - label:
+                                  id: set_timers_alarm
+                                  styles: caption_style
+                                  width: 100%
+                                  long_mode: dot
+                                  text: ""
+                        - button:
+                            styles: button_style
+                            checked: &timers_btn_checked
+                              styles: checked_style
+                            pressed: &timers_btn_pressed
+                              styles: pressed_style
+                            focus_key: &timers_btn_focus
+                              styles: focus_style
+                            width: size_content
+                            height: 48
+                            layout: &timers_btn_layout
+                              type: flex
+                              flex_flow: row
+                              flex_align_main: center
+                              flex_align_cross: center
+                              flex_align_track: center
+                            on_click:
+                              - delay: 0ms
+                              - lvgl.folder_pick:
+                                  script: folder_pick_text
+                                  text: timer_alarm_file
+                                  title: "Alarm sound"
+                                  page: set_timers_page
+                                  type: 17
+                            widgets:
+                              - label:
+                                  text: "Choose..."
+                        - button:
+                            styles: [button_style, ghost_button_style]
+                            checked: *timers_btn_checked
+                            pressed: *timers_btn_pressed
+                            focus_key: *timers_btn_focus
+                            width: size_content
+                            height: 48
+                            layout: *timers_btn_layout
+                            on_click:
+                              - delay: 0ms
+                              - text.set:
+                                  id: timer_alarm_file
+                                  value: "https://github.com/esphome/home-assistant-voice-pe/raw/dev/sounds/timer_finished.flac"
+                            widgets:
+                              - label:
+                                  text: "Reset"
+
+package_handler:
+  - name: timers_page_changed
+    on_call:
+      - lvgl.settings_page.changed: {page: set_timers_page}
+
+script:
+  - id: timers_settings_show
+    then:
+      - delay: 0ms
+      - if:
+          condition:
+            not:
+              - lvgl.is_paused:
+          then:
+            - lvgl.label.text_of: {id: set_timers_alarm, text: timer_alarm_file, empty_text: "Off"}
+
+esphome:
+  on_boot:
+    - priority: -100
+      then:
+        - lvgl.widget.embed:
+            id: set_nav_timers
+            into: set_group_3
+        - lvgl.settings_page.attach:
+            page: set_timers_page
+            beside: settings_body
+            nav: set_nav_timers
+            title: "Timers"
+            group: 3
+            tables: &timers_settings_tables
+              fn: settings_ext_fn
+              nav: settings_ext_nav
+              title: settings_ext_title
+              group: settings_ext_group
+              page: settings_ext_page
+            on_fill:
+              - script.execute: timers_settings_show
+  on_shutdown:
+    - then:
+        - lvgl.settings_page.detach:
+            page: set_timers_page
+            tables: *timers_settings_tables
+        - lvgl.folder_pick_drop: {script: folder_pick_text_drop, text: timer_alarm_file}
+        - lvgl.widget.release: set_nav_timers

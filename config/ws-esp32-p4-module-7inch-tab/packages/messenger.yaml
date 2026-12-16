@@ -178,10 +178,15 @@ messenger:
               condition:
                 lambda: return id(call_player) != nullptr;
               then:
-                - media_player.speaker.play_on_device_media_file:
-                    id: call_player
-                    media_file: ring_sound_file
-                    announcement: true
+                - if:
+                    condition:
+                      not:
+                        text.is_empty: call_ring_file
+                    then:
+                      - media_player.play_text:
+                          id: call_player
+                          text: call_ring_file
+                          announcement: true
     - if:
         condition:
           lambda: |-

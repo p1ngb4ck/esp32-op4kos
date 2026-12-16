@@ -11,6 +11,20 @@ audio_port:
     type: bluetooth
     task_stack_in_psram: false
 
+a2dp_source:
+  id: bt_out
+  local_name: "ESP32-P4 Panel"
+  buffer_duration: 300ms
+  pair_on_boot_if_empty: false
+  on_paired:
+    - logger.log:
+        format: "BT audio paired with '%s'"
+        args: [name.c_str()]
+  on_state:
+    - script.execute: bt_audio_output_info
+    - script.execute: bt_audio_out_show
+    - script.execute: bt_audio_rows_show
+
 binary_sensor:
   - platform: bt_offload
     bt_offload_id: bt
@@ -53,8 +67,7 @@ number:
     step: 10
     unit_of_measurement: s
     on_value:
-      - bt_offload.set_paging_interval:
-          id: bt
+      - bt_host.audio_set_paging_interval:
           seconds: !lambda 'return static_cast<int>(x);'
       - script.execute: bt_audio_rows_show
 
@@ -69,8 +82,7 @@ select:
     optimistic: true
     restore_value: true
     on_value:
-      - bt_offload.set_paging:
-          id: bt
+      - bt_host.audio_set_paging:
           paging: !lambda 'return i;'
       - script.execute: bt_audio_rows_show
 
@@ -86,7 +98,7 @@ script:
           then:
             - if:
                 condition:
-                  bt_offload.is_paging: bt
+                  bt_host.audio_is_paging: {}
                 then:
                   - lvgl.widget.update:
                       id: set_bt_audio_listen
@@ -125,12 +137,11 @@ script:
             not:
               - lvgl.is_paused:
           then:
-            - bt_offload.audio_read:
-                id: bt
+            - bt_host.audio_read:
                 on_read:
                   - if:
                       condition:
-                        binary_sensor.is_on: bt_audio_connected_state
+                        bt_host.audio_is_connected: {}
                       then:
                         - lvgl.widget.hide: set_bt_audio_delay_off
                         - lvgl.widget.show: set_bt_audio_delay_box
@@ -154,8 +165,7 @@ script:
       ms: int
     then:
       - delay: 0ms
-      - bt_offload.set_output_delay:
-          id: bt
+      - bt_host.audio_set_delay:
           delay: !lambda 'return ms;'
           step: 10
       - script.execute: bt_audio_out_show
@@ -181,8 +191,7 @@ script:
   - id: bt_audio_output_info
     mode: restart
     then:
-      - bt_offload.audio_read:
-          id: bt
+      - bt_host.audio_read:
           on_read:
             - audio_devices.output_info:
                 id: audio_register
@@ -203,18 +212,16 @@ script:
           condition:
             package_manager.call: playing
           then:
-            - bt_offload.set_reconnect_paused:
-                id: bt
+            - bt_host.audio_set_reconnect_paused:
                 paused: true
           else:
-            - bt_offload.set_reconnect_paused:
-                id: bt
+            - bt_host.audio_set_reconnect_paused:
                 paused: false
 
 package_handler:
   - name: bt_audio_connected
     condition:
-      binary_sensor.is_on: bt_audio_connected_state
+      bt_host.audio_is_connected: {}
     on_call: []
   - name: playing_changed
     on_call:
@@ -226,8 +233,7 @@ esphome:
         - audio_devices.output_info_clear:
             id: audio_register
             output: "Bluetooth"
-        - bt_offload.set_paging:
-            id: bt
+        - bt_host.audio_set_paging:
             paging: false
     - then:
         - lvgl.widget.release: set_bt_audio_part

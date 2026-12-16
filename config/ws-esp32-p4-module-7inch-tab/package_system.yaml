@@ -128,10 +128,6 @@ package_manager:
           title: Sound
           default: true
           depends: [audio]
-        bluetooth:
-          title: Bluetooth controllers
-          default: true
-          depends: [bluetooth]
         nes:
           title: NES
           default: true
@@ -719,6 +715,13 @@ package_manager:
           title: TLS certificates from the certificate store
           default: false
           depends: [cert_store]
+    smb_client:
+      file: ws-esp32-p4-module-7inch-tab/packages/smb_client.yaml
+      start: service
+      title: SMB client
+      section: Services
+      keep_in_safe_mode: true
+      depends: [network_shares]
     usb_uvc:
       file: ws-esp32-p4-module-7inch-tab/packages/usb_uvc.yaml
       start: driver
@@ -1220,6 +1223,12 @@ package_manager:
       start: service
       title: Voice assistant
       depends: [ha_api, codec_flac, audio]
+    timers_ui:
+      file: ws-esp32-p4-module-7inch-tab/packages/timers_ui.yaml
+      start: ui
+      title: Timers settings page
+      section: Libraries
+      depends: [voice, ui]
     dashboard:
       settings_slot: [9]
       file: ws-esp32-p4-module-7inch-tab/packages/dashboard.yaml
@@ -1254,7 +1263,6 @@ package_manager:
       start: driver
       title: Bluetooth
       section: Libraries
-      components: [bt_host]
       depends: [esp32_hosted]
       features:
         ui:
@@ -1479,11 +1487,6 @@ package_manager:
       title: Call audio
       section: Libraries
       depends: [audio]
-      features:
-        ring_tone:
-          title: Ring tone
-          default: true
-          depends: [codec_flac]
     codec_wav:
       file: ws-esp32-p4-module-7inch-tab/packages/codec_wav.yaml
       start: service

@@ -41,6 +41,18 @@ media_player:
     volume_max: 70%
     announcement_pipeline:
       speaker: voip_out
-    files:
-      - id: ring_sound_file
-        file: 'sounds/timer_finished.flac'
+
+text:
+  - platform: template
+    id: call_ring_file
+    name: "Ring sound"
+    icon: mdi:phone-ring
+    entity_category: config
+    mode: text
+    optimistic: true
+    restore_value: true
+    initial_value: ""
+    max_length: 120
+    on_value:
+      - package_manager.call:
+          name: call_audio_changed

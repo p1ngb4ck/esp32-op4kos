@@ -33,6 +33,44 @@ bt_offload:
         format: "%s: text '%s'"
         args: [id(bt).key_source_label(), text.c_str()]
 
+esp32_ble:
+  enable_on_boot: true
+  io_capability: display_only
+
+esp32_ble_tracker:
+
+bt_host:
+  pairing:
+    id: bt_pairing_db
+    max_devices: 32
+    max_hid_devices: 7
+    max_broadcast_devices: 1
+    layout: de
+    on_status:
+      - script.execute:
+          id: bt_pair_show
+          message: !lambda return message;
+    on_connected:
+      - package_manager.call:
+          name: bt_pair_hide
+    on_scanned:
+      - package_manager.call:
+          name: bt_page_changed
+    on_records:
+      - package_manager.call:
+          name: bt_page_changed
+    on_devices:
+      - package_manager.call:
+          name: bt_page_changed
+    on_key:
+      - logger.log:
+          format: "%s: key %s %s"
+          args: [device.c_str(), key.c_str(), 'pressed ? "pressed" : "released"']
+    on_text:
+      - logger.log:
+          format: "%s: text '%s'"
+          args: [device.c_str(), text.c_str()]
+
 button:
   - platform: template
     name: "Bluetooth scan"
@@ -107,11 +145,12 @@ sensor:
 binary_sensor:
   - platform: template
     name: "Bluetooth scanning"
-    lambda: 'return id(bt).is_scanning();'
+    condition:
+      bt_host.is_scanning:
 
 select:
   - platform: bt_host
-    bt_host_id: bt
+    bt_host_id: [bt, bt_pairing_db]
     name: "Bluetooth devices"
 
 commands:
@@ -119,22 +158,26 @@ commands:
     variables:
       address: string
     then:
-      - lambda: 'id(bt).pair_with(address);'
+      - bt_host.pair:
+          address: !lambda 'return address;'
   - command: bt_connect
     variables:
       address: string
     then:
-      - lambda: 'id(bt).connect(address);'
+      - bt_host.connect:
+          address: !lambda 'return address;'
   - command: bt_disconnect
     variables:
       address: string
     then:
-      - lambda: 'id(bt).disconnect(address);'
+      - bt_host.disconnect:
+          address: !lambda 'return address;'
   - command: bt_unpair
     variables:
       address: string
     then:
-      - lambda: 'id(bt).forget(address);'
+      - bt_host.unpair:
+          address: !lambda 'return address;'
 
 globals:
   - id: bt_status_text
@@ -142,40 +185,40 @@ globals:
 
 package_handler:
   - name: bt_hid_kind
-    lambda: |-
-      return (id(bt).get_device_kinds() & number) != 0;
+    condition:
+      bt_host.has_device_kind:
+        kinds: !lambda 'return number;'
+    on_call: []
   - name: bt_active
-    lambda: |-
-      return id(bt).is_active();
+    condition:
+      bt_host.is_active:
+    on_call: []
   - name: bt_connected
-    lambda: |-
-      if (!package_feature_("ui"))
-        return false;
-      int found = 0;
-      for (const auto &record : id(bt).records()) {
-        char mac[MAC_ADDRESS_PRETTY_BUFFER_SIZE];
-        format_mac_addr_upper(record.address, mac);
-        if (!id(bt).is_connected(std::string(mac)) || found++ != number)
-          continue;
-        id(hdr_bt_name) = record.name[0] != '\0' ? std::string(record.name) : std::string(mac);
-        int info = id(bt).record_kinds(record);
-        if ((record.kind & id(bt).KIND_AUDIO) != 0)
-          info |= 0x100;
-        if (record.transport == static_cast<uint8_t>(esphome::bt_host::Transport::LE))
-          info |= 0x200;
-        id(hdr_bt_info) = info;
-        return true;
-      }
-      return false;
+    condition:
+      - package_manager.feature: ui
+      - bt_host.has_connected:
+          index: !lambda 'return number;'
+    on_call:
+      - bt_host.connected_read:
+          index: !lambda 'return number;'
+          on_read:
+            - globals.set:
+                id: hdr_bt_name
+                value: !lambda 'return name.empty() ? address : name;'
+            - globals.set:
+                id: hdr_bt_info
+                value: !lambda 'return kinds | (audio ? 0x100 : 0) | (le ? 0x200 : 0);'
   - name: bt_forget
-    lambda: |-
-      id(bt).forget(text);
-      return true;
+    on_call:
+      - bt_host.unpair:
+          address: !lambda 'return text;'
   - name: bt_scan_cancel
-    lambda: |-
-      if (id(bt).is_scanning())
-        id(bt).cancel_scan();
-      return true;
+    on_call:
+      - if:
+          condition:
+            bt_host.is_scanning:
+          then:
+            - bt_host.cancel_scan:
 
 script:
   - id: bt_pair_show
@@ -214,16 +257,15 @@ script:
                   name: bt_code_show
                   text: !lambda 'return device;'
           then:
-            - bt_offload.pair_preset: bt
+            - bt_host.pair_preset:
 
   - id: bt_pair_cancel
     then:
       - logger.log:
           tag: bt_pairing_ui
           format: "Pairing cancelled"
-      - bt_offload.cancel_scan: bt
-      - bt_offload.pair_cancel:
-          id: bt
+      - bt_host.cancel_scan:
+      - bt_host.pair_cancel:
       - package_manager.call:
           name: bt_pair_close
 
@@ -231,14 +273,24 @@ script:
     mode: restart
     then:
       - delay: 0ms
-      - bt_offload.scan:
-          id: bt
-          seconds: 20
+      - bt_host.scan:
+          duration: 20s
 
 esphome:
   on_boot:
     - priority: -100
       then:
-        - lambda: |-
-            if (package_feature_("keyboard_layouts"))
-              id(kbd_layouts)->add_keyboard(id(bt), "Bluetooth", "de");
+        - if:
+            condition:
+              package_manager.feature: keyboard_layouts
+            then:
+              - keyboard_layouts.add_keyboard:
+                  id: kbd_layouts
+                  input: bt
+                  name: Bluetooth
+                  layout: de
+              - keyboard_layouts.add_keyboard:
+                  id: kbd_layouts
+                  input: bt_pairing_db
+                  name: Bluetooth
+                  layout: de

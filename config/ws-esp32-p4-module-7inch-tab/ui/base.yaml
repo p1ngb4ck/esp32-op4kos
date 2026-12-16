@@ -3692,8 +3692,6 @@ image:
           }
 
 globals:
-  - id: ui_config_fp
-    type: std::function<uint32_t()>
   - id: boot_held
     type: bool
     initial_value: 'true'
@@ -4423,47 +4421,57 @@ script:
 
   - id: boot_release
     then:
-      - lambda: |-
-          if (!id(boot_held) || !id(ui_ready) || id(boot_bg_pending) || id(lvgl_ui).is_paused())
-            return;
-          #ifdef USE_PACKAGE_MANAGER
-          if (!id(package_manager_id)->boot_settled())
-            return;
-          id(pkg_settings_fill)->execute();
-          id(app_tiles_update)->execute();
-          #endif
-          id(boot_held) = false;
-          id(restore_show)->execute();
-          id(main_display).set_boot_progress(96);
-          id(package_manager_id)->blob_load(".lvgl", [](const uint8_t *data, uint32_t len) {
-            const bool stored = id(lvgl_ui).config_state_load(data, len, id(ui_config_fp)());
-            if (!stored)
-              id(lvgl_ui).config_state_generate();
-            id(home_arrange)->execute();
-            if (!stored)
-              id(ui_config_save)->execute();
-            id(ui_language).load_saved([]() {
-              lv_display_enable_invalidation(id(lvgl_ui).get_disp(), true);
-              lv_obj_invalidate(lv_display_get_screen_active(id(lvgl_ui).get_disp()));
-            });
-          });
+      - if:
+          condition:
+            and:
+              - lambda: 'return id(boot_held) && id(ui_ready) && !id(boot_bg_pending);'
+              - not:
+                  - lvgl.is_paused:
+              - package_manager.boot_settled:
+          then:
+            - globals.set:
+                id: boot_held
+                value: 'false'
+            - script.execute: restore_show
+            - lambda: 'id(main_display).set_boot_progress(96);'
+            - runtime_language.load_saved:
+            - script.execute: pkg_settings_fill
+            - script.execute: app_tiles_update
+            - lvgl.config.restore:
+            - script.execute: home_arrange
+            - if:
+                condition:
+                  lvgl.config.generated:
+                then:
+                  - script.execute: ui_config_store
+            - lvgl.display.invalidation:
+                enabled: true
+            - lvgl.widget.redraw:
+
+  - id: ui_config_store
+    then:
+      - if:
+          condition:
+            and:
+              - lambda: 'return !id(boot_held) && id(ui_ready);'
+              - not:
+                  - lvgl.is_paused:
+              - package_manager.boot_complete:
+          then:
+            - lvgl.config.store:
 
   - id: ui_config_save
     then:
-      - lambda: |-
-          if (id(boot_held) || !id(ui_ready) || id(lvgl_ui).is_paused() || !id(package_manager_id)->boot_complete())
-            return;
-          id(home_arrange)->execute();
-          const size_t size = id(lvgl_ui).config_state_size();
-          RAMAllocator<uint8_t> allocator(RAMAllocator<uint8_t>::ALLOC_EXTERNAL);
-          uint8_t *buffer = allocator.allocate(size);
-          if (buffer == nullptr)
-            return;
-          id(lvgl_ui).config_state_save(buffer, size, id(ui_config_fp)());
-          id(package_manager_id)->blob_store(".lvgl", buffer, static_cast<uint32_t>(size), [buffer, size](bool) {
-            RAMAllocator<uint8_t> freeing(RAMAllocator<uint8_t>::ALLOC_EXTERNAL);
-            freeing.deallocate(buffer, size);
-          });
+      - if:
+          condition:
+            and:
+              - lambda: 'return !id(boot_held) && id(ui_ready);'
+              - not:
+                  - lvgl.is_paused:
+              - package_manager.boot_complete:
+          then:
+            - script.execute: home_arrange
+            - lvgl.config.store:
 
   - id: home_show
     then:
@@ -4536,6 +4544,7 @@ script:
           #ifdef USE_PACKAGE_MANAGER
           id(package_manager_id)->add_on_change_callback([]() {
             App.scheduler.set_timeout(id(lvgl_ui), "home_arrange", 0, []() {
+              const bool released = !id(boot_held);
               if (id(boot_held))
                 id(main_display).set_boot_progress(60 + id(package_manager_id)->boot_progress() * 35 / 100);
               id(packages_ui_refresh)->execute();
@@ -4545,7 +4554,8 @@ script:
                 id(restore_show)->execute();
               id(app_open_finish)->execute();
               id(file_open_finish)->execute();
-              id(pkg_settings_fill)->execute();
+              if (released)
+                id(pkg_settings_fill)->execute();
               if (id(settings_pending) >= 24 && id(settings_ext_fn)[id(settings_pending) - 24] != nullptr &&
                   id(settings_page)->is_showing())
                 id(settings_show)->execute(id(settings_pending));
@@ -4765,7 +4775,7 @@ script:
               release(load);
           };
           #endif
-          id(ui_config_fp) = []() -> uint32_t {
+          id(lvgl_ui).set_config_fingerprint([]() -> uint32_t {
             const auto add = [](uint32_t seed, const void *data, size_t len) {
               return lvgl::LvglComponent::config_fingerprint(seed, data, len);
             };
@@ -4782,10 +4792,10 @@ script:
             }
             const std::string language = id(ui_language).get_saved_path();
             return add(fingerprint, language.data(), language.size());
-          };
+          });
           id(ui_language).add_on_change_callback([]() {
             tile_titles_pending = id(lvgl_ui).is_paused();
-            if (!tile_titles_pending)
+            if (!tile_titles_pending && !id(ui_language).saved_step())
               id(app_tiles_update)->execute();
             if (!id(ui_language).saved_step())
               id(ui_config_save)->execute();

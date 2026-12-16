@@ -67,12 +67,14 @@ switch:
     on_turn_on:
         - while:
             condition:
-                switch.is_on: timer_ringing
+              and:
+                - switch.is_on: timer_ringing
+                - not:
+                    text.is_empty: timer_alarm_file
             then:
-                # Play the alarm sound as an announcement
-                - media_player.speaker.play_on_device_media_file:
+                - media_player.play_text:
                     id: va_player
-                    media_file: wake_sound_file
+                    text: timer_alarm_file
                     announcement: true
                 # Wait until the alarm sound starts playing
                 - wait_until:
@@ -201,6 +203,18 @@ media_player:
     volume_max: 70%
     announcement_pipeline:
       speaker: announcement_out
-    files:
-      - id: wake_sound_file
-        file: 'sounds/timer_finished.flac'
+
+text:
+  - platform: template
+    id: timer_alarm_file
+    name: "Timer alarm sound"
+    icon: mdi:timer-music
+    entity_category: config
+    mode: text
+    optimistic: true
+    restore_value: true
+    initial_value: "https://github.com/esphome/home-assistant-voice-pe/raw/dev/sounds/timer_finished.flac"
+    max_length: 120
+    on_value:
+      - package_manager.call:
+          name: timers_page_changed
