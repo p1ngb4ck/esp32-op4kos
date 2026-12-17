@@ -60,7 +60,7 @@ lvgl:
                                     id: set_cam_csi_row_text
                                     long_mode: dot
                                     flex_grow: 1
-                                    text: "OV5647 (MIPI-CSI)"
+                                    text: "MIPI-CSI camera"
                           - button:
                               id: set_cam_usb_row
                               styles: row_style
@@ -114,8 +114,9 @@ lvgl:
                           pad_row: 0
                         widgets:
                           - label:
+                              id: set_cam_csi_name
                               styles: caption_style
-                              text: "OV5647 on MIPI-CSI (J3),"
+                              text: "MIPI-CSI camera,"
                           - label:
                               id: set_cam_csi_size
                               styles: caption_style
@@ -1289,7 +1290,7 @@ lvgl:
                           - label:
                               id: cam_pick_csi_text
                               flex_grow: 1
-                              text: "OV5647 (CSI)"
+                              text: "CSI camera"
                     - button:
                         id: cam_pick_usb
                         styles: button_style
@@ -2025,6 +2026,8 @@ script:
           id(kit_checked)(id(cam_pick_usb), usb);
           const uint8_t addr = (id(usb_cam) != nullptr ? id(usb_cam).camera_at(0) : 0);
           lv_label_set_text(id(cam_pick_usb_text), addr != 0 ? "USB camera" : "USB camera: none");
+          if (id(csi_cam) != nullptr)
+            lv_label_set_text_fmt(id(cam_pick_csi_text), "%s (CSI)", id(csi_cam).get_sensor_name());
           // The picture list: CSI its one size; USB every frame size the panel can show (MJPEG, YUY2 / UYVY)
           std::string options;
           auto &map = id(cam_pick_map);
@@ -2058,7 +2061,8 @@ script:
             options = "-";
           lv_dropdown_set_options(id(cam_picture)->obj, options.c_str());
           lv_dropdown_set_selected(id(cam_picture)->obj, static_cast<uint32_t>(selected));
-          lv_label_set_text(id(cam_status), id(cam_on) ? (usb ? "USB camera on" : "OV5647 on") : "Camera off");
+          const std::string csi_on = std::string(id(csi_cam) != nullptr ? id(csi_cam).get_sensor_name() : "") + " on";
+          lv_label_set_text(id(cam_status), id(cam_on) ? (usb ? "USB camera on" : csi_on.c_str()) : "Camera off");
           id(cam_rec_show)->execute();
           // More: the CSI camera's frame rate and flips (a USB camera's rate is in its picture list)
           if (lv_obj_is_hidden(id(cam_more_box)) == id(cam_more))
@@ -2155,6 +2159,16 @@ script:
                 text:
                   format: " %d x %d "
                   args: ['width', 'height']
+            - lvgl.label.update:
+                id: set_cam_csi_row_text
+                text:
+                  format: "%s (MIPI-CSI)"
+                  args: ['id(csi_cam) != nullptr ? id(csi_cam).get_sensor_name() : ""']
+            - lvgl.label.update:
+                id: set_cam_csi_name
+                text:
+                  format: "%s on MIPI-CSI,"
+                  args: ['id(csi_cam) != nullptr ? id(csi_cam).get_sensor_name() : ""']
             - lvgl.slider.update:
                 id: set_cam_fps
                 value: !lambda 'return id(csi_fps);'

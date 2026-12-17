@@ -109,6 +109,31 @@ packages:
   emulator_ui: !include ws-esp32-p4-module-7inch-tab/packages/emulator_ui.yaml
   remote_desktop: !include ws-esp32-p4-module-7inch-tab/packages/remote_desktop.yaml
   csi_camera: !include ws-esp32-p4-module-7inch-tab/packages/csi_camera.yaml
+  csi_gc2053: !include ws-esp32-p4-module-7inch-tab/packages/csi_models/gc2053.yaml
+  csi_gc2145: !include ws-esp32-p4-module-7inch-tab/packages/csi_models/gc2145.yaml
+  csi_gc2607: !include ws-esp32-p4-module-7inch-tab/packages/csi_models/gc2607.yaml
+  csi_gc4053: !include ws-esp32-p4-module-7inch-tab/packages/csi_models/gc4053.yaml
+  csi_lt6911: !include ws-esp32-p4-module-7inch-tab/packages/csi_models/lt6911.yaml
+  csi_mira220: !include ws-esp32-p4-module-7inch-tab/packages/csi_models/mira220.yaml
+  csi_mit245: !include ws-esp32-p4-module-7inch-tab/packages/csi_models/mit245.yaml
+  csi_os02n10: !include ws-esp32-p4-module-7inch-tab/packages/csi_models/os02n10.yaml
+  csi_os04c10: !include ws-esp32-p4-module-7inch-tab/packages/csi_models/os04c10.yaml
+  csi_ov02c10: !include ws-esp32-p4-module-7inch-tab/packages/csi_models/ov02c10.yaml
+  csi_ov2710: !include ws-esp32-p4-module-7inch-tab/packages/csi_models/ov2710.yaml
+  csi_ov5640: !include ws-esp32-p4-module-7inch-tab/packages/csi_models/ov5640.yaml
+  csi_ov5645: !include ws-esp32-p4-module-7inch-tab/packages/csi_models/ov5645.yaml
+  csi_ov5647: !include ws-esp32-p4-module-7inch-tab/packages/csi_models/ov5647.yaml
+  csi_ov9281: !include ws-esp32-p4-module-7inch-tab/packages/csi_models/ov9281.yaml
+  csi_sc035hgs: !include ws-esp32-p4-module-7inch-tab/packages/csi_models/sc035hgs.yaml
+  csi_sc121at: !include ws-esp32-p4-module-7inch-tab/packages/csi_models/sc121at.yaml
+  csi_sc132gs: !include ws-esp32-p4-module-7inch-tab/packages/csi_models/sc132gs.yaml
+  csi_sc1346: !include ws-esp32-p4-module-7inch-tab/packages/csi_models/sc1346.yaml
+  csi_sc202cs: !include ws-esp32-p4-module-7inch-tab/packages/csi_models/sc202cs.yaml
+  csi_sc2331: !include ws-esp32-p4-module-7inch-tab/packages/csi_models/sc2331.yaml
+  csi_sc2336: !include ws-esp32-p4-module-7inch-tab/packages/csi_models/sc2336.yaml
+  csi_sc2337p: !include ws-esp32-p4-module-7inch-tab/packages/csi_models/sc2337p.yaml
+  csi_sti2250: !include ws-esp32-p4-module-7inch-tab/packages/csi_models/sti2250.yaml
+  csi_tc358743: !include ws-esp32-p4-module-7inch-tab/packages/csi_models/tc358743.yaml
   rtsp_server: !include ws-esp32-p4-module-7inch-tab/packages/rtsp_server.yaml
   camera: !include ws-esp32-p4-module-7inch-tab/packages/camera.yaml
   usb_uart: !include ws-esp32-p4-module-7inch-tab/packages/usb_uart.yaml
@@ -383,9 +408,9 @@ time:
       - 2.pool.ntp.org
     update_interval: 3h
 
-# MIPI-CSI camera on J3 (OV5647; I2C on the ES8311's bus): runs only while an image or a stream is asked for,
-# every buffer from the player's pool (set_buffer_allocator in on_boot): 4 x 1,024,000 B while on (+ 768,000 B JPEG
-# output only while Home Assistant asks for images), 0 off; JPEGs with the player's encoder engine (set_jpeg_encoder)
+# MIPI-CSI camera (csi_camera + the sensor package csi_<sensor> of the plugged or built-in camera): runs only while an
+# image or a stream is asked for, every buffer from the player's pool (set_buffer_allocator in on_boot), frame buffers
+# by the sensor's resolution while on, 0 off; JPEGs with the player's encoder engine (set_jpeg_encoder)
 
 
 storage:

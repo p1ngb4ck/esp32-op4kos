@@ -25,13 +25,190 @@ package_manager:
     csi_camera:
       file: ws-esp32-p4-module-7inch-tab/packages/csi_camera.yaml
       start: driver
+      basic_options: [mipi_csi.0.i2c_id]
       title: CSI camera
       section: Drivers
+      corepackage: board
       features:
         lvgl:
           title: Preview on the screen
           default: true
           depends: [lvgl]
+    csi_gc2053:
+      file: ws-esp32-p4-module-7inch-tab/packages/csi_models/gc2053.yaml
+      start: driver
+      title: "Camera sensor GC2053"
+      section: Drivers
+      corepackage: board
+      depends: [csi_camera]
+    csi_gc2145:
+      file: ws-esp32-p4-module-7inch-tab/packages/csi_models/gc2145.yaml
+      start: driver
+      title: "Camera sensor GC2145"
+      section: Drivers
+      corepackage: board
+      depends: [csi_camera]
+    csi_gc2607:
+      file: ws-esp32-p4-module-7inch-tab/packages/csi_models/gc2607.yaml
+      start: driver
+      title: "Camera sensor GC2607"
+      section: Drivers
+      corepackage: board
+      depends: [csi_camera]
+    csi_gc4053:
+      file: ws-esp32-p4-module-7inch-tab/packages/csi_models/gc4053.yaml
+      start: driver
+      title: "Camera sensor GC4053"
+      section: Drivers
+      corepackage: board
+      depends: [csi_camera]
+    csi_lt6911:
+      file: ws-esp32-p4-module-7inch-tab/packages/csi_models/lt6911.yaml
+      start: driver
+      title: "Camera sensor LT6911"
+      section: Drivers
+      corepackage: board
+      depends: [csi_camera]
+    csi_mira220:
+      file: ws-esp32-p4-module-7inch-tab/packages/csi_models/mira220.yaml
+      start: driver
+      title: "Camera sensor MIRA220"
+      section: Drivers
+      corepackage: board
+      depends: [csi_camera]
+    csi_mit245:
+      file: ws-esp32-p4-module-7inch-tab/packages/csi_models/mit245.yaml
+      start: driver
+      title: "Camera sensor MIT245"
+      section: Drivers
+      corepackage: board
+      depends: [csi_camera]
+    csi_os02n10:
+      file: ws-esp32-p4-module-7inch-tab/packages/csi_models/os02n10.yaml
+      start: driver
+      title: "Camera sensor OS02N10"
+      section: Drivers
+      corepackage: board
+      depends: [csi_camera]
+    csi_os04c10:
+      file: ws-esp32-p4-module-7inch-tab/packages/csi_models/os04c10.yaml
+      start: driver
+      title: "Camera sensor OS04C10"
+      section: Drivers
+      corepackage: board
+      depends: [csi_camera]
+    csi_ov02c10:
+      file: ws-esp32-p4-module-7inch-tab/packages/csi_models/ov02c10.yaml
+      start: driver
+      title: "Camera sensor OV02C10"
+      section: Drivers
+      corepackage: board
+      depends: [csi_camera]
+    csi_ov2710:
+      file: ws-esp32-p4-module-7inch-tab/packages/csi_models/ov2710.yaml
+      start: driver
+      title: "Camera sensor OV2710"
+      section: Drivers
+      corepackage: board
+      depends: [csi_camera]
+    csi_ov5640:
+      file: ws-esp32-p4-module-7inch-tab/packages/csi_models/ov5640.yaml
+      start: driver
+      title: "Camera sensor OV5640"
+      section: Drivers
+      corepackage: board
+      depends: [csi_camera]
+    csi_ov5645:
+      file: ws-esp32-p4-module-7inch-tab/packages/csi_models/ov5645.yaml
+      start: driver
+      title: "Camera sensor OV5645"
+      section: Drivers
+      corepackage: board
+      depends: [csi_camera]
+    csi_ov5647:
+      file: ws-esp32-p4-module-7inch-tab/packages/csi_models/ov5647.yaml
+      start: driver
+      title: "Camera sensor OV5647"
+      section: Drivers
+      corepackage: board
+      depends: [csi_camera]
+    csi_ov9281:
+      file: ws-esp32-p4-module-7inch-tab/packages/csi_models/ov9281.yaml
+      start: driver
+      title: "Camera sensor OV9281"
+      section: Drivers
+      corepackage: board
+      depends: [csi_camera]
+    csi_sc035hgs:
+      file: ws-esp32-p4-module-7inch-tab/packages/csi_models/sc035hgs.yaml
+      start: driver
+      title: "Camera sensor SC035HGS"
+      section: Drivers
+      corepackage: board
+      depends: [csi_camera]
+    csi_sc121at:
+      file: ws-esp32-p4-module-7inch-tab/packages/csi_models/sc121at.yaml
+      start: driver
+      title: "Camera sensor SC121AT"
+      section: Drivers
+      corepackage: board
+      depends: [csi_camera]
+    csi_sc132gs:
+      file: ws-esp32-p4-module-7inch-tab/packages/csi_models/sc132gs.yaml
+      start: driver
+      title: "Camera sensor SC132GS"
+      section: Drivers
+      corepackage: board
+      depends: [csi_camera]
+    csi_sc1346:
+      file: ws-esp32-p4-module-7inch-tab/packages/csi_models/sc1346.yaml
+      start: driver
+      title: "Camera sensor SC1346"
+      section: Drivers
+      corepackage: board
+      depends: [csi_camera]
+    csi_sc202cs:
+      file: ws-esp32-p4-module-7inch-tab/packages/csi_models/sc202cs.yaml
+      start: driver
+      title: "Camera sensor SC202CS"
+      section: Drivers
+      corepackage: board
+      depends: [csi_camera]
+    csi_sc2331:
+      file: ws-esp32-p4-module-7inch-tab/packages/csi_models/sc2331.yaml
+      start: driver
+      title: "Camera sensor SC2331"
+      section: Drivers
+      corepackage: board
+      depends: [csi_camera]
+    csi_sc2336:
+      file: ws-esp32-p4-module-7inch-tab/packages/csi_models/sc2336.yaml
+      start: driver
+      title: "Camera sensor SC2336"
+      section: Drivers
+      corepackage: board
+      depends: [csi_camera]
+    csi_sc2337p:
+      file: ws-esp32-p4-module-7inch-tab/packages/csi_models/sc2337p.yaml
+      start: driver
+      title: "Camera sensor SC2337P"
+      section: Drivers
+      corepackage: board
+      depends: [csi_camera]
+    csi_sti2250:
+      file: ws-esp32-p4-module-7inch-tab/packages/csi_models/sti2250.yaml
+      start: driver
+      title: "Camera sensor STI2250"
+      section: Drivers
+      corepackage: board
+      depends: [csi_camera]
+    csi_tc358743:
+      file: ws-esp32-p4-module-7inch-tab/packages/csi_models/tc358743.yaml
+      start: driver
+      title: "Camera sensor TC358743"
+      section: Drivers
+      corepackage: board
+      depends: [csi_camera]
     messenger:
       settings_slot: [25]
       file: ws-esp32-p4-module-7inch-tab/packages/messenger.yaml
@@ -47,6 +224,10 @@ package_manager:
           title: Camera
           default: true
           depends:
+            - any: [csi_gc2053, csi_gc2145, csi_gc2607, csi_gc4053, csi_lt6911, csi_mira220, csi_mit245, csi_os02n10,
+                    csi_os04c10, csi_ov02c10, csi_ov2710, csi_ov5640, csi_ov5645, csi_ov5647, csi_ov9281, csi_sc035hgs,
+                    csi_sc121at, csi_sc132gs, csi_sc1346, csi_sc202cs, csi_sc2331, csi_sc2336, csi_sc2337p,
+                    csi_sti2250, csi_tc358743, usb_uvc]
             - any: [csi_camera, usb_uvc]
         video_call:
           title: Video calls
@@ -227,7 +408,10 @@ package_manager:
       section: Services
       depends:
         - network_services
-        - any: [csi_camera, usb_uvc]
+        - any: [csi_gc2053, csi_gc2145, csi_gc2607, csi_gc4053, csi_lt6911, csi_mira220, csi_mit245, csi_os02n10,
+                csi_os04c10, csi_ov02c10, csi_ov2710, csi_ov5640, csi_ov5645, csi_ov5647, csi_ov9281, csi_sc035hgs,
+                csi_sc121at, csi_sc132gs, csi_sc1346, csi_sc202cs, csi_sc2331, csi_sc2336, csi_sc2337p, csi_sti2250,
+                csi_tc358743, usb_uvc]
     camera:
       settings_slot: [12]
       file: ws-esp32-p4-module-7inch-tab/packages/camera.yaml
@@ -242,7 +426,12 @@ package_manager:
         csi:
           title: MIPI CSI camera
           default: true
-          depends: [csi_camera]
+          depends:
+            - any: [csi_gc2053, csi_gc2145, csi_gc2607, csi_gc4053, csi_lt6911, csi_mira220, csi_mit245, csi_os02n10,
+                    csi_os04c10, csi_ov02c10, csi_ov2710, csi_ov5640, csi_ov5645, csi_ov5647, csi_ov9281, csi_sc035hgs,
+                    csi_sc121at, csi_sc132gs, csi_sc1346, csi_sc202cs, csi_sc2331, csi_sc2336, csi_sc2337p,
+                    csi_sti2250, csi_tc358743]
+            - csi_camera
         uvc:
           title: USB camera (UVC)
           default: true
