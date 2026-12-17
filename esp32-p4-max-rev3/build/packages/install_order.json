@@ -1,43 +1,67 @@
 {
  "order": [
-  "codec_flac",
-  "codec_mp3",
-  "codec_opus",
-  "codec_wav",
+  "audio",
   "cert_store_ui",
   "network_services",
   "network_services_ui",
   "api_core",
   "relay",
-  "video_player",
-  "stream_receiver",
-  "audio",
-  "media",
-  "call_audio",
-  "csi_camera",
-  "ha_api",
-  "usb_uvc",
-  "messenger",
   "capture",
+  "csi_camera",
+  "csi_gc2053",
+  "csi_gc2145",
+  "csi_gc2607",
+  "csi_gc4053",
+  "csi_lt6911",
+  "csi_mira220",
+  "csi_mit245",
+  "csi_os02n10",
+  "csi_os04c10",
+  "csi_ov02c10",
+  "csi_ov2710",
+  "csi_ov5640",
+  "csi_ov5645",
+  "csi_ov5647",
+  "csi_ov9281",
+  "csi_sc035hgs",
+  "csi_sc121at",
+  "csi_sc132gs",
+  "csi_sc1346",
+  "csi_sc202cs",
+  "csi_sc2331",
+  "csi_sc2336",
+  "csi_sc2337p",
+  "csi_sti2250",
+  "csi_tc358743",
+  "usb_uvc",
   "rtsp_server",
   "camera",
+  "call_audio",
+  "codec_opus",
+  "ha_api",
+  "messenger",
+  "codec_flac",
+  "codec_mp3",
+  "codec_wav",
+  "video_player",
+  "stream_receiver",
+  "media",
   "cert_store",
   "mqtt",
   "web_server",
   "devctl",
+  "dashboard",
   "keyboard_layouts",
   "bluetooth",
-  "emulator",
-  "emulator_ui",
-  "dashboard",
   "spice",
   "vnc",
   "remote_desktop",
-  "screen_capture",
-  "voice",
   "bluetooth_ui",
   "bt_audio",
-  "web_publishing",
+  "screen_capture",
+  "timers_ui",
+  "emulator",
+  "emulator_ui",
   "usb_hid",
   "gamepad_dualsense",
   "gamepad_dualshock3",
@@ -46,18 +70,20 @@
   "gamepad_switch_pro",
   "gamepad_xbox",
   "gamepad_xbox_one",
+  "web_publishing",
   "web_file_browser",
   "webdav",
   "log_viewer",
   "web_file_api",
   "web_packages",
-  "sip_phone",
   "web_settings",
   "ir_remotes",
+  "sip_phone",
   "usb_audio",
   "network_shares",
   "network_shares_ui",
   "s3_client",
+  "smb_client",
   "board_audio_es8311",
   "ftp_client",
   "ftp_server",
@@ -96,6 +122,7 @@
   "usb_uart_ft23xx",
   "usb_uart_pl2303",
   "usb_ethernet",
+  "comp_ble_client",
   "sd_storage",
   "sd_storage_ui",
   "ads1115",
@@ -146,6 +173,7 @@
   "comp_i2c_device",
   "comp_interval",
   "serial_forward_commands",
+  "comp_a2dp_source",
   "comp_adc",
   "comp_ads1115",
   "comp_ads1xxx",
@@ -161,6 +189,9 @@
   "comp_audio_port",
   "comp_avi",
   "comp_bh1750",
+  "comp_ble_broadcast",
+  "comp_ble_client_hid",
+  "comp_ble_device_base",
   "comp_bme280_base",
   "comp_bme280_i2c",
   "comp_bme680",
@@ -168,6 +199,7 @@
   "comp_bmp280_i2c",
   "comp_boot_announce",
   "comp_browser",
+  "comp_bt_hid",
   "comp_bt_host",
   "comp_bt_offload",
   "comp_bytebuffer",
@@ -186,6 +218,9 @@
   "comp_es8311",
   "comp_es8388",
   "comp_es9038q2m_katana",
+  "comp_esp32_ble",
+  "comp_esp32_ble_client",
+  "comp_esp32_ble_tracker",
   "comp_esp32_hosted",
   "comp_esp32_rmt_led_strip",
   "comp_fixed_containers",
@@ -247,6 +282,7 @@
   "comp_sht3xd",
   "comp_sht4x",
   "comp_sip_phone",
+  "comp_smb_client",
   "comp_speaker",
   "comp_spi_ethernet",
   "comp_stream_receiver",
@@ -286,6 +322,7 @@
   "comp_wifi",
   "irtoy",
   "lib_arduino_gas_index_a",
+  "lib_bt",
   "lib_ch390",
   "lib_dl_lib_esp_audio_pr",
   "lib_dm9051",
@@ -293,6 +330,7 @@
   "lib_esp_cam_sensor",
   "lib_esp_driver_cam",
   "lib_esp_driver_isp",
+  "lib_esp_driver_sdmmc",
   "lib_esp_hal_usb",
   "lib_esp_hw_support",
   "lib_esp_lcd",
@@ -322,14 +360,12 @@
   "usb_bluetooth",
   "usb_host",
   "usb_storage",
-  "usb_uart"
+  "usb_uart",
+  "voice"
  ],
  "features": {
   "audio": [
    "ui"
-  ],
-  "call_audio": [
-   "ring_tone"
   ],
   "sip_phone": [
    "opus"
@@ -359,17 +395,9 @@
   "log_viewer": [
    "relay"
   ],
-  "keyboard_layouts": [
-   "ui"
-  ],
-  "bluetooth": [
-   "ui",
-   "keyboard_layouts"
-  ],
   "emulator": [
    "touch",
    "sound",
-   "bluetooth",
    "nes",
    "gb",
    "sms",
@@ -380,6 +408,13 @@
    "gw",
    "msx",
    "ui"
+  ],
+  "keyboard_layouts": [
+   "ui"
+  ],
+  "bluetooth": [
+   "ui",
+   "keyboard_layouts"
   ],
   "remote_desktop": [
    "touch",
@@ -507,7 +542,6 @@
    "lib_lvgl_env"
   ],
   "lib_lvgl_env": [],
-  "lib_micro_flac": [],
   "lib_esp_cam_sensor": [
    "lib_espressif__esp_sccb"
   ],
@@ -520,10 +554,12 @@
   "lib_usb": [
    "lib_esp_hw_support"
   ],
+  "lib_bt": [],
   "lib_multipart_parser": [],
   "lib_mqtt": [
    "lib_tcp_transport"
   ],
+  "lib_esp_driver_sdmmc": [],
   "lib_ch390": [],
   "lib_dm9051": [],
   "lib_enc28j60": [],
@@ -531,6 +567,7 @@
   "lib_w5500": [
    "lib_espressif__wiznet_c"
   ],
+  "lib_micro_flac": [],
   "lib_esp_micro_speech_fe": [],
   "lib_esp_nn": [],
   "lib_esp_tflite_micro": [
@@ -538,6 +575,9 @@
   ],
   "lib_micro_wav": [],
   "lib_micro_mp3": [],
+  "comp_a2dp_source": [
+   "comp_microphone"
+  ],
   "comp_adc": [
    "comp_voltage_sampler"
   ],
@@ -573,6 +613,12 @@
    "lib_src"
   ],
   "comp_bh1750": [],
+  "comp_ble_broadcast": [],
+  "comp_ble_client": [
+   "comp_esp32_ble_client"
+  ],
+  "comp_ble_client_hid": [],
+  "comp_ble_device_base": [],
   "comp_bme280_base": [],
   "comp_bme280_i2c": [
    "comp_bme280_base"
@@ -588,13 +634,18 @@
   "comp_browser": [
    "comp_remote_desktop"
   ],
+  "comp_bt_hid": [
+   "comp_bt_host"
+  ],
   "comp_bt_host": [
-   "lib_src"
+   "comp_bt_hid"
   ],
   "comp_bt_offload": [
-   "comp_bt_host",
+   "comp_ble_broadcast",
+   "comp_ble_client_hid",
    "comp_esp32_hosted",
-   "comp_hid"
+   "comp_hid",
+   "lib_src"
   ],
   "comp_bytebuffer": [],
   "comp_camera": [
@@ -628,6 +679,17 @@
    "lib_src"
   ],
   "comp_es9038q2m_katana": [],
+  "comp_esp32_ble": [
+   "comp_ble_device_base",
+   "comp_esp32_hosted",
+   "lib_bt"
+  ],
+  "comp_esp32_ble_client": [
+   "comp_esp32_ble_tracker"
+  ],
+  "comp_esp32_ble_tracker": [
+   "comp_esp32_ble"
+  ],
   "comp_esp32_hosted": [],
   "comp_esp32_rmt_led_strip": [
    "lib_src"
@@ -788,7 +850,9 @@
    "comp_relay_link"
   ],
   "comp_script": [],
-  "comp_sd_storage": [],
+  "comp_sd_storage": [
+   "lib_esp_driver_sdmmc"
+  ],
   "comp_sensirion_common": [],
   "comp_sgp30": [
    "comp_sensirion_common"
@@ -807,6 +871,10 @@
   "comp_sip_phone": [
    "comp_resampler",
    "lib_vfs"
+  ],
+  "comp_smb_client": [
+   "comp_hmac_sha256",
+   "comp_network_shares"
   ],
   "comp_speaker": [
    "lib_src"
@@ -844,6 +912,7 @@
   ],
   "comp_usb_bluetooth": [
    "comp_bt_offload",
+   "comp_esp32_ble",
    "comp_usb_host"
   ],
   "comp_usb_cdrom": [
@@ -936,9 +1005,6 @@
    "comp_script",
    "lib_lvgl"
   ],
-  "codec_flac": [
-   "comp_audio_codec_flac"
-  ],
   "call_audio": [
    "audio",
    "comp_resampler",
@@ -955,6 +1021,81 @@
   "csi_camera": [
    "comp_mipi_csi",
    "comp_script"
+  ],
+  "csi_gc2053": [
+   "csi_camera"
+  ],
+  "csi_gc2145": [
+   "csi_camera"
+  ],
+  "csi_gc2607": [
+   "csi_camera"
+  ],
+  "csi_gc4053": [
+   "csi_camera"
+  ],
+  "csi_lt6911": [
+   "csi_camera"
+  ],
+  "csi_mira220": [
+   "csi_camera"
+  ],
+  "csi_mit245": [
+   "csi_camera"
+  ],
+  "csi_os02n10": [
+   "csi_camera"
+  ],
+  "csi_os04c10": [
+   "csi_camera"
+  ],
+  "csi_ov02c10": [
+   "csi_camera"
+  ],
+  "csi_ov2710": [
+   "csi_camera"
+  ],
+  "csi_ov5640": [
+   "csi_camera"
+  ],
+  "csi_ov5645": [
+   "csi_camera"
+  ],
+  "csi_ov5647": [
+   "csi_camera"
+  ],
+  "csi_ov9281": [
+   "csi_camera"
+  ],
+  "csi_sc035hgs": [
+   "csi_camera"
+  ],
+  "csi_sc121at": [
+   "csi_camera"
+  ],
+  "csi_sc132gs": [
+   "csi_camera"
+  ],
+  "csi_sc1346": [
+   "csi_camera"
+  ],
+  "csi_sc202cs": [
+   "csi_camera"
+  ],
+  "csi_sc2331": [
+   "csi_camera"
+  ],
+  "csi_sc2336": [
+   "csi_camera"
+  ],
+  "csi_sc2337p": [
+   "csi_camera"
+  ],
+  "csi_sti2250": [
+   "csi_camera"
+  ],
+  "csi_tc358743": [
+   "csi_camera"
   ],
   "usb_host": [
    "comp_usb_host"
@@ -996,6 +1137,14 @@
   "flash_programmer": [
    "ui"
   ],
+  "emulator": [
+   "comp_emulator",
+   "comp_resampler",
+   "ui"
+  ],
+  "emulator_ui": [
+   "emulator"
+  ],
   "keyboard_layouts": [
    "comp_keyboard_layouts",
    "comp_script",
@@ -1005,15 +1154,8 @@
   "bluetooth": [
    "comp_bt_offload",
    "comp_script",
-   "esp32_hosted"
-  ],
-  "emulator": [
-   "comp_emulator",
-   "comp_resampler",
-   "ui"
-  ],
-  "emulator_ui": [
-   "emulator"
+   "esp32_hosted",
+   "lib_bt"
   ],
   "vnc": [
    "ui"
@@ -1029,7 +1171,31 @@
   "rtsp_server": [
    "comp_rtsp_server",
    "comp_template",
-   "csi_camera",
+   "csi_gc2053",
+   "csi_gc2145",
+   "csi_gc2607",
+   "csi_gc4053",
+   "csi_lt6911",
+   "csi_mira220",
+   "csi_mit245",
+   "csi_os02n10",
+   "csi_os04c10",
+   "csi_ov02c10",
+   "csi_ov2710",
+   "csi_ov5640",
+   "csi_ov5645",
+   "csi_ov5647",
+   "csi_ov9281",
+   "csi_sc035hgs",
+   "csi_sc121at",
+   "csi_sc132gs",
+   "csi_sc1346",
+   "csi_sc202cs",
+   "csi_sc2331",
+   "csi_sc2336",
+   "csi_sc2337p",
+   "csi_sti2250",
+   "csi_tc358743",
    "network_services",
    "usb_uvc"
   ],
@@ -1134,6 +1300,10 @@
   ],
   "ftp_client": [
    "comp_ftp_client",
+   "network_shares"
+  ],
+  "smb_client": [
+   "comp_smb_client",
    "network_shares"
   ],
   "usb_hid": [
@@ -1363,6 +1533,9 @@
    "comp_s3_client",
    "network_shares"
   ],
+  "codec_flac": [
+   "comp_audio_codec_flac"
+  ],
   "voice": [
    "audio",
    "codec_flac",
@@ -1371,6 +1544,10 @@
    "comp_template",
    "comp_voice_assistant",
    "ha_api"
+  ],
+  "timers_ui": [
+   "ui",
+   "voice"
   ],
   "video_player": [
    "comp_avi",
@@ -1506,6 +1683,7 @@
   ],
   "bt_audio": [
    "audio",
+   "comp_a2dp_source",
    "comp_audio_port",
    "usb_bluetooth"
   ],
@@ -1528,9 +1706,6 @@
   "audio": [
    "ui"
   ],
-  "call_audio": [
-   "codec_flac"
-  ],
   "sip_phone": [
    "codec_opus"
   ],
@@ -1550,6 +1725,31 @@
    "call_audio",
    "codec_opus",
    "csi_camera",
+   "csi_gc2053",
+   "csi_gc2145",
+   "csi_gc2607",
+   "csi_gc4053",
+   "csi_lt6911",
+   "csi_mira220",
+   "csi_mit245",
+   "csi_os02n10",
+   "csi_os04c10",
+   "csi_ov02c10",
+   "csi_ov2710",
+   "csi_ov5640",
+   "csi_ov5645",
+   "csi_ov5647",
+   "csi_ov9281",
+   "csi_sc035hgs",
+   "csi_sc121at",
+   "csi_sc132gs",
+   "csi_sc1346",
+   "csi_sc202cs",
+   "csi_sc2331",
+   "csi_sc2336",
+   "csi_sc2337p",
+   "csi_sti2250",
+   "csi_tc358743",
    "ha_api",
    "usb_uvc"
   ],
@@ -1559,16 +1759,8 @@
   "log_viewer": [
    "relay"
   ],
-  "keyboard_layouts": [
-   "ui"
-  ],
-  "bluetooth": [
-   "keyboard_layouts",
-   "ui"
-  ],
   "emulator": [
    "audio",
-   "bluetooth",
    "display_dsi",
    "emu_gb",
    "emu_gw",
@@ -1580,6 +1772,13 @@
    "emu_sms",
    "emu_snes",
    "emulator_ui"
+  ],
+  "keyboard_layouts": [
+   "ui"
+  ],
+  "bluetooth": [
+   "keyboard_layouts",
+   "ui"
   ],
   "remote_desktop": [
    "audio",
@@ -1595,6 +1794,31 @@
   "camera": [
    "capture",
    "csi_camera",
+   "csi_gc2053",
+   "csi_gc2145",
+   "csi_gc2607",
+   "csi_gc4053",
+   "csi_lt6911",
+   "csi_mira220",
+   "csi_mit245",
+   "csi_os02n10",
+   "csi_os04c10",
+   "csi_ov02c10",
+   "csi_ov2710",
+   "csi_ov5640",
+   "csi_ov5645",
+   "csi_ov5647",
+   "csi_ov9281",
+   "csi_sc035hgs",
+   "csi_sc121at",
+   "csi_sc132gs",
+   "csi_sc1346",
+   "csi_sc202cs",
+   "csi_sc2331",
+   "csi_sc2336",
+   "csi_sc2337p",
+   "csi_sti2250",
+   "csi_tc358743",
    "rtsp_server",
    "usb_uvc"
   ],
