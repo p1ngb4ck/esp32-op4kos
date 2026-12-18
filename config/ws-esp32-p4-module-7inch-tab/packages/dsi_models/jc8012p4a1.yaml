@@ -1,6 +1,17 @@
 mipi_dsi_model:
   - display_id: main_display
     model: JC8012P4A1
+    backlight_id: display_backlight_output_jc8012p4a1
+    reset_pin:
+      number: GPIO27
+      allow_other_uses: true
+
+output:
+  - platform: ledc
+    id: display_backlight_output_jc8012p4a1
+    pin:
+      number: GPIO23
+      allow_other_uses: true
 
 touchscreen:
   - platform: gsl3680

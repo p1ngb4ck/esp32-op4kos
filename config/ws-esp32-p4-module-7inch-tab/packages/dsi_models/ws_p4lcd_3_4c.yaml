@@ -1,6 +1,19 @@
 mipi_dsi_model:
   - display_id: main_display
     model: WAVESHARE-ESP32-P4-WIFI6-TOUCH-LCD-3.4C
+    backlight_id: display_backlight_output_ws_p4lcd_3_4c
+    reset_pin:
+      number: GPIO27
+      allow_other_uses: true
+
+output:
+  - platform: ledc
+    id: display_backlight_output_ws_p4lcd_3_4c
+    pin:
+      number: GPIO26
+      inverted: true
+      allow_other_uses: true
+    frequency: 5000Hz
 
 touchscreen:
   - platform: gt911
