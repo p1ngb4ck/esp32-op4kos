@@ -1,10 +1,10 @@
 {
  "fork": {
-  "commit": "4795b5fe98a9f1be38d53e98e345ed2a50411487",
-  "date": "2026-12-18T14:55:58+01:00",
-  "subject": "esp32_hosted: one SDMMC driver copy again with the runtime bus (regression of d1e1f13464: the C6's SDIO link and the sd_storage package each had their own) - the driver is named for the core with PACKAGE_CORE_REQUIRES when the link is SDIO; the runtime SPI / SPI-HD switch comes from codegen, no patched Kconfig; connect_to_coprocessor() fits the RPC frames to the size the C6 announces, also after a C6 update (stock firmware refuses frames above 1536 B), the SDIO caps answer and the RX staging test follow it; offload path and its 2048 B frames unchanged"
+  "commit": "aa88eac49051280fcd4368ec67e23d6411b5caee",
+  "date": "2026-12-18T20:55:45+01:00",
+  "subject": "esp32_hosted, sd_storage, usb_storage: SDMMC driver, fatfs and esp_hosted as shared library packages instead of core code; bt_host no longer depends on its drivers; display pins in the display packages; setup crash marks by component name"
  },
- "built": "2026-12-18T15:41:11+01:00",
+ "built": "2026-12-18T21:25:13+01:00",
  "builds": {
   "esp32-p4-max-rev3": {
    "chip_revision": {
@@ -19,8 +19,8 @@
     "min": 100,
     "max": 299
    },
-   "packages": 406,
-   "fork": "4795b5fe98a9f1be38d53e98e345ed2a50411487"
+   "packages": 419,
+   "fork": "aa88eac49051280fcd4368ec67e23d6411b5caee"
   },
   "esp32-p4-max-rev0": {
    "chip_revision": {
