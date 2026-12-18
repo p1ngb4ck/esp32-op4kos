@@ -120,6 +120,7 @@ lvgl:
     # Why a screencast ended while LVGL was paused (a video took the panel).
     - script.execute: capture_notice_show
     - lambda: id(ui_language).apply();
+    - script.execute: home_background_clear
     - script.execute: boot_release
     - lambda: 'if (id(restore_asked)) id(restore_show)->execute();'
     - lambda: id(package_manager_id)->load();
@@ -3599,14 +3600,13 @@ lvgl:
                   text: "Settings"
         - obj:
             id: home_group_backdrop
+            styles: screen_style
             floating: true
             hidden: true
             x: !lambda 'return 0 - esphome::lvgl_layout::value("gap") * 2;'
             y: !lambda 'return 0 - esphome::lvgl_layout::value("gap") * 2;'
             width: !lambda 'return lv_display_get_horizontal_resolution(nullptr);'
             height: !lambda 'return lv_display_get_vertical_resolution(nullptr) - esphome::lvgl_layout::value("header_height");'
-            bg_color: 0x000000
-            bg_opa: 60%
             border_width: 0
             radius: 0
             scrollable: false
@@ -4306,6 +4306,7 @@ script:
             - package_manager.installed_change_seen:
             - script.execute: app_tiles_update
             - script.execute: home_arrange
+            - script.execute: ui_config_store
   - id: app_tile_open
     parameters:
       index: int
@@ -4388,37 +4389,6 @@ script:
           }
           lv_obj_set_hidden(id(home_group_backdrop), true);
 
-  - id: packages_ui_refresh
-    then:
-      - lambda: |-
-          #ifdef USE_PACKAGE_MANAGER
-          auto &pm = *id(package_manager_id);
-          uint32_t running = 0;
-          pm.for_each([&running](const package_manager::Package &p) {
-            if (!p.used)
-              return;
-            uint32_t hash = 2166136261U;
-            for (const char *c = p.name; *c != '\0'; c++)
-              hash = (hash ^ static_cast<uint8_t>(*c)) * 16777619U;
-            running += hash;
-          });
-          static uint32_t applied = 0;
-          if (id(boot_held)) {
-            applied = running;
-            return;
-          }
-          if (running == applied || pm.is_installing())
-            return;
-          #ifdef USE_PACKAGE_MANAGER_HTTP
-          if (pm.queue_left() > 0)
-            return;
-          #endif
-          if (!id(ui_ready) || id(lvgl_ui).is_paused() || id(packages_page)->is_showing())
-            return;
-          applied = running;
-          id(ui_config_save)->execute();
-          #endif
-
   - id: boot_release
     then:
       - if:
@@ -4491,6 +4461,27 @@ script:
             id(lvgl_ui).show_page(id(home_page)->index, LV_SCREEN_LOAD_ANIM_NONE, 0);
           }
 
+  - id: home_background_clear
+    then:
+      - if:
+          condition:
+            and:
+              - text.is_empty: home_background_file
+              - not:
+                  - lvgl.is_paused:
+          then:
+            - online_image.release: home_bg_image
+            - globals.set:
+                id: home_bg_loaded
+                value: 'false'
+            - globals.set:
+                id: home_pending
+                value: 'false'
+            - globals.set:
+                id: boot_bg_pending
+                value: 'false'
+            - script.execute: boot_release
+
   - id: home_layout_save
     then:
       - lambda: |-
@@ -4547,7 +4538,6 @@ script:
               const bool released = !id(boot_held);
               if (id(boot_held))
                 id(main_display).set_boot_progress(60 + id(package_manager_id)->boot_progress() * 35 / 100);
-              id(packages_ui_refresh)->execute();
               id(boot_release)->execute();
               id(restore_progress)->execute();
               if (id(restore_asked))
@@ -4786,19 +4776,19 @@ script:
               fingerprint = add(fingerprint, p.name, strlen(p.name));
               fingerprint = add(fingerprint, p.version, strlen(p.version));
             });
-            for (size_t r = 0; r < 17; r++) {
-              const uint32_t colour = id(theme_colors)[r];
-              fingerprint = add(fingerprint, &colour, sizeof(colour));
-            }
             const std::string language = id(ui_language).get_saved_path();
             return add(fingerprint, language.data(), language.size());
           });
           id(ui_language).add_on_change_callback([]() {
-            tile_titles_pending = id(lvgl_ui).is_paused();
-            if (!tile_titles_pending && !id(ui_language).saved_step())
-              id(app_tiles_update)->execute();
-            if (!id(ui_language).saved_step())
-              id(ui_config_save)->execute();
+            static uint8_t shown = 0;
+            if (id(ui_language).loads() != shown) {
+              shown = id(ui_language).loads();
+              tile_titles_pending = id(lvgl_ui).is_paused();
+              if (!tile_titles_pending && !id(ui_language).saved_step())
+                id(app_tiles_update)->execute();
+              if (!id(ui_language).saved_step())
+                id(ui_config_save)->execute();
+            }
             id(language_file).publish_state(id(ui_language).get_path());
             if (id(ui_ready) && !id(lvgl_ui).is_paused() && id(settings_page)->is_showing() &&
                 (id(settings_section) == 23 || id(settings_section) == 28))
@@ -5744,8 +5734,6 @@ script:
             id(hdr_page_icon) = "\U000F03D6";
             id(hdr_page_title) = runtime_language::tr("Packages");
           }
-          if (page != 8)
-            App.scheduler.set_timeout(id(lvgl_ui), "packages_left", 0, []() { id(packages_ui_refresh)->execute(); });
           if (page != 6 && id(cam_full))
             id(cam_call)->execute(1);
           // The camera's picture belongs to the camera page: ended after this page event (not inside it)
@@ -6555,7 +6543,6 @@ script:
           }
           if (id(settings_page)->is_showing() && id(settings_section) == 3)
             id(settings_fill)->execute(true);
-          id(ui_config_save)->execute();
 
   # A colour of the theme changed (the picker, Home Assistant): the Custom preset takes it, made from
   # the preset shown if that is another one.

@@ -1752,7 +1752,8 @@ script:
                 if (name != p.name)
                   return;
                 package_manager::each_group(p.depends, std::strlen(p.depends), [&](const char *group, size_t len, bool) {
-                  if (std::memchr(group, '|', len) != nullptr && !pm.plan_install(std::string(group, len), "").empty())
+                  if (std::memchr(group, '|', len) != nullptr &&
+                      (pm.group_open(group, len) || !pm.plan_install(std::string(group, len), "").empty()))
                     ask = true;
                   return true;
                 });
@@ -2143,16 +2144,28 @@ script:
               depends.append(group, group_len);
               if (std::memchr(group, '|', group_len) == nullptr)
                 return true;
-              if (pm.plan_install(std::string(group, group_len), "").empty())
-                return true;
               std::vector<std::string> names;
-              package_manager::each_alternative(group, group_len, [&names](const char *alt) {
+              std::vector<std::string> board;
+              bool held = false;
+              bool other = false;
+              package_manager::each_alternative(group, group_len, [&](const char *alt) {
+                bool present = false;
+                pm.for_each([&present, alt](const package_manager::Package &p) { present = present || std::strcmp(p.name, alt) == 0; });
+                held = held || present;
                 names.emplace_back(alt);
+                if (pm.is_board_choice(alt))
+                  board.emplace_back(alt);
+                else if (pm.is_offered(alt))
+                  other = true;
                 return true;
               });
-              if (names.empty())
+              if (names.empty() || (!board.empty() && (held || (other && board.size() == 1))))
                 return true;
-              std::string chosen = names[0];
+              if (board.empty() && pm.plan_install(std::string(group, group_len), "").empty())
+                return true;
+              if (!board.empty())
+                names.erase(std::remove_if(names.begin(), names.end(), [&pm](const std::string &n) { return !pm.is_offered(n.c_str()); }), names.end());
+              std::string chosen = board.size() > 1 ? "" : names[0];
               const std::string &prefer = id(pkf_prefer);
               for (const auto &n : names) {
                 if (package_manager::name_listed(prefer.data(), prefer.size(), n.data(), n.size()))
@@ -2182,7 +2195,10 @@ script:
               if (!features.empty())
                 features += ',';
               features.append(f.id, f.id_len);
+              const std::string before = depends;
               add_groups(f.depends, f.depends_len);
+              if (pm.feature_open(f, id(pkf_prefer) + "," + before))
+                depends = before;
             }
             return true;
           });

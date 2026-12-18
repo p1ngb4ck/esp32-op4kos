@@ -612,6 +612,7 @@ text:
     optimistic: true
     restore_value: true
     on_value:
+      - script.execute: home_background_clear
       - lambda: |-
           if (id(ui_ready) && id(home_page)->is_showing() && !x.empty()) {
             id(home_bg_image).set_url(x);
