@@ -46,11 +46,6 @@
   "video_player",
   "stream_receiver",
   "media",
-  "cert_store",
-  "mqtt",
-  "web_server",
-  "devctl",
-  "dashboard",
   "keyboard_layouts",
   "bluetooth",
   "spice",
@@ -58,10 +53,6 @@
   "remote_desktop",
   "bluetooth_ui",
   "bt_audio",
-  "screen_capture",
-  "timers_ui",
-  "emulator",
-  "emulator_ui",
   "usb_hid",
   "gamepad_dualsense",
   "gamepad_dualshock3",
@@ -70,6 +61,15 @@
   "gamepad_switch_pro",
   "gamepad_xbox",
   "gamepad_xbox_one",
+  "cert_store",
+  "mqtt",
+  "web_server",
+  "devctl",
+  "dashboard",
+  "screen_capture",
+  "timers_ui",
+  "emulator",
+  "emulator_ui",
   "web_publishing",
   "web_file_browser",
   "webdav",
@@ -77,6 +77,8 @@
   "web_file_api",
   "web_packages",
   "web_settings",
+  "comp_wifi_info",
+  "comp_wifi_signal",
   "ir_remotes",
   "sip_phone",
   "usb_audio",
@@ -93,14 +95,18 @@
   "mic_es7243e",
   "mic_pcm1863",
   "nfs_client",
+  "spi_ethernet",
+  "spi_ethernet_ui",
+  "usb_wifi",
+  "usb_wifi_ui",
   "board_audio_es8388",
-  "comp_wifi_info",
-  "comp_wifi_signal",
   "light_mono",
   "light_rgb",
   "light_rgbw",
   "light_ws2812",
   "lights",
+  "sd_storage",
+  "sd_storage_ui",
   "board_audio_aic3204",
   "board_audio_es8156",
   "board_audio_es9038q2m",
@@ -110,21 +116,14 @@
   "board_audio_tas5825m",
   "mic_i2s",
   "mic_pdm",
-  "spi_ethernet",
-  "spi_ethernet_ui",
-  "usb_wifi",
-  "usb_wifi_ui",
-  "board_audio_i2s",
   "usb_cdrom",
+  "board_audio_i2s",
+  "usb_ethernet",
   "usb_uart_ch34x",
   "usb_uart_ch934x",
   "usb_uart_cp210x",
   "usb_uart_ft23xx",
   "usb_uart_pl2303",
-  "usb_ethernet",
-  "comp_ble_client",
-  "sd_storage",
-  "sd_storage_ui",
   "ads1115",
   "comp_font",
   "comp_ft5x06",
@@ -138,6 +137,7 @@
   "bme280",
   "bmp280",
   "ccs811",
+  "comp_ethernet",
   "debug",
   "ens160",
   "gpio_input",
@@ -169,7 +169,6 @@
   "tmp102",
   "tsl2561",
   "veml7700",
-  "comp_ethernet",
   "comp_i2c_device",
   "comp_interval",
   "serial_forward_commands",
@@ -190,6 +189,7 @@
   "comp_avi",
   "comp_bh1750",
   "comp_ble_broadcast",
+  "comp_ble_client",
   "comp_ble_client_hid",
   "comp_ble_device_base",
   "comp_bme280_base",
@@ -199,6 +199,7 @@
   "comp_bmp280_i2c",
   "comp_boot_announce",
   "comp_browser",
+  "comp_bt_hci_split",
   "comp_bt_hid",
   "comp_bt_host",
   "comp_bt_offload",
@@ -330,12 +331,19 @@
   "lib_esp_cam_sensor",
   "lib_esp_driver_cam",
   "lib_esp_driver_isp",
+  "lib_esp_driver_sd_intf",
   "lib_esp_driver_sdmmc",
+  "lib_esp_driver_sdspi",
+  "lib_esp_hal_sd",
   "lib_esp_hal_usb",
+  "lib_esp_hosted",
+  "lib_esp_hosted_bt",
   "lib_esp_hw_support",
+  "lib_esp_ipa_2",
   "lib_esp_lcd",
   "lib_esp_libc",
   "lib_esp_micro_speech_fe",
+  "lib_esp_netif",
   "lib_esp_nn",
   "lib_esp_tflite_micro",
   "lib_esp_video",
@@ -343,15 +351,19 @@
   "lib_espressif__esp_ipa",
   "lib_espressif__esp_sccb",
   "lib_espressif__wiznet_c",
+  "lib_fatfs",
+  "lib_fatfs_sd",
   "lib_ksz8851snl",
   "lib_lvgl",
   "lib_lvgl_env",
+  "lib_lwip",
   "lib_micro_flac",
   "lib_micro_mp3",
   "lib_micro_wav",
   "lib_mqtt",
   "lib_multipart_parser",
   "lib_pngle",
+  "lib_sdmmc",
   "lib_src",
   "lib_tcp_transport",
   "lib_usb",
@@ -519,25 +531,54 @@
  },
  "depends": {
   "lib_dl_lib_esp_audio_pr": [],
+  "lib_esp_ipa_2": [],
   "lib_arduino_gas_index_a": [],
   "lib_esp_driver_cam": [],
   "lib_esp_driver_isp": [],
+  "lib_esp_driver_sd_intf": [],
+  "lib_esp_driver_sdspi": [],
+  "lib_esp_hal_sd": [],
   "lib_esp_hal_usb": [],
   "lib_esp_hw_support": [
    "lib_esp_hal_usb"
   ],
   "lib_esp_lcd": [],
   "lib_esp_libc": [],
+  "lib_lwip": [],
+  "lib_esp_netif": [
+   "lib_lwip"
+  ],
   "lib_espressif__esp_h264": [],
   "lib_espressif__esp_ipa": [],
   "lib_espressif__esp_sccb": [],
   "lib_espressif__wiznet_c": [],
   "lib_pngle": [],
+  "lib_sdmmc": [],
   "lib_src": [],
   "lib_tcp_transport": [
    "lib_esp_libc"
   ],
   "lib_vfs": [],
+  "lib_esp_hosted": [
+   "lib_esp_driver_sdmmc",
+   "lib_esp_netif",
+   "lib_sdmmc"
+  ],
+  "lib_esp_hosted_bt": [
+   "lib_bt",
+   "lib_esp_hosted"
+  ],
+  "lib_esp_driver_sdmmc": [
+   "lib_esp_driver_sd_intf",
+   "lib_esp_hal_sd"
+  ],
+  "lib_fatfs": [],
+  "lib_fatfs_sd": [
+   "lib_esp_driver_sdmmc",
+   "lib_esp_driver_sdspi",
+   "lib_fatfs",
+   "lib_sdmmc"
+  ],
   "lib_lvgl": [
    "lib_lvgl_env"
   ],
@@ -549,6 +590,7 @@
    "lib_esp_cam_sensor",
    "lib_esp_driver_cam",
    "lib_esp_driver_isp",
+   "lib_esp_ipa_2",
    "lib_espressif__esp_ipa"
   ],
   "lib_usb": [
@@ -559,7 +601,6 @@
   "lib_mqtt": [
    "lib_tcp_transport"
   ],
-  "lib_esp_driver_sdmmc": [],
   "lib_ch390": [],
   "lib_dm9051": [],
   "lib_enc28j60": [],
@@ -576,6 +617,7 @@
   "lib_micro_wav": [],
   "lib_micro_mp3": [],
   "comp_a2dp_source": [
+   "comp_bt_host",
    "comp_microphone"
   ],
   "comp_adc": [
@@ -613,11 +655,16 @@
    "lib_src"
   ],
   "comp_bh1750": [],
-  "comp_ble_broadcast": [],
+  "comp_ble_broadcast": [
+   "comp_bt_host"
+  ],
   "comp_ble_client": [
    "comp_esp32_ble_client"
   ],
-  "comp_ble_client_hid": [],
+  "comp_ble_client_hid": [
+   "comp_api",
+   "comp_bt_host"
+  ],
   "comp_ble_device_base": [],
   "comp_bme280_base": [],
   "comp_bme280_i2c": [
@@ -634,18 +681,20 @@
   "comp_browser": [
    "comp_remote_desktop"
   ],
+  "comp_bt_hci_split": [
+   "lib_bt",
+   "lib_esp_hosted"
+  ],
   "comp_bt_hid": [
    "comp_bt_host"
   ],
   "comp_bt_host": [
-   "comp_bt_hid"
-  ],
-  "comp_bt_offload": [
-   "comp_ble_broadcast",
-   "comp_ble_client_hid",
-   "comp_esp32_hosted",
+   "comp_ble_client",
    "comp_hid",
    "lib_src"
+  ],
+  "comp_bt_offload": [
+   "comp_bt_host"
   ],
   "comp_bytebuffer": [],
   "comp_camera": [
@@ -681,8 +730,9 @@
   "comp_es9038q2m_katana": [],
   "comp_esp32_ble": [
    "comp_ble_device_base",
+   "comp_bt_hci_split",
    "comp_esp32_hosted",
-   "lib_bt"
+   "lib_esp_hosted_bt"
   ],
   "comp_esp32_ble_client": [
    "comp_esp32_ble_tracker"
@@ -690,11 +740,15 @@
   "comp_esp32_ble_tracker": [
    "comp_esp32_ble"
   ],
-  "comp_esp32_hosted": [],
+  "comp_esp32_hosted": [
+   "lib_esp_hosted"
+  ],
   "comp_esp32_rmt_led_strip": [
    "lib_src"
   ],
-  "comp_ethernet": [],
+  "comp_ethernet": [
+   "lib_esp_netif"
+  ],
   "comp_fixed_containers": [],
   "comp_font": [
    "comp_unicode",
@@ -851,7 +905,7 @@
   ],
   "comp_script": [],
   "comp_sd_storage": [
-   "lib_esp_driver_sdmmc"
+   "lib_fatfs_sd"
   ],
   "comp_sensirion_common": [],
   "comp_sgp30": [
@@ -883,6 +937,7 @@
    "lib_ch390",
    "lib_dm9051",
    "lib_enc28j60",
+   "lib_esp_netif",
    "lib_ksz8851snl",
    "lib_w5500"
   ],
@@ -912,14 +967,14 @@
   ],
   "comp_usb_bluetooth": [
    "comp_bt_offload",
-   "comp_esp32_ble",
    "comp_usb_host"
   ],
   "comp_usb_cdrom": [
    "comp_usb_storage"
   ],
   "comp_usb_ethernet": [
-   "comp_usb_host"
+   "comp_usb_host",
+   "lib_esp_netif"
   ],
   "comp_usb_hid": [
    "comp_hid",
@@ -931,7 +986,8 @@
    "lib_usb"
   ],
   "comp_usb_storage": [
-   "comp_usb_host"
+   "comp_usb_host",
+   "lib_fatfs"
   ],
   "comp_usb_uart": [
    "comp_usb_host"
@@ -957,7 +1013,8 @@
    "comp_usb_host"
   ],
   "comp_usb_wifi": [
-   "comp_usb_host"
+   "comp_usb_host",
+   "lib_esp_netif"
   ],
   "comp_veml7700": [],
   "comp_voice_assistant": [
@@ -1152,10 +1209,12 @@
    "lib_lvgl"
   ],
   "bluetooth": [
+   "comp_ble_broadcast",
+   "comp_ble_client_hid",
+   "comp_bt_hid",
    "comp_bt_offload",
    "comp_script",
-   "esp32_hosted",
-   "lib_bt"
+   "esp32_hosted"
   ],
   "vnc": [
    "ui"
