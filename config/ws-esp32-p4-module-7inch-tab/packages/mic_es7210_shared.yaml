@@ -1,0 +1,21 @@
+audio_adc:
+  - platform: es7210
+    id: es7210_shared_adc
+    i2c_id: i2c_bus_a
+    bits_per_sample: 16bit
+    sample_rate: 16000
+
+esphome:
+  on_boot:
+    - priority: -110
+      then:
+        - audio_adc.set_mic_gain:
+            id: es7210_shared_adc
+            mic_gain: !lambda 'return id(board_mic_gain_fn) != nullptr ? std::strtof(id(board_mic_gain_fn)().c_str(), nullptr) : 24.0f;'
+
+package_handler:
+  - name: board_mic_gain
+    on_call:
+      - audio_adc.set_mic_gain:
+          id: es7210_shared_adc
+          mic_gain: !lambda 'return static_cast<float>(number);'

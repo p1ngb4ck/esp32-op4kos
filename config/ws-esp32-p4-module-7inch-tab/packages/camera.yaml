@@ -282,6 +282,99 @@ lvgl:
                                     long_mode: dot
                                     flex_grow: 1
                                     text: "Upside down (the sensor's vertical flip)"
+                          - button:
+                              id: set_cam_csi_turn_row
+                              styles: row_style
+                              hidden: true
+                              checked:
+                                styles: row_checked_style
+                              pressed:
+                                styles: pressed_style
+                              focus_key:
+                                styles: row_focus_style
+                              width: 100%
+                              height: !lambda 'return esphome::lvgl_layout::value("button_height");'
+                              layout:
+                                type: flex
+                                flex_flow: row
+                                flex_align_main: start
+                                flex_align_cross: center
+                                flex_align_track: center
+                              on_click:
+                                - delay: 0ms
+                                - script.execute:
+                                    id: cam_csi_set
+                                    what: 4
+                                    value: !lambda 'return id(csi_turn) ? 0 : 1;'
+                                - script.execute: cam_set_show
+                              widgets:
+                                - label:
+                                    id: set_cam_csi_turn_row_icon
+                                    styles: dim_icon_style
+                                    checked:
+                                      styles: checked_icon_style
+                                    width: 24
+                                    text_align: center
+                                    text: " "
+                                - label:
+                                    id: set_cam_csi_turn_row_text
+                                    long_mode: dot
+                                    flex_grow: 1
+                                    text: "Turn the picture with the display"
+                    - obj:
+                        id: set_cam_turn_list
+                        styles: list_style
+                        hidden: true
+                        width: 100%
+                        height: size_content
+                        scrollable: false
+                        clickable: false
+                        layout:
+                          type: flex
+                          flex_flow: column
+                        widgets:
+                          - button:
+                              id: set_cam_turn_row
+                              styles: row_style
+                              checked:
+                                styles: row_checked_style
+                              pressed:
+                                styles: pressed_style
+                              focus_key:
+                                styles: row_focus_style
+                              width: 100%
+                              height: !lambda 'return esphome::lvgl_layout::value("button_height");'
+                              layout:
+                                type: flex
+                                flex_flow: row
+                                flex_align_main: start
+                                flex_align_cross: center
+                                flex_align_track: center
+                              on_click:
+                                - delay: 0ms
+                                - script.execute: uvc_turn_toggle
+                                - script.execute: cam_set_show
+                              widgets:
+                                - label:
+                                    id: set_cam_turn_row_icon
+                                    styles: dim_icon_style
+                                    checked:
+                                      styles: checked_icon_style
+                                    width: 24
+                                    text_align: center
+                                    text: " "
+                                - label:
+                                    id: set_cam_turn_row_text
+                                    long_mode: dot
+                                    flex_grow: 1
+                                    text: "Turn the picture with the display"
+                    - label:
+                        id: set_cam_turn_note
+                        styles: caption_style
+                        hidden: true
+                        width: 100%
+                        long_mode: wrap
+                        text: "Off: the camera itself is turned to match the display."
                     - label:
                         id: set_cam_csi_ha
                         styles: caption_style
@@ -1682,7 +1775,7 @@ script:
             const int32_t box_w = lv_obj_get_content_width(id(cam_view_box));
             const int32_t box_h = lv_obj_get_content_height(id(cam_view_box));
             int pick = id(uvc_frame_index);
-            if (pick < 0 && id(cam_video_canvas).turns_in_software())
+            if (pick < 0 && id(usb_cam).is_turned() && id(cam_video_canvas).turns_in_software())
               pick = id(usb_cam).fitting_frame(addr, id(cam_video_canvas), box_w, box_h);
             if (pick >= 0 && static_cast<size_t>(pick) < id(usb_cam).frame_count(addr))
               id(usb_cam).select(addr, static_cast<size_t>(pick));
@@ -1749,8 +1842,7 @@ script:
       - lambda: |-
           if (!id(cam_on) || id(cam_direct) || id(cam_full))
             return;
-          if (id(cam_uvc_addr) != 0 ? id(usb_cam).full_screen_possible(id(cam_uvc_addr))
-                                    : id(lvgl_ui).get_rotation() != display::DISPLAY_ROTATION_0_DEGREES) {
+          if (id(cam_uvc_addr) != 0 && id(usb_cam).full_screen_possible(id(cam_uvc_addr))) {
             id(cam_direct_on)->execute();
             return;
           }
@@ -1814,7 +1906,10 @@ script:
             return;
           }
           id(cam_frame_size)->execute();
-          const int32_t w = id(cam_frame_w), h = id(cam_frame_h);
+          int32_t w = id(cam_frame_w), h = id(cam_frame_h);
+          const bool turned = id(cam_uvc_addr) != 0 ? id(usb_cam).is_turned() : id(csi_cam) == nullptr || id(csi_cam).is_turned();
+          if (!turned && id(lvgl_ui).rotates_in_software() && id(lvgl_ui).get_rotation() != display::DISPLAY_ROTATION_180_DEGREES)
+            std::swap(w, h);
           const int32_t sw = lv_display_get_horizontal_resolution(id(lvgl_ui).get_disp());
           const int32_t sh = lv_display_get_vertical_resolution(id(lvgl_ui).get_disp());
           int32_t pw = sw, ph = sh;
@@ -1823,8 +1918,14 @@ script:
             pw = (w * step + 15) / 16;
             ph = (h * step + 15) / 16;
           }
-          const int32_t side = std::max<int32_t>(0, (sw - pw) / 2);
-          const int32_t band = std::max<int32_t>(0, (sh - ph) / 2);
+          int32_t side = std::max<int32_t>(0, (sw - pw) / 2);
+          int32_t band = std::max<int32_t>(0, (sh - ph) / 2);
+          if (id(cam_full_ctl) && side < 72 && band < 64) {
+            if (sw >= sh)
+              side = 72;
+            else
+              band = 64;
+          }
           const bool beside = side >= 72;
           const bool below = !beside && band >= 64;
           if (beside) {
@@ -1846,7 +1947,7 @@ script:
           }
           lv_obj_align(rails[0], below ? LV_ALIGN_TOP_MID : LV_ALIGN_LEFT_MID, 0, 0);
           lv_obj_align(rails[1], below ? LV_ALIGN_BOTTOM_MID : LV_ALIGN_RIGHT_MID, 0, 0);
-          lv_obj_set_hidden(view, !beside && !below && id(cam_full_ctl));
+          lv_obj_set_hidden(view, false);
           id(cam_rec_show)->execute();
   - id: cam_csi_release
     then:
@@ -1928,6 +2029,8 @@ script:
       value: int
     then:
       - lambda: |-
+          if (id(csi_cam) == nullptr)
+            return;
           bool restart = false;
           if (what == 0) {
             restart = id(csi_fps) != value;
@@ -1938,9 +2041,10 @@ script:
             id(csi_flip) = value != 0;
           } else if (what == 3) {
             id(csi_quality) = value;
+          } else if (what == 4) {
+            id(csi_turn) = value != 0;
           }
-          if (id(csi_cam) != nullptr)
-            id(cam_csi_apply)->execute();
+          id(cam_csi_apply)->execute();
           if (restart && id(cam_on) && id(cam_source) == 0) {
             id(cam_preview_off)->execute();
             App.scheduler.set_timeout(id(lvgl_ui), "cam_restart", 0, []() { id(cam_preview_on)->execute(); });
@@ -2032,11 +2136,14 @@ script:
           lv_obj_set_hidden(id(cam_ctl_box), id(cam_more));
           lv_label_set_text(id(cam_title), id(cam_more) ? runtime_language::tr("Camera settings") : runtime_language::tr("Camera"));
           lv_label_set_text(id(cam_set_icon), id(cam_more) ? "\U000F004D" : "\U000F0493");
-          lv_obj_set_hidden(id(cam_fps_box), usb);
-          lv_obj_set_hidden(id(cam_mirror), usb);
-          lv_obj_set_hidden(id(cam_flip), usb);
+          const bool no_csi = usb || id(csi_cam) == nullptr;
+          lv_obj_set_hidden(id(cam_fps_box), no_csi);
+          lv_obj_set_hidden(id(cam_mirror), no_csi);
+          lv_obj_set_hidden(id(cam_flip), no_csi);
           lv_label_set_text(id(cam_more_hint), usb ? runtime_language::tr("A USB camera's size and rate are in the picture list above.")
                                                    : runtime_language::tr("Mirror and upside down are done by the sensor."));
+          if (id(csi_cam) == nullptr)
+            return;
           lv_slider_set_value(id(cam_fps), id(csi_fps), LV_ANIM_OFF);
           char fps[32];
           snprintf(fps, sizeof(fps), "Frame rate: %d fps", id(csi_fps));
@@ -2111,6 +2218,29 @@ script:
                 id: [set_cam_csi_facts, set_cam_csi_picture, set_cam_fps_box, set_cam_flips, set_cam_csi_ha, set_cam_quality_box, set_cam_csi_h264, set_cam_h264_list, set_cam_kbps_box, set_cam_csi_note]
                 hidden: !lambda 'return !(id(cam_set_sel) == 0 && present);'
             - lvgl.widget.update:
+                id: set_cam_csi_turn_row
+                hidden: !lambda 'return !id(lvgl_ui).rotates_in_software() || id(package_manager_id).is_core("csi_camera");'
+            - lvgl.widget.update:
+                id: [set_cam_csi_turn_row, set_cam_csi_turn_row_icon, set_cam_csi_turn_row_text]
+                state:
+                  checked: !lambda 'return id(csi_cam) != nullptr && id(csi_turn);'
+            - lvgl.label.update:
+                id: set_cam_csi_turn_row_icon
+                text: !lambda 'return std::string(id(csi_cam) != nullptr && id(csi_turn) ? LV_SYMBOL_OK : " ");'
+            - lvgl.widget.update:
+                id: set_cam_turn_list
+                hidden: !lambda 'return !id(lvgl_ui).rotates_in_software() || id(cam_set_sel) == 0 || id(usb_cam) == nullptr;'
+            - lvgl.widget.update:
+                id: set_cam_turn_note
+                hidden: !lambda 'return !id(lvgl_ui).rotates_in_software() || (id(cam_set_sel) == 0 ? !present || id(package_manager_id).is_core("csi_camera") : id(usb_cam) == nullptr);'
+            - lvgl.widget.update:
+                id: [set_cam_turn_row, set_cam_turn_row_icon, set_cam_turn_row_text]
+                state:
+                  checked: !lambda 'return id(usb_cam) != nullptr && id(usb_cam).is_turned();'
+            - lvgl.label.update:
+                id: set_cam_turn_row_icon
+                text: !lambda 'return std::string(id(usb_cam) != nullptr && id(usb_cam).is_turned() ? LV_SYMBOL_OK : " ");'
+            - lvgl.widget.update:
                 id: set_cam_plug
                 hidden: !lambda 'return (id(cam_set_sel) == 0 && present) || id(cam_set_addr) != 0;'
             - lvgl.widget.update:
@@ -2133,34 +2263,34 @@ script:
                   args: ['id(csi_cam) != nullptr ? id(csi_cam).get_sensor_name() : ""']
             - lvgl.slider.update:
                 id: set_cam_fps
-                value: !lambda 'return id(csi_fps);'
+                value: !lambda 'return id(csi_cam) != nullptr ? id(csi_fps) : 30;'
             - lvgl.label.update:
                 id: set_cam_fps_value
                 text:
                   format: "%d fps"
-                  args: ['id(csi_fps)']
+                  args: ['id(csi_cam) != nullptr ? id(csi_fps) : 0']
             - lvgl.widget.update:
                 id: [set_cam_mirror_row, set_cam_mirror_row_icon, set_cam_mirror_row_text]
                 state:
-                  checked: !lambda 'return id(csi_mirror);'
+                  checked: !lambda 'return id(csi_cam) != nullptr && id(csi_mirror);'
             - lvgl.label.update:
                 id: set_cam_mirror_row_icon
-                text: !lambda 'return std::string(id(csi_mirror) ? LV_SYMBOL_OK : " ");'
+                text: !lambda 'return std::string(id(csi_cam) != nullptr && id(csi_mirror) ? LV_SYMBOL_OK : " ");'
             - lvgl.widget.update:
                 id: [set_cam_flip_row, set_cam_flip_row_icon, set_cam_flip_row_text]
                 state:
-                  checked: !lambda 'return id(csi_flip);'
+                  checked: !lambda 'return id(csi_cam) != nullptr && id(csi_flip);'
             - lvgl.label.update:
                 id: set_cam_flip_row_icon
-                text: !lambda 'return std::string(id(csi_flip) ? LV_SYMBOL_OK : " ");'
+                text: !lambda 'return std::string(id(csi_cam) != nullptr && id(csi_flip) ? LV_SYMBOL_OK : " ");'
             - lvgl.slider.update:
                 id: set_cam_quality
-                value: !lambda 'return id(csi_quality);'
+                value: !lambda 'return id(csi_cam) != nullptr ? id(csi_quality) : 40;'
             - lvgl.label.update:
                 id: set_cam_quality_value
                 text:
                   format: "%d"
-                  args: ['id(csi_quality)']
+                  args: ['id(csi_cam) != nullptr ? id(csi_quality) : 0']
             - lvgl.widget.update:
                 id: set_cam_stream_row
                 hidden: !lambda 'return id(cam_rtsp) == nullptr;'

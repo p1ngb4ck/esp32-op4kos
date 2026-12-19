@@ -10,6 +10,30 @@ usb_uvc:
       fps: 30
       gop: 30
 
+globals:
+  - id: uvc_turn
+    type: bool
+    restore_value: true
+    initial_value: 'true'
+
+script:
+  - id: uvc_turn_toggle
+    then:
+      - globals.set:
+          id: uvc_turn
+          value: !lambda 'return !id(uvc_turn);'
+      - usb_uvc.turn:
+          id: usb_cam
+          turned: !lambda 'return id(uvc_turn);'
+
+esphome:
+  on_boot:
+    - priority: -100
+      then:
+        - usb_uvc.turn:
+            id: usb_cam
+            turned: !lambda 'return id(uvc_turn);'
+
 package_handler:
   - name: usb_camera_connected
     lambda: |-

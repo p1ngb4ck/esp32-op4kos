@@ -94,6 +94,9 @@ select:
     on_value:
       - lambda: id(es8311_codec).set_mic_gain(static_cast<es8311::ES8311MicGain>(i));
       - package_manager.call:
+          name: board_mic_gain
+          number: !lambda 'return static_cast<int>(i) * 6;'
+      - package_manager.call:
           name: settings_refresh
           number: 35
 

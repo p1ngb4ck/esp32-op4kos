@@ -3074,7 +3074,7 @@ script:
           lv_obj_update_layout(id(msg_cam_box));
           id(msg_cam_pick) = -1;
           bool shown = true;
-          if (usb && id(msg_video_canvas).turns_in_software() && !id(usb_cam).is_streaming(addr)) {
+          if (usb && id(usb_cam).is_turned() && id(msg_video_canvas).turns_in_software() && !id(usb_cam).is_streaming(addr)) {
             id(msg_cam_pick) = id(usb_cam).fitting_frame(addr, id(msg_video_canvas), lv_obj_get_width(id(msg_cam_frame)),
                                                          lv_obj_get_height(id(msg_cam_frame)));
             shown = id(msg_cam_pick) >= 0;

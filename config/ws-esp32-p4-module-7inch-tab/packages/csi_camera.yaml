@@ -20,7 +20,7 @@ globals:
   - id: csi_fps
     type: int
     restore_value: true
-    initial_value: '10'
+    initial_value: '30'
   - id: csi_quality
     type: int
     restore_value: true
@@ -33,6 +33,10 @@ globals:
     type: bool
     restore_value: true
     initial_value: 'false'
+  - id: csi_turn
+    type: bool
+    restore_value: true
+    initial_value: 'true'
 
 script:
   - id: cam_csi_apply
@@ -42,6 +46,7 @@ script:
           id(csi_cam).set_jpeg_quality(static_cast<uint8_t>(id(csi_quality)));
           id(csi_cam).set_mirror(id(csi_mirror));
           id(csi_cam).set_upside_down(id(csi_flip));
+          id(csi_cam).set_turned(id(csi_turn) || id(package_manager_id).is_core("csi_camera"));
 
 esphome:
   on_boot:

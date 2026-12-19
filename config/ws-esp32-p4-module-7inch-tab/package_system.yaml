@@ -1657,6 +1657,7 @@ package_manager:
                       speaker.i2s_audio.0.enable_pin.inverted]
       title: Board audio ES8311
       section: Drivers
+      corepackage: board
       depends: [audio]
       features:
         ui:
@@ -1672,6 +1673,7 @@ package_manager:
                       speaker.i2s_audio.0.enable_pin.inverted]
       title: Board audio ES8388
       section: Drivers
+      corepackage: board
       depends: [audio]
     board_audio_es8156:
       file: ws-esp32-p4-module-7inch-tab/packages/board_audio_es8156.yaml
@@ -1681,6 +1683,7 @@ package_manager:
                       speaker.i2s_audio.0.enable_pin, speaker.i2s_audio.0.enable_pin.inverted]
       title: Board audio ES8156
       section: Drivers
+      corepackage: board
       depends: [audio]
     board_audio_aic3204:
       file: ws-esp32-p4-module-7inch-tab/packages/board_audio_aic3204.yaml
@@ -1690,6 +1693,7 @@ package_manager:
                       speaker.i2s_audio.0.enable_pin, speaker.i2s_audio.0.enable_pin.inverted]
       title: Board audio AIC3204
       section: Drivers
+      corepackage: board
       depends: [audio]
     board_audio_es9038q2m:
       file: ws-esp32-p4-module-7inch-tab/packages/board_audio_es9038q2m.yaml
@@ -1699,6 +1703,7 @@ package_manager:
                       speaker.i2s_audio.0.enable_pin, speaker.i2s_audio.0.enable_pin.inverted]
       title: Board audio ES9038Q2M
       section: Drivers
+      corepackage: board
       depends: [audio]
     board_audio_pcm5122:
       file: ws-esp32-p4-module-7inch-tab/packages/board_audio_pcm5122.yaml
@@ -1708,6 +1713,7 @@ package_manager:
                       speaker.i2s_audio.0.enable_pin.inverted]
       title: Board audio PCM5122
       section: Drivers
+      corepackage: board
       depends: [audio]
     board_audio_tas2780:
       file: ws-esp32-p4-module-7inch-tab/packages/board_audio_tas2780.yaml
@@ -1716,6 +1722,7 @@ package_manager:
                       i2s_audio.0.i2s_bclk_pin, speaker.i2s_audio.0.i2s_dout_pin]
       title: Board audio TAS2780
       section: Drivers
+      corepackage: board
       depends: [audio]
     board_audio_tas5805m:
       file: ws-esp32-p4-module-7inch-tab/packages/board_audio_tas5805m.yaml
@@ -1725,6 +1732,7 @@ package_manager:
                       speaker.i2s_audio.0.i2s_dout_pin]
       title: Board audio TAS5805M
       section: Drivers
+      corepackage: board
       depends: [audio]
     board_audio_tas5825m:
       file: ws-esp32-p4-module-7inch-tab/packages/board_audio_tas5825m.yaml
@@ -1734,6 +1742,7 @@ package_manager:
                       speaker.i2s_audio.0.i2s_dout_pin]
       title: Board audio TAS5825M
       section: Drivers
+      corepackage: board
       depends: [audio]
     board_audio_i2s:
       file: ws-esp32-p4-module-7inch-tab/packages/board_audio_i2s.yaml
@@ -1742,6 +1751,7 @@ package_manager:
                       speaker.i2s_audio.0.enable_pin, speaker.i2s_audio.0.enable_pin.inverted]
       title: Board audio I2S DAC
       section: Drivers
+      corepackage: board
       depends: [audio]
     mic_pdm:
       file: ws-esp32-p4-module-7inch-tab/packages/mic_pdm.yaml
@@ -1749,6 +1759,7 @@ package_manager:
       basic_options: [i2s_audio.0.i2s_lrclk_pin, microphone.i2s_audio.0.i2s_din_pin]
       title: PDM microphone
       section: Drivers
+      corepackage: board
       depends: [audio]
     mic_i2s:
       file: ws-esp32-p4-module-7inch-tab/packages/mic_i2s.yaml
@@ -1756,6 +1767,7 @@ package_manager:
       basic_options: [i2s_audio.0.i2s_lrclk_pin, i2s_audio.0.i2s_bclk_pin, microphone.i2s_audio.0.i2s_din_pin]
       title: I2S microphone
       section: Drivers
+      corepackage: board
       depends: [audio]
     mic_es7210:
       file: ws-esp32-p4-module-7inch-tab/packages/mic_es7210.yaml
@@ -1764,6 +1776,15 @@ package_manager:
                       i2s_audio.0.i2s_bclk_pin, i2s_audio.0.i2s_mclk_pin, microphone.i2s_audio.0.i2s_din_pin]
       title: Microphone ADC ES7210
       section: Drivers
+      corepackage: board
+      depends: [audio]
+    mic_es7210_shared:
+      file: ws-esp32-p4-module-7inch-tab/packages/mic_es7210_shared.yaml
+      start: driver
+      basic_options: [audio_adc.es7210.0.i2c_id, audio_adc.es7210.0.address]
+      title: Microphone ADC ES7210 on the codec's I2S bus
+      section: Drivers
+      corepackage: board
       depends: [audio]
     mic_es7243e:
       file: ws-esp32-p4-module-7inch-tab/packages/mic_es7243e.yaml
@@ -1772,6 +1793,7 @@ package_manager:
                       i2s_audio.0.i2s_bclk_pin, i2s_audio.0.i2s_mclk_pin, microphone.i2s_audio.0.i2s_din_pin]
       title: Microphone ADC ES7243E
       section: Drivers
+      corepackage: board
       depends: [audio]
     mic_es7243:
       file: ws-esp32-p4-module-7inch-tab/packages/mic_es7243.yaml
@@ -1780,6 +1802,7 @@ package_manager:
                       i2s_audio.0.i2s_bclk_pin, i2s_audio.0.i2s_mclk_pin, microphone.i2s_audio.0.i2s_din_pin]
       title: Microphone ADC ES7243
       section: Drivers
+      corepackage: board
       depends: [audio]
     mic_pcm1863:
       file: ws-esp32-p4-module-7inch-tab/packages/mic_pcm1863.yaml
@@ -1788,6 +1811,7 @@ package_manager:
                       i2s_audio.0.i2s_bclk_pin, microphone.i2s_audio.0.i2s_din_pin]
       title: Microphone ADC PCM1863
       section: Drivers
+      corepackage: board
       depends: [audio]
     bt_audio:
       file: ws-esp32-p4-module-7inch-tab/packages/bt_audio.yaml
@@ -1806,6 +1830,7 @@ package_manager:
       start: service
       title: Audio
       section: Libraries
+      corepackage: board
       features:
         ui:
           title: Settings page and volume

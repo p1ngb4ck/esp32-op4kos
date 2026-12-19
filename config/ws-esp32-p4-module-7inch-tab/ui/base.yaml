@@ -123,6 +123,7 @@ lvgl:
     - script.execute: home_background_clear
     - script.execute: boot_release
     - lambda: 'if (id(restore_asked)) id(restore_show)->execute();'
+    - script.execute: restore_progress
     - lambda: id(package_manager_id)->load();
   # No input for "Dashboard idle time" while nothing plays: the dashboard, if "Dashboard when idle".
   on_idle:
@@ -2787,6 +2788,88 @@ lvgl:
                 text: "Their settings are kept."
 
       - obj:
+          id: first_install_box
+          hidden: true
+          styles: dialog_style
+          align: center
+          width: !lambda 'return std::min<int32_t>(lv_display_get_horizontal_resolution(nullptr) - 2 * esphome::lvgl_layout::value("gap"), std::max<int32_t>(lv_display_get_horizontal_resolution(nullptr) * 55 / 100, 12 * esphome::lvgl_layout::value("button_height")));'
+          height: size_content
+          scrollable: false
+          layout:
+            type: flex
+            flex_flow: column
+          widgets:
+            - label:
+                styles: title_style
+                width: 100%
+                long_mode: dot
+                text: "Installing packages"
+            - obj:
+                id: first_install_row
+                styles: plain_style
+                width: 100%
+                height: size_content
+                scrollable: false
+                layout:
+                  type: flex
+                  flex_flow: row
+                  flex_align_cross: center
+                  flex_align_track: center
+                  pad_column: 10
+                widgets:
+                  - label:
+                      id: first_install_name
+                      width: 1
+                      flex_grow: 1
+                      long_mode: dot
+                      text: ""
+                  - label:
+                      id: first_install_count
+                      styles: caption_style
+                      text: ""
+            - bar:
+                id: first_install_bar
+                styles: usage_bar_style
+                width: 100%
+                height: ${ui_slider_track}
+                min_value: 0
+                max_value: 100
+                value: 0
+                indicator:
+                  styles: usage_indicator_style
+            - label:
+                id: first_install_failed
+                hidden: true
+                styles: warn_text_style
+                width: 100%
+                long_mode: wrap
+                text: "Some packages were not installed"
+            - obj:
+                id: first_install_close
+                hidden: true
+                styles: plain_style
+                width: 100%
+                height: size_content
+                scrollable: false
+                layout:
+                  type: flex
+                  flex_flow: row
+                  flex_align_main: end
+                  flex_align_cross: center
+                  flex_align_track: center
+                widgets:
+                  - button:
+                      styles: button_style
+                      height: !lambda 'return esphome::lvgl_layout::value("button_height");'
+                      on_click:
+                        - package_manager.restore_seen:
+                        - lvgl.widget.hide: first_install_box
+                      widgets:
+                        - label:
+                            align: center
+                            text: "Close"
+
+      - obj:
           id: restore_box
           hidden: true
           styles: dialog_style
@@ -4405,7 +4488,12 @@ script:
             - globals.set:
                 id: boot_held
                 value: 'false'
-            - script.execute: restore_show
+            - if:
+                condition:
+                  not:
+                    - package_manager.first_install:
+                then:
+                  - script.execute: restore_show
             - lambda: 'id(main_display).set_boot_progress(96);'
             - runtime_language.load_saved:
             - script.execute: pkg_settings_fill
@@ -5646,24 +5734,46 @@ script:
           #endif
   - id: restore_progress
     then:
-      - lambda: |-
-          #ifdef USE_PACKAGE_MANAGER
-          if (!id(ui_ready) || id(lvgl_ui).is_paused())
-            return;
-          auto *manager = id(package_manager_id);
-          const bool on = manager->is_restoring();
-          lv_obj_set_hidden(id(restore_progress_box), !on);
-          if (!on)
-            return;
-          const uint16_t total = manager->restore_total();
-          const uint16_t done = manager->restore_done();
-          const char *name = manager->installing_name();
-          if (name[0] != '\0')
-            lv_label_set_text(id(restore_progress_name), id(kit_pkg_title_of)(name).c_str());
-          lv_label_set_text(id(restore_progress_count),
-                            (std::to_string(done) + " " + runtime_language::tr("of") + " " + std::to_string(total)).c_str());
-          lv_bar_set_value(id(restore_progress_bar), total > 0 ? done * 100 / total : 0, LV_ANIM_OFF);
-          #endif
+      - if:
+          condition:
+            not:
+              - lvgl.is_paused:
+          then:
+            - package_manager.restore_read:
+                on_update:
+                  - lvgl.label.update:
+                      id: restore_progress_name
+                      text: !lambda 'return id(kit_pkg_title_of) && !name.empty() ? id(kit_pkg_title_of)(name) : name;'
+                  - lvgl.label.update:
+                      id: restore_progress_count
+                      text: !lambda 'return std::to_string(done) + " " + runtime_language::tr("of") + " " + std::to_string(total);'
+                  - lvgl.bar.update:
+                      id: restore_progress_bar
+                      animated: false
+                      value: !lambda 'return total > 0 ? done * 100 / total : 0;'
+                  - lvgl.widget.hide: first_install_box
+                  - lvgl.widget.show: restore_progress_box
+                on_first_install:
+                  - lvgl.label.update:
+                      id: first_install_name
+                      text: !lambda 'return id(kit_pkg_title_of) && !name.empty() ? id(kit_pkg_title_of)(name) : name;'
+                  - lvgl.label.update:
+                      id: first_install_count
+                      text: !lambda 'return total > 0 ? std::to_string(done) + " " + runtime_language::tr("of") + " " + std::to_string(total) : std::string();'
+                  - lvgl.bar.update:
+                      id: first_install_bar
+                      animated: false
+                      value: !lambda 'return total > 0 ? done * 100 / total : 0;'
+                  - lvgl.widget.update:
+                      id: first_install_row
+                      hidden: !lambda 'return !active;'
+                  - lvgl.widget.update:
+                      id: [first_install_failed, first_install_close]
+                      hidden: !lambda 'return active;'
+                  - lvgl.widget.hide: restore_progress_box
+                  - lvgl.widget.show: first_install_box
+                on_idle:
+                  - lvgl.widget.hide: [restore_progress_box, first_install_box]
   - id: restore_later
     then:
       - lambda: lv_obj_set_hidden(id(restore_box), true);
