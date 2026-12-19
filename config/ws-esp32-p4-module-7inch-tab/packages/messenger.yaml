@@ -296,9 +296,6 @@ globals:
   - id: msg_cam_source
     type: int
     initial_value: '0'
-  - id: msg_cam_draws
-    type: bool
-    initial_value: 'false'
   - id: msg_cam_usb
     type: uint8_t
     initial_value: '0'
@@ -3078,25 +3075,11 @@ script:
           id(msg_cam_pick) = -1;
           bool shown = true;
           if (usb && id(msg_video_canvas).turns_in_software() && !id(usb_cam).is_streaming(addr)) {
-            uint32_t native_w = 0, native_h = 0;
-            id(msg_video_canvas).native_size(&native_w, &native_h);
-            const int32_t box_w = lv_obj_get_width(id(msg_cam_frame)), box_h = lv_obj_get_height(id(msg_cam_frame));
-            uint32_t best = 0;
-            for (size_t i = 0; i < id(usb_cam).frame_count(addr); i++) {
-              const usb_uvc::UvcFrameInfo *f = id(usb_cam).frame_info(addr, i);
-              const uint32_t fps =
-                  f->default_interval != 0 ? (10000000u + f->default_interval - 1) / f->default_interval : 0;
-              const uint32_t area = static_cast<uint32_t>(f->width) * f->height;
-              if (f->format != usb_uvc::UvcFormat::MJPEG || f->width > box_w || f->height > box_h ||
-                  f->width == native_w || area <= best ||
-                  !id(msg_video_canvas).fits(f->width, f->height, fps, false, false))
-                continue;
-              best = area;
-              id(msg_cam_pick) = static_cast<int>(i);
-            }
+            id(msg_cam_pick) = id(usb_cam).fitting_frame(addr, id(msg_video_canvas), lv_obj_get_width(id(msg_cam_frame)),
+                                                         lv_obj_get_height(id(msg_cam_frame)));
             shown = id(msg_cam_pick) >= 0;
           }
-          if (!shown || !id(lvgl_ui).scanout_layer_start(id(msg_cam_view))) {
+          if (!shown || !id(lvgl_ui).scanout_layer_possible()) {
             lv_obj_set_hidden(id(msg_cam_box), true);
             lv_obj_set_hidden(id(msg_conv), false);
             lv_label_set_text(id(msg_status), runtime_language::tr("No camera picture possible now"));
@@ -3115,21 +3098,8 @@ script:
             id(usb_cam).start(addr);
             id(usb_cam).show_on_canvas(addr, true, id(msg_video_canvas));
           } else {
-            if (id(cam_frame_fn) == nullptr) {
-              id(msg_cam_draws) = true;
-              id(cam_frame_fn) = [](const uint8_t *data, uint16_t width, uint16_t height) {
-                if (data == nullptr) {
-                  id(lvgl_ui).scanout_layer_drop();
-                } else if (!id(cam_on) ||
-                           id(csi_cam).get_pixel_format() != mipi_csi::PixelFormat::PIXEL_FORMAT_RGB565 ||
-                           !id(lvgl_ui).scanout_layer_frame(data, width, height, width, height, PPA_SRM_COLOR_MODE_RGB565,
-                                                            []() { id(csi_cam).release_direct_frame(); })) {
-                  id(csi_cam).release_direct_frame();
-                }
-              };
-            }
             id(cam_csi_apply)->execute();
-            id(csi_cam).set_direct(true);
+            id(csi_cam).show_on_canvas(true, id(msg_video_canvas));
           }
           lv_label_set_text(id(msg_status), "");
   - id: msg_cam_close
@@ -3142,7 +3112,6 @@ script:
           id(msg_cam_usb) = 0;
           if (usb != 0) {
             id(cam_on) = false;
-            id(lvgl_ui).scanout_layer_stop();
             if (id(usb_cam) != nullptr) {
               id(usb_cam).show_on_canvas(usb, false);
               id(usb_cam).stop(usb);
@@ -3152,13 +3121,9 @@ script:
             }
           } else if (!package_manager::call("camera", "", 2) && id(cam_on)) {
             id(cam_on) = false;
-            id(lvgl_ui).scanout_layer_stop();
             if (id(csi_cam) != nullptr)
-              id(csi_cam).set_direct(false);
+              id(csi_cam).show_on_canvas(false);
           }
-          if (id(msg_cam_draws) && id(csi_cam) != nullptr)
-            id(cam_frame_fn) = nullptr;
-          id(msg_cam_draws) = false;
           id(cam_source) = id(msg_cam_source);
           if (!id(ui_ready) || id(lvgl_ui).is_paused())
             return;
@@ -3644,28 +3609,6 @@ esphome:
             lv_obj_set_hidden(id(msg_audio_call_button), !package_feature_("audio_call"));
             id(lvgl_ui)->add_on_resume_callback([]() { id(msg_account_state)->execute(); });
             if (id(usb_cam) != nullptr) {
-              id(usb_cam).add_frame_callback([](uint8_t camera, const uint8_t *data, size_t length,
-                                                const usb_uvc::UvcFrameInfo &info) {
-                if (id(msg_cam_usb) == 0 || camera != id(msg_cam_usb) || id(cam_uvc_busy) ||
-                    (info.fourcc != 0x32595559 && info.fourcc != 0x59565955))
-                  return;
-                const uint32_t token = id(usb_cam).hold_frame(camera);
-                if (token == 0)
-                  return;
-                if (id(lvgl_ui).scanout_layer_marker() != id(msg_cam_view))
-                  id(lvgl_ui).scanout_layer_start(id(msg_cam_view));
-                if (!id(lvgl_ui).scanout_layer_frame(data, info.width, info.height, info.width, info.height,
-                                                    info.fourcc == 0x32595559 ? PPA_SRM_COLOR_MODE_YUV422_YUYV
-                                                                              : PPA_SRM_COLOR_MODE_YUV422_UYVY,
-                                                    [token]() {
-                                                      id(usb_cam).release_frame(token);
-                                                      id(cam_uvc_busy) = false;
-                                                    })) {
-                  id(usb_cam).release_frame(token);
-                  return;
-                }
-                id(cam_uvc_busy) = true;
-              });
               id(usb_cam).add_camera_callback([](uint8_t camera, bool connected) {
                 if (connected || id(msg_cam_usb) == 0 || camera != id(msg_cam_usb))
                   return;

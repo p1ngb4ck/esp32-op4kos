@@ -1047,8 +1047,7 @@ script:
             return;
           bool shown = package_manager::call("desktop_connected");
           shown = shown || package_manager::call("emulator_active");
-          shown = shown || package_manager::call("fullscreen") || id(cam_direct) ||
-                  (id(cam_on) && id(cam_uvc_addr) != 0);
+          shown = shown || package_manager::call("fullscreen") || id(cam_direct);
           if (shown && !id(video_page)->is_showing()) {
             id(video_prev_page) = id(lvgl_ui).get_current_page();
             lv_obj_set_hidden(id(header_bar), true);
@@ -1469,8 +1468,10 @@ script:
               file_kind = file_kind || ((name == p.name || planned) && p.file != 0);
             });
           #endif
-            if (file_kind && pm.install_dir() != nullptr)
+            if (file_kind && pm.install_dir() != nullptr) {
+              id(pk_store_go) = false;
               return false;
+            }
             if (id(pk_store_go)) {
               id(pk_store_go) = false;
               if (!file_kind)

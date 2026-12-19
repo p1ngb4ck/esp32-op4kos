@@ -1088,20 +1088,15 @@ lvgl:
                   id(cam_full_ctl) = !id(cam_full_ctl);
                   id(cam_full_show)->execute();
             widgets:
-              # The picture's place: the lvgl camera layer draws each frame straight into the display here (fit,
-              # rotated by the PPA); LVGL draws it black only. It fills the box (full screen: the box grows).
-              - obj:
+              - canvas:
                   id: cam_view
+                  external_buffer: true
                   align: center
                   width: 100%
                   height: 100%
                   bg_color: 0x000000
                   bg_opa: cover
-                  border_width: 0
-                  radius: 0
-                  pad_all: 0
                   clickable: false
-                  scrollable: false
               - obj:
                   id: cam_rail_a
                   styles: plain_style
@@ -1603,97 +1598,36 @@ script:
   - id: camera_init
     then:
       - lambda: |-
-          // The camera page's CSI picture: each frame's buffer straight into the camera layer (no copy), held
-          // by the camera until the layer has drawn it; nullptr: the stream ended, the waiting frame goes
           if (id(csi_cam) != nullptr)
           id(cam_frame_fn) = [](const uint8_t *data, uint16_t width, uint16_t height) {
-            if (data == nullptr) {
-              id(lvgl_ui).scanout_layer_drop();
+            if (data == nullptr)
               return;
-            }
             using Fmt = screen_capture::FrameFormat;
             const auto pf = id(csi_cam).get_pixel_format();
             const bool known = pf == mipi_csi::PixelFormat::PIXEL_FORMAT_RGB565 ||
                                pf == mipi_csi::PixelFormat::PIXEL_FORMAT_YUV422;
             const Fmt fmt = pf == mipi_csi::PixelFormat::PIXEL_FORMAT_RGB565 ? Fmt::RGB565 : Fmt::UYVY;
-            id(cam_csi_users) = 1;
-            if (id(screen_cap) != nullptr && known && id(cam_on) && id(cam_source) == 0 &&
-                id(screen_cap).capture().camera_capture_frame(data, static_cast<size_t>(width) * height * 2,
+            id(cam_csi_busy) = true;
+            if (id(screen_cap) == nullptr || !known || !id(cam_on) || id(cam_source) != 0 ||
+                !id(screen_cap).capture().camera_capture_frame(data, static_cast<size_t>(width) * height * 2,
                                                static_cast<screen_capture::FrameFormat>(fmt), width, height,
-                                               []() { id(cam_csi_release)->execute(); })) {
-              id(cam_csi_users) = 2;
-              id(cam_csi_busy) = true;
-            }
-            if (id(cam_direct)) {
-              id(cam_csi_release)->execute();
-              return;
-            }
-            ppa_srm_color_mode_t cm;
-            switch (id(csi_cam).get_pixel_format()) {
-              case mipi_csi::PixelFormat::PIXEL_FORMAT_RGB565:
-                cm = PPA_SRM_COLOR_MODE_RGB565;
-                break;
-              case mipi_csi::PixelFormat::PIXEL_FORMAT_RGB888:
-                cm = PPA_SRM_COLOR_MODE_RGB888;
-                break;
-              case mipi_csi::PixelFormat::PIXEL_FORMAT_YUV422:
-                cm = PPA_SRM_COLOR_MODE_YUV422_UYVY;
-                break;
-              default:
-                id(cam_csi_release)->execute();
-                return;
-            }
-            if (!id(cam_on) || id(cam_source) != 0 ||
-                !id(lvgl_ui).scanout_layer_frame(data, width, height, width, height, cm,
-                                                []() { id(cam_csi_release)->execute(); }))
+                                               []() { id(cam_csi_release)->execute(); }))
               id(cam_csi_release)->execute();
           };
-          // The camera page's USB picture: YUY2 / UYVY straight into the camera layer, MJPEG decoded by the
-          // player's picture task into one of its two scratch pieces first; the frame stays held until read
           if (id(usb_cam) != nullptr) {
           id(usb_cam).add_frame_callback([](uint8_t camera, const uint8_t *data, size_t length,
                                             const usb_uvc::UvcFrameInfo &info) {
-            if (!id(cam_on) || camera != id(cam_uvc_addr) || id(cam_uvc_busy))
-              return;
-            ppa_srm_color_mode_t cm = PPA_SRM_COLOR_MODE_RGB565;
             const bool mjpeg = info.format == usb_uvc::UvcFormat::MJPEG;
-            if (!mjpeg) {
-              if (info.fourcc == 0x32595559) {  // "YUY2"
-                cm = PPA_SRM_COLOR_MODE_YUV422_YUYV;
-              } else if (info.fourcc == 0x59565955) {  // "UYVY"
-                cm = PPA_SRM_COLOR_MODE_YUV422_UYVY;
-              } else {
-                return;
-              }
-            }
-            const uint32_t token = id(usb_cam).hold_frame(camera);
-            if (token == 0)
+            if (!id(cam_on) || camera != id(cam_uvc_addr) || id(screen_cap) == nullptr ||
+                (!mjpeg && info.fourcc != 0x59565955))
               return;
-            if (id(screen_cap) != nullptr && (mjpeg || cm == PPA_SRM_COLOR_MODE_YUV422_UYVY)) {
-              const uint32_t held = id(usb_cam).hold_frame(camera);
-              if (held != 0 &&
-                  !id(screen_cap).capture().camera_capture_frame(
-                      data, length,
-                      mjpeg ? screen_capture::FrameFormat::MJPEG : screen_capture::FrameFormat::UYVY,
-                      info.width, info.height, [held]() { id(usb_cam).release_frame(held); }))
-                id(usb_cam).release_frame(held);
-            }
-            if (id(cam_direct) || mjpeg) {
-              id(usb_cam).release_frame(token);
-              return;
-            }
-            if (!mjpeg) {
-              if (!id(lvgl_ui).scanout_layer_frame(data, info.width, info.height, info.width, info.height, cm,
-                                                  [token]() {
-                                                    id(usb_cam).release_frame(token);
-                                                    id(cam_uvc_busy) = false;
-                                                  })) {
-                id(usb_cam).release_frame(token);
-                return;
-              }
-              id(cam_uvc_busy) = true;
-              return;
-            }
+            const uint32_t held = id(usb_cam).hold_frame(camera);
+            if (held != 0 &&
+                !id(screen_cap).capture().camera_capture_frame(
+                    data, length,
+                    mjpeg ? screen_capture::FrameFormat::MJPEG : screen_capture::FrameFormat::UYVY,
+                    info.width, info.height, [held]() { id(usb_cam).release_frame(held); }))
+              id(usb_cam).release_frame(held);
           });
           // A USB camera plugged or gone: the camera page follows (the one shown gone: its picture ends)
           id(usb_cam).add_camera_callback([](uint8_t camera, bool connected) {
@@ -1736,21 +1670,42 @@ script:
             }
           }
           package_manager::call("video_release");
-          if (!id(lvgl_ui).scanout_layer_start(id(cam_view))) {
+          if (!id(lvgl_ui).scanout_layer_possible()) {
             ESP_LOGW("camera", "No camera layer (the display's frame buffers and the PPA)");
             return;
           }
           id(cam_on) = true;
+          lv_obj_set_size(id(cam_view), lv_pct(100), lv_pct(100));
           if (usb) {
             id(cam_uvc_addr) = addr;
-            const int pick = id(uvc_frame_index);
+            lv_obj_update_layout(id(cam_view_box));
+            const int32_t box_w = lv_obj_get_content_width(id(cam_view_box));
+            const int32_t box_h = lv_obj_get_content_height(id(cam_view_box));
+            int pick = id(uvc_frame_index);
+            if (pick < 0 && id(cam_video_canvas).turns_in_software())
+              pick = id(usb_cam).fitting_frame(addr, id(cam_video_canvas), box_w, box_h);
             if (pick >= 0 && static_cast<size_t>(pick) < id(usb_cam).frame_count(addr))
               id(usb_cam).select(addr, static_cast<size_t>(pick));
+            if (!id(usb_cam).fits_canvas(addr, id(usb_cam).selected(addr), id(cam_video_canvas), box_w, box_h) &&
+                !id(usb_cam).full_screen_possible(addr)) {
+              pick = id(usb_cam).fitting_frame(addr, id(cam_video_canvas), box_w, box_h);
+              if (pick < 0) {
+                id(cam_on) = false;
+                id(cam_uvc_addr) = 0;
+                lv_label_set_text(id(cam_status), runtime_language::tr("No camera picture possible now"));
+                return;
+              }
+              id(usb_cam).select(addr, static_cast<size_t>(pick));
+            }
             id(usb_cam).start(addr);
-            id(usb_cam).show_on_canvas(addr, true);
+            id(cam_direct) = !id(usb_cam).fits_canvas(addr, id(usb_cam).selected(addr), id(cam_video_canvas), box_w, box_h);
+            if (id(cam_direct))
+              id(usb_cam).show_on_canvas(addr, true);
+            else
+              id(usb_cam).show_on_canvas(addr, true, id(cam_video_canvas));
           } else {
             id(cam_csi_apply)->execute();
-            id(csi_cam).set_direct(true);
+            id(csi_cam).show_on_canvas(true, id(cam_video_canvas));
           }
           id(cam_page_show)->execute();
           id(video_full_apply)->execute();
@@ -1766,20 +1721,15 @@ script:
           }
           if (id(cam_full))
             id(cam_full_set)->execute(false);
-          if (id(cam_direct)) {
-            id(cam_direct) = false;
-            if (id(csi_cam) != nullptr)
-              id(csi_cam).show_on_canvas(false);
-          }
-          id(lvgl_ui).scanout_layer_stop();
+          id(cam_direct) = false;
           if (id(cam_uvc_addr) != 0) {
             id(usb_cam).show_on_canvas(id(cam_uvc_addr), false);
             id(usb_cam).stop(id(cam_uvc_addr));
             id(cam_uvc_addr) = 0;
           } else if (id(cam_csi_busy)) {
-            id(cam_csi_stop_pending) = true;  // a frame still drawn by the player: the camera goes when it is done
-          } else {
-            id(csi_cam).set_direct(false);
+            id(cam_csi_stop_pending) = true;
+          } else if (id(csi_cam) != nullptr) {
+            id(csi_cam).show_on_canvas(false);
           }
           id(cam_page_show)->execute();
           id(video_full_apply)->execute();
@@ -1788,8 +1738,9 @@ script:
       - lambda: |-
           if (!id(cam_on) || id(cam_direct))
             return;
-          id(lvgl_ui).scanout_layer_stop();
-          if (id(cam_source) == 0)
+          if (id(cam_uvc_addr) != 0)
+            id(usb_cam).show_on_canvas(id(cam_uvc_addr), true);
+          else if (id(csi_cam) != nullptr)
             id(csi_cam).show_on_canvas(true);
           id(cam_direct) = true;
           id(video_full_apply)->execute();
@@ -1798,7 +1749,8 @@ script:
       - lambda: |-
           if (!id(cam_on) || id(cam_direct) || id(cam_full))
             return;
-          if (id(lvgl_ui).get_rotation() != display::DISPLAY_ROTATION_0_DEGREES) {
+          if (id(cam_uvc_addr) != 0 ? id(usb_cam).full_screen_possible(id(cam_uvc_addr))
+                                    : id(lvgl_ui).get_rotation() != display::DISPLAY_ROTATION_0_DEGREES) {
             id(cam_direct_on)->execute();
             return;
           }
@@ -1899,16 +1851,12 @@ script:
   - id: cam_csi_release
     then:
       - lambda: |-
-          if (id(cam_csi_users) > 1) {
-            id(cam_csi_users)--;
-            return;
-          }
-          id(cam_csi_users) = 0;
           id(csi_cam).release_direct_frame();
           id(cam_csi_busy) = false;
-          if (id(cam_csi_stop_pending)) {  // stopped meanwhile: the camera goes now
+          if (id(cam_csi_stop_pending)) {
             id(cam_csi_stop_pending) = false;
-            id(csi_cam).set_direct(false);
+            if (!id(cam_on) || id(cam_source) != 0)
+              id(csi_cam).show_on_canvas(false);
           }
   - id: cam_shot
     then:
@@ -1961,13 +1909,19 @@ script:
       - lambda: |-
           if (!id(cam_direct))
             return;
+          if (id(cam_uvc_addr) != 0 &&
+              !id(usb_cam).fits_canvas(id(cam_uvc_addr), id(usb_cam).selected(id(cam_uvc_addr)), id(cam_video_canvas),
+                                       lv_obj_get_content_width(id(cam_view_box)),
+                                       lv_obj_get_content_height(id(cam_view_box)))) {
+            id(cam_preview_off)->execute();
+            return;
+          }
           id(cam_direct) = false;
-          if (id(csi_cam) != nullptr)
-            id(csi_cam).show_on_canvas(false);
+          if (id(cam_uvc_addr) != 0)
+            id(usb_cam).show_on_canvas(id(cam_uvc_addr), true, id(cam_video_canvas));
+          else if (id(cam_on) && id(csi_cam) != nullptr)
+            id(csi_cam).show_on_canvas(true, id(cam_video_canvas));
           id(video_full_apply)->execute();
-          // The page's picture again once LVGL has the panel back (frames are refused until then)
-          if (id(cam_on))
-            id(lvgl_ui).scanout_layer_start(id(cam_view));
   - id: cam_csi_set
     parameters:
       what: int
@@ -2016,9 +1970,13 @@ script:
           if (row >= id(cam_pick_map).size())
             return;
           id(uvc_frame_index) = id(cam_pick_map)[row];
-          const uint8_t addr = id(cam_on) ? id(cam_uvc_addr) : (id(usb_cam) != nullptr ? id(usb_cam).camera_at(0) : 0);
-          if (addr != 0)
+          const uint8_t addr = id(usb_cam) != nullptr ? id(usb_cam).camera_at(0) : 0;
+          if (id(cam_on)) {
+            id(cam_preview_off)->execute();
+            id(cam_preview_on)->execute();
+          } else if (addr != 0) {
             id(usb_cam).select(addr, static_cast<size_t>(id(uvc_frame_index)));
+          }
       - lvgl.settings_page.changed: {page: set_cam_page}
   - id: cam_page_show
     then:
@@ -2445,6 +2403,10 @@ globals:
     type: int
     initial_value: '0'
 
+video_output_canvas:
+  - id: cam_video_canvas
+    canvas_id: cam_view
+
 package_handler:
   - name: app_open_camera
     lambda: |-
@@ -2491,6 +2453,7 @@ esphome:
               - script.execute: cam_set_show
   on_shutdown:
     - then:
+        - script.execute: cam_preview_off
         - lambda: |-
             if (id(csi_cam) != nullptr)
               id(cam_frame_fn) = nullptr;
