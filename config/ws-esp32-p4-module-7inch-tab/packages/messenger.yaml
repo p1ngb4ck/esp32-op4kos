@@ -122,6 +122,7 @@ mtproto:
 messenger:
   id: msg
   camera: csi_cam
+  camera_source: CSI
   microphone: voip_mic
   spool_dir: ""
   telegram:
@@ -295,6 +296,18 @@ globals:
   - id: msg_cam_source
     type: int
     initial_value: '0'
+  - id: msg_cam_draws
+    type: bool
+    initial_value: 'false'
+  - id: msg_cam_usb
+    type: uint8_t
+    initial_value: '0'
+  - id: msg_cam_pick
+    type: int
+    initial_value: '-1'
+  - id: msg_cam_before
+    type: int
+    initial_value: '-1'
   - id: msg_av_ids
     type: int64_t *
     initial_value: 'nullptr'
@@ -367,7 +380,7 @@ lvgl:
             id: nav_select
             page: 9
         - lambda: |-
-            lv_obj_set_hidden(id(msg_photo_button), !package_feature_("camera") || id(csi_cam) == nullptr);
+            lv_obj_set_hidden(id(msg_photo_button), !package_feature_("camera") || id(msg).source_camera() == nullptr);
             id(hdr_page_icon) = "\U000F0361";
             id(hdr_page_title) = "Messenger";
         - script.execute: header_update
@@ -1182,7 +1195,7 @@ lvgl:
                     pad_row: 8
                   widgets:
                     - obj:
-                        id: msg_cam_view
+                        id: msg_cam_frame
                         width: 100%
                         flex_grow: 1
                         bg_color: 0x000000
@@ -1192,6 +1205,16 @@ lvgl:
                         pad_all: 0
                         clickable: false
                         scrollable: false
+                        widgets:
+                          - canvas:
+                              id: msg_cam_view
+                              external_buffer: true
+                              align: center
+                              width: 100%
+                              height: 100%
+                              bg_color: 0x000000
+                              bg_opa: cover
+                              clickable: false
                     - obj:
                         styles: plain_style
                         width: 100%
@@ -3036,26 +3059,78 @@ script:
             lv_label_set_text(id(msg_status), runtime_language::tr("The camera is in use"));
             return;
           }
-          if (!package_feature_("camera") || id(csi_cam) == nullptr) {
+          const bool usb = id(usb_camera) != nullptr && id(msg).source_camera() == id(usb_camera);
+          const uint8_t addr = usb && id(usb_cam) != nullptr ? id(usb_cam).camera_at(0) : 0;
+          const bool csi = id(csi_cam) != nullptr && id(msg).source_camera() == id(csi_cam);
+          if (!package_feature_("camera") || (!usb && !csi) || (usb && id(usb_cam) == nullptr)) {
             lv_label_set_text(id(msg_status), runtime_language::tr("No camera picture possible now"));
+            return;
+          }
+          if (usb && addr == 0) {
+            lv_label_set_text(id(msg_status), runtime_language::tr("No USB camera connected"));
             return;
           }
           package_manager::call("video_release");
           lv_obj_set_hidden(id(msg_conv), true);
           lv_obj_set_hidden(id(msg_cam_box), false);
+          lv_obj_set_size(id(msg_cam_view), lv_pct(100), lv_pct(100));
           lv_obj_update_layout(id(msg_cam_box));
-          if (!id(lvgl_ui).scanout_layer_start(id(msg_cam_view))) {
+          id(msg_cam_pick) = -1;
+          bool shown = true;
+          if (usb && id(msg_video_canvas).turns_in_software() && !id(usb_cam).is_streaming(addr)) {
+            uint32_t native_w = 0, native_h = 0;
+            id(msg_video_canvas).native_size(&native_w, &native_h);
+            const int32_t box_w = lv_obj_get_width(id(msg_cam_frame)), box_h = lv_obj_get_height(id(msg_cam_frame));
+            uint32_t best = 0;
+            for (size_t i = 0; i < id(usb_cam).frame_count(addr); i++) {
+              const usb_uvc::UvcFrameInfo *f = id(usb_cam).frame_info(addr, i);
+              const uint32_t fps =
+                  f->default_interval != 0 ? (10000000u + f->default_interval - 1) / f->default_interval : 0;
+              const uint32_t area = static_cast<uint32_t>(f->width) * f->height;
+              if (f->format != usb_uvc::UvcFormat::MJPEG || f->width > box_w || f->height > box_h ||
+                  f->width == native_w || area <= best ||
+                  !id(msg_video_canvas).fits(f->width, f->height, fps, false, false))
+                continue;
+              best = area;
+              id(msg_cam_pick) = static_cast<int>(i);
+            }
+            shown = id(msg_cam_pick) >= 0;
+          }
+          if (!shown || !id(lvgl_ui).scanout_layer_start(id(msg_cam_view))) {
             lv_obj_set_hidden(id(msg_cam_box), true);
             lv_obj_set_hidden(id(msg_conv), false);
             lv_label_set_text(id(msg_status), runtime_language::tr("No camera picture possible now"));
             return;
           }
           id(msg_cam_source) = id(cam_source);
-          id(cam_source) = 0;
+          id(cam_source) = usb ? 1 : 0;
           id(cam_on) = true;
           id(msg_cam_on) = true;
-          id(cam_csi_apply)->execute();
-          id(csi_cam).set_direct(true);
+          if (usb) {
+            id(msg_cam_usb) = addr;
+            if (id(msg_cam_pick) >= 0) {
+              id(msg_cam_before) = id(usb_cam).selected(addr);
+              id(usb_cam).select(addr, static_cast<size_t>(id(msg_cam_pick)));
+            }
+            id(usb_cam).start(addr);
+            id(usb_cam).show_on_canvas(addr, true, id(msg_video_canvas));
+          } else {
+            if (id(cam_frame_fn) == nullptr) {
+              id(msg_cam_draws) = true;
+              id(cam_frame_fn) = [](const uint8_t *data, uint16_t width, uint16_t height) {
+                if (data == nullptr) {
+                  id(lvgl_ui).scanout_layer_drop();
+                } else if (!id(cam_on) ||
+                           id(csi_cam).get_pixel_format() != mipi_csi::PixelFormat::PIXEL_FORMAT_RGB565 ||
+                           !id(lvgl_ui).scanout_layer_frame(data, width, height, width, height, PPA_SRM_COLOR_MODE_RGB565,
+                                                            []() { id(csi_cam).release_direct_frame(); })) {
+                  id(csi_cam).release_direct_frame();
+                }
+              };
+            }
+            id(cam_csi_apply)->execute();
+            id(csi_cam).set_direct(true);
+          }
           lv_label_set_text(id(msg_status), "");
   - id: msg_cam_close
     then:
@@ -3063,7 +3138,27 @@ script:
           if (!id(msg_cam_on))
             return;
           id(msg_cam_on) = false;
-          id(cam_call)->execute(2);
+          const uint8_t usb = id(msg_cam_usb);
+          id(msg_cam_usb) = 0;
+          if (usb != 0) {
+            id(cam_on) = false;
+            id(lvgl_ui).scanout_layer_stop();
+            if (id(usb_cam) != nullptr) {
+              id(usb_cam).show_on_canvas(usb, false);
+              id(usb_cam).stop(usb);
+              if (id(msg_cam_pick) >= 0 && id(msg_cam_before) >= 0 && !id(usb_cam).is_streaming(usb) &&
+                  id(usb_cam).selected(usb) == id(msg_cam_pick))
+                id(usb_cam).select(usb, static_cast<size_t>(id(msg_cam_before)));
+            }
+          } else if (!package_manager::call("camera", "", 2) && id(cam_on)) {
+            id(cam_on) = false;
+            id(lvgl_ui).scanout_layer_stop();
+            if (id(csi_cam) != nullptr)
+              id(csi_cam).set_direct(false);
+          }
+          if (id(msg_cam_draws) && id(csi_cam) != nullptr)
+            id(cam_frame_fn) = nullptr;
+          id(msg_cam_draws) = false;
           id(cam_source) = id(msg_cam_source);
           if (!id(ui_ready) || id(lvgl_ui).is_paused())
             return;
@@ -3548,6 +3643,35 @@ esphome:
             lv_obj_set_hidden(id(msg_call_button), !package_feature_("video_call"));
             lv_obj_set_hidden(id(msg_audio_call_button), !package_feature_("audio_call"));
             id(lvgl_ui)->add_on_resume_callback([]() { id(msg_account_state)->execute(); });
+            if (id(usb_cam) != nullptr) {
+              id(usb_cam).add_frame_callback([](uint8_t camera, const uint8_t *data, size_t length,
+                                                const usb_uvc::UvcFrameInfo &info) {
+                if (id(msg_cam_usb) == 0 || camera != id(msg_cam_usb) || id(cam_uvc_busy) ||
+                    (info.fourcc != 0x32595559 && info.fourcc != 0x59565955))
+                  return;
+                const uint32_t token = id(usb_cam).hold_frame(camera);
+                if (token == 0)
+                  return;
+                if (id(lvgl_ui).scanout_layer_marker() != id(msg_cam_view))
+                  id(lvgl_ui).scanout_layer_start(id(msg_cam_view));
+                if (!id(lvgl_ui).scanout_layer_frame(data, info.width, info.height, info.width, info.height,
+                                                    info.fourcc == 0x32595559 ? PPA_SRM_COLOR_MODE_YUV422_YUYV
+                                                                              : PPA_SRM_COLOR_MODE_YUV422_UYVY,
+                                                    [token]() {
+                                                      id(usb_cam).release_frame(token);
+                                                      id(cam_uvc_busy) = false;
+                                                    })) {
+                  id(usb_cam).release_frame(token);
+                  return;
+                }
+                id(cam_uvc_busy) = true;
+              });
+              id(usb_cam).add_camera_callback([](uint8_t camera, bool connected) {
+                if (connected || id(msg_cam_usb) == 0 || camera != id(msg_cam_usb))
+                  return;
+                App.scheduler.set_timeout(id(lvgl_ui), "msg_cam_usb", 0, []() { id(msg_cam_close)->execute(); });
+              });
+            }
         - lvgl.widget.embed:
             id: set_nav_messenger
             into: set_group_3
@@ -3568,6 +3692,7 @@ esphome:
               - script.execute: msg_settings_show
   on_shutdown:
     - then:
+        - script.execute: msg_cam_close
         - lvgl.settings_page.detach:
             page: set_msg_page
             slot: 25
@@ -3614,6 +3739,10 @@ commands:
           const int64_t chat = strtoll(chat_id.c_str(), nullptr, 10);
           if (package_feature_("camera"))
             id(msg).send_camera_photo(ch, chat != 0 ? chat : id(msg).default_chat(ch), caption);
+
+video_output_canvas:
+  - id: msg_video_canvas
+    canvas_id: msg_cam_view
 
 package_handler:
   - name: app_open_messenger

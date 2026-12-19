@@ -1593,7 +1593,11 @@ number:
     max_value: 8000
     step: 250
     on_value:
-      - lambda: 'if (id(cam_h264) != nullptr) id(cam_h264).set_bitrate(static_cast<uint32_t>(x) * 1000);'
+      - lambda: |-
+          if (id(cam_h264) != nullptr)
+            id(cam_h264).set_bitrate(static_cast<uint32_t>(x) * 1000);
+          if (id(usb_h264) != nullptr)
+            id(usb_h264).set_bitrate(static_cast<uint32_t>(x) * 1000);
 
 script:
   - id: camera_init
@@ -1924,7 +1928,7 @@ script:
             return;
           id(cam_frame_size)->execute();
           id(cam_rec) = true;
-          if (!id(screen_cap).capture().camera_record_start(id(cam_frame_w), id(cam_frame_h))) {
+          if (!id(screen_cap).capture().camera_record_start(id(cam_frame_w), id(cam_frame_h), id(cam_source) == 1)) {
             id(cam_rec) = false;
             id(cam_recording).publish_state(false);
             return;

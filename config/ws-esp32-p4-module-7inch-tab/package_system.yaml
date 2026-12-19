@@ -213,6 +213,7 @@ package_manager:
       settings_slot: [25]
       file: ws-esp32-p4-module-7inch-tab/packages/messenger.yaml
       start: ui
+      basic_options: [messenger.0.camera_source]
       title: Messenger
       icon: "\U000F0361"
       category: Communication
@@ -403,7 +404,7 @@ package_manager:
     rtsp_server:
       file: ws-esp32-p4-module-7inch-tab/packages/rtsp_server.yaml
       start: service
-      basic_options: [rtsp_server.0.port, rtsp_server.0.format]
+      basic_options: [rtsp_server.0.port, rtsp_server.0.format, rtsp_server.0.camera_source]
       title: RTSP server
       section: Services
       depends:
@@ -1586,7 +1587,7 @@ package_manager:
     ha_api:
       file: ws-esp32-p4-module-7inch-tab/packages/ha_api.yaml
       start: api
-      basic_options: [api.0.publish_all_entities]
+      basic_options: [api.0.publish_all_entities, api.0.camera_source]
       title: Home Assistant API
       section: Services
       depends: [api_core, network_services]
