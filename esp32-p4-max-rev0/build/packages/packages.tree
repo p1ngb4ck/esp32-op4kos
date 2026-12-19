@@ -3,6 +3,7 @@ comp_template	lib_src
 comp_i2s_audio	
 comp_microphone	
 comp_ledc	
+comp_i2c_device	
 comp_script	
 comp_sensirion_common	
 comp_audio_adc	
@@ -49,6 +50,10 @@ comp_internal_temperature
 comp_interval	
 comp_key_provider	
 comp_hid	comp_key_provider
+comp_touchscreen	comp_hid
+comp_gt911	comp_touchscreen
+comp_ft5x06	comp_touchscreen
+comp_gsl3680	comp_touchscreen
 comp_keyboard_layouts	comp_hid,comp_relay_link,lib_src
 comp_ltr390	
 comp_max44009	
@@ -85,6 +90,7 @@ lib_esp_ipa_2
 lib_esp_lcd	
 comp_mipi_dsi	lib_esp_lcd
 display_dsi	comp_mipi_dsi
+dsi_eca20_mha1_i	display_dsi
 lib_espressif__esp_h264	
 comp_camera	lib_espressif__esp_h264,lib_src
 comp_api	comp_camera
@@ -99,34 +105,7 @@ lib_lvgl	lib_lvgl_env
 comp_lvgl	lib_lvgl,comp_hid
 comp_runtime_language	lib_lvgl
 comp_font	comp_unicode,lib_lvgl
-lvgl	comp_font,comp_lvgl,display_dsi
 comp_mipi_csi	comp_camera,lib_esp_video,comp_lvgl
-csi_camera	comp_mipi_csi,comp_script;lvgl
-csi_gc2053	csi_camera
-csi_gc2145	csi_camera
-csi_gc2607	csi_camera
-csi_gc4053	csi_camera
-csi_lt6911	csi_camera
-csi_mira220	csi_camera
-csi_mit245	csi_camera
-csi_os02n10	csi_camera
-csi_os04c10	csi_camera
-csi_ov02c10	csi_camera
-csi_ov2710	csi_camera
-csi_ov5640	csi_camera
-csi_ov5645	csi_camera
-csi_ov5647	csi_camera
-csi_ov9281	csi_camera
-csi_sc035hgs	csi_camera
-csi_sc121at	csi_camera
-csi_sc132gs	csi_camera
-csi_sc1346	csi_camera
-csi_sc202cs	csi_camera
-csi_sc2331	csi_camera
-csi_sc2336	csi_camera
-csi_sc2337p	csi_camera
-csi_sti2250	csi_camera
-csi_tc358743	csi_camera
 lib_lwip	
 lib_esp_netif	lib_lwip
 lib_esp_hosted	lib_esp_netif,lib_sdmmc,lib_esp_driver_sdmmc
@@ -164,7 +143,6 @@ comp_usb_uart_cp210x	comp_usb_uart
 comp_usb_uart_ft23xx	comp_usb_uart
 comp_usb_uart_pl2303	comp_usb_uart
 comp_usb_uvc	comp_camera,comp_usb_host,comp_lvgl
-usb_uvc	comp_usb_uvc,usb_host;lvgl
 comp_usb_wifi	comp_usb_host,lib_esp_netif
 irtoy	comp_irtoy,usb_uart
 lib_w5500	lib_espressif__wiznet_c
@@ -173,6 +151,72 @@ light_mono	comp_ledc,comp_monochromatic,lib_src
 light_rgb	comp_ledc,comp_rgb,lib_src
 light_rgbw	comp_ledc,comp_rgbw,lib_src
 light_ws2812	comp_esp32_rmt_led_strip
+touch_dfr0550	comp_ft5x06,display_dsi
+dsi_dfr0550	touch_dfr0550
+touch_elecrow_p4_7	comp_gt911,display_dsi
+dsi_elecrow_p4_7	comp_ledc,touch_elecrow_p4_7
+touch_jc1060p470	comp_gt911,display_dsi
+dsi_jc1060p470	comp_ledc,touch_jc1060p470
+touch_jc1060p470_v2	comp_gt911,display_dsi
+dsi_jc1060p470_v2	comp_ledc,touch_jc1060p470_v2
+touch_jc4880p443	comp_gt911,display_dsi
+dsi_jc4880p443	comp_ledc,touch_jc4880p443
+touch_jc8012p4a1	comp_gsl3680,display_dsi
+dsi_jc8012p4a1	comp_ledc,touch_jc8012p4a1
+touch_jc8012p4a1_v2	comp_gsl3680,display_dsi
+dsi_jc8012p4a1_v2	comp_ledc,touch_jc8012p4a1_v2
+touch_rpi_7inch_v1	comp_ft5x06,display_dsi
+dsi_rpi_7inch_v1	comp_i2c_device,comp_template,touch_rpi_7inch_v1
+touch_ws_10_1_t_a	comp_gt911,display_dsi
+dsi_ws_10_1_t_a	comp_i2c_device,comp_template,touch_ws_10_1_t_a
+touch_ws_3_4_t_c	comp_gt911,display_dsi
+dsi_ws_3_4_t_c	comp_i2c_device,comp_template,touch_ws_3_4_t_c
+touch_ws_4_3_dsi	comp_ft5x06,display_dsi
+dsi_ws_4_3_dsi	comp_i2c_device,comp_template,touch_ws_4_3_dsi
+touch_ws_4_t_c	comp_gt911,display_dsi
+dsi_ws_4_t_c	comp_i2c_device,comp_template,touch_ws_4_t_c
+touch_ws_7_t_a	comp_gt911,display_dsi
+dsi_ws_7_t_a	comp_i2c_device,comp_template,touch_ws_7_t_a
+touch_ws_8_t_a	comp_gt911,display_dsi
+dsi_ws_8_t_a	comp_i2c_device,comp_template,touch_ws_8_t_a
+touch_ws_p4_86_panel	comp_gt911,display_dsi
+dsi_ws_p4_86_panel	comp_ledc,touch_ws_p4_86_panel
+touch_ws_p4_nano_10_1	comp_gt911,display_dsi
+dsi_ws_p4_nano_10_1	comp_i2c_device,comp_template,touch_ws_p4_nano_10_1
+touch_ws_p4lcd_3_4c	comp_gt911,display_dsi
+dsi_ws_p4lcd_3_4c	comp_ledc,touch_ws_p4lcd_3_4c
+touch_ws_p4lcd_4c	comp_gt911,display_dsi
+dsi_ws_p4lcd_4c	comp_ledc,touch_ws_p4lcd_4c
+touch_ws_p4lcd_7b	comp_gt911,display_dsi
+dsi_ws_p4lcd_7b	comp_ledc,touch_ws_p4lcd_7b
+lvgl	comp_font,comp_lvgl,display_dsi,dsi_dfr0550|dsi_eca20_mha1_i|dsi_elecrow_p4_7|dsi_jc1060p470|dsi_jc1060p470_v2|dsi_jc4880p443|dsi_jc8012p4a1|dsi_jc8012p4a1_v2|dsi_rpi_7inch_v1|dsi_ws_10_1_t_a|dsi_ws_3_4_t_c|dsi_ws_4_t_c|dsi_ws_4_3_dsi|dsi_ws_7_t_a|dsi_ws_8_t_a|dsi_ws_p4lcd_3_4c|dsi_ws_p4lcd_4c|dsi_ws_p4lcd_7b|dsi_ws_p4_86_panel|dsi_ws_p4_nano_10_1
+csi_camera	comp_mipi_csi,comp_script;lvgl
+csi_gc2053	csi_camera
+csi_gc2145	csi_camera
+csi_gc2607	csi_camera
+csi_gc4053	csi_camera
+csi_lt6911	csi_camera
+csi_mira220	csi_camera
+csi_mit245	csi_camera
+csi_os02n10	csi_camera
+csi_os04c10	csi_camera
+csi_ov02c10	csi_camera
+csi_ov2710	csi_camera
+csi_ov5640	csi_camera
+csi_ov5645	csi_camera
+csi_ov5647	csi_camera
+csi_ov9281	csi_camera
+csi_sc035hgs	csi_camera
+csi_sc121at	csi_camera
+csi_sc132gs	csi_camera
+csi_sc1346	csi_camera
+csi_sc202cs	csi_camera
+csi_sc2331	csi_camera
+csi_sc2336	csi_camera
+csi_sc2337p	csi_camera
+csi_sti2250	csi_camera
+csi_tc358743	csi_camera
+usb_uvc	comp_usb_uvc,usb_host;lvgl
 ui_layout_big	lvgl
 ui_layout_medium	lvgl
 ui_layout_small	lvgl
@@ -217,7 +261,6 @@ usb_uart_cp210x	comp_usb_uart_cp210x,usb_uart
 usb_uart_ft23xx	comp_usb_uart_ft23xx,usb_uart
 usb_uart_pl2303	comp_usb_uart_pl2303,usb_uart
 veml7700	comp_veml7700
-comp_i2c_device	
 comp_cert_store	
 cert_store	comp_cert_store
 comp_media_player_queue	comp_relay_link,lib_src
@@ -226,10 +269,6 @@ lib_vfs
 comp_avi	lib_src,comp_lvgl
 comp_network_services	
 comp_speaker	lib_src
-comp_touchscreen	comp_hid
-comp_gt911	comp_touchscreen
-comp_ft5x06	comp_touchscreen
-comp_gsl3680	comp_touchscreen
 comp_hmac_sha256	
 video_player	comp_avi,comp_media_player_queue,lvgl
 comp_audio_codec_opus	
@@ -278,26 +317,6 @@ comp_wifi_info	comp_wifi
 comp_wifi_signal	comp_wifi
 lib_rtl8201	
 debug	comp_debug
-dsi_dfr0550	comp_ft5x06,display_dsi
-dsi_eca20_mha1_i	display_dsi
-dsi_elecrow_p4_7	comp_ledc,comp_gt911,display_dsi
-dsi_jc1060p470	comp_ledc,comp_gt911,display_dsi
-dsi_jc1060p470_v2	comp_ledc,comp_gt911,display_dsi
-dsi_jc4880p443	comp_ledc,comp_gt911,display_dsi
-dsi_jc8012p4a1	comp_gsl3680,comp_ledc,display_dsi
-dsi_jc8012p4a1_v2	comp_gsl3680,comp_ledc,display_dsi
-dsi_rpi_7inch_v1	comp_i2c_device,comp_ft5x06,comp_template,display_dsi
-dsi_ws_10_1_t_a	comp_i2c_device,comp_gt911,comp_template,display_dsi
-dsi_ws_3_4_t_c	comp_i2c_device,comp_gt911,comp_template,display_dsi
-dsi_ws_4_3_dsi	comp_i2c_device,comp_ft5x06,comp_template,display_dsi
-dsi_ws_4_t_c	comp_i2c_device,comp_gt911,comp_template,display_dsi
-dsi_ws_7_t_a	comp_i2c_device,comp_gt911,comp_template,display_dsi
-dsi_ws_8_t_a	comp_i2c_device,comp_gt911,comp_template,display_dsi
-dsi_ws_p4_86_panel	comp_ledc,comp_gt911,display_dsi
-dsi_ws_p4_nano_10_1	comp_i2c_device,comp_gt911,comp_template,display_dsi
-dsi_ws_p4lcd_3_4c	comp_ledc,comp_gt911,display_dsi
-dsi_ws_p4lcd_4c	comp_ledc,comp_gt911,display_dsi
-dsi_ws_p4lcd_7b	comp_ledc,comp_gt911,display_dsi
 ethernet	comp_ethernet;lib_lan87xx,lib_rtl8201,lib_dp83848,lib_ip101,lib_ksz80xx,lib_lan867x
 comp_udp	
 comp_boot_announce	comp_udp
