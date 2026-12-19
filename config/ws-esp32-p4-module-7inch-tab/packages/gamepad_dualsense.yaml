@@ -4,46 +4,55 @@ image:
     file: images/dualsense_a8.png
     type: GRAYSCALE
     transparency: alpha_channel
+    packed: true
   - platform: file
     id: pad_l2_img          # the DualSense picture's L2, lit when pressed
     file: images/pad_l2.png
     type: GRAYSCALE
     transparency: alpha_channel
+    packed: true
   - platform: file
     id: pad_r2_img          # the DualSense picture's R2, lit when pressed
     file: images/pad_r2.png
     type: GRAYSCALE
     transparency: alpha_channel
+    packed: true
   - platform: file
     id: pad_l1_img          # the DualSense picture's L1, lit when pressed
     file: images/pad_l1.png
     type: GRAYSCALE
     transparency: alpha_channel
+    packed: true
   - platform: file
     id: pad_r1_img          # the DualSense picture's R1, lit when pressed
     file: images/pad_r1.png
     type: GRAYSCALE
     transparency: alpha_channel
+    packed: true
   - platform: file
     id: pad_create_img      # the DualSense picture's Create, lit when pressed
     file: images/pad_create.png
     type: GRAYSCALE
     transparency: alpha_channel
+    packed: true
   - platform: file
     id: pad_options_img     # the DualSense picture's Options, lit when pressed
     file: images/pad_options.png
     type: GRAYSCALE
     transparency: alpha_channel
+    packed: true
   - platform: file
     id: pad_touchpad_img    # the DualSense picture's touchpad, lit when pressed
     file: images/pad_touchpad.png
     type: GRAYSCALE
     transparency: alpha_channel
+    packed: true
   - platform: file
     id: pad_mute_img        # the DualSense picture's mute button, lit when pressed
     file: images/pad_mute.png
     type: GRAYSCALE
     transparency: alpha_channel
+    packed: true
 
 globals:
   - id: gamepad_dualsense_shown
@@ -432,6 +441,9 @@ package_handler:
           lv_obj_set_parent(art, id(pad_art_box));
         lv_obj_move_to_index(art, 0);
       }
+      for (image::PackedImage *picture : {id(dualsense_img), id(pad_l2_img), id(pad_r2_img), id(pad_l1_img), id(pad_r1_img),
+                                          id(pad_touchpad_img), id(pad_create_img), id(pad_options_img), id(pad_mute_img)})
+        picture->set_loaded(mine);
       lv_obj_set_hidden(art, !mine);
       id(gamepad_dualsense_shown) = mine;
       return mine;

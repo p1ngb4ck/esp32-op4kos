@@ -4,26 +4,31 @@ image:
     file: images/gamepad_xbox.png
     type: GRAYSCALE
     transparency: alpha_channel
+    packed: true
   - platform: file
     id: pad_xbox_lt_img
     file: images/gamepad_xbox_lt.png
     type: GRAYSCALE
     transparency: alpha_channel
+    packed: true
   - platform: file
     id: pad_xbox_rt_img
     file: images/gamepad_xbox_rt.png
     type: GRAYSCALE
     transparency: alpha_channel
+    packed: true
   - platform: file
     id: pad_xbox_lb_img
     file: images/gamepad_xbox_lb.png
     type: GRAYSCALE
     transparency: alpha_channel
+    packed: true
   - platform: file
     id: pad_xbox_rb_img
     file: images/gamepad_xbox_rb.png
     type: GRAYSCALE
     transparency: alpha_channel
+    packed: true
 
 globals:
   - id: gamepad_xbox_shown
@@ -373,6 +378,8 @@ package_handler:
           lv_obj_set_parent(art, id(pad_art_box));
         lv_obj_move_to_index(art, 0);
       }
+      for (image::PackedImage *picture : {id(pad_xbox_body_img), id(pad_xbox_lt_img), id(pad_xbox_rt_img), id(pad_xbox_lb_img), id(pad_xbox_rb_img)})
+        picture->set_loaded(mine);
       lv_obj_set_hidden(art, !mine);
       id(gamepad_xbox_shown) = mine;
       return mine;

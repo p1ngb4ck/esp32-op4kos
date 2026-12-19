@@ -4,26 +4,31 @@ image:
     file: images/gamepad_switch_pro.png
     type: GRAYSCALE
     transparency: alpha_channel
+    packed: true
   - platform: file
     id: pad_swp_zl_img
     file: images/gamepad_switch_pro_zl.png
     type: GRAYSCALE
     transparency: alpha_channel
+    packed: true
   - platform: file
     id: pad_swp_zr_img
     file: images/gamepad_switch_pro_zr.png
     type: GRAYSCALE
     transparency: alpha_channel
+    packed: true
   - platform: file
     id: pad_swp_l_img
     file: images/gamepad_switch_pro_l.png
     type: GRAYSCALE
     transparency: alpha_channel
+    packed: true
   - platform: file
     id: pad_swp_r_img
     file: images/gamepad_switch_pro_r.png
     type: GRAYSCALE
     transparency: alpha_channel
+    packed: true
 
 globals:
   - id: gamepad_switch_pro_shown
@@ -373,6 +378,8 @@ package_handler:
           lv_obj_set_parent(art, id(pad_art_box));
         lv_obj_move_to_index(art, 0);
       }
+      for (image::PackedImage *picture : {id(pad_swp_body_img), id(pad_swp_zl_img), id(pad_swp_zr_img), id(pad_swp_l_img), id(pad_swp_r_img)})
+        picture->set_loaded(mine);
       lv_obj_set_hidden(art, !mine);
       id(gamepad_switch_pro_shown) = mine;
       return mine;

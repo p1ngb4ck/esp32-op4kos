@@ -4,26 +4,31 @@ image:
     file: images/gamepad_dualshock3.png
     type: GRAYSCALE
     transparency: alpha_channel
+    packed: true
   - platform: file
     id: pad_ds3_l2_img
     file: images/gamepad_dualshock3_l2.png
     type: GRAYSCALE
     transparency: alpha_channel
+    packed: true
   - platform: file
     id: pad_ds3_r2_img
     file: images/gamepad_dualshock3_r2.png
     type: GRAYSCALE
     transparency: alpha_channel
+    packed: true
   - platform: file
     id: pad_ds3_l1_img
     file: images/gamepad_dualshock3_l1.png
     type: GRAYSCALE
     transparency: alpha_channel
+    packed: true
   - platform: file
     id: pad_ds3_r1_img
     file: images/gamepad_dualshock3_r1.png
     type: GRAYSCALE
     transparency: alpha_channel
+    packed: true
 
 globals:
   - id: gamepad_dualshock3_shown
@@ -380,6 +385,8 @@ package_handler:
           lv_obj_set_parent(art, id(pad_art_box));
         lv_obj_move_to_index(art, 0);
       }
+      for (image::PackedImage *picture : {id(pad_ds3_body_img), id(pad_ds3_l2_img), id(pad_ds3_r2_img), id(pad_ds3_l1_img), id(pad_ds3_r1_img)})
+        picture->set_loaded(mine);
       lv_obj_set_hidden(art, !mine);
       id(gamepad_dualshock3_shown) = mine;
       return mine;

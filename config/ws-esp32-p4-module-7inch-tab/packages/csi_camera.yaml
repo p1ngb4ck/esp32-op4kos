@@ -3,7 +3,7 @@ mipi_csi:
   lvgl_id: lvgl_ui
   name: "Camera"
   i2c_id: i2c_bus_a
-  pixel_format: RGB565
+  pixel_format: YUV420
   framerate: 30 fps
   sccb_frequency: 100kHz
   init_ldo: false
@@ -14,9 +14,6 @@ mipi_csi:
     gop: 30
 
 globals:
-  - id: cam_frame_fn
-    type: void (*)(const uint8_t *, uint16_t, uint16_t)
-    initial_value: 'nullptr'
   - id: csi_fps
     type: int
     restore_value: true
@@ -47,15 +44,3 @@ script:
           id(csi_cam).set_mirror(id(csi_mirror));
           id(csi_cam).set_upside_down(id(csi_flip));
           id(csi_cam).set_turned(id(csi_turn) || id(package_manager_id).is_core("csi_camera"));
-
-esphome:
-  on_boot:
-    - priority: -100
-      then:
-        - lambda: |-
-            id(csi_cam).add_on_direct_frame_callback([](const uint8_t *data, uint16_t width, uint16_t height) {
-              if (id(cam_frame_fn) != nullptr)
-                id(cam_frame_fn)(data, width, height);
-              else if (data != nullptr)
-                id(csi_cam).release_direct_frame();
-            });

@@ -2294,6 +2294,13 @@ lvgl:
               if (section >= 24 && id(settings_ext_fn)[section - 24] == nullptr && id(settings_slot_owner)[section - 24].empty())
                 section = 2;
               return section;
+      on_unload:
+        - globals.set:
+            id: pad_input
+            value: !lambda 'return static_cast<hid::HIDInput *>(nullptr);'
+        - package_manager.call:
+            name: gamepad_page
+            all: true
       widgets:
         - obj:
             id: settings_nav
@@ -16837,6 +16844,8 @@ script:
           if (chosen < 0)
             id(settings_device).clear();
           id(settings_chosen) = chosen;
+          if (previous == 15 && (section != 15 || chosen < 0))
+            package_manager::call_all("gamepad_page", "", 0);
           for (int i = 0; i < 24; i++)
             id(kit_checked)(nav[i], i == section);
           for (int i = 0; i < ext_count; i++) {
