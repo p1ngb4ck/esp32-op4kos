@@ -1,14 +1,16 @@
+lib_espressif__esp_sccb	
 lib_src	
 comp_template	lib_src
 comp_i2s_audio	
 comp_microphone	
 comp_ledc	
-comp_i2c_device	
 comp_script	
-comp_sensirion_common	
+comp_i2c_device	
 comp_audio_adc	
+comp_sensirion_common	
 comp_audio_devices	lib_src
 comp_audio_port	comp_audio_devices
+comp_es7210	
 comp_gpio	lib_src
 comp_tas58xx	lib_src
 comp_voltage_sampler	
@@ -32,7 +34,6 @@ comp_ccs811	lib_src
 comp_display	
 comp_ens160_base	
 comp_ens160_i2c	comp_ens160_base
-comp_es7210	
 comp_es7243	comp_i2s_audio
 comp_es7243e	
 comp_es8156	
@@ -76,9 +77,35 @@ comp_unicode
 comp_veml7700	
 lib_arduino_gas_index_a	
 comp_sgp4x	comp_sensirion_common,lib_arduino_gas_index_a
+lib_cam_gc2053	lib_espressif__esp_sccb
+lib_cam_gc2145	lib_espressif__esp_sccb
+lib_cam_gc2607	lib_espressif__esp_sccb
+lib_cam_gc4053	lib_espressif__esp_sccb
+lib_cam_lt6911	lib_espressif__esp_sccb
+lib_cam_mira220	lib_espressif__esp_sccb
+lib_cam_mit245	lib_espressif__esp_sccb
+lib_cam_os02n10	lib_espressif__esp_sccb
+lib_cam_os04c10	lib_espressif__esp_sccb
+lib_cam_ov02c10	lib_espressif__esp_sccb
+lib_cam_ov2710	lib_espressif__esp_sccb
+lib_cam_ov5640	lib_espressif__esp_sccb
+lib_cam_ov5645	lib_espressif__esp_sccb
+lib_cam_ov5647	lib_espressif__esp_sccb
+lib_cam_ov9281	lib_espressif__esp_sccb
+lib_cam_sc035hgs	lib_espressif__esp_sccb
+lib_cam_sc121at	lib_espressif__esp_sccb
+lib_cam_sc132gs	lib_espressif__esp_sccb
+lib_cam_sc1346	lib_espressif__esp_sccb
+lib_cam_sc202cs	lib_espressif__esp_sccb
+lib_cam_sc2331	lib_espressif__esp_sccb
+lib_cam_sc2336	lib_espressif__esp_sccb
+lib_cam_sc2337p	lib_espressif__esp_sccb
+lib_cam_sti2250	lib_espressif__esp_sccb
+lib_cam_tc358743	lib_espressif__esp_sccb
 lib_ch390	
 lib_dm9051	
 lib_enc28j60	
+lib_esp_cam_sensor	
 lib_esp_driver_cam	
 lib_esp_driver_isp	
 lib_esp_driver_sd_intf	
@@ -95,9 +122,7 @@ lib_espressif__esp_h264
 comp_camera	lib_espressif__esp_h264,lib_src
 comp_api	comp_camera
 lib_espressif__esp_ipa	
-lib_espressif__esp_sccb	
-lib_esp_cam_sensor	lib_espressif__esp_sccb
-lib_esp_video	lib_esp_driver_cam,lib_esp_driver_isp,lib_esp_ipa_2,lib_espressif__esp_ipa,lib_esp_cam_sensor
+lib_esp_video	lib_esp_driver_cam,lib_esp_driver_isp,lib_esp_ipa_2,lib_espressif__esp_ipa,lib_espressif__esp_sccb,lib_esp_cam_sensor
 lib_espressif__wiznet_c	
 lib_ksz8851snl	
 lib_lvgl_env	
@@ -181,42 +206,40 @@ touch_ws_8_t_a	comp_gt911,display_dsi
 dsi_ws_8_t_a	comp_i2c_device,comp_template,touch_ws_8_t_a
 touch_ws_p4_86_panel	comp_gt911,display_dsi
 dsi_ws_p4_86_panel	comp_ledc,touch_ws_p4_86_panel
-touch_ws_p4_nano_10_1	comp_gt911,display_dsi
-dsi_ws_p4_nano_10_1	comp_i2c_device,comp_template,touch_ws_p4_nano_10_1
 touch_ws_p4lcd_3_4c	comp_gt911,display_dsi
 dsi_ws_p4lcd_3_4c	comp_ledc,touch_ws_p4lcd_3_4c
 touch_ws_p4lcd_4c	comp_gt911,display_dsi
 dsi_ws_p4lcd_4c	comp_ledc,touch_ws_p4lcd_4c
 touch_ws_p4lcd_7b	comp_gt911,display_dsi
 dsi_ws_p4lcd_7b	comp_ledc,touch_ws_p4lcd_7b
-lvgl	comp_font,comp_lvgl,display_dsi,dsi_dfr0550|dsi_eca20_mha1_i|dsi_elecrow_p4_7|dsi_jc1060p470|dsi_jc1060p470_v2|dsi_jc4880p443|dsi_jc8012p4a1|dsi_jc8012p4a1_v2|dsi_rpi_7inch_v1|dsi_ws_10_1_t_a|dsi_ws_3_4_t_c|dsi_ws_4_t_c|dsi_ws_4_3_dsi|dsi_ws_7_t_a|dsi_ws_8_t_a|dsi_ws_p4lcd_3_4c|dsi_ws_p4lcd_4c|dsi_ws_p4lcd_7b|dsi_ws_p4_86_panel|dsi_ws_p4_nano_10_1
+lvgl	comp_font,comp_lvgl,display_dsi,dsi_dfr0550|dsi_eca20_mha1_i|dsi_elecrow_p4_7|dsi_jc1060p470|dsi_jc1060p470_v2|dsi_jc4880p443|dsi_jc8012p4a1|dsi_jc8012p4a1_v2|dsi_rpi_7inch_v1|dsi_ws_10_1_t_a|dsi_ws_3_4_t_c|dsi_ws_4_t_c|dsi_ws_4_3_dsi|dsi_ws_7_t_a|dsi_ws_8_t_a|dsi_ws_p4lcd_3_4c|dsi_ws_p4lcd_4c|dsi_ws_p4lcd_7b|dsi_ws_p4_86_panel
 csi_camera	comp_mipi_csi,comp_script;lvgl
-csi_gc2053	csi_camera
-csi_gc2145	csi_camera
-csi_gc2607	csi_camera
-csi_gc4053	csi_camera
-csi_lt6911	csi_camera
-csi_mira220	csi_camera
-csi_mit245	csi_camera
-csi_os02n10	csi_camera
-csi_os04c10	csi_camera
-csi_ov02c10	csi_camera
-csi_ov2710	csi_camera
-csi_ov5640	csi_camera
-csi_ov5645	csi_camera
-csi_ov5647	csi_camera
-csi_ov9281	csi_camera
-csi_sc035hgs	csi_camera
-csi_sc121at	csi_camera
-csi_sc132gs	csi_camera
-csi_sc1346	csi_camera
-csi_sc202cs	csi_camera
-csi_sc2331	csi_camera
-csi_sc2336	csi_camera
-csi_sc2337p	csi_camera
-csi_sti2250	csi_camera
-csi_tc358743	csi_camera
-usb_uvc	comp_usb_uvc,usb_host;lvgl
+csi_gc2053	csi_camera,lib_cam_gc2053
+csi_gc2145	csi_camera,lib_cam_gc2145
+csi_gc2607	csi_camera,lib_cam_gc2607
+csi_gc4053	csi_camera,lib_cam_gc4053
+csi_lt6911	csi_camera,lib_cam_lt6911
+csi_mira220	csi_camera,lib_cam_mira220
+csi_mit245	csi_camera,lib_cam_mit245
+csi_os02n10	csi_camera,lib_cam_os02n10
+csi_os04c10	csi_camera,lib_cam_os04c10
+csi_ov02c10	csi_camera,lib_cam_ov02c10
+csi_ov2710	csi_camera,lib_cam_ov2710
+csi_ov5640	csi_camera,lib_cam_ov5640
+csi_ov5645	csi_camera,lib_cam_ov5645
+csi_ov5647	csi_camera,lib_cam_ov5647
+csi_ov9281	csi_camera,lib_cam_ov9281
+csi_sc035hgs	csi_camera,lib_cam_sc035hgs
+csi_sc121at	csi_camera,lib_cam_sc121at
+csi_sc132gs	csi_camera,lib_cam_sc132gs
+csi_sc1346	csi_camera,lib_cam_sc1346
+csi_sc202cs	csi_camera,lib_cam_sc202cs
+csi_sc2331	csi_camera,lib_cam_sc2331
+csi_sc2336	csi_camera,lib_cam_sc2336
+csi_sc2337p	csi_camera,lib_cam_sc2337p
+csi_sti2250	csi_camera,lib_cam_sti2250
+csi_tc358743	csi_camera,lib_cam_tc358743
+usb_uvc	comp_script,comp_usb_uvc,usb_host;lvgl
 ui_layout_big	lvgl
 ui_layout_medium	lvgl
 ui_layout_small	lvgl
@@ -364,6 +387,7 @@ board_audio_tas2780	comp_audio_port,comp_i2s_audio,comp_tas2780,audio
 board_audio_tas5805m	comp_audio_port,comp_i2s_audio,comp_tas58xx,audio
 board_audio_tas5825m	comp_audio_port,comp_i2s_audio,comp_tas58xx,audio
 mic_es7210	comp_audio_adc,comp_audio_port,comp_es7210,comp_i2s_audio,comp_microphone,audio
+mic_es7210_shared	comp_audio_adc,comp_es7210,audio
 mic_es7243	comp_audio_adc,comp_audio_port,comp_es7243,comp_microphone,audio
 mic_es7243e	comp_audio_adc,comp_audio_port,comp_es7243e,comp_i2s_audio,comp_microphone,audio
 mic_i2s	comp_audio_port,comp_i2s_audio,comp_microphone,audio
