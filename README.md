@@ -21,7 +21,8 @@ Per folder (the build folder layout the flasher reads):
 - `build/partition_table/partition-table.bin`
 - `build/packages/*.ipk` (the packages of this build), `install_order.json`, `packages.tree`
 - `component_libs/manifest.json`
-- `build-info.json`: ESPHome fork commit, chip revision range of the image, size and SHA-256 of every file
+- `build-info.json`: ESPHome fork commit, round (fork commit and config state: the builds that belong together), chip
+  revision range of the image, size and SHA-256 of every file
 
 `BUILDS.json`: the fork commit and time of the last run; per build its packages, chip revision and the fork commit it
 was built from (a run of only some builds keeps the others from their last run).

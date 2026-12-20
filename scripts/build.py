@@ -11,7 +11,10 @@
   python scripts/build.py publish [BUILDS] publish the packages of every compiled config in BUILDS to the default
                                            package repository under its firmware id, with the device builder's
                                            own package_publish (BUILDER_PYTHON); the builder does not do it for
-                                           these builds: it looks for their storage file outside max-builds/
+                                           these builds: it looks for their storage file outside max-builds/.
+                                           Each build names its round (fork commit + config state, from
+                                           build-info.json) and this repository's commit; package_publish keeps
+                                           the last rounds and the releases (package_publish.kept_rounds)
 
 BUILDS: the builds and their order, comma separated, rev3 / rev1 / rev0 or the config names (esp32-p4-max-rev3 ...),
 any subset in any order; default rev3,rev1,rev0.
@@ -217,6 +220,13 @@ def fork() -> dict:
     return {"commit": lines[0], "date": lines[1], "subject": lines[2]}
 
 
+def commit_of(spec: str) -> str:
+    done = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--verify", spec], capture_output=True, text=True)
+    if done.returncode != 0:
+        raise RuntimeError(f"{spec} of {ROOT} not readable: {done.stderr.strip()}")
+    return done.stdout.strip()
+
+
 def newest_packages(folder: Path, names: set[str]) -> list[str]:
     files: dict[str, Path] = {}
     for path in sorted(folder.glob("*.ipk"), key=lambda p: p.stat().st_mtime, reverse=True):
@@ -253,6 +263,7 @@ def collect_one(config: str, source: dict) -> dict:
     info = {
         "config": config,
         "fork": source,
+        "round": f"{source['commit'][:10]}-{commit_of('HEAD:config')[:10]}",
         "chip_revision": revisions(dest / "build/firmware.ota.bin", config),
         "packages": sum(1 for rel in wanted if rel.endswith(".ipk")),
         "files": {rel: {"size": (dest / rel).stat().st_size,
@@ -277,17 +288,22 @@ def kept_build(config: str) -> dict | None:
     return {"chip_revision": chip, "packages": info["packages"], "fork": info["fork"]["commit"]}
 
 
-PUBLISH_CODE = ("import sys\nfrom pathlib import Path\nfrom esphome_device_builder.helpers import package_publish\n"
+PUBLISH_CODE = ("import json\nimport sys\nfrom pathlib import Path\nfrom esphome_device_builder.helpers import package_publish\n"
                 "if not package_publish.enabled():\n    sys.exit(3)\n"
-                "print(package_publish.publish_storage(Path(sys.argv[1])) or '')\n")
+                "print(package_publish.publish_storage(Path(sys.argv[1]), json.loads(sys.argv[2])) or '')\n")
 
 
 def publish_one(config: str) -> str:
     storage = CONFIG_DIR / STAGE / ".esphome" / "storage" / f"{config}.yaml.json"
     if not storage.is_file():
         raise RuntimeError(f"{config}: no storage file {storage}")
+    info = json.loads((ROOT / config / "build-info.json").read_text(encoding="utf-8"))
+    if "round" not in info:
+        raise RuntimeError(f"{config}: build-info.json names no round, collect the build again")
+    build_round = json.dumps({"round": info["round"], "commit": commit_of("HEAD"), "members": CONFIGS})
     python = os.environ.get("BUILDER_PYTHON") or str(HOME / "esphome_venv" / "bin" / "python")
-    done = subprocess.run([python, "-c", PUBLISH_CODE, str(storage)], capture_output=True, text=True, check=False)
+    done = subprocess.run([python, "-c", PUBLISH_CODE, str(storage), build_round], capture_output=True, text=True,
+                          check=False)
     if done.returncode == 3:
         raise RuntimeError(f"{config}: package publishing is not set up on this machine")
     firmware_id = done.stdout.strip().splitlines()[-1] if done.stdout.strip() else ""
