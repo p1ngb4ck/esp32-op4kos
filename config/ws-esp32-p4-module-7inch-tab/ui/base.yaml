@@ -2754,6 +2754,7 @@ lvgl:
             pad_row: 12
           widgets:
             - label:
+                id: restore_progress_title
                 text: "Restoring packages"
             - obj:
                 styles: plain_style
@@ -2800,6 +2801,7 @@ lvgl:
             flex_flow: column
           widgets:
             - label:
+                id: first_install_title
                 styles: title_style
                 width: 100%
                 long_mode: dot
@@ -5741,6 +5743,9 @@ script:
             - package_manager.restore_read:
                 on_update:
                   - lvgl.label.update:
+                      id: restore_progress_title
+                      text: !lambda 'return std::string(loading ? runtime_language::tr("Downloading packages") : runtime_language::tr("Restoring packages"));'
+                  - lvgl.label.update:
                       id: restore_progress_name
                       text: !lambda 'return id(kit_pkg_title_of) && !name.empty() ? id(kit_pkg_title_of)(name) : name;'
                   - lvgl.label.update:
@@ -5753,6 +5758,9 @@ script:
                   - lvgl.widget.hide: first_install_box
                   - lvgl.widget.show: restore_progress_box
                 on_first_install:
+                  - lvgl.label.update:
+                      id: first_install_title
+                      text: !lambda 'return std::string(loading ? runtime_language::tr("Downloading packages") : runtime_language::tr("Installing packages"));'
                   - lvgl.label.update:
                       id: first_install_name
                       text: !lambda 'return id(kit_pkg_title_of) && !name.empty() ? id(kit_pkg_title_of)(name) : name;'

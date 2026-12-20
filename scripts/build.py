@@ -48,13 +48,17 @@ HOME = Path.home()
 BUILDER_URL = os.environ.get("BUILDER_URL") or "http://127.0.0.1:6052"
 CONFIG_DIR = Path(os.environ.get("ESPHOME_CONFIG") or HOME / ".espconfig")
 STAGE = "max-builds"
+BUILDS_DIR = CONFIG_DIR / STAGE / ".esphome" / "build"
+VERIFY = "component_libs/verify.json"
 SOURCE = Path(os.environ.get("ESPHOME_SOURCE") or HOME / "esphome-testing")
 PROGRESS_DIR = HOME / "max-builds"
 KEEP = {"build", ".esphome"}
+IMAGE = "build/firmware.ota.bin"
+TABLE = "build/partition_table/partition-table.bin"
 FILES = [
     "build/firmware.factory.bin",
-    "build/firmware.ota.bin",
-    "build/partition_table/partition-table.bin",
+    IMAGE,
+    TABLE,
     "component_libs/manifest.json",
     "build/packages/install_order.json",
     "build/packages/packages.tree",
@@ -201,6 +205,7 @@ def cmd_compile(builds: list[str]) -> int:
 
 def compile_one(config: str) -> int:
     say(f"compile {config} (ESPHome checkout {fork()['commit'][:10]}) through the device builder at {BUILDER_URL}")
+    (BUILDS_DIR / config / VERIFY).unlink(missing_ok=True)
     try:
         ok = asyncio.run(asyncio.wait_for(compile_job(config), JOB_TIMEOUT))
     except asyncio.TimeoutError:
@@ -235,11 +240,15 @@ def newest_packages(folder: Path, names: set[str]) -> list[str]:
     return [f"{PACKAGES}/{files[name].name}" for name in sorted(names) if name in files]
 
 
-def revisions(firmware: Path, config: str) -> dict:
+def image_revisions(firmware: Path) -> tuple[int, int]:
     header = firmware.read_bytes()[:24]
     if len(header) < 24 or header[0] != APP_MAGIC:
         raise RuntimeError(f"{firmware}: not an app image")
-    low, high = struct.unpack_from("<HH", header, 15)
+    return struct.unpack_from("<HH", header, 15)
+
+
+def revisions(firmware: Path, config: str) -> dict:
+    low, high = image_revisions(firmware)
     if config not in RANGES:
         return {"min": low, "max": high}
     first, last = RANGES[config]
@@ -248,8 +257,12 @@ def revisions(firmware: Path, config: str) -> dict:
     return {"min": first, "max": high if last is None else last}
 
 
+def verified(path: Path) -> bool:
+    return path.is_file() and json.loads(path.read_text(encoding="utf-8")).get("ok") is True
+
+
 def collect_one(config: str, source: dict) -> dict:
-    build = CONFIG_DIR / STAGE / ".esphome" / "build" / config
+    build = BUILDS_DIR / config
     tree = (build / PACKAGES / "packages.tree").read_text(encoding="utf-8")
     names = {line.split("\t", 1)[0].strip() for line in tree.splitlines() if line.strip()}
     wanted = FILES + newest_packages(build / PACKAGES, names)
@@ -266,6 +279,7 @@ def collect_one(config: str, source: dict) -> dict:
         "round": f"{source['commit'][:10]}-{commit_of('HEAD:config')[:10]}",
         "chip_revision": revisions(dest / "build/firmware.ota.bin", config),
         "packages": sum(1 for rel in wanted if rel.endswith(".ipk")),
+        "verified": verified(build / VERIFY),
         "files": {rel: {"size": (dest / rel).stat().st_size,
                         "sha256": hashlib.sha256((dest / rel).read_bytes()).hexdigest()} for rel in wanted},
     }
@@ -293,14 +307,33 @@ PUBLISH_CODE = ("import json\nimport sys\nfrom pathlib import Path\nfrom esphome
                 "print(package_publish.publish_storage(Path(sys.argv[1]), json.loads(sys.argv[2])) or '')\n")
 
 
+def image_of(config: str, info: dict, commit: str) -> dict:
+    repository = os.environ.get("GITHUB_REPOSITORY")
+    if not repository:
+        raise RuntimeError("GITHUB_REPOSITORY is not set: the image's address is not known")
+    firmware = ROOT / config / IMAGE
+    low, high = image_revisions(firmware)
+    return {
+        "url": f"https://raw.githubusercontent.com/{repository}/{commit}/{config}/{IMAGE}",
+        **info["files"][IMAGE],
+        "md5": hashlib.md5(firmware.read_bytes()).hexdigest(),
+        "chip_revision": {"min": low, "max": min(high, info["chip_revision"]["max"])},
+        "partition_table_sha256": info["files"][TABLE]["sha256"],
+    }
+
+
 def publish_one(config: str) -> str:
     storage = CONFIG_DIR / STAGE / ".esphome" / "storage" / f"{config}.yaml.json"
     if not storage.is_file():
         raise RuntimeError(f"{config}: no storage file {storage}")
     info = json.loads((ROOT / config / "build-info.json").read_text(encoding="utf-8"))
-    if "round" not in info:
-        raise RuntimeError(f"{config}: build-info.json names no round, collect the build again")
-    build_round = json.dumps({"round": info["round"], "commit": commit_of("HEAD"), "members": CONFIGS})
+    if "round" not in info or "verified" not in info:
+        raise RuntimeError(f"{config}: build-info.json is from an older build script, collect the build again")
+    if subprocess.run(["git", "-C", str(ROOT), "diff", "--quiet", "HEAD", "--", config]).returncode != 0:
+        raise RuntimeError(f"{config}: the collected build is not committed, its image has no address yet")
+    commit = commit_of("HEAD")
+    build_round = json.dumps({"round": info["round"], "commit": commit, "members": CONFIGS,
+                              "verified": info["verified"], "image": image_of(config, info, commit)})
     python = os.environ.get("BUILDER_PYTHON") or str(HOME / "esphome_venv" / "bin" / "python")
     done = subprocess.run([python, "-c", PUBLISH_CODE, str(storage), build_round], capture_output=True, text=True,
                           check=False)

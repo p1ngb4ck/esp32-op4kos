@@ -1979,8 +1979,10 @@ script:
       - lambda: |-
           auto &pm = *id(package_manager_id);
           int left = 0;
+          bool loading = false;
           #ifdef USE_PACKAGE_MANAGER_HTTP
           left = pm.queue_left();
+          loading = pm.is_downloading();
           #endif
           if (!id(ui_ready) || id(lvgl_ui).is_paused() || !id(packages_page)->is_showing())
             return;
@@ -1991,7 +1993,7 @@ script:
           } else if (!lv_obj_is_hidden(id(pk_dlg)) && !pm.is_installing() && left == 0 && id(pko_host) == 1) {
             id(pk_opts_fill)->execute();
           } else if (!lv_obj_is_hidden(id(pk_dlg)) && pm.is_installing()) {
-            lv_label_set_text(id(pk_dlg_status), (std::string("Installing ") + id(kit_pkg_title_of)(pm.installing_name())).c_str());
+            lv_label_set_text(id(pk_dlg_status), (std::string(loading ? "Downloading " : "Installing ") + id(kit_pkg_title_of)(pm.installing_name())).c_str());
           }
           #ifdef USE_PACKAGE_MANAGER_HTTP
           if (pm.queue_left() > 0)
