@@ -5744,7 +5744,7 @@ script:
                 on_update:
                   - lvgl.label.update:
                       id: restore_progress_title
-                      text: !lambda 'return std::string(loading ? runtime_language::tr("Downloading packages") : runtime_language::tr("Restoring packages"));'
+                      text: !lambda 'return std::string(starting ? runtime_language::tr("Starting packages") : loading ? runtime_language::tr("Downloading packages") : runtime_language::tr("Restoring packages"));'
                   - lvgl.label.update:
                       id: restore_progress_name
                       text: !lambda 'return id(kit_pkg_title_of) && !name.empty() ? id(kit_pkg_title_of)(name) : name;'
@@ -5760,7 +5760,7 @@ script:
                 on_first_install:
                   - lvgl.label.update:
                       id: first_install_title
-                      text: !lambda 'return std::string(loading ? runtime_language::tr("Downloading packages") : runtime_language::tr("Installing packages"));'
+                      text: !lambda 'return std::string(starting ? runtime_language::tr("Starting packages") : loading ? runtime_language::tr("Downloading packages") : runtime_language::tr("Installing packages"));'
                   - lvgl.label.update:
                       id: first_install_name
                       text: !lambda 'return id(kit_pkg_title_of) && !name.empty() ? id(kit_pkg_title_of)(name) : name;'
