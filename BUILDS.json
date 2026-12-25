@@ -1,10 +1,10 @@
 {
  "fork": {
-  "commit": "246f5cfe630e1e1b0f5fe8614e2fcf69a8540203",
-  "date": "2026-12-25T15:49:50+01:00",
-  "subject": "runtime_language, font, lvgl: a language is kept for the next start - the file goes into the language folder on the chosen storage (package option runtime_language.0.directory, written beside and moved over), into NVS only without a file system storage or when the storage is missing at the installation; command language_load for the flasher; fonts of other scripts as fallback of the text fonts from a package (font.fallback.add); right-to-left text and joined Arabic letters always compiled in and switched by the loaded language (lvgl_patch.py on LVGL 9.6.0), layout unchanged"
+  "commit": "a095a3e7c99a92d277eb279c96e896e6896a8e5a",
+  "date": "2026-12-25T19:58:08+01:00",
+  "subject": "screen_capture, online_image, media_player_pictures: a recording's PSRAM is found again by the next one - capture_alloc asks for whole TLSF size classes and aligns inside (heap_caps_aligned_calloc searches size + align + gap rounded up, so the hole of the last recording never fitted and each one split the PSRAM further), both frames are taken before the smaller buffers; OnlineImage::release() gives the download buffer back, a JPEG from a storage without room for it ends with the error callback; closing the picture viewer drops a folder listing that still runs"
  },
- "built": "2026-12-25T17:49:08+01:00",
+ "built": "2026-12-25T20:35:35+01:00",
  "builds": {
   "esp32-p4-max-rev3": {
    "chip_revision": {
@@ -19,8 +19,8 @@
     "min": 100,
     "max": 299
    },
-   "packages": 466,
-   "fork": "246f5cfe630e1e1b0f5fe8614e2fcf69a8540203"
+   "packages": 467,
+   "fork": "a095a3e7c99a92d277eb279c96e896e6896a8e5a"
   },
   "esp32-p4-max-rev0": {
    "chip_revision": {
