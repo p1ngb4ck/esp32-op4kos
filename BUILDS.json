@@ -1,10 +1,10 @@
 {
  "fork": {
-  "commit": "a095a3e7c99a92d277eb279c96e896e6896a8e5a",
-  "date": "2026-12-25T19:58:08+01:00",
-  "subject": "screen_capture, online_image, media_player_pictures: a recording's PSRAM is found again by the next one - capture_alloc asks for whole TLSF size classes and aligns inside (heap_caps_aligned_calloc searches size + align + gap rounded up, so the hole of the last recording never fitted and each one split the PSRAM further), both frames are taken before the smaller buffers; OnlineImage::release() gives the download buffer back, a JPEG from a storage without room for it ends with the error callback; closing the picture viewer drops a folder listing that still runs"
+  "commit": "2a9dd98afcf6ca31611da456043fbcfb8aa34f89",
+  "date": "2026-12-25T21:31:34+01:00",
+  "subject": "package_manager: the packages are linked again when only the lib builder's script changed - its step depended on the package sources, not on tools/build_libs.py, so 894757b85f alone would have left the old lib_micro_flac in place"
  },
- "built": "2026-12-25T21:09:13+01:00",
+ "built": "2026-12-25T21:52:50+01:00",
  "builds": {
   "esp32-p4-max-rev3": {
    "chip_revision": {
@@ -20,7 +20,7 @@
     "max": 299
    },
    "packages": 467,
-   "fork": "a095a3e7c99a92d277eb279c96e896e6896a8e5a"
+   "fork": "2a9dd98afcf6ca31611da456043fbcfb8aa34f89"
   },
   "esp32-p4-max-rev0": {
    "chip_revision": {
