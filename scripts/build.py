@@ -6,8 +6,8 @@
                                            device builder (one compile at a time: each waits behind every running
                                            or queued job, the Pi's included), print their output, stop at the
                                            first failed one
-  python scripts/build.py collect [BUILDS] copy firmware + that build's packages of every config in BUILDS into
-                                           CONFIG/, write build-info.json, BUILDS.json and the commit message
+  python scripts/build.py collect [BUILDS] copy firmware + that build's packages of every config in BUILDS and the
+                                           panel's language files (languages/) into CONFIG/, write build-info.json, BUILDS.json and the commit message
   python scripts/build.py publish [BUILDS] publish the packages of every compiled config in BUILDS to the default
                                            package repository under its firmware id, with the device builder's
                                            own package_publish (BUILDER_PYTHON); the builder does not do it for
@@ -64,6 +64,10 @@ FILES = [
     "build/packages/packages.tree",
 ]
 PACKAGES = "build/packages"
+LANGUAGES = "languages"
+LANGUAGE_INDEX = "languages/languages.json"
+LANGUAGE_KEYS = "component_libs/language_keys.json"
+LANGUAGE_LINE = re.compile(r'^\s*"((?:[^"\\]|\\.)*)"\s*:\s*"((?:[^"\\]|\\.)*)"')
 OK_LINE = "Successfully compiled program"
 APP_MAGIC = 0xE9
 JOB_TIMEOUT = 5400
@@ -261,6 +265,34 @@ def verified(path: Path) -> bool:
     return path.is_file() and json.loads(path.read_text(encoding="utf-8")).get("ok") is True
 
 
+def file_escape(text: str) -> str:
+    return text.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n").replace("\t", "\\t").replace("\r", "\\r")
+
+
+def collect_languages(source: Path, dest: Path, keys_file: Path) -> tuple[list[str], list[dict]]:
+    index = source / LANGUAGE_INDEX
+    if not index.is_file():
+        say(f"no {LANGUAGE_INDEX} in {source}: a build without languages")
+        return [], []
+    keys = {file_escape(key) for key in json.loads(keys_file.read_text(encoding="utf-8")) if key}
+    (dest / LANGUAGES).mkdir(parents=True, exist_ok=True)
+    shutil.copy2(index, dest / LANGUAGE_INDEX)
+    files, languages = [LANGUAGE_INDEX], []
+    for item in json.loads(index.read_text(encoding="utf-8")):
+        missing = 0
+        if item["file"]:
+            rel = f"{LANGUAGES}/{item['file']}.yaml"
+            if not (source / rel).is_file():
+                say(f"language {item['name']}: no {rel}, left out")
+                continue
+            shutil.copy2(source / rel, dest / rel)
+            files.append(rel)
+            lines = map(LANGUAGE_LINE.match, (source / rel).read_text(encoding="utf-8").splitlines())
+            missing = len(keys - {found.group(1) for found in lines if found and found.group(2)})
+        languages.append({**{key: item[key] for key in ("file", "code", "name", "font")}, "missing": missing})
+    return files, languages
+
+
 def collect_one(config: str, source: dict) -> dict:
     build = BUILDS_DIR / config
     tree = (build / PACKAGES / "packages.tree").read_text(encoding="utf-8")
@@ -273,6 +305,8 @@ def collect_one(config: str, source: dict) -> dict:
         target = dest / rel
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(build / rel, target)
+    language_files, languages = collect_languages(ROOT, dest, build / LANGUAGE_KEYS)
+    wanted = wanted + language_files
     info = {
         "config": config,
         "fork": source,
@@ -280,6 +314,7 @@ def collect_one(config: str, source: dict) -> dict:
         "chip_revision": revisions(dest / "build/firmware.ota.bin", config),
         "packages": sum(1 for rel in wanted if rel.endswith(".ipk")),
         "verified": verified(build / VERIFY),
+        "languages": languages,
         "files": {rel: {"size": (dest / rel).stat().st_size,
                         "sha256": hashlib.sha256((dest / rel).read_bytes()).hexdigest()} for rel in wanted},
     }

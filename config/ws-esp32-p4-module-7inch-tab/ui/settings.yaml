@@ -17363,10 +17363,12 @@ script:
               std::string state;
               if (id(ui_language).is_busy()) {
                 state = runtime_language::tr("Loading...");
-              } else if (id(ui_language).get_error()[0] != '\0') {
+              } else if (id(ui_language).get_error()[0] != '\0' && !id(ui_language).not_kept()) {
                 state = std::string(runtime_language::tr("Not loaded")) + ": " + id(ui_language).get_error();
               } else if (!loaded.empty()) {
                 state = std::string(runtime_language::tr("Loaded")) + ": " + loaded;
+                if (id(ui_language).not_kept())
+                  state += std::string(", ") + runtime_language::tr("not kept for the next start") + ": " + id(ui_language).get_error();
               } else {
                 state = runtime_language::tr("English (built in)");
               }

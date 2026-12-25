@@ -521,13 +521,12 @@ text:
     icon: mdi:folder-outline
     entity_category: config
     mode: text
-    optimistic: true
-    restore_value: true
-    initial_value: ""
     max_length: 120
+    set_action:
+      - runtime_language.set_directory:
+          directory: !lambda return x;
     on_value:
       - lambda: |-
-          id(ui_language).set_directory(x);
           id(ui_language).list_fetch();
           if (id(ui_ready) && !id(lvgl_ui).is_paused() && id(settings_page)->is_showing() &&
               (id(settings_section) == 5 || id(settings_section) == 23))

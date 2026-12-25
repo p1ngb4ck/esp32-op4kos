@@ -1,0 +1,41 @@
+font:
+  - file: "gfonts://Geologica@medium"
+    id: font_greek_12
+    size: 12
+    bpp: 4
+    # GF_Greek_Core without what the text fonts have (GF_Latin_Core)
+    glyphs: &greek_glyphs
+      - "\u0374\u0375\u037E\u0384\u0385\u0386\u0387\u0388\u0389\u038A\u038C\u038E\u038F\u0390"
+      - "ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ\u03AA\u03AB"
+      - "\u03AC\u03AD\u03AE\u03AF\u03B0αβγδεζηθικλμνξοπρςστυφχψω\u03CA\u03CB\u03CC\u03CD\u03CE"
+      - "\u03CF\u03D7"
+  - file: "gfonts://Geologica@medium"
+    id: font_greek_14
+    size: 14
+    bpp: 4
+    glyphs: *greek_glyphs
+  - file: "gfonts://Geologica@medium"
+    id: font_greek_16
+    size: 16
+    bpp: 4
+    glyphs: *greek_glyphs
+  - file: "gfonts://Geologica@medium"
+    id: font_greek_18
+    size: 18
+    bpp: 4
+    glyphs: *greek_glyphs
+  - file: "gfonts://Geologica@medium"
+    id: font_greek_20
+    size: 20
+    bpp: 4
+    glyphs: *greek_glyphs
+
+esphome:
+  on_boot:
+    - priority: -100
+      then:
+        - font.fallback.add: {font: font_greek_12, behind: font_text_12}
+        - font.fallback.add: {font: font_greek_14, behind: font_text_14}
+        - font.fallback.add: {font: font_greek_16, behind: font_text_16}
+        - font.fallback.add: {font: font_greek_18, behind: font_text_18}
+        - font.fallback.add: {font: font_greek_20, behind: font_text_20}

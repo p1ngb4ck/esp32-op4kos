@@ -1,0 +1,20 @@
+font:
+  - file: &cjk_file
+      type: web
+      url: https://raw.githubusercontent.com/lvgl/lvgl/v9.6.0/scripts/generators/built_in_font/SourceHanSansSC-Normal.otf
+    id: font_cjk_14
+    size: 14
+    bpp: 4
+    glyphs: !include font_characters/cjk.yaml
+  - file: *cjk_file
+    id: font_cjk_16
+    size: 16
+    bpp: 4
+    glyphs: !include font_characters/cjk.yaml
+
+esphome:
+  on_boot:
+    - priority: -100
+      then:
+        - font.fallback.add: {font: font_cjk_14, behind: [font_text_12, font_text_14]}
+        - font.fallback.add: {font: font_cjk_16, behind: [font_text_16, font_text_18, font_text_20]}

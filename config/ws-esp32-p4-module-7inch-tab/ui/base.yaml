@@ -4882,13 +4882,15 @@ script:
                 id(ui_config_save)->execute();
             }
             id(language_file).publish_state(id(ui_language).get_path());
+            if (id(lang_dir).state != id(ui_language).get_directory())
+              id(lang_dir).publish_state(id(ui_language).get_directory());
             if (id(ui_ready) && !id(lvgl_ui).is_paused() && id(settings_page)->is_showing() &&
                 (id(settings_section) == 23 || id(settings_section) == 28))
               id(settings_fill)->execute(true);
           });
           id(language_file).publish_state(id(ui_language).get_path());
           id(ui_language).hold_saved();
-          id(ui_language).set_directory(id(lang_dir).state);
+          id(lang_dir).publish_state(id(ui_language).get_directory());
           id(mouse_pointer)->set_cursor_look(id(mouse_cursor_style).active_index().value_or(0),
                                              id(mouse_cursor_size).active_index().value_or(1));
           id(mouse_pointer)->add_on_button_callback([](uint8_t button, bool down) {

@@ -14,15 +14,18 @@ separated, default `rev3,rev1,rev0`) or with `gh workflow run max-builds.yml -f 
 | esp32-p4-max-rev0 | below v1.0 | engineering sample, flash 40 MHz, min revision 0.0, PSRAM 200 MHz, no HW ECDSA verify |
 
 `config/.esp32-p4-max.yaml` is the one config; the three `config/esp32-p4-max-revN.yaml` hold only the values that
-differ and include it.
+differ and include it. `languages/` beside it: the panel's language files, collected into every build (a changed
+translation does not open a new round).
 
 Per folder (the build folder layout the flasher reads):
 - `build/firmware.factory.bin` (serial flash at 0x0), `build/firmware.ota.bin` (OTA / app partition)
 - `build/partition_table/partition-table.bin`
 - `build/packages/*.ipk` (the packages of this build), `install_order.json`, `packages.tree`
 - `component_libs/manifest.json`
+- `languages/`: `languages.json` and the panel's language files
 - `build-info.json`: ESPHome fork commit, round (fork commit and config state: the builds that belong together), chip
-  revision range of the image, size and SHA-256 of every file
+  revision range of the image, the languages with the number of texts missing in this build, size and SHA-256 of every
+  file
 
 `BUILDS.json`: the fork commit and time of the last run; per build its packages, chip revision and the fork commit it
 was built from (a run of only some builds keeps the others from their last run).

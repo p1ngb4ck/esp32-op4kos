@@ -1,0 +1,43 @@
+font:
+  - file: &cyrillic_file
+      type: web
+      url: https://raw.githubusercontent.com/lvgl/lvgl/v9.6.0/scripts/generators/built_in_font/Montserrat-Medium.ttf
+    id: font_cyrillic_12
+    size: 12
+    bpp: 4
+    # GF_Cyrillic_Core without what the text fonts have (GF_Latin_Core)
+    glyphs: &cyrillic_glyphs
+      - "\u02BCЁЂЄІЇЈЉЊЋЎЏ"
+      - "АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ"
+      - "абвгдежзийклмнопрстуфхцчшщъыьэюя"
+      - "ёђєіїјљњћўџҐґҒғҖҗҚқҢңҮүҰұҲҳҶҷҺһӘәӢӣӨөӮӯ№"
+  - file: *cyrillic_file
+    id: font_cyrillic_14
+    size: 14
+    bpp: 4
+    glyphs: *cyrillic_glyphs
+  - file: *cyrillic_file
+    id: font_cyrillic_16
+    size: 16
+    bpp: 4
+    glyphs: *cyrillic_glyphs
+  - file: *cyrillic_file
+    id: font_cyrillic_18
+    size: 18
+    bpp: 4
+    glyphs: *cyrillic_glyphs
+  - file: *cyrillic_file
+    id: font_cyrillic_20
+    size: 20
+    bpp: 4
+    glyphs: *cyrillic_glyphs
+
+esphome:
+  on_boot:
+    - priority: -100
+      then:
+        - font.fallback.add: {font: font_cyrillic_12, behind: font_text_12}
+        - font.fallback.add: {font: font_cyrillic_14, behind: font_text_14}
+        - font.fallback.add: {font: font_cyrillic_16, behind: font_text_16}
+        - font.fallback.add: {font: font_cyrillic_18, behind: font_text_18}
+        - font.fallback.add: {font: font_cyrillic_20, behind: font_text_20}
