@@ -2301,6 +2301,15 @@ lvgl:
         - package_manager.call:
             name: gamepad_page
             all: true
+        - delay: 0ms
+        - if:
+            condition:
+              not:
+                - lvgl.is_paused:
+            then:
+              - script.execute:
+                  id: settings_fill
+                  force: true
       widgets:
         - obj:
             id: settings_nav
@@ -16813,7 +16822,8 @@ script:
               ext_page_shown = ext_page_shown || 24 + i == section;
             }
           }
-          lv_obj_set_hidden(id(settings_body), ext_page_shown);
+          const bool own_page_shown = (section >= 13 && section <= 16) || section == 18;
+          lv_obj_set_hidden(id(settings_body), ext_page_shown || own_page_shown);
           lv_obj_t *const nav[] = {id(set_nav_outputs), id(set_nav_bluetooth), id(set_nav_display), id(set_nav_theme),
                                    id(set_nav_storage), id(set_nav_folders), id(set_nav_info), id(set_nav_keys), id(set_nav_idle),
                                    id(set_nav_tests), id(set_nav_spice), id(set_nav_relay), id(set_nav_keyboard),
@@ -16990,6 +17000,17 @@ script:
 
           lv_obj_t *const body = id(settings_body);
           lv_obj_t *const actions = id(settings_actions);
+          static int left_section = -1;
+          static int32_t left_scroll = 0;
+          if (!id(settings_page)->is_showing()) {
+            if (lv_obj_get_child_count(body) != 0) {
+              left_section = section;
+              left_scroll = lv_obj_get_scroll_y(body);
+            }
+            lv_obj_clean(actions);
+            lv_obj_clean(body);
+            return;
+          }
           const uint32_t old_body = lv_obj_get_child_count(body);
           const uint32_t old_actions = lv_obj_get_child_count(actions);
           auto caption = [](lv_obj_t *parent, const std::string &text) {
@@ -17538,6 +17559,9 @@ script:
           }
           id(kit_swap)(actions, old_actions, "", false);
           id(kit_swap)(body, old_body, "", false);
+          if (left_section == section)
+            lv_obj_scroll_to_y(body, left_scroll, LV_ANIM_OFF);
+          left_section = -1;
 
   # ============================================================ Settings > Screen capture ======
   # The page is made once (YAML); cap_show fills it while LVGL draws and the section shows: on its
