@@ -53,7 +53,8 @@ speaker:
     dac_type: external
     sample_rate: 16000             # the full duplex bus's (the microphone's)
     bits_per_sample: 16bit
-    channel: left
+    # Both slots: the codec returns the right one as the echo canceller's reference
+    channel: mono
     audio_dac: es8311_codec
     buffer_duration: 500ms
     i2s_mode: primary
