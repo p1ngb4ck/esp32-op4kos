@@ -1927,6 +1927,12 @@ esphome:
   on_boot:
     - priority: -100
       then:
+        - if:
+            condition:
+              not:
+                package_manager.feature: opus
+            then:
+              - sip_phone.set_opus: false
         - lvgl.widget.embed:
             id: set_nav_phone
             into: set_group_3

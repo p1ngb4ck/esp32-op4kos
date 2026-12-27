@@ -8,11 +8,8 @@ audio_dac:
     use_mclk: True
     dac_reference: true
     mic_gain: 24DB                 # at boot; then the "Microphone gain" select
-    # The DAC volume 0..1 (media volume x the I2S output's volume) spans -40..+6.5 dB. Top: Olli's measurement on
-    # the board (2026-10-19), the loudest level without distortion was about 80 % of the former whole-register
-    # volume (0.8 x 255 = register 204 = +6.5 dB); the -14 dB from the datasheets (NS4150 2.0 W at 1 % THD) was
-    # ~30 % of that, far too quiet. Bottom -40 dB: with -62 dB, 20 % was hardly audible (Olli).
     volume_min_db: -40
+    # Measured on the board: the loudest level without distortion
     volume_max_db: 6.5
 
 i2s_audio:

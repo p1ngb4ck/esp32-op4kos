@@ -2901,6 +2901,10 @@ script:
             return;
           }
           if (kind == 2) {
+            if (!package_feature_("voice_messages")) {
+              lv_label_set_text(id(msg_status), runtime_language::tr("Voice message not possible now"));
+              return;
+            }
             if (id(msg_playing_id) == message) {
               id(msg_voice_stop)->execute();
               return;
@@ -2944,30 +2948,38 @@ script:
           condition:
             lambda: 'return path.size() > 4 && path.compare(path.size() - 4, 4, ".ogg") == 0;'
           then:
-            - lambda: |-
-                static bool hooked = false;
-                if (!hooked && id(call_player) != nullptr) {
-                  hooked = true;
-                  id(call_player)->add_on_state_callback([](media_player::MediaPlayerState state) {
-                    if (id(msg_playing_id) == 0)
-                      return;
-                    if (state == media_player::MEDIA_PLAYER_STATE_PLAYING || state == media_player::MEDIA_PLAYER_STATE_ANNOUNCING) {
-                      id(msg_play_started) = true;
-                      return;
-                    }
-                    if (!id(msg_play_started))
-                      return;
-                    id(msg_playing_id) = 0;
-                    id(msg_play_started) = false;
-                    App.scheduler.set_timeout(id(lvgl_ui), "msg_voice_end", 0, []() { id(msg_conv_fill)->execute(); });
-                  });
-                }
-                id(msg_playing_id) = id(msg_voice_pending);
-                id(msg_play_started) = false;
-            - lambda: |-
-                if (id(call_player) != nullptr)
-                  id(call_player)->make_call().set_media_url("file://" + path).perform();
-            - script.execute: msg_conv_fill
+            - if:
+                condition:
+                  package_manager.feature: voice_messages
+                then:
+                  - lambda: |-
+                      static bool hooked = false;
+                      if (!hooked && id(call_player) != nullptr) {
+                        hooked = true;
+                        id(call_player)->add_on_state_callback([](media_player::MediaPlayerState state) {
+                          if (id(msg_playing_id) == 0)
+                            return;
+                          if (state == media_player::MEDIA_PLAYER_STATE_PLAYING || state == media_player::MEDIA_PLAYER_STATE_ANNOUNCING) {
+                            id(msg_play_started) = true;
+                            return;
+                          }
+                          if (!id(msg_play_started))
+                            return;
+                          id(msg_playing_id) = 0;
+                          id(msg_play_started) = false;
+                          App.scheduler.set_timeout(id(lvgl_ui), "msg_voice_end", 0, []() { id(msg_conv_fill)->execute(); });
+                        });
+                      }
+                      id(msg_playing_id) = id(msg_voice_pending);
+                      id(msg_play_started) = false;
+                  - lambda: |-
+                      if (id(call_player) != nullptr)
+                        id(call_player)->make_call().set_media_url("file://" + path).perform();
+                  - script.execute: msg_conv_fill
+                else:
+                  - script.execute:
+                      id: fm_open_file
+                      path: !lambda return path;
           else:
             - lambda: 'id(fm_open_file)->execute(path);'
   - id: msg_voice_stop
@@ -3620,6 +3632,12 @@ esphome:
                 App.scheduler.set_timeout(id(lvgl_ui), "msg_cam_usb", 0, []() { id(msg_cam_close)->execute(); });
               });
             }
+        - if:
+            condition:
+              not:
+                package_manager.feature: voice_messages
+            then:
+              - lvgl.widget.hide: msg_voice_button
         - lvgl.widget.embed:
             id: set_nav_messenger
             into: set_group_3

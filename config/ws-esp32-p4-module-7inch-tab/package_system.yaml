@@ -22,6 +22,18 @@ package_manager:
           title: Opus calls
           default: true
           depends: [codec_opus]
+        wav:
+          title: WAV files
+          default: true
+          depends: [codec_wav]
+        flac:
+          title: FLAC
+          default: true
+          depends: [codec_flac]
+        mp3:
+          title: MP3
+          default: true
+          depends: [codec_mp3]
     csi_camera:
       file: ws-esp32-p4-module-7inch-tab/packages/csi_camera.yaml
       start: driver
@@ -233,6 +245,7 @@ package_manager:
         video_call:
           title: Video calls
           default: true
+          depends: [call_audio, codec_opus]
           requires: [camera]
         audio_call:
           title: Audio calls
@@ -242,6 +255,18 @@ package_manager:
           title: Voice messages
           default: true
           depends: [call_audio, codec_opus]
+        wav:
+          title: WAV files
+          default: true
+          depends: [codec_wav]
+        flac:
+          title: FLAC
+          default: true
+          depends: [codec_flac]
+        mp3:
+          title: MP3
+          default: true
+          depends: [codec_mp3]
         remote:
           title: Home Assistant (remote commands, WhatsApp)
           default: true
