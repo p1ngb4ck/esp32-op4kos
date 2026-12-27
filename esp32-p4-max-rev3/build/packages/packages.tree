@@ -295,8 +295,6 @@ comp_network_services
 comp_speaker	lib_src
 comp_hmac_sha256	
 video_player	comp_avi,comp_media_player_queue,lvgl
-comp_audio_codec_opus	
-codec_opus	comp_audio_codec_opus
 comp_debug	lib_src
 comp_ethernet	lib_esp_netif
 comp_ftp_client	comp_network_shares,comp_cert_store
@@ -327,6 +325,9 @@ codec_flac	comp_audio_codec_flac
 lib_micro_mp3	
 comp_audio_codec_mp3	lib_micro_mp3
 codec_mp3	comp_audio_codec_mp3
+lib_micro_opus	
+comp_audio_codec_opus	lib_micro_opus
+codec_opus	comp_audio_codec_opus
 lib_micro_wav	
 comp_audio_codec_wav	lib_micro_wav
 codec_wav	comp_audio_codec_wav
@@ -411,7 +412,7 @@ file_manager	ui
 flash_programmer	ui
 ir_remotes	comp_ir_remotes,comp_script,irtoy,lib_lvgl;ui
 lights	ui;light_mono,light_rgb,light_rgbw,light_ws2812
-sip_phone	comp_sip_phone,call_audio,ui;codec_opus
+sip_phone	comp_sip_phone,call_audio,ui;codec_opus,codec_wav,codec_flac,codec_mp3
 bluetooth	comp_ble_broadcast,comp_ble_client_hid,comp_bt_hid,comp_bt_offload,comp_script,esp32_hosted;ui,keyboard_layouts
 bluetooth_ui	bluetooth,ui
 usb_bluetooth	comp_usb_bluetooth,usb_host,bluetooth
@@ -452,7 +453,7 @@ camera	ui;csi_gc2053|csi_gc2145|csi_gc2607|csi_gc4053|csi_lt6911|csi_mira220|csi
 dashboard	stream_receiver,ui,relay
 log_viewer	ui;relay
 media	comp_media_player_controls,comp_media_player_extended_api,comp_resampler,comp_speaker,audio,ui;display_dsi,codec_wav,codec_flac,codec_mp3,codec_opus,video_player,stream_receiver,relay
-messenger	comp_messenger,ui;csi_gc2053|csi_gc2145|csi_gc2607|csi_gc4053|csi_lt6911|csi_mira220|csi_mit245|csi_os02n10|csi_os04c10|csi_ov02c10|csi_ov2710|csi_ov5640|csi_ov5645|csi_ov5647|csi_ov9281|csi_sc035hgs|csi_sc121at|csi_sc132gs|csi_sc1346|csi_sc202cs|csi_sc2331|csi_sc2336|csi_sc2337p|csi_sti2250|csi_tc358743|usb_uvc,csi_camera|usb_uvc,call_audio,codec_opus,ha_api
+messenger	comp_messenger,ui;csi_gc2053|csi_gc2145|csi_gc2607|csi_gc4053|csi_lt6911|csi_mira220|csi_mit245|csi_os02n10|csi_os04c10|csi_ov02c10|csi_ov2710|csi_ov5640|csi_ov5645|csi_ov5647|csi_ov9281|csi_sc035hgs|csi_sc121at|csi_sc132gs|csi_sc1346|csi_sc202cs|csi_sc2331|csi_sc2336|csi_sc2337p|csi_sti2250|csi_tc358743|usb_uvc,csi_camera|usb_uvc,call_audio,codec_opus,codec_wav,codec_flac,codec_mp3,ha_api
 screen_capture	comp_script,capture,lvgl;ui
 timers_ui	voice,ui
 network_shares	comp_network_shares;network_shares_ui
