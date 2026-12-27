@@ -1,12 +1,11 @@
 {
  "order": [
   "audio",
-  "cert_store_ui",
-  "network_services",
-  "network_services_ui",
-  "api_core",
-  "relay",
-  "capture",
+  "call_audio",
+  "codec_flac",
+  "codec_mp3",
+  "codec_opus",
+  "codec_wav",
   "csi_camera",
   "csi_gc2053",
   "csi_gc2145",
@@ -33,24 +32,25 @@
   "csi_sc2337p",
   "csi_sti2250",
   "csi_tc358743",
+  "cert_store_ui",
+  "network_services",
+  "network_services_ui",
+  "api_core",
+  "ha_api",
   "usb_uvc",
+  "messenger",
+  "relay",
+  "capture",
   "rtsp_server",
   "camera",
-  "call_audio",
-  "codec_opus",
-  "ha_api",
-  "messenger",
+  "video_player",
+  "stream_receiver",
+  "media",
   "keyboard_layouts",
   "bluetooth",
   "spice",
   "vnc",
   "remote_desktop",
-  "codec_flac",
-  "codec_mp3",
-  "codec_wav",
-  "video_player",
-  "stream_receiver",
-  "media",
   "bluetooth_ui",
   "bt_audio",
   "usb_hid",
@@ -71,6 +71,7 @@
   "emulator",
   "emulator_ui",
   "web_publishing",
+  "sip_phone",
   "web_file_browser",
   "webdav",
   "log_viewer",
@@ -80,7 +81,6 @@
   "comp_wifi_info",
   "comp_wifi_signal",
   "ir_remotes",
-  "sip_phone",
   "usb_audio",
   "network_shares",
   "network_shares_ui",
@@ -388,7 +388,9 @@
   "lib_lvgl",
   "lib_lvgl_env",
   "lib_lwip",
+  "lib_micro_flac",
   "lib_micro_mp3",
+  "lib_micro_opus",
   "lib_micro_wav",
   "lib_mqtt",
   "lib_multipart_parser",
@@ -410,7 +412,10 @@
    "ui"
   ],
   "sip_phone": [
-   "opus"
+   "opus",
+   "wav",
+   "flac",
+   "mp3"
   ],
   "csi_camera": [
    "lvgl"
@@ -429,6 +434,9 @@
    "video_call",
    "audio_call",
    "voice_messages",
+   "wav",
+   "flac",
+   "mp3",
    "remote"
   ],
   "relay": [
@@ -689,6 +697,10 @@
    "lib_lvgl_env"
   ],
   "lib_lvgl_env": [],
+  "lib_micro_opus": [],
+  "lib_micro_wav": [],
+  "lib_micro_flac": [],
+  "lib_micro_mp3": [],
   "lib_esp_video": [
    "lib_esp_cam_sensor",
    "lib_esp_driver_cam",
@@ -717,8 +729,6 @@
   "lib_esp_tflite_micro": [
    "lib_esp_nn"
   ],
-  "lib_micro_wav": [],
-  "lib_micro_mp3": [],
   "comp_a2dp_source": [
    "comp_bt_host",
    "comp_microphone"
@@ -738,11 +748,15 @@
    "comp_camera"
   ],
   "comp_audio_adc": [],
-  "comp_audio_codec_flac": [],
+  "comp_audio_codec_flac": [
+   "lib_micro_flac"
+  ],
   "comp_audio_codec_mp3": [
    "lib_micro_mp3"
   ],
-  "comp_audio_codec_opus": [],
+  "comp_audio_codec_opus": [
+   "lib_micro_opus"
+  ],
   "comp_audio_codec_wav": [
    "lib_micro_wav"
   ],
@@ -1173,6 +1187,15 @@
   ],
   "codec_opus": [
    "comp_audio_codec_opus"
+  ],
+  "codec_wav": [
+   "comp_audio_codec_wav"
+  ],
+  "codec_flac": [
+   "comp_audio_codec_flac"
+  ],
+  "codec_mp3": [
+   "comp_audio_codec_mp3"
   ],
   "sip_phone": [
    "call_audio",
@@ -1734,9 +1757,6 @@
    "comp_s3_client",
    "network_shares"
   ],
-  "codec_flac": [
-   "comp_audio_codec_flac"
-  ],
   "voice": [
    "audio",
    "codec_flac",
@@ -1893,12 +1913,6 @@
    "comp_audio_port",
    "usb_bluetooth"
   ],
-  "codec_wav": [
-   "comp_audio_codec_wav"
-  ],
-  "codec_mp3": [
-   "comp_audio_codec_mp3"
-  ],
   "media": [
    "audio",
    "comp_media_player_controls",
@@ -1913,7 +1927,10 @@
    "ui"
   ],
   "sip_phone": [
-   "codec_opus"
+   "codec_flac",
+   "codec_mp3",
+   "codec_opus",
+   "codec_wav"
   ],
   "csi_camera": [
    "lvgl"
@@ -1929,7 +1946,10 @@
   ],
   "messenger": [
    "call_audio",
+   "codec_flac",
+   "codec_mp3",
    "codec_opus",
+   "codec_wav",
    "csi_camera",
    "csi_gc2053",
    "csi_gc2145",
