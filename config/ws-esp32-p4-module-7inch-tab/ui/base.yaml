@@ -372,6 +372,16 @@ lvgl:
       radius: !lambda 'return esphome::lvgl_layout::value("button_radius");'
       text_color: ${ui_on_accent}
       text_font: !lambda 'return esphome::lvgl_layout::font("body");'
+    - id: danger_button_style
+      bg_color: ${ui_danger}
+      bg_opa: cover
+      border_width: 2
+      border_color: ${ui_danger}
+      border_opa: cover
+      shadow_width: 0
+      radius: !lambda 'return esphome::lvgl_layout::value("button_radius");'
+      text_color: ${ui_on_accent}
+      text_font: !lambda 'return esphome::lvgl_layout::font("body");'
     - id: ghost_button_style      # a secondary action next to others: an outline only
       bg_opa: transp
       border_width: 1
@@ -6338,12 +6348,8 @@ script:
           lv_obj_set_pos(id(volume_outputs_card), x, y);
           lv_obj_add_state(id(volume_output), LV_STATE_CHECKED);
 
-  - id: bk_show
   - id: bk_prefs_export_run
   - id: bk_prefs_import_run
-  - id: bk_yaml_export_run
-  - id: bk_yaml_export_raw_run
-  - id: bk_yaml_status_show
   - id: confirm_open
     parameters:
       kind: int
@@ -6589,6 +6595,8 @@ script:
               {id(dim_icon_style), P_TEXT, C_TEXT_DIM}, {id(accent_button_style), P_BG, C_ACCENT},
               {id(accent_button_style), P_BORDER, C_ACCENT}, {id(accent_button_style), P_TEXT, C_ON_ACCENT},
               {id(ghost_button_style), P_BORDER, C_BORDER}, {id(danger_text_style), P_TEXT, C_DANGER},
+              {id(danger_button_style), P_BG, C_DANGER}, {id(danger_button_style), P_BORDER, C_DANGER},
+              {id(danger_button_style), P_TEXT, C_ON_ACCENT},
               {id(focus_style), P_RECOLOR, C_FOCUS},    {id(row_focus_style), P_RECOLOR, C_FOCUS},
               {id(box_style), P_BG, C_LIST_BG},         {id(box_style), P_BORDER, C_BORDER},
               {id(box_style), P_TEXT, C_TEXT},          {id(list_style), P_BG, C_LIST_BG},

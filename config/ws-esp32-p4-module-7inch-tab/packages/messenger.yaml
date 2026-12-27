@@ -173,21 +173,26 @@ messenger:
     - script.execute: tg_call_update
     - if:
         condition:
-          lambda: return state == static_cast<uint8_t>(messenger::CallState::INCOMING);
+          lambda: return id(call_player) != nullptr;
         then:
           - if:
               condition:
-                lambda: return id(call_player) != nullptr;
+                lambda: return state == static_cast<uint8_t>(messenger::CallState::INCOMING);
               then:
                 - if:
                     condition:
-                      not:
-                        text.is_empty: call_ring_file
+                      and:
+                        - not:
+                            text.is_empty: call_ring_file
+                        - not:
+                            microphone.is_capturing: voip_mic
                     then:
                       - media_player.play_text:
                           id: call_player
                           text: call_ring_file
                           announcement: true
+              else:
+                - media_player.stop: {id: call_player, announcement: true}
     - if:
         condition:
           lambda: |-

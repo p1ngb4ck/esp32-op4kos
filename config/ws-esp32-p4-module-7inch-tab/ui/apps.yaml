@@ -901,17 +901,6 @@ script:
   # A question or a notice above everything; yes runs confirm_yes for kind (0 a notice: OK only,
   # 1 forget device target, 2 restart, 3 forget SPICE connection target, 4 forget WiFi network target;
   # FileManager (fm_confirmed): 5 delete, 6 format, 7 unmount, 8 raw erase, 9 raw write, 10 replace).
-  - id: !extend bk_show
-    then:
-      - delay: 0ms
-      - if:
-          condition:
-            not:
-              - lvgl.is_paused:
-          then:
-            - lvgl.textarea.update:
-                id: bk_yaml_path
-                text: !lambda 'return id(yaml_export_path).state;'
   - id: !extend bk_prefs_export_run
     then:
       - delay: 0ms
@@ -969,51 +958,6 @@ script:
                       text:
                         format: "Import failed: %s"
                         args: ['path.c_str()']
-  - id: !extend bk_yaml_export_run
-    then:
-      - delay: 0ms
-      - text.set:
-          id: yaml_export_path
-          value: !lambda 'return std::string(lv_textarea_get_text(id(bk_yaml_path)));'
-      - store_yaml.export_to_storage:
-          path: !lambda 'return std::string(lv_textarea_get_text(id(bk_yaml_path)));'
-          on_done:
-            - script.execute:
-                id: bk_yaml_status_show
-                text: !lambda 'return "Exported to " + path;'
-          on_error:
-            - script.execute:
-                id: bk_yaml_status_show
-                text: !lambda 'return "Export failed: " + path;'
-  - id: !extend bk_yaml_export_raw_run
-    then:
-      - delay: 0ms
-      - text.set:
-          id: yaml_export_path
-          value: !lambda 'return std::string(lv_textarea_get_text(id(bk_yaml_path)));'
-      - store_yaml.export_to_storage:
-          path: !lambda 'return std::string(lv_textarea_get_text(id(bk_yaml_path))) + "/backup.ehy1.zst";'
-          raw: true
-          on_done:
-            - script.execute:
-                id: bk_yaml_status_show
-                text: !lambda 'return "Exported to " + path;'
-          on_error:
-            - script.execute:
-                id: bk_yaml_status_show
-                text: !lambda 'return "Export failed: " + path;'
-  - id: !extend bk_yaml_status_show
-    parameters:
-      text: string
-    then:
-      - if:
-          condition:
-            not:
-              - lvgl.is_paused:
-          then:
-            - lvgl.label.update:
-                id: bk_yaml_status
-                text: !lambda 'return text;'
   # ====================================================================== SPICE ======
   # The fields of the Desktop page and the SPICE popups (spice_kb_show which): 0 password popup,
   # 1..3 edit popup name, host, port, 4..7 Desktop host, port, password, name.

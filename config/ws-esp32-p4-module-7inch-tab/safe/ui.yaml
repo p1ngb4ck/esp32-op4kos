@@ -859,14 +859,6 @@ script:
           const std::string title = id(safe_bak_root).empty() ? std::string(runtime_language::tr("No storage mounted"))
                                                                : runtime_language::tr("Backups on ") + id(safe_bak_root);
           lv_label_set_text(id(safe_bak_title), title.c_str());
-          const size_t own = store_yaml::global_store_yaml != nullptr ? store_yaml::global_store_yaml->get_size() : 0;
-          if (own == 0) {
-            lv_label_set_text(id(safe_bak_yaml), "The firmware embeds no YAML");
-          } else {
-            const std::string text = "YAML embedded: " + storage::browse::size_text(own);
-            lv_label_set_text(id(safe_bak_yaml), text.c_str());
-          }
-          lv_obj_set_state(id(safe_bak_yaml_btn), LV_STATE_DISABLED, own == 0 || id(safe_bak_root).empty());
           lv_obj_set_state(id(safe_bak_save_btn), LV_STATE_DISABLED, id(safe_bak_root).empty());
           if (id(safe_bak_root).empty() || !storage::browse::ensure_memory() ||
               !storage::browse::list(storage::browse::join(id(safe_bak_root), "backup"), 0,
@@ -900,18 +892,16 @@ script:
             if (entry == nullptr)
               continue;
             const bool save = !entry->is_dir && storage::browse::extension_of(entry->name) == ".save";
-            const bool yaml = entry->is_dir && strncmp(entry->name, "main-", 5) == 0;
-            if (!save && !yaml)
+            if (!save)
               continue;
             if (found++ < first || paths.size() >= 8)
               continue;
             const size_t row = paths.size();
-            const std::string name = yaml ? std::string(LV_SYMBOL_DIRECTORY "  ") + entry->name : std::string(entry->name);
-            lv_label_set_text(names[row], name.c_str());
-            lv_label_set_text(sizes[row], yaml ? "" : storage::browse::size_text(entry->size).c_str());
+            lv_label_set_text(names[row], entry->name);
+            lv_label_set_text(sizes[row], storage::browse::size_text(entry->size).c_str());
             lv_label_set_text(dates[row], storage::browse::date_text(entry->mtime).c_str());
             lv_obj_set_state(rows[row], LV_STATE_CHECKED, static_cast<int>(row) == id(safe_bak_sel));
-            paths.push_back((save ? "s" : "y") + storage::browse::join(folder, entry->name));
+            paths.push_back("s" + storage::browse::join(folder, entry->name));
           }
           for (size_t i = 0; i < 8; i++)
             lv_obj_set_hidden(rows[i], i >= paths.size());
@@ -943,7 +933,7 @@ script:
           } else if (code == 201) {
             id(safe_bak_page)++;
             id(safe_bak_sel) = -1;
-          } else if (code == 300 || code == 301) {
+          } else if (code == 300) {
             const std::string folder = storage::browse::join(id(safe_bak_root), "backup");
             storage::browse::make_dir(id(safe_bak_root), "backup", [](storage::StorageError) {});
             auto now = id(sntp_time).now();
@@ -952,15 +942,10 @@ script:
               now.strftime(stamp, sizeof(stamp), "%Y%m%d-%H%M%S");
             else
               snprintf(stamp, sizeof(stamp), "boot-%u", static_cast<unsigned>(millis() / 1000));
-            const char *prefix = code == 300 ? "settings-" : "main-";
-            id(safe_bak_path) = storage::browse::join(folder, (prefix + std::string(stamp) + (code == 300 ? ".save" : "")).c_str());
-            const char *doing = code == 300 ? runtime_language::tr("Backing up the settings to ") : runtime_language::tr("Exporting the YAML to ");
-            lv_label_set_text(id(safe_bak_status), (doing + id(safe_bak_path)).c_str());
+            id(safe_bak_path) = storage::browse::join(folder, ("settings-" + std::string(stamp) + ".save").c_str());
+            lv_label_set_text(id(safe_bak_status), (runtime_language::tr("Backing up the settings to ") + id(safe_bak_path)).c_str());
             id(safe_bak_sel) = -1;
-            if (code == 300)
-              id(safe_bak_save)->execute();
-            else
-              id(safe_bak_export)->execute();
+            id(safe_bak_save)->execute();
             return;
           } else if (code == 302 && id(safe_bak_sel) >= 0 && id(safe_bak_sel) < static_cast<int>(id(safe_bak_rows).size()) &&
                      id(safe_bak_rows)[id(safe_bak_sel)][0] == 's') {
@@ -981,13 +966,6 @@ script:
     then:
       - delay: 0ms
       - preferences.export:
-          path: !lambda 'return id(safe_bak_path);'
-      - script.execute: safe_bak_show
-
-  - id: safe_bak_export
-    then:
-      - delay: 0ms
-      - store_yaml.export_to_storage:
           path: !lambda 'return id(safe_bak_path);'
       - script.execute: safe_bak_show
 
@@ -5660,20 +5638,6 @@ lvgl:
                               align: center
                               text_font: font_text_14
                               text: "Back up settings"
-                    - button:
-                        id: safe_bak_yaml_btn
-                        styles: safe_flat
-                        width: 100%
-                        height: 40
-                        on_click:
-                          - script.execute:
-                              id: safe_bak_click
-                              code: 301
-                        widgets:
-                          - label:
-                              align: center
-                              text_font: font_text_14
-                              text: "Export YAML"
               - obj:
                   styles: safe_card
                   flex_grow: 1
@@ -5688,11 +5652,6 @@ lvgl:
                         id: safe_bak_title
                         text_font: font_text_18
                         text_color: 0xFFFFFF
-                        text: ""
-                    - label:
-                        id: safe_bak_yaml
-                        styles: safe_dim
-                        text_font: font_text_12
                         text: ""
                     - button:
                         id: safe_bak_row_0
@@ -5973,7 +5932,7 @@ lvgl:
                         flex_grow: 1
                         long_mode: wrap
                         text_font: font_text_12
-                        text: "Restore: only .save files; asks once, imports, restarts into the main firmware. The YAML exports write each system's files decompressed."
+                        text: "Restore: only .save files; asks once, imports, restarts into the main firmware."
                     - obj:
                         width: 100%
                         height: 44

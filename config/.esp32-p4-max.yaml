@@ -339,8 +339,8 @@ safe_mode:
         number: 0
   storage: rtc
   num_attempts: 3
-  core_components: [improv_serial, store_yaml]
-  core_ids: [i2c_bus_a, sntp_time, yaml_export_path, safe_main_http, safe_main_path, safe_main_storage, safe_main_url, log_tcp]
+  core_components: [improv_serial]
+  core_ids: [i2c_bus_a, sntp_time, safe_main_http, safe_main_path, safe_main_storage, safe_main_url, log_tcp]
   keep_components: [sd_storage, binary_storage, web_server, package_manager]
   keep_ids: [sntp_time, i2c_bus_a]
   includes: [ws-esp32-p4-module-7inch-tab/safe/flash.yaml, ws-esp32-p4-module-7inch-tab/safe/recovery.yaml]
@@ -394,9 +394,6 @@ button:
   - platform: restart
     name: "Restart"
           
-store_yaml:
-  allow_unencrypted: true
-
 
 binary_storage:
   - type: spi_flash
@@ -446,18 +443,6 @@ globals:
   - id: safe_api_error
     type: const char *
     initial_value: 'nullptr'
-
-text:
-  - platform: template
-    id: yaml_export_path
-    name: "YAML Export Path"
-    icon: mdi:folder-outline
-    mode: text
-    optimistic: true
-    restore_value: true
-    initial_value: /data/config
-    min_length: 2
-    max_length: 128
 
 
 i2c:
