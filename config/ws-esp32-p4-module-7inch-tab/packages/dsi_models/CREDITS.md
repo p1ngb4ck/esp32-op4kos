@@ -2,8 +2,8 @@
 
 ## ESP32-P4-DSI-Support-Hub (embenix)
 
-The display packages `luckfox_5inch_tscreen`, `buydisplay_er_tft050_10`, `buydisplay_er_tftv050a3_1`,
-`elecrow_dsi05379i`, `rpi_5inch_v2`, `rpi_7inch_v2` and `amelin_aml070jgi50_07403l` (and their touch packages in
+The display packages `lf_5inch_tscreen`, `bd_er_tft050_10`, `bd_er_tftv050a3_1`,
+`elecrow_dsi05379i`, `rpi_5inch_v2`, `rpi_7inch_v2` and `aml070jgi50` (and their touch packages in
 `../touch_models/`) are made from ESP32-P4-DSI-Support-Hub by Yasir K. Qureshi:
 https://github.com/embenix/ESP32-P4-DSI-Support-Hub (the Elecrow 5" panel file there was contributed by Nobby, the
 BuyDisplay ER-TFTV050A3-1 file by akares). The Amelin values are those of Espressif's esp_lcd_ek79007 (Apache-2.0).
