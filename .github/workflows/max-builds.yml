@@ -14,9 +14,12 @@ concurrency:
 
 permissions:
   contents: write
+  id-token: write
+  attestations: write
 
 jobs:
   build:
+    if: github.repository == 'p1ngb4ck/esp32-op4kos'
     runs-on: [self-hosted, p4-builds]
     timeout-minutes: 600
     env:
@@ -39,6 +42,12 @@ jobs:
 
       - name: Copy firmware and packages
         run: python3 scripts/build.py collect "$BUILDS"
+
+      - name: Sign the files of this run
+        uses: actions/attest@v4
+        with:
+          subject-checksums: ${{ runner.temp }}/signed-files.sha256
+          show-summary: false
 
       - name: Commit and push
         run: |

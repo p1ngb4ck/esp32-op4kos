@@ -469,18 +469,100 @@ lvgl:
                   long_mode: wrap
                   text_align: center
                   text: ""
-              - qrcode:
-                  id: msg_qr
-                  size: 200
-                  hidden: true
-              - label:
-                  id: msg_qr_hint
-                  styles: caption_style
+              - obj:
+                  styles: plain_style
                   width: 100%
-                  long_mode: wrap
-                  text_align: center
-                  hidden: true
-                  text: "On your phone: Telegram > Settings > Devices > Link Desktop Device, then scan this code. This panel gets its own session of the account."
+                  height: size_content
+                  scrollable: false
+                  layout:
+                    type: flex
+                    flex_flow: row_wrap
+                    flex_align_main: center
+                    flex_align_cross: center
+                    pad_row: 16
+                    pad_column: 24
+                  widgets:
+                    - obj:
+                        id: msg_qr_box
+                        styles: plain_style
+                        width: 300
+                        height: size_content
+                        scrollable: false
+                        hidden: true
+                        layout:
+                          type: flex
+                          flex_flow: column
+                          flex_align_cross: center
+                          pad_row: 10
+                        widgets:
+                          - qrcode:
+                              id: msg_qr
+                              size: 200
+                          - label:
+                              styles: caption_style
+                              width: 100%
+                              long_mode: wrap
+                              text_align: center
+                              text: "On your phone: Telegram > Settings > Devices > Link Desktop Device, then scan this code. This panel gets its own session of the account."
+                    - obj:
+                        id: msg_api_box
+                        styles: plain_style
+                        width: 360
+                        height: size_content
+                        scrollable: false
+                        hidden: true
+                        layout:
+                          type: flex
+                          flex_flow: column
+                          flex_align_cross: center
+                          pad_row: 10
+                        widgets:
+                          - label:
+                              styles: caption_style
+                              width: 100%
+                              long_mode: wrap
+                              text_align: center
+                              text: "Optional: API ID and hash of your own app from my.telegram.org > API development tools"
+                          - textarea:
+                              id: msg_api_id
+                              styles: button_style
+                              width: 100%
+                              height: 48
+                              pad_top: 12
+                              one_line: true
+                              max_length: 10
+                              accepted_chars: "0123456789"
+                              placeholder_text: "API ID"
+                              text: ""
+                              on_click:
+                                - script.execute:
+                                    id: msg_acc_kb
+                                    which: 1
+                          - textarea:
+                              id: msg_api_hash
+                              styles: button_style
+                              width: 100%
+                              height: 48
+                              pad_top: 12
+                              one_line: true
+                              max_length: 32
+                              accepted_chars: "0123456789abcdef"
+                              placeholder_text: "API hash"
+                              text: ""
+                              on_click:
+                                - script.execute:
+                                    id: msg_acc_kb
+                                    which: 2
+                          - button:
+                              styles: [button_style, accent_button_style]
+                              width: 200
+                              height: 48
+                              on_click:
+                                - script.execute: msg_api_save
+                              widgets:
+                                - label:
+                                    align: center
+                                    text: "Save"
               - obj:
                   id: msg_pw_box
                   styles: plain_style
@@ -525,65 +607,6 @@ lvgl:
                           - label:
                               align: center
                               text: "Log in"
-              - obj:
-                  id: msg_api_box
-                  styles: plain_style
-                  width: 100%
-                  height: size_content
-                  scrollable: false
-                  hidden: true
-                  layout:
-                    type: flex
-                    flex_flow: column
-                    flex_align_cross: center
-                    pad_row: 10
-                  widgets:
-                    - label:
-                        styles: caption_style
-                        width: 100%
-                        long_mode: wrap
-                        text_align: center
-                        text: "The app's API ID and hash from my.telegram.org > API development tools (once per panel)"
-                    - textarea:
-                        id: msg_api_id
-                        styles: button_style
-                        width: 360
-                        height: 48
-                        pad_top: 12
-                        one_line: true
-                        max_length: 10
-                        accepted_chars: "0123456789"
-                        placeholder_text: "API ID"
-                        text: ""
-                        on_click:
-                          - script.execute:
-                              id: msg_acc_kb
-                              which: 1
-                    - textarea:
-                        id: msg_api_hash
-                        styles: button_style
-                        width: 360
-                        height: 48
-                        pad_top: 12
-                        one_line: true
-                        max_length: 32
-                        accepted_chars: "0123456789abcdef"
-                        placeholder_text: "API hash"
-                        text: ""
-                        on_click:
-                          - script.execute:
-                              id: msg_acc_kb
-                              which: 2
-                    - button:
-                        styles: [button_style, accent_button_style]
-                        width: 200
-                        height: 48
-                        on_click:
-                          - script.execute: msg_api_save
-                        widgets:
-                          - label:
-                              align: center
-                              text: "Save"
               - obj:
                   id: msg_logged_box
                   styles: plain_style
@@ -2106,9 +2129,11 @@ script:
             if (!id(msg).is_account(messenger::Channel::TELEGRAM)) {
               status = runtime_language::tr("Telegram on this panel is not set to its own account (transport: account)");
             } else {
-              switch (id(tg).state()) {
+              const auto state = id(tg).state();
+              api = id(tg).user_id() == 0 && state != mtproto::State::PASSWORD && state != mtproto::State::LOGGED_IN &&
+                    state != mtproto::State::IDLE;
+              switch (state) {
                 case mtproto::State::NO_API:
-                  api = true;
                   status = id(tg).error();
                   break;
                 case mtproto::State::CONNECTING:
@@ -2157,8 +2182,9 @@ script:
               status = runtime_language::tr("Not set up (Home Assistant: Messenger token)");
             }
           }
-          lv_obj_set_hidden(id(msg_qr), !qr);
-          lv_obj_set_hidden(id(msg_qr_hint), !qr);
+          if (!api && !lv_obj_is_hidden(id(msg_api_box)))
+            id(osk_set)(false);
+          lv_obj_set_hidden(id(msg_qr_box), !qr);
           lv_obj_set_hidden(id(msg_pw_box), !pw);
           lv_obj_set_hidden(id(msg_api_box), !api);
           lv_obj_set_hidden(id(msg_logged_box), !logged);

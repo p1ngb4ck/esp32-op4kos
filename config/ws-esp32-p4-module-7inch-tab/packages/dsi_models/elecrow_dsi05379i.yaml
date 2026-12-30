@@ -1,0 +1,16 @@
+mipi_dsi_model:
+  - display_id: main_display
+    model: ELECROW-DSI05379I
+    backlight_id: display_backlight_output_elecrow_dsi05379i
+    i2c_id: i2c_bus_a
+
+i2c_device:
+  - id: display_i2c_elecrow_dsi05379i
+    address: 0x45
+    i2c_id: i2c_bus_a
+
+output:
+  - platform: i2c_device
+    id: display_backlight_output_elecrow_dsi05379i
+    i2c_device_id: display_i2c_elecrow_dsi05379i
+    register: 0x86

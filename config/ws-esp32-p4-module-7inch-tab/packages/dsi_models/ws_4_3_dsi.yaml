@@ -10,9 +10,7 @@ i2c_device:
     i2c_id: i2c_bus_a
 
 output:
-  - platform: template
+  - platform: i2c_device
     id: display_backlight_output_ws_4_3_dsi
-    type: float
-    write_action:
-      - lambda: |-
-          id(display_i2c_ws_4_3_dsi).write_byte(0x86, static_cast<uint8_t>(state * 255.0f));
+    i2c_device_id: display_i2c_ws_4_3_dsi
+    register: 0x86

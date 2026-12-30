@@ -21,8 +21,12 @@ any subset in any order; default rev3,rev1,rev0.
   python scripts/build.py progress STEP STATE   one progress line (for the workflow's own steps)
 
 Progress lines (JSON, one per change) go to ~/max-builds/progress-<GITHUB_RUN_ID>.jsonl; tools/max_builds.py
-shows them live. Environment: BUILDER_URL (default http://127.0.0.1:6052), ESPHOME_CONFIG (the builder's config
-folder, default ~/.espconfig), ESPHOME_SOURCE (the ESPHome checkout the builds use, default ~/esphome-testing).
+shows them live. Environment: BUILDER_URL (default: BUILDER_URL of the login file, else http://127.0.0.1:6052),
+ESPHOME_CONFIG (the builder's config folder, default ~/.espconfig), ESPHOME_SOURCE (the ESPHome checkout the builds
+use, default ~/esphome-testing).
+Login file /etc/esphome-builder.env, the device builder's own EnvironmentFile (KEY=value lines, root:esphome 640): BUILDER_URL,
+ESPHOME_USERNAME, ESPHOME_PASSWORD, values without quotes; when the builder asks for a login (requires_auth in its
+first frame) the compile logs in with auth/login first.
 """
 
 from __future__ import annotations
@@ -45,7 +49,23 @@ CONFIGS = ["esp32-p4-max-rev3", "esp32-p4-max-rev1", "esp32-p4-max-rev0"]
 PREFIX = "esp32-p4-max-"
 RANGES = {"esp32-p4-max-rev0": (0, 99), "esp32-p4-max-rev1": (100, 299), "esp32-p4-max-rev3": (300, None)}
 HOME = Path.home()
-BUILDER_URL = os.environ.get("BUILDER_URL") or "http://127.0.0.1:6052"
+LOGIN_FILE = Path("/etc/esphome-builder.env")
+
+
+def read_login() -> dict[str, str]:
+    if not LOGIN_FILE.is_file():
+        return {}
+    values = {}
+    for line in LOGIN_FILE.read_text(encoding="utf-8-sig").splitlines():
+        key, sep, value = line.partition("=")
+        key = key.strip()
+        if sep:
+            values[key] = value if key == "ESPHOME_PASSWORD" else value.strip()
+    return values
+
+
+LOGIN = read_login()
+BUILDER_URL = os.environ.get("BUILDER_URL") or LOGIN.get("BUILDER_URL") or "http://127.0.0.1:6052"
 CONFIG_DIR = Path(os.environ.get("ESPHOME_CONFIG") or HOME / ".espconfig")
 STAGE = "max-builds"
 BUILDS_DIR = CONFIG_DIR / STAGE / ".esphome" / "build"
@@ -64,6 +84,11 @@ FILES = [
     "build/packages/packages.tree",
 ]
 PACKAGES = "build/packages"
+PROJECT = "build/project_description.json"
+ENVIRONMENT = "environment"
+REQUIREMENTS = "environment/requirements.txt"
+COMPONENTS_LOCK = "dependencies.lock"
+SIGNED_MAX = 1024
 LANGUAGES = "languages"
 LANGUAGE_INDEX = "languages/languages.json"
 LANGUAGE_KEYS = "component_libs/language_keys.json"
@@ -125,6 +150,35 @@ def cmd_stage() -> int:
     return 0
 
 
+async def builder_login(ws, server_info: dict) -> bool:
+    import aiohttp
+
+    if not server_info.get("requires_auth"):
+        return True
+    username = LOGIN.get("ESPHOME_USERNAME")
+    if not username:
+        say(f"COMPILE FAILED: the builder wants a login, {LOGIN_FILE} has no ESPHOME_USERNAME")
+        return False
+    await ws.send_json({"command": "auth/login", "message_id": "login",
+                        "args": {"username": username, "password": LOGIN.get("ESPHOME_PASSWORD", "")}})
+    while True:
+        try:
+            msg = await ws.receive(timeout=30)
+        except asyncio.TimeoutError:
+            say("COMPILE FAILED: no builder login reply")
+            return False
+        if msg.type != aiohttp.WSMsgType.TEXT:
+            say("COMPILE FAILED: builder connection closed at the login")
+            return False
+        reply = json.loads(msg.data)
+        if reply.get("message_id") == "login":
+            break
+    if "error_code" in reply:
+        say(f"COMPILE FAILED builder login {reply.get('error_code')} {reply.get('details')}")
+        return False
+    return True
+
+
 async def compile_job(config: str) -> bool:
     import aiohttp
 
@@ -137,7 +191,10 @@ async def compile_job(config: str) -> bool:
     progress(step, "queued")
     async with aiohttp.ClientSession() as session:
         async with session.ws_connect(f"{BUILDER_URL}/ws", heartbeat=30, max_msg_size=0) as ws:
-            await ws.receive(timeout=10)
+            first = await ws.receive(timeout=10)
+            server_info = json.loads(first.data) if first.type == aiohttp.WSMsgType.TEXT else {}
+            if not await builder_login(ws, server_info):
+                return False
             await ws.send_json({"command": "firmware/follow_jobs", "message_id": "jobs", "args": {"snapshot": False}})
             await ws.send_json({"command": "firmware/compile", "message_id": "compile",
                                 "args": {"configuration": configuration, "force_local": True}})
@@ -229,6 +286,35 @@ def fork() -> dict:
     return {"commit": lines[0], "date": lines[1], "subject": lines[2]}
 
 
+def source_tree(commit: str) -> str:
+    done = subprocess.run(["git", "-C", str(SOURCE), "rev-parse", "--verify", f"{commit}:esphome"],
+                          capture_output=True, text=True, check=True)
+    changed = subprocess.run(["git", "-C", str(SOURCE), "status", "--porcelain", "--", "esphome"],
+                             capture_output=True, text=True, check=True)
+    if changed.stdout.strip():
+        raise RuntimeError(f"ESPHome checkout {SOURCE} has changes that are in no commit")
+    return done.stdout.strip()
+
+
+def collect_environment(build: Path, dest: Path) -> tuple[list[str], dict]:
+    python = os.environ.get("BUILDER_PYTHON") or str(HOME / "esphome_venv" / "bin" / "python")
+    project = json.loads((build / PROJECT).read_text(encoding="utf-8"))
+    compiler = Path(project["c_compiler"])
+    frozen = subprocess.run([python, "-m", "pip", "freeze"], capture_output=True, text=True, check=True).stdout
+    version = subprocess.run([python, "-c", "import platform; print(platform.python_version())"], capture_output=True,
+                             text=True, check=True).stdout.strip()
+    (dest / ENVIRONMENT).mkdir(parents=True, exist_ok=True)
+    lines = [line for line in frozen.splitlines() if not line.startswith(("-e ", "#"))]
+    (dest / REQUIREMENTS).write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+    shutil.copy2(build / COMPONENTS_LOCK, dest / ENVIRONMENT / COMPONENTS_LOCK)
+    return [REQUIREMENTS, f"{ENVIRONMENT}/{COMPONENTS_LOCK}"], {
+        "esphome": project["project_version"],
+        "esp_idf": project["git_revision"],
+        "toolchain": f"{compiler.parents[1].name} {compiler.parents[2].name}",
+        "python": version,
+    }
+
+
 def commit_of(spec: str) -> str:
     done = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--verify", spec], capture_output=True, text=True)
     if done.returncode != 0:
@@ -306,10 +392,14 @@ def collect_one(config: str, source: dict) -> dict:
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(build / rel, target)
     language_files, languages = collect_languages(ROOT, dest, build / LANGUAGE_KEYS)
-    wanted = wanted + language_files
+    environment_files, environment = collect_environment(build, dest)
+    wanted = wanted + language_files + environment_files
     info = {
         "config": config,
         "fork": source,
+        "source_tree": source_tree(source["commit"]),
+        "source": f"https://github.com/p1ngb4ck/esphome/tree/p4nos-source-{source['commit'][:10]}",
+        "environment": environment,
         "round": f"{source['commit'][:10]}-{commit_of('HEAD:config')[:10]}",
         "chip_revision": revisions(dest / "build/firmware.ota.bin", config),
         "packages": sum(1 for rel in wanted if rel.endswith(".ipk")),
@@ -320,6 +410,18 @@ def collect_one(config: str, source: dict) -> dict:
     }
     (dest / "build-info.json").write_text(json.dumps(info, indent=1) + "\n", encoding="utf-8", newline="\n")
     return info
+
+
+def signed_files(infos: dict[str, dict]) -> list[str]:
+    """sha256sum lines of the files to sign; build-info.json names the hash of every file, so it stands for the
+    packages when they are too many for one signature."""
+    files = {f"{config}/{rel}": item["sha256"] for config, info in infos.items() for rel, item in info["files"].items()}
+    if len(files) + len(infos) > SIGNED_MAX:
+        files = {name: sha for name, sha in files.items() if not name.endswith(".ipk")}
+    for config in infos:
+        rel = f"{config}/build-info.json"
+        files[rel] = hashlib.sha256((ROOT / rel).read_bytes()).hexdigest()
+    return [f"{sha}  {name}" for name, sha in sorted(files.items())]
 
 
 def kept_build(config: str) -> dict | None:
@@ -395,8 +497,9 @@ def cmd_collect(builds: list[str]) -> int:
     summary = {"fork": source, "built": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
                "builds": {}}
     done: dict[str, dict] = {}
+    infos: dict[str, dict] = {}
     for number, config in enumerate(builds, 1):
-        info = collect_one(config, source)
+        info = infos[config] = collect_one(config, source)
         done[config] = {"chip_revision": info["chip_revision"], "packages": info["packages"],
                         "fork": source["commit"]}
         say(f"{config}: {info['packages']} packages, chip revision {info['chip_revision']}")
@@ -410,6 +513,8 @@ def cmd_collect(builds: list[str]) -> int:
     if temp:
         (Path(temp) / "commit-message.txt").write_text(
             f"max builds of fork {source['commit'][:10]}: {source['subject']}\n", encoding="utf-8")
+        (Path(temp) / "signed-files.sha256").write_text("\n".join(signed_files(infos)) + "\n", encoding="utf-8",
+                                                        newline="\n")
     progress("copy", "done", text=source["commit"][:10])
     return 0
 

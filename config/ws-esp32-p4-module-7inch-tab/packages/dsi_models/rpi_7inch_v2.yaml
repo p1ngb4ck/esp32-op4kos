@@ -1,0 +1,18 @@
+mipi_dsi_model:
+  - display_id: main_display
+    model: RPI-7INCH-V2
+    backlight_id: display_backlight_output_rpi_7inch_v2
+    i2c_id: i2c_bus_a
+
+i2c_device:
+  - id: display_i2c_rpi_7inch_v2
+    address: 0x45
+    i2c_id: i2c_bus_a
+
+output:
+  - platform: i2c_device
+    id: display_backlight_output_rpi_7inch_v2
+    i2c_device_id: display_i2c_rpi_7inch_v2
+    register: 0x03
+    max_value: 31
+    set_bits: 0x80
