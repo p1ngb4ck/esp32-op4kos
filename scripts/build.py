@@ -449,14 +449,22 @@ def image_of(config: str, info: dict, commit: str) -> dict:
     if not repository:
         raise RuntimeError("GITHUB_REPOSITORY is not set: the image's address is not known")
     firmware = ROOT / config / IMAGE
-    low, high = image_revisions(firmware)
     return {
         "url": f"https://raw.githubusercontent.com/{repository}/{commit}/{config}/{IMAGE}",
         **info["files"][IMAGE],
         "md5": hashlib.md5(firmware.read_bytes()).hexdigest(),
-        "chip_revision": {"min": low, "max": min(high, info["chip_revision"]["max"])},
+        "chip_revision": dict(info["chip_revision"]),
         "partition_table_sha256": info["files"][TABLE]["sha256"],
     }
+
+
+def c6_versions() -> dict[str, str]:
+    versions = {}
+    for kind, name in (("offload", "manifest_bt-offload.json"), ("stock", "manifest_stock.json")):
+        path = ROOT / "c6" / name
+        if path.is_file():
+            versions[kind] = json.loads(path.read_text(encoding="utf-8"))["versions"][0]["version"]
+    return versions
 
 
 def publish_one(config: str) -> str:
@@ -470,7 +478,8 @@ def publish_one(config: str) -> str:
         raise RuntimeError(f"{config}: the collected build is not committed, its image has no address yet")
     commit = commit_of("HEAD")
     build_round = json.dumps({"round": info["round"], "commit": commit, "members": CONFIGS,
-                              "verified": info["verified"], "image": image_of(config, info, commit)})
+                              "verified": info["verified"], "image": image_of(config, info, commit),
+                              "c6": c6_versions()})
     python = os.environ.get("BUILDER_PYTHON") or str(HOME / "esphome_venv" / "bin" / "python")
     done = subprocess.run([python, "-c", PUBLISH_CODE, str(storage), build_round], capture_output=True, text=True,
                           check=False)
