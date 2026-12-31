@@ -90,9 +90,17 @@ package_handler:
           lv_obj_invalidate(lv_display_get_screen_active(id(lvgl_ui).get_disp()));
         });
       }
-      if (id(header_bar) != nullptr && !id(lvgl_ui).is_paused())
-        lv_obj_set_hidden(id(header_bar), number != 0);
       return false;
+  - name: back
+    condition:
+      and:
+        - not:
+            - lvgl.is_paused:
+        - lvgl.page.is_showing: home_page
+        - not:
+            - lvgl.widget.is_hidden: home_group_backdrop
+    on_call:
+      - script.execute: home_group_close
 
 package_manager:
   on_installed_change:
@@ -106,9 +114,6 @@ lvgl:
           package_manager.installed_change_pending:
         then:
           - script.execute: home_tiles_refresh
-    - lambda: |-
-        if (id(header_bar) != nullptr)
-          lv_obj_set_hidden(id(header_bar), safe_mode::global_safe_mode_active);
     - script.execute: tp_fill
     - package_manager.call:
         name: resume
