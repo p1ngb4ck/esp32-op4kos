@@ -1,0 +1,12 @@
+mcp23s08:
+  - id: ioexp_mcp23s08_chip
+    spi_id: spi_bus_id
+    cs_pin:
+      number: GPIO22
+      allow_other_uses: true
+
+io_expander:
+  - id: ioexp_mcp23s08_hub
+    chip: mcp23s08
+    expander_id: ioexp_mcp23s08_chip
+    name: ioexp_mcp23s08

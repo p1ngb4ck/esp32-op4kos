@@ -1,0 +1,20 @@
+mipi_dsi_model:
+  - display_id: main_display
+    model: M5STACK-TAB5-ST7123
+    backlight_id: display_backlight_output_tab5_st7123
+    reset_pin:
+      io_expander: ioexp_pi4ioe5v6408
+      number: 4
+      mode:
+        output: true
+        open_drain: true
+        pullup: true
+      allow_other_uses: true
+
+output:
+  - platform: ledc
+    id: display_backlight_output_tab5_st7123
+    pin:
+      number: GPIO22
+      allow_other_uses: true
+    frequency: 5000Hz

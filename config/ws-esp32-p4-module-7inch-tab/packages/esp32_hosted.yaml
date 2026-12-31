@@ -16,39 +16,29 @@ esp32_hosted:
 update:
   - platform: esp32_hosted
     id: esp32_c6_update
-    name: "C6 Update"
-    type: storage
-    source: ""
-    update_interval: 6h
+    name: "Coprocessor firmware"
+    type: http
+    releases: true
+    time_id: sntp_time
+    update_interval: never
     serial:
       baud_rate: 460800
       enabled: false
+    on_change:
+      - package_manager.call:
+          name: c6_update_changed
     on_progress:
       - package_manager.call:
           name: c6_serial_progress
           number: !lambda 'return static_cast<int>(x);'
+
+select:
   - platform: esp32_hosted
-    id: safe_c6_http
-    name: "Coprocessor firmware (internet)"
-    type: http
-    source: http://0.0.0.0/manifest.json
-    update_interval: never
-  - platform: esp32_hosted
-    id: safe_c6_storage
-    name: "Coprocessor firmware (storage)"
-    type: storage
-    source: ""
-    update_interval: never
+    id: esp32_c6_firmware
+    name: "Coprocessor firmware kind"
+    update_id: esp32_c6_update
 
 text:
-  - platform: template
-    id: safe_c6_url
-    name: "Coprocessor manifest URL"
-    mode: text
-    max_length: 255
-    optimistic: true
-    restore_value: true
-    initial_value: ""
   - platform: template
     id: safe_c6_path
     name: "Coprocessor manifest path"
@@ -60,9 +50,6 @@ text:
     on_value:
       - esp32_hosted.update_source:
           id: esp32_c6_update
-          text: safe_c6_path
-      - esp32_hosted.update_source:
-          id: safe_c6_storage
           text: safe_c6_path
 
 button:

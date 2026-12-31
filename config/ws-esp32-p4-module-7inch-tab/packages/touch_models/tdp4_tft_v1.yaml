@@ -1,0 +1,20 @@
+touchscreen:
+  - platform: hi8561
+    i2c_id: i2c_bus_a
+    id: touch_tdp4_tft_v1
+    display: main_display
+    reset_pin:
+      io_expander: ioexp_xl9535
+      number: 3
+      allow_other_uses: true
+    calibration:
+      x_min: 0
+      x_max: 540
+      y_min: 0
+      y_max: 1168
+    update_interval: 100ms
+    on_touch:
+      - logger.log:
+          tag: touch
+          format: "touch x=%d y=%d"
+          args: [touch.x, touch.y]

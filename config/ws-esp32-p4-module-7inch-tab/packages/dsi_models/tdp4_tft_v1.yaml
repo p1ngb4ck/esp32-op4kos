@@ -1,0 +1,16 @@
+mipi_dsi_model:
+  - display_id: main_display
+    model: LILYGO-T-DISPLAY-P4-TFT-V1
+    backlight_id: display_backlight_output_tdp4_tft_v1
+    reset_pin:
+      io_expander: ioexp_xl9535
+      number: 2
+      allow_other_uses: true
+
+output:
+  - platform: ledc
+    id: display_backlight_output_tdp4_tft_v1
+    pin:
+      number: GPIO22
+      allow_other_uses: true
+    frequency: 1000Hz

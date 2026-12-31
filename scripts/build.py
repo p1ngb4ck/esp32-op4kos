@@ -458,15 +458,6 @@ def image_of(config: str, info: dict, commit: str) -> dict:
     }
 
 
-def c6_versions() -> dict[str, str]:
-    versions = {}
-    for kind, name in (("offload", "manifest_bt-offload.json"), ("stock", "manifest_stock.json")):
-        path = ROOT / "c6" / name
-        if path.is_file():
-            versions[kind] = json.loads(path.read_text(encoding="utf-8"))["versions"][0]["version"]
-    return versions
-
-
 def publish_one(config: str) -> str:
     storage = CONFIG_DIR / STAGE / ".esphome" / "storage" / f"{config}.yaml.json"
     if not storage.is_file():
@@ -478,8 +469,7 @@ def publish_one(config: str) -> str:
         raise RuntimeError(f"{config}: the collected build is not committed, its image has no address yet")
     commit = commit_of("HEAD")
     build_round = json.dumps({"round": info["round"], "commit": commit, "members": CONFIGS,
-                              "verified": info["verified"], "image": image_of(config, info, commit),
-                              "c6": c6_versions()})
+                              "verified": info["verified"], "image": image_of(config, info, commit)})
     python = os.environ.get("BUILDER_PYTHON") or str(HOME / "esphome_venv" / "bin" / "python")
     done = subprocess.run([python, "-c", PUBLISH_CODE, str(storage), build_round], capture_output=True, text=True,
                           check=False)

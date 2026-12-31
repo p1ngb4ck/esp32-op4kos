@@ -1,0 +1,27 @@
+touchscreen:
+  - platform: gsl3670
+    model: CUSTOM
+    i2c_id: i2c_bus_b
+    id: touch_d1001
+    display: main_display
+    reset_pin:
+      io_expander: ioexp_xl9535
+      number: 14
+    transform:
+      swap_xy: true
+      mirror_x: true
+      mirror_y: true
+    calibration:
+      x_min: 20
+      x_max: 872
+      y_min: 20
+      y_max: 1644
+    firmware:
+      url: https://github.com/esphome-libs/gsl3670-firmware/releases/download/v1.0.0/seeed-d1001-fw.bin
+      sha256: 2e50501ad83656fb6fa3d92591f9f31add4d442c8e8a79f29f5c4d335bd127a4
+    update_interval: 100ms
+    on_touch:
+      - logger.log:
+          tag: touch
+          format: "touch x=%d y=%d"
+          args: [touch.x, touch.y]

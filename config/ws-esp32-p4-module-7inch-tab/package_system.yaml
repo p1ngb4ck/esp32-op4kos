@@ -41,6 +41,33 @@ package_manager:
       title: CSI camera
       section: Drivers
       corepackage: board
+      after: &io_expanders
+        - ioexp_ch32v003
+        - ioexp_ch422g
+        - ioexp_ch423
+        - ioexp_max6956
+        - ioexp_mcp23008
+        - ioexp_mcp23008_2
+        - ioexp_mcp23016
+        - ioexp_mcp23017
+        - ioexp_mcp23017_2
+        - ioexp_mcp23s08
+        - ioexp_mcp23s17
+        - ioexp_pca6416a
+        - ioexp_pca9505
+        - ioexp_pca9554
+        - ioexp_pca9554_2
+        - ioexp_pcf8574
+        - ioexp_pcf8574_2
+        - ioexp_pcf8575
+        - ioexp_pcf8575_2
+        - ioexp_pi4ioe5v6408
+        - ioexp_pi4ioe5v6408_2
+        - ioexp_sx1509
+        - ioexp_tca9555
+        - ioexp_tca9555_2
+        - ioexp_xl9535
+        - ioexp_xl9535_2
       features:
         lvgl:
           title: Preview on the screen
@@ -588,8 +615,230 @@ package_manager:
       title: USB WiFi settings page
       section: Libraries
       depends: [usb_wifi, ui]
+    ioexp_ch32v003:
+      file: ws-esp32-p4-module-7inch-tab/packages/ioexp/ch32v003.yaml
+      basic_options: [waveshare_io_ch32v003.0.i2c_id, waveshare_io_ch32v003.0.address]
+      title: IO expander CH32V003 (Waveshare)
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: board
+      features: &io_expander_page
+        ui:
+          title: Settings page
+          default: true
+          depends: [ioexp_ui]
+    ioexp_ch422g:
+      file: ws-esp32-p4-module-7inch-tab/packages/ioexp/ch422g.yaml
+      basic_options: [ch422g.0.i2c_id]
+      title: IO expander CH422G
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: board
+      features: *io_expander_page
+    ioexp_ch423:
+      file: ws-esp32-p4-module-7inch-tab/packages/ioexp/ch423.yaml
+      basic_options: [ch423.0.i2c_id]
+      title: IO expander CH423
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: board
+      features: *io_expander_page
+    ioexp_max6956:
+      file: ws-esp32-p4-module-7inch-tab/packages/ioexp/max6956.yaml
+      basic_options: [max6956.0.i2c_id, max6956.0.address]
+      title: IO expander MAX6956
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: board
+      features: *io_expander_page
+    ioexp_mcp23008:
+      file: ws-esp32-p4-module-7inch-tab/packages/ioexp/mcp23008.yaml
+      basic_options: [mcp23008.0.i2c_id, mcp23008.0.address]
+      title: IO expander MCP23008
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: board
+      features: *io_expander_page
+    ioexp_mcp23008_2:
+      file: ws-esp32-p4-module-7inch-tab/packages/ioexp/mcp23008_2.yaml
+      basic_options: [mcp23008.0.i2c_id, mcp23008.0.address]
+      title: IO expander MCP23008, second chip
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: board
+      features: *io_expander_page
+    ioexp_mcp23016:
+      file: ws-esp32-p4-module-7inch-tab/packages/ioexp/mcp23016.yaml
+      basic_options: [mcp23016.0.i2c_id, mcp23016.0.address]
+      title: IO expander MCP23016
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: board
+      features: *io_expander_page
+    ioexp_mcp23017:
+      file: ws-esp32-p4-module-7inch-tab/packages/ioexp/mcp23017.yaml
+      basic_options: [mcp23017.0.i2c_id, mcp23017.0.address]
+      title: IO expander MCP23017
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: board
+      features: *io_expander_page
+    ioexp_mcp23017_2:
+      file: ws-esp32-p4-module-7inch-tab/packages/ioexp/mcp23017_2.yaml
+      basic_options: [mcp23017.0.i2c_id, mcp23017.0.address]
+      title: IO expander MCP23017, second chip
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: board
+      features: *io_expander_page
+    ioexp_mcp23s08:
+      file: ws-esp32-p4-module-7inch-tab/packages/ioexp/mcp23s08.yaml
+      basic_options: [mcp23s08.0.spi_id, mcp23s08.0.cs_pin, mcp23s08.0.deviceaddress]
+      title: IO expander MCP23S08 (SPI)
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: board
+      features: *io_expander_page
+    ioexp_mcp23s17:
+      file: ws-esp32-p4-module-7inch-tab/packages/ioexp/mcp23s17.yaml
+      basic_options: [mcp23s17.0.spi_id, mcp23s17.0.cs_pin, mcp23s17.0.deviceaddress]
+      title: IO expander MCP23S17 (SPI)
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: board
+      features: *io_expander_page
+    ioexp_pca6416a:
+      file: ws-esp32-p4-module-7inch-tab/packages/ioexp/pca6416a.yaml
+      basic_options: [pca6416a.0.i2c_id, pca6416a.0.address]
+      title: IO expander PCA6416A
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: board
+      features: *io_expander_page
+    ioexp_pca9505:
+      file: ws-esp32-p4-module-7inch-tab/packages/ioexp/pca9505.yaml
+      basic_options: [pca9505.0.i2c_id, pca9505.0.address]
+      title: IO expander PCA9505
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: board
+      features: *io_expander_page
+    ioexp_pca9554:
+      file: ws-esp32-p4-module-7inch-tab/packages/ioexp/pca9554.yaml
+      basic_options: [pca9554.0.i2c_id, pca9554.0.address]
+      title: IO expander PCA9554 / TCA9554
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: board
+      features: *io_expander_page
+    ioexp_pca9554_2:
+      file: ws-esp32-p4-module-7inch-tab/packages/ioexp/pca9554_2.yaml
+      basic_options: [pca9554.0.i2c_id, pca9554.0.address]
+      title: IO expander PCA9554 / TCA9554, second chip
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: board
+      features: *io_expander_page
+    ioexp_pcf8574:
+      file: ws-esp32-p4-module-7inch-tab/packages/ioexp/pcf8574.yaml
+      basic_options: [pcf8574.0.i2c_id, pcf8574.0.address]
+      title: IO expander PCF8574
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: board
+      features: *io_expander_page
+    ioexp_pcf8574_2:
+      file: ws-esp32-p4-module-7inch-tab/packages/ioexp/pcf8574_2.yaml
+      basic_options: [pcf8574.0.i2c_id, pcf8574.0.address]
+      title: IO expander PCF8574, second chip
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: board
+      features: *io_expander_page
+    ioexp_pcf8575:
+      file: ws-esp32-p4-module-7inch-tab/packages/ioexp/pcf8575.yaml
+      basic_options: [pcf8574.0.i2c_id, pcf8574.0.address]
+      title: IO expander PCF8575
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: board
+      features: *io_expander_page
+    ioexp_pcf8575_2:
+      file: ws-esp32-p4-module-7inch-tab/packages/ioexp/pcf8575_2.yaml
+      basic_options: [pcf8574.0.i2c_id, pcf8574.0.address]
+      title: IO expander PCF8575, second chip
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: board
+      features: *io_expander_page
+    ioexp_pi4ioe5v6408:
+      file: ws-esp32-p4-module-7inch-tab/packages/ioexp/pi4ioe5v6408.yaml
+      basic_options: [pi4ioe5v6408.0.i2c_id, pi4ioe5v6408.0.address]
+      title: IO expander PI4IOE5V6408
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: board
+      features: *io_expander_page
+    ioexp_pi4ioe5v6408_2:
+      file: ws-esp32-p4-module-7inch-tab/packages/ioexp/pi4ioe5v6408_2.yaml
+      basic_options: [pi4ioe5v6408.0.i2c_id, pi4ioe5v6408.0.address]
+      title: IO expander PI4IOE5V6408, second chip
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: board
+      features: *io_expander_page
+    ioexp_sx1509:
+      file: ws-esp32-p4-module-7inch-tab/packages/ioexp/sx1509.yaml
+      basic_options: [sx1509.0.i2c_id, sx1509.0.address]
+      title: IO expander SX1509
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: board
+      features: *io_expander_page
+    ioexp_tca9555:
+      file: ws-esp32-p4-module-7inch-tab/packages/ioexp/tca9555.yaml
+      basic_options: [tca9555.0.i2c_id, tca9555.0.address]
+      title: IO expander TCA9555 / PCA9555
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: board
+      features: *io_expander_page
+    ioexp_tca9555_2:
+      file: ws-esp32-p4-module-7inch-tab/packages/ioexp/tca9555_2.yaml
+      basic_options: [tca9555.0.i2c_id, tca9555.0.address]
+      title: IO expander TCA9555 / PCA9555, second chip
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: board
+      features: *io_expander_page
+    ioexp_xl9535:
+      file: ws-esp32-p4-module-7inch-tab/packages/ioexp/xl9535.yaml
+      basic_options: [xl9535.0.i2c_id, xl9535.0.address]
+      title: IO expander XL9535 / PCA9535
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: board
+      features: *io_expander_page
+    ioexp_xl9535_2:
+      file: ws-esp32-p4-module-7inch-tab/packages/ioexp/xl9535_2.yaml
+      basic_options: [xl9535.0.i2c_id, xl9535.0.address]
+      title: IO expander XL9535 / PCA9535, second chip
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: board
+      features: *io_expander_page
+    ioexp_ui:
+      settings_slot: [27]
+      file: ws-esp32-p4-module-7inch-tab/packages/ioexp_ui.yaml
+      start: ui
+      title: IO expander settings page
+      section: Libraries
+      depends:
+        - ui
+        - any: *io_expanders
     sd_storage:
       file: ws-esp32-p4-module-7inch-tab/packages/sd_storage.yaml
+      after: *io_expanders
       basic_options: [sd_storage.0.clk_pin, sd_storage.0.cmd_pin, sd_storage.0.data0_pin, sd_storage.0.data1_pin,
                       sd_storage.0.data2_pin, sd_storage.0.data3_pin, sd_storage.0.mode_1bit, sd_storage.0.power_pin,
                       sd_storage.0.power_pin_inverted, sd_storage.0.power_ldo_channel, sd_storage.0.power_ldo_voltage,
@@ -613,6 +862,7 @@ package_manager:
     ethernet:
       file: ws-esp32-p4-module-7inch-tab/packages/ethernet.yaml
       title: Ethernet
+      after: *io_expanders
       section: Drivers
       keep_in_safe_mode: true
       corepackage: true
@@ -643,6 +893,7 @@ package_manager:
     esp32_hosted:
       file: ws-esp32-p4-module-7inch-tab/packages/esp32_hosted.yaml
       title: ESP32 hosted coprocessor
+      after: *io_expanders
       section: Drivers
       keep_in_safe_mode: true
       corepackage: true
@@ -911,6 +1162,106 @@ package_manager:
       keep_in_safe_mode: true
       corepackage: true
       depends: [display_dsi, touch_ws_p4_86_panel]
+    dsi_am200mt460460fls2:
+      file: ws-esp32-p4-module-7inch-tab/packages/dsi_models/am200mt460460fls2.yaml
+      title: "Display OSPTEK-AM200MT460460FLS2"
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: true
+      depends: [display_dsi, touch_am200mt460460fls2]
+    dsi_tdp4_amoled_v1:
+      file: ws-esp32-p4-module-7inch-tab/packages/dsi_models/tdp4_amoled_v1.yaml
+      title: "Display LILYGO-T-DISPLAY-P4-AMOLED-V1"
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: true
+      depends: [display_dsi, touch_tdp4_amoled_v1, ioexp_xl9535]
+    dsi_tdp4_tft_v1:
+      file: ws-esp32-p4-module-7inch-tab/packages/dsi_models/tdp4_tft_v1.yaml
+      title: "Display LILYGO-T-DISPLAY-P4-TFT-V1"
+      credits: "Timings and init sequence from LilyGoLib (github.com/Xinyuan-LilyGO), (c) Espressif Systems, Apache-2.0"
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: true
+      depends: [display_dsi, touch_tdp4_tft_v1, ioexp_xl9535]
+    dsi_tab5:
+      file: ws-esp32-p4-module-7inch-tab/packages/dsi_models/tab5.yaml
+      title: "Display M5STACK-TAB5"
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: true
+      depends: [display_dsi, touch_tab5, ioexp_pi4ioe5v6408]
+    dsi_tab5_st7123:
+      file: ws-esp32-p4-module-7inch-tab/packages/dsi_models/tab5_st7123.yaml
+      title: "Display M5STACK-TAB5-ST7123"
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: true
+      depends: [display_dsi, touch_tab5_st7123, ioexp_pi4ioe5v6408]
+    dsi_tab5_st7121:
+      file: ws-esp32-p4-module-7inch-tab/packages/dsi_models/tab5_st7121.yaml
+      title: "Display M5STACK-TAB5-ST7121"
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: true
+      depends: [display_dsi, touch_tab5_st7121, ioexp_pi4ioe5v6408]
+    dsi_d1001:
+      file: ws-esp32-p4-module-7inch-tab/packages/dsi_models/d1001.yaml
+      title: "Display SEEED-RETERMINAL-D1001"
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: true
+      depends: [display_dsi, touch_d1001, ioexp_xl9535]
+    touch_tdp4_amoled_v1:
+      file: ws-esp32-p4-module-7inch-tab/packages/touch_models/tdp4_amoled_v1.yaml
+      title: "Touch LILYGO-T-DISPLAY-P4-AMOLED-V1"
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: true
+      depends: [display_dsi, ioexp_xl9535]
+    touch_tdp4_tft_v1:
+      file: ws-esp32-p4-module-7inch-tab/packages/touch_models/tdp4_tft_v1.yaml
+      title: "Touch LILYGO-T-DISPLAY-P4-TFT-V1"
+      credits: "Touch protocol from LilyGoLib (github.com/Xinyuan-LilyGO), (c) Espressif Systems, Apache-2.0"
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: true
+      depends: [display_dsi, ioexp_xl9535]
+    touch_tab5:
+      file: ws-esp32-p4-module-7inch-tab/packages/touch_models/tab5.yaml
+      title: "Touch M5STACK-TAB5"
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: true
+      depends: [display_dsi, ioexp_pi4ioe5v6408]
+    touch_tab5_st7123:
+      file: ws-esp32-p4-module-7inch-tab/packages/touch_models/tab5_st7123.yaml
+      title: "Touch M5STACK-TAB5-ST7123"
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: true
+      depends: [display_dsi, ioexp_pi4ioe5v6408]
+    touch_tab5_st7121:
+      file: ws-esp32-p4-module-7inch-tab/packages/touch_models/tab5_st7121.yaml
+      title: "Touch M5STACK-TAB5-ST7121"
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: true
+      depends: [display_dsi, ioexp_pi4ioe5v6408]
+    touch_d1001:
+      file: ws-esp32-p4-module-7inch-tab/packages/touch_models/d1001.yaml
+      title: "Touch SEEED-RETERMINAL-D1001"
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: true
+      depends: [display_dsi, ioexp_xl9535]
+    touch_am200mt460460fls2:
+      file: ws-esp32-p4-module-7inch-tab/packages/touch_models/am200mt460460fls2.yaml
+      title: "Touch OSPTEK-AM200MT460460FLS2"
+      section: Drivers
+      keep_in_safe_mode: true
+      corepackage: true
+      depends: [display_dsi]
     touch_aml070jgi50:
       file: ws-esp32-p4-module-7inch-tab/packages/touch_models/aml070jgi50.yaml
       title: "Touch AMELIN-AML070JGI50-07403L"
@@ -1136,6 +1487,7 @@ package_manager:
       depends:
         - display_dsi
         - any:
+            - dsi_am200mt460460fls2
             - dsi_aml070jgi50
             - dsi_bd_er_tft050_10
             - dsi_bd_er_tftv050a3_1
@@ -1166,6 +1518,12 @@ package_manager:
             - dsi_ws_p4lcd_10_1
             - dsi_makerfabs_p4_7
             - dsi_ws_p4_86_panel
+            - dsi_tdp4_amoled_v1
+            - dsi_tdp4_tft_v1
+            - dsi_tab5
+            - dsi_tab5_st7123
+            - dsi_tab5_st7121
+            - dsi_d1001
     ui_layout_small:
       file: ws-esp32-p4-module-7inch-tab/packages/ui_layouts/small.yaml
       title: "UI layout small"
@@ -1590,6 +1948,7 @@ package_manager:
       start: driver
       basic_options: [binary_sensor.gpio.0.pin]
       title: GPIO input
+      after: *io_expanders
       section: Sensors
     pulse_counter:
       file: ws-esp32-p4-module-7inch-tab/packages/pulse_counter.yaml
@@ -1608,6 +1967,7 @@ package_manager:
       start: driver
       basic_options: [switch.gpio.0.pin]
       title: GPIO switch
+      after: *io_expanders
       section: Drivers
     light_mono:
       file: ws-esp32-p4-module-7inch-tab/packages/light_mono.yaml
@@ -1893,6 +2253,7 @@ package_manager:
                       speaker.i2s_audio.0.i2s_dout_pin, speaker.i2s_audio.0.enable_pin,
                       speaker.i2s_audio.0.enable_pin.inverted]
       title: Board audio ES8311
+      after: *io_expanders
       section: Drivers
       corepackage: board
       depends: [audio]
@@ -1909,6 +2270,7 @@ package_manager:
                       speaker.i2s_audio.0.i2s_dout_pin, speaker.i2s_audio.0.enable_pin,
                       speaker.i2s_audio.0.enable_pin.inverted]
       title: Board audio ES8388
+      after: *io_expanders
       section: Drivers
       corepackage: board
       depends: [audio]
@@ -1919,6 +2281,7 @@ package_manager:
                       i2s_audio.0.i2s_bclk_pin, i2s_audio.0.i2s_mclk_pin, speaker.i2s_audio.0.i2s_dout_pin,
                       speaker.i2s_audio.0.enable_pin, speaker.i2s_audio.0.enable_pin.inverted]
       title: Board audio ES8156
+      after: *io_expanders
       section: Drivers
       corepackage: board
       depends: [audio]
@@ -1929,6 +2292,7 @@ package_manager:
                       i2s_audio.0.i2s_bclk_pin, i2s_audio.0.i2s_mclk_pin, speaker.i2s_audio.0.i2s_dout_pin,
                       speaker.i2s_audio.0.enable_pin, speaker.i2s_audio.0.enable_pin.inverted]
       title: Board audio AIC3204
+      after: *io_expanders
       section: Drivers
       corepackage: board
       depends: [audio]
@@ -1939,6 +2303,7 @@ package_manager:
                       i2s_audio.0.i2s_lrclk_pin, i2s_audio.0.i2s_bclk_pin, speaker.i2s_audio.0.i2s_dout_pin,
                       speaker.i2s_audio.0.enable_pin, speaker.i2s_audio.0.enable_pin.inverted]
       title: Board audio ES9038Q2M
+      after: *io_expanders
       section: Drivers
       corepackage: board
       depends: [audio]
@@ -1949,6 +2314,7 @@ package_manager:
                       i2s_audio.0.i2s_bclk_pin, speaker.i2s_audio.0.i2s_dout_pin, speaker.i2s_audio.0.enable_pin,
                       speaker.i2s_audio.0.enable_pin.inverted]
       title: Board audio PCM5122
+      after: *io_expanders
       section: Drivers
       corepackage: board
       depends: [audio]
@@ -1958,6 +2324,7 @@ package_manager:
       basic_options: [audio_dac.tas2780.0.i2c_id, audio_dac.tas2780.0.address, i2s_audio.0.i2s_lrclk_pin,
                       i2s_audio.0.i2s_bclk_pin, speaker.i2s_audio.0.i2s_dout_pin]
       title: Board audio TAS2780
+      after: *io_expanders
       section: Drivers
       corepackage: board
       depends: [audio]
@@ -1968,6 +2335,7 @@ package_manager:
                       audio_dac.tas58xx.0.enable_pin.inverted, i2s_audio.0.i2s_lrclk_pin, i2s_audio.0.i2s_bclk_pin,
                       speaker.i2s_audio.0.i2s_dout_pin]
       title: Board audio TAS5805M
+      after: *io_expanders
       section: Drivers
       corepackage: board
       depends: [audio]
@@ -1978,6 +2346,7 @@ package_manager:
                       audio_dac.tas58xx.0.enable_pin.inverted, i2s_audio.0.i2s_lrclk_pin, i2s_audio.0.i2s_bclk_pin,
                       speaker.i2s_audio.0.i2s_dout_pin]
       title: Board audio TAS5825M
+      after: *io_expanders
       section: Drivers
       corepackage: board
       depends: [audio]
@@ -1987,6 +2356,7 @@ package_manager:
       basic_options: [i2s_audio.0.i2s_lrclk_pin, i2s_audio.0.i2s_bclk_pin, speaker.i2s_audio.0.i2s_dout_pin,
                       speaker.i2s_audio.0.enable_pin, speaker.i2s_audio.0.enable_pin.inverted]
       title: Board audio I2S DAC
+      after: *io_expanders
       section: Drivers
       corepackage: board
       depends: [audio]

@@ -63,6 +63,19 @@ esphome:
         - script.execute: ui_init
 
 package_handler:
+  - name: updates_changed
+    on_call:
+      - if:
+          condition:
+            not:
+              - lvgl.is_paused:
+          then:
+            - script.execute: upd_dot_show
+            - script.execute: safe_run_show
+            - lvgl.settings_page.changed: {page: set_upd_page}
+  - name: update_file_changed
+    on_call:
+      - script.execute: upd_file_show
   - name: key_learned
     lambda: 'id(key_bindings_learned)->execute(); return false;'
   - name: video_full_click
@@ -104,6 +117,7 @@ package_handler:
                   safe_mode.is_active:
                 then:
                   - lvgl.page.show: safe_page
+                  - script.execute: safe_run_show
                 else:
                   - if:
                       condition:
@@ -157,6 +171,9 @@ lvgl:
     - script.execute: boot_release
     - lambda: 'if (id(restore_asked)) id(restore_show)->execute();'
     - script.execute: restore_progress
+    - script.execute: upd_dot_show
+    - script.execute: upd_file_show
+    - script.execute: safe_run_show
     - lambda: id(package_manager_id)->load();
   # No input for "Dashboard idle time" while nothing plays: the dashboard, if "Dashboard when idle".
   on_idle:
@@ -4591,7 +4608,7 @@ script:
           id(home_pending) = true;
           id(home_bg_image).set_url(id(home_background_file).state);
           id(home_bg_image).update();
-          if (id(home_pending) && !id(home_bg_image).is_decoding()) {
+          if (id(home_pending) && !id(home_bg_image).is_loading()) {
             id(home_pending) = false;
             id(lvgl_ui).show_page(id(home_page)->index, LV_SCREEN_LOAD_ANIM_NONE, 0);
           }
@@ -4944,7 +4961,7 @@ script:
             id(boot_bg_pending) = true;
             id(home_bg_image).set_url(id(home_background_file).state);
             id(home_bg_image).update();
-            if (!id(home_bg_image).is_decoding())
+            if (!id(home_bg_image).is_loading())
               id(boot_bg_pending) = false;
           }
           id(key_bindings).set_capture(id(set_pad_page));
@@ -5910,7 +5927,7 @@ script:
             id(home_bg_loaded) = false;
             id(home_pending) = false;
           } else if (!id(home_background_file).state.empty() && !id(home_bg_loaded) && !id(home_pending) &&
-                     !id(home_bg_image).is_decoding()) {
+                     !id(home_bg_image).is_loading()) {
             id(home_bg_image).set_url(id(home_background_file).state);
             id(home_bg_image).update();
           }
@@ -6449,24 +6466,16 @@ script:
       - lambda: |-
           if (!id(ui_ready) || id(lvgl_ui).is_paused())
             return;
-          if (percent >= 100) {
+          if (percent >= 0) {
             lv_obj_set_hidden(id(ota_upd_backdrop), true);
             return;
           }
-          const bool failed = percent < 0;
-          lv_obj_set_style_text_color(id(ota_upd_status), lv_color_hex(failed ? 0xE57373 : 0x8A96A3), 0);
-          lv_obj_set_style_bg_color(id(ota_upd_bar), lv_color_hex(failed ? 0xA83B3B : 0x2B5EA8), LV_PART_INDICATOR);
+          lv_obj_set_style_text_color(id(ota_upd_status), lv_color_hex(0xE57373), 0);
+          lv_obj_set_style_bg_color(id(ota_upd_bar), lv_color_hex(0xA83B3B), LV_PART_INDICATOR);
           lv_obj_set_hidden(id(ota_upd_size), true);
-          lv_obj_set_hidden(id(ota_upd_close), !failed);
-          char text[48];
-          lv_label_set_text(id(ota_upd_status), failed ? "C6 flash failed" : "Flashing the C6 - do not switch off");
-          if (failed) {
-            lv_label_set_text(id(ota_upd_percent), "Safe mode stays on");
-          } else {
-            lv_bar_set_value(id(ota_upd_bar), static_cast<int32_t>(percent), LV_ANIM_OFF);
-            snprintf(text, sizeof(text), "%d %%", static_cast<int>(percent));
-            lv_label_set_text(id(ota_upd_percent), text);
-          }
+          lv_obj_set_hidden(id(ota_upd_close), false);
+          lv_label_set_text(id(ota_upd_status), "C6 flash failed");
+          lv_label_set_text(id(ota_upd_percent), "The panel goes on by itself");
           lv_obj_set_hidden(id(ota_upd_backdrop), false);
           lv_obj_move_foreground(id(ota_upd_backdrop));
           lv_refr_now(nullptr);

@@ -2267,6 +2267,601 @@ lvgl:
                       widgets:
                         - label:
                             text: "New disk"
+      - obj:
+          id: set_upd_page
+          <<: *pko_page
+          widgets:
+            - obj:
+                id: upd_cards
+                styles: plain_style
+                width: 100%
+                height: size_content
+                scrollable: false
+                clickable: false
+                layout:
+                  type: flex
+                  flex_flow: !lambda 'return strcmp(esphome::lvgl_layout::name(), "small") != 0 && lv_display_get_horizontal_resolution(nullptr) - esphome::lvgl_layout::value("settings_nav_width") >= 760 ? LV_FLEX_FLOW_ROW : LV_FLEX_FLOW_COLUMN;'
+                  pad_row: !lambda 'return esphome::lvgl_layout::value("gap");'
+                  pad_column: !lambda 'return esphome::lvgl_layout::value("gap");'
+                widgets:
+                  - obj:
+                      <<: &upd_column
+                        styles: plain_style
+                        width: !lambda 'return strcmp(esphome::lvgl_layout::name(), "small") != 0 && lv_display_get_horizontal_resolution(nullptr) - esphome::lvgl_layout::value("settings_nav_width") >= 760 ? 1 : lv_pct(100);'
+                        flex_grow: !lambda 'return strcmp(esphome::lvgl_layout::name(), "small") != 0 && lv_display_get_horizontal_resolution(nullptr) - esphome::lvgl_layout::value("settings_nav_width") >= 760 ? 1 : 0;'
+                        height: size_content
+                        scrollable: false
+                        clickable: false
+                        layout:
+                          type: flex
+                          flex_flow: column
+                          pad_row: !lambda 'return esphome::lvgl_layout::value("gap");'
+                      widgets:
+                        - obj:
+                            <<: &upd_card
+                              styles: card_style
+                              width: 100%
+                              height: size_content
+                              scrollable: false
+                              clickable: false
+                              layout:
+                                type: flex
+                                flex_flow: column
+                                pad_row: !lambda 'return esphome::lvgl_layout::value("gap");'
+                            widgets:
+                              - label:
+                                  <<: &upd_title
+                                    styles: title_style
+                                    width: 100%
+                                    long_mode: dot
+                                  text: "Installed"
+                              - obj:
+                                  <<: &upd_list
+                                    styles: list_style
+                                    width: 100%
+                                    height: size_content
+                                    scrollable: false
+                                    clickable: false
+                                    layout:
+                                      type: flex
+                                      flex_flow: column
+                                  widgets:
+                                    - obj:
+                                        <<: &upd_row
+                                          styles: row_style
+                                          width: 100%
+                                          height: !lambda 'return esphome::lvgl_layout::value("button_height");'
+                                          scrollable: false
+                                          clickable: false
+                                          layout:
+                                            type: flex
+                                            flex_flow: row
+                                            flex_align_cross: center
+                                            flex_align_track: center
+                                            pad_column: !lambda 'return esphome::lvgl_layout::value("gap");'
+                                        widgets:
+                                          - label:
+                                              <<: *pkd_name
+                                              text: "Build"
+                                          - label:
+                                              id: upd_installed
+                                              styles: caption_style
+                                              text: ""
+                                    - obj:
+                                        <<: *upd_row
+                                        widgets:
+                                          - label:
+                                              <<: *pkd_name
+                                              text: "Firmware ID"
+                                          - label:
+                                              id: upd_firmware_id
+                                              styles: caption_style
+                                              text: ""
+                                    - obj:
+                                        <<: *upd_row
+                                        widgets:
+                                          - label:
+                                              <<: *pkd_name
+                                              text: "Chip revision"
+                                          - label:
+                                              id: upd_revision
+                                              styles: caption_style
+                                              text: ""
+                        - obj:
+                            <<: *upd_card
+                            widgets:
+                              - label:
+                                  <<: *upd_title
+                                  text: "Available"
+                              - obj:
+                                  <<: *upd_list
+                                  widgets:
+                                    - obj:
+                                        <<: *upd_row
+                                        widgets:
+                                          - label:
+                                              id: upd_offer
+                                              <<: *pkd_name
+                                              checked:
+                                                styles: ok_text_style
+                                              text: ""
+                                          - label:
+                                              id: upd_published
+                                              styles: caption_style
+                                              hidden: true
+                                              text: ""
+                                    - obj:
+                                        <<: *upd_row
+                                        widgets:
+                                          - label:
+                                              <<: *pkd_name
+                                              text: "Download"
+                                          - label:
+                                              id: upd_size
+                                              styles: caption_style
+                                              text: ""
+                              - label:
+                                  id: upd_times
+                                  <<: &upd_caption
+                                    styles: caption_style
+                                    width: 100%
+                                    long_mode: wrap
+                                  text: ""
+                              - label:
+                                  id: upd_note
+                                  hidden: true
+                                  <<: *upd_caption
+                                  text: ""
+                              - obj:
+                                  styles: plain_style
+                                  width: 100%
+                                  height: size_content
+                                  scrollable: false
+                                  clickable: false
+                                  layout:
+                                    type: flex
+                                    flex_flow: row_wrap
+                                    flex_align_cross: center
+                                    pad_row: !lambda 'return esphome::lvgl_layout::value("gap");'
+                                    pad_column: !lambda 'return esphome::lvgl_layout::value("gap");'
+                                  widgets:
+                                    - button:
+                                        id: upd_check_button
+                                        <<: &upd_button
+                                          styles: button_style
+                                          checked:
+                                            styles: checked_style
+                                          pressed:
+                                            styles: pressed_style
+                                          focus_key:
+                                            styles: focus_style
+                                          disabled:
+                                            opa: 50%
+                                          width: size_content
+                                          height: !lambda 'return esphome::lvgl_layout::value("control_height");'
+                                        on_click:
+                                          - delay: 0ms
+                                          - package_manager.update_check: {id: fw_update}
+                                          - script.execute: upd_show
+                                        widgets:
+                                          - label:
+                                              align: center
+                                              text: "Check now"
+                                    - button:
+                                        id: upd_start_button
+                                        <<: &upd_accent_button
+                                          styles: [button_style, accent_button_style]
+                                          checked:
+                                            styles: checked_style
+                                          pressed:
+                                            styles: pressed_style
+                                          focus_key:
+                                            styles: focus_style
+                                          disabled:
+                                            opa: 50%
+                                          width: size_content
+                                          height: !lambda 'return esphome::lvgl_layout::value("control_height");'
+                                        state:
+                                          disabled: true
+                                        on_click:
+                                          - lvgl.widget.show: upd_confirm
+                                          - lvgl.widget.hide: upd_cards
+                                        widgets:
+                                          - label:
+                                              align: center
+                                              text: "Update now"
+                  - obj:
+                      <<: *upd_column
+                      widgets:
+                        - obj:
+                            <<: *upd_card
+                            widgets:
+                              - label:
+                                  <<: *upd_title
+                                  text: "Settings"
+                              - obj:
+                                  <<: *upd_list
+                                  widgets:
+                                    - obj:
+                                        <<: *upd_row
+                                        widgets:
+                                          - label:
+                                              <<: *pkd_name
+                                              text: "Channel"
+                                          - dropdown:
+                                              id: upd_channel
+                                              <<: &upd_dropdown
+                                                styles: button_style
+                                                checked:
+                                                  styles: checked_style
+                                                pressed:
+                                                  styles: pressed_style
+                                                focus_key:
+                                                  styles: focus_style
+                                                width: 40%
+                                                height: 90%
+                                                pad_left: 14
+                                                pad_right: 14
+                                                dropdown_list:
+                                                  styles: [dropdown_list_style, dropdown_rows_style, dropdown_gap_style]
+                                                  selected:
+                                                    styles: dropdown_rows_style
+                                                    checked:
+                                                      styles: dropdown_selected_style
+                                                    pressed:
+                                                      styles: dropdown_pressed_style
+                                              options:
+                                                - "stable"
+                                                - "beta"
+                                                - "dev"
+                                              on_change:
+                                                - package_manager.update_set:
+                                                    id: fw_update
+                                                    channel: !lambda 'return x;'
+                                    - obj:
+                                        <<: *upd_row
+                                        widgets:
+                                          - label:
+                                              <<: *pkd_name
+                                              text: "Check for updates"
+                                          - dropdown:
+                                              id: upd_check
+                                              <<: *upd_dropdown
+                                              options:
+                                                - "Never"
+                                                - "At start"
+                                                - "Daily"
+                                                - "Weekly"
+                                              on_change:
+                                                - package_manager.update_set:
+                                                    id: fw_update
+                                                    check: !lambda 'return x;'
+                                    - obj:
+                                        <<: *upd_row
+                                        widgets:
+                                          - label:
+                                              <<: *pkd_name
+                                              text: "Install automatically"
+                                          - switch:
+                                              id: upd_automatic
+                                              on_change:
+                                                - package_manager.update_set:
+                                                    id: fw_update
+                                                    automatic: !lambda 'return x;'
+                                    - obj:
+                                        <<: *upd_row
+                                        widgets:
+                                          - label:
+                                              <<: *pkd_name
+                                              text: "Restore my packages afterwards"
+                                          - switch:
+                                              id: upd_restore
+                                              on_change:
+                                                - package_manager.auto_restore_set: !lambda 'return x;'
+                                                - script.execute: upd_show
+                              - label:
+                                  <<: *upd_caption
+                                  text: "stable: released builds only. beta / dev: also builds released for these channels. Every offered build is complete for all chip revisions and was tested before its release."
+                              - label:
+                                  <<: *upd_caption
+                                  text: 'Automatic: the same steps as "Update now"; the panel restarts on its own.'
+                        - obj:
+                            <<: *upd_card
+                            widgets:
+                              - label:
+                                  <<: *upd_title
+                                  text: "Update from a file"
+                              - obj:
+                                  <<: *upd_list
+                                  widgets:
+                                    - obj:
+                                        <<: *upd_row
+                                        widgets:
+                                          - label:
+                                              id: upd_file
+                                              <<: *pkd_name
+                                              text: ""
+                                          - button:
+                                              styles: button_style
+                                              checked:
+                                                styles: checked_style
+                                              pressed:
+                                                styles: pressed_style
+                                              focus_key:
+                                                styles: focus_style
+                                              width: size_content
+                                              height: 90%
+                                              on_click:
+                                                - delay: 0ms
+                                                - lvgl.folder_pick:
+                                                    script: folder_pick_text
+                                                    text: safe_main_path
+                                                    title: "Firmware update file"
+                                                    page: set_upd_page
+                                                    type: 17
+                                              widgets:
+                                                - label:
+                                                    align: center
+                                                    text: "Choose..."
+                              - label:
+                                  <<: *upd_caption
+                                  text: 'An update file made by the web flasher ("Create update file") for this board. It is checked against this panel before anything is written.'
+                              - label:
+                                  id: upd_file_note
+                                  hidden: true
+                                  <<: *upd_caption
+                                  text: ""
+                              - obj:
+                                  styles: plain_style
+                                  width: 100%
+                                  height: size_content
+                                  scrollable: false
+                                  clickable: false
+                                  layout:
+                                    type: flex
+                                    flex_flow: row_wrap
+                                    flex_align_cross: center
+                                    pad_row: !lambda 'return esphome::lvgl_layout::value("gap");'
+                                    pad_column: !lambda 'return esphome::lvgl_layout::value("gap");'
+                                  widgets:
+                                    - button:
+                                        id: upd_file_check
+                                        <<: *upd_button
+                                        on_click:
+                                          - script.execute: upd_file_read
+                                        widgets:
+                                          - label:
+                                              align: center
+                                              text: "Check file"
+                                    - button:
+                                        id: upd_file_start
+                                        <<: *upd_accent_button
+                                        state:
+                                          disabled: true
+                                        on_click:
+                                          - lvgl.widget.show: upd_file_confirm
+                                          - lvgl.widget.hide: upd_cards
+                                        widgets:
+                                          - label:
+                                              align: center
+                                              text: "Update now"
+            - obj:
+                id: upd_confirm
+                hidden: true
+                <<: *upd_card
+                widgets:
+                  - label:
+                      id: upd_confirm_title
+                      <<: *upd_title
+                      text: ""
+                  - obj:
+                      <<: *upd_list
+                      widgets:
+                        - obj:
+                            <<: *upd_row
+                            widgets:
+                              - label:
+                                  <<: *pkd_name
+                                  text: "Restore my packages afterwards"
+                              - switch:
+                                  id: upd_confirm_restore
+                                  on_change:
+                                    - package_manager.auto_restore_set: !lambda 'return x;'
+                                    - script.execute: upd_show
+                  - label:
+                      <<: *upd_caption
+                      text: "Everything running stops and the panel restarts. Settings stay."
+                  - obj:
+                      styles: plain_style
+                      width: 100%
+                      height: size_content
+                      scrollable: false
+                      clickable: false
+                      layout:
+                        type: flex
+                        flex_flow: row_wrap
+                        flex_align_main: end
+                        flex_align_cross: center
+                        pad_row: !lambda 'return esphome::lvgl_layout::value("gap");'
+                        pad_column: !lambda 'return esphome::lvgl_layout::value("gap");'
+                      widgets:
+                        - button:
+                            <<: *upd_button
+                            on_click:
+                              - lvgl.widget.hide: upd_confirm
+                              - script.execute: upd_show
+                            widgets:
+                              - label:
+                                  align: center
+                                  text: "Cancel"
+                        - button:
+                            <<: *upd_accent_button
+                            on_click:
+                              - lvgl.widget.hide: upd_confirm
+                              - delay: 0ms
+                              - package_manager.update_start: {id: fw_update}
+                              - script.execute: upd_show
+                            widgets:
+                              - label:
+                                  align: center
+                                  text: "Start update"
+            - obj:
+                id: upd_file_confirm
+                hidden: true
+                <<: *upd_card
+                widgets:
+                  - label:
+                      id: upd_file_title
+                      <<: *upd_title
+                      text: ""
+                  - obj:
+                      <<: *upd_list
+                      widgets:
+                        - obj:
+                            <<: *upd_row
+                            widgets:
+                              - label:
+                                  <<: *pkd_name
+                                  text: "Restore my packages afterwards"
+                              - switch:
+                                  id: upd_file_restore
+                                  on_change:
+                                    - package_manager.auto_restore_set: !lambda 'return x;'
+                                    - script.execute: upd_show
+                  - label:
+                      <<: *upd_caption
+                      text: "Everything running stops and the panel restarts. Settings stay."
+                  - obj:
+                      styles: plain_style
+                      width: 100%
+                      height: size_content
+                      scrollable: false
+                      clickable: false
+                      layout:
+                        type: flex
+                        flex_flow: row_wrap
+                        flex_align_main: end
+                        flex_align_cross: center
+                        pad_row: !lambda 'return esphome::lvgl_layout::value("gap");'
+                        pad_column: !lambda 'return esphome::lvgl_layout::value("gap");'
+                      widgets:
+                        - button:
+                            <<: *upd_button
+                            on_click:
+                              - lvgl.widget.hide: upd_file_confirm
+                              - script.execute: upd_show
+                            widgets:
+                              - label:
+                                  align: center
+                                  text: "Cancel"
+                        - button:
+                            <<: *upd_accent_button
+                            on_click:
+                              - lvgl.widget.hide: upd_file_confirm
+                              - delay: 0ms
+                              - package_manager.update_start:
+                                  id: fw_update
+                                  file: !lambda 'return id(safe_main_path).state;'
+                              - script.execute: upd_show
+                            widgets:
+                              - label:
+                                  align: center
+                                  text: "Start update"
+            - obj:
+                id: upd_run
+                hidden: true
+                <<: *upd_card
+                widgets:
+                  - label:
+                      id: upd_run_title
+                      <<: *upd_title
+                      text: ""
+                  - obj:
+                      <<: *upd_list
+                      widgets:
+                        - obj:
+                            <<: *upd_row
+                            widgets:
+                              - obj:
+                                  id: upd_step_check
+                                  <<: &upd_step_dot
+                                    styles: idle_dot_style
+                                    checked:
+                                      styles: ok_dot_style
+                                    user_1:
+                                      styles: usage_indicator_style
+                                    width: !lambda 'return esphome::lvgl_layout::value("gap");'
+                                    height: !lambda 'return esphome::lvgl_layout::value("gap");'
+                                    radius: !lambda 'return esphome::lvgl_layout::value("gap");'
+                                    scrollable: false
+                                    clickable: false
+                              - label:
+                                  <<: *pkd_name
+                                  text: "Checked: build, corepackages, chip revision"
+                        - obj:
+                            <<: *upd_row
+                            widgets:
+                              - obj:
+                                  id: upd_step_safe
+                                  <<: *upd_step_dot
+                              - label:
+                                  <<: *pkd_name
+                                  text: "Safe mode reached"
+                        - obj:
+                            <<: *upd_row
+                            widgets:
+                              - obj:
+                                  id: upd_step_load
+                                  <<: *upd_step_dot
+                              - label:
+                                  id: upd_step_load_text
+                                  <<: *pkd_name
+                                  text: ""
+                        - obj:
+                            <<: *upd_row
+                            widgets:
+                              - obj:
+                                  id: upd_step_write
+                                  <<: *upd_step_dot
+                              - label:
+                                  id: upd_step_write_text
+                                  <<: *pkd_name
+                                  text: ""
+                        - obj:
+                            <<: *upd_row
+                            widgets:
+                              - obj:
+                                  id: upd_step_restart
+                                  <<: *upd_step_dot
+                              - label:
+                                  <<: *pkd_name
+                                  text: "Restart"
+                        - obj:
+                            <<: *upd_row
+                            widgets:
+                              - obj:
+                                  <<: *upd_step_dot
+                              - label:
+                                  <<: *pkd_name
+                                  text: "Installing corepackages"
+                        - obj:
+                            <<: *upd_row
+                            widgets:
+                              - obj:
+                                  <<: *upd_step_dot
+                              - label:
+                                  <<: *pkd_name
+                                  text: "Restoring packages"
+                  - bar:
+                      id: upd_run_bar
+                      styles: usage_bar_style
+                      indicator:
+                        styles: usage_indicator_style
+                      width: 100%
+                      height: !lambda 'return esphome::lvgl_layout::value("gap");'
+                      min_value: 0
+                      max_value: 100
+                      value: 0
   pages:
     # ===================================================================== Settings ======
     # The sections on the left; the one chosen fills the panel beside them (settings_show).
@@ -5081,6 +5676,32 @@ lvgl:
                                     text: ""
                                 - label:
                                     text: "Packages"
+                          - button:
+                              id: set_nav_updates
+                              <<: *pko_nav_shown
+                              on_click:
+                                - lvgl.widget.hide: [set_mice_page, set_remotes_page, set_pads_page, set_pad_page, set_net_page, set_wifi_page, set_eth_page, set_sp_page]
+                                - lvgl.widget.show: settings_body
+                                - lvgl.widget.hide: [upd_confirm, upd_file_confirm]
+                                - script.execute:
+                                    id: settings_show
+                                    section: 51
+                              widgets:
+                                - label:
+                                    styles: dim_icon_style
+                                    text_font: font_mdi_22
+                                    text: "\U000F06B0"
+                                - label:
+                                    flex_grow: 1
+                                    text: "Updates"
+                                - obj:
+                                    id: set_nav_updates_dot
+                                    styles: ok_dot_style
+                                    hidden: true
+                                    width: 8
+                                    height: 8
+                                    scrollable: false
+                                    clickable: false
         - obj:
             styles: card_style
             flex_grow: 1
@@ -16492,6 +17113,206 @@ script:
                 keep: !lambda 'return !keep;'
       - script.execute: pkd_show
 
+  - id: upd_show
+    mode: restart
+    then:
+      - delay: 0ms
+      - if:
+          condition:
+            not:
+              - lvgl.is_paused:
+          then:
+            - package_manager.update_read:
+                id: fw_update
+                on_read:
+                  - lvgl.label.update:
+                      id: upd_installed
+                      text: !lambda 'return installed.empty() ? std::string("-") : installed;'
+                  - lvgl.label.update:
+                      id: upd_firmware_id
+                      text: !lambda 'return firmware_id.empty() ? std::string("-") : firmware_id;'
+                  - lvgl.label.update:
+                      id: upd_revision
+                      text: !lambda 'return revision.empty() ? std::string("-") : revision;'
+                  - lvgl.label.update:
+                      id: upd_offer
+                      text: !lambda 'return checking ? std::string(runtime_language::tr("Checking")) : offer.empty() ? std::string(runtime_language::tr("No update")) : offer;'
+                  - lvgl.widget.update:
+                      id: upd_offer
+                      state:
+                        checked: !lambda 'return !checking && !offer.empty();'
+                  - lvgl.label.update:
+                      id: upd_published
+                      text: !lambda 'return std::string(runtime_language::tr("published")) + " " + published.substr(0, 10);'
+                  - lvgl.widget.update:
+                      id: upd_published
+                      hidden: !lambda 'return checking || offer.empty() || published.empty();'
+                  - lvgl.label.update:
+                      id: upd_size
+                      text: !lambda 'return offer.empty() ? std::string("-") : std::string(runtime_language::tr("firmware")) + " " + std::to_string(offer_kb / 1024) + "." + std::to_string(offer_kb % 1024 * 10 / 1024) + " MB";'
+                  - lvgl.label.update:
+                      id: upd_times
+                      text: !lambda 'return std::string(runtime_language::tr("Last check")) + ": " + (last.empty() ? std::string("-") : last) + "  -  " + runtime_language::tr("Next check") + ": " + (next.empty() ? std::string("-") : next);'
+                  - lvgl.label.update:
+                      id: upd_note
+                      text: !lambda 'return error;'
+                  - lvgl.widget.update:
+                      id: upd_note
+                      hidden: !lambda 'return error.empty();'
+                  - lvgl.widget.update:
+                      id: upd_check_button
+                      state:
+                        disabled: !lambda 'return checking;'
+                  - lvgl.widget.update:
+                      id: upd_start_button
+                      state:
+                        disabled: !lambda 'return checking || offer.empty();'
+                  - lvgl.dropdown.update:
+                      id: upd_channel
+                      selected_index: !lambda 'return channel;'
+                  - lvgl.dropdown.update:
+                      id: upd_check
+                      selected_index: !lambda 'return check;'
+                  - lvgl.widget.update:
+                      id: upd_automatic
+                      state:
+                        checked: !lambda 'return automatic;'
+                  - lvgl.widget.update:
+                      id: [upd_restore, upd_confirm_restore, upd_file_restore]
+                      state:
+                        checked: !lambda 'return restore;'
+                  - lvgl.label.update:
+                      id: upd_confirm_title
+                      text: !lambda 'return std::string(runtime_language::tr("Update to")) + " " + offer;'
+                  - lvgl.label.update:
+                      id: upd_run_title
+                      text: !lambda 'return target.empty() ? std::string(runtime_language::tr("The update is running")) : std::string(runtime_language::tr("Update to")) + " " + target;'
+                  - lvgl.widget.update:
+                      id: upd_step_check
+                      state:
+                        checked: !lambda 'return step > 1;'
+                        user_1: !lambda 'return step == 1;'
+                  - lvgl.widget.update:
+                      id: upd_step_safe
+                      state:
+                        checked: !lambda 'return step > 2;'
+                        user_1: !lambda 'return step == 2;'
+                  - lvgl.widget.update:
+                      id: upd_step_load
+                      state:
+                        checked: !lambda 'return step > 3;'
+                        user_1: !lambda 'return step == 3;'
+                  - lvgl.widget.update:
+                      id: upd_step_write
+                      state:
+                        checked: !lambda 'return step > 4;'
+                        user_1: !lambda 'return step == 4;'
+                  - lvgl.widget.update:
+                      id: upd_step_restart
+                      state:
+                        user_1: !lambda 'return step == 5;'
+                  - lvgl.label.update:
+                      id: upd_step_load_text
+                      text: !lambda 'return std::string(runtime_language::tr("Firmware and corepackages loaded and checked")) + (step == 3 ? " " + std::to_string(percent) + " %" : std::string());'
+                  - lvgl.label.update:
+                      id: upd_step_write_text
+                      text: !lambda 'return std::string(runtime_language::tr("Writing firmware and corepackages")) + (step == 4 ? " " + std::to_string(percent) + " %" : std::string()) + " - " + runtime_language::tr("do not switch off");'
+                  - lvgl.bar.update:
+                      id: upd_run_bar
+                      animated: false
+                      value: !lambda 'return percent;'
+                  - lvgl.widget.update:
+                      id: upd_confirm
+                      hidden: !lambda 'return step != 0 || checking || offer.empty() || lv_obj_is_hidden(id(upd_confirm));'
+                  - lvgl.widget.update:
+                      id: upd_file_confirm
+                      hidden: !lambda 'return step != 0 || lv_obj_is_hidden(id(upd_file_confirm));'
+                  - lvgl.widget.update:
+                      id: upd_cards
+                      hidden: !lambda 'return step != 0 || !lv_obj_is_hidden(id(upd_confirm)) || !lv_obj_is_hidden(id(upd_file_confirm));'
+                  - lvgl.widget.update:
+                      id: upd_run
+                      hidden: !lambda 'return step == 0;'
+
+  - id: upd_file_show
+    mode: restart
+    then:
+      - delay: 0ms
+      - if:
+          condition:
+            not:
+              - lvgl.is_paused:
+          then:
+            - lvgl.label.text_of:
+                id: upd_file
+                text: safe_main_path
+                empty_text: "not set"
+            - lvgl.widget.hide: upd_file_note
+            - lvgl.widget.update:
+                id: [upd_file_check, safe_main_check]
+                state:
+                  disabled: !lambda 'return id(safe_main_path).state.empty();'
+            - lvgl.widget.update:
+                id: [upd_file_start, safe_main_flash]
+                state:
+                  disabled: true
+            - lvgl.label.update:
+                id: safe_main_offered
+                text: "-"
+            - lvgl.label.update:
+                id: safe_main_info
+                text: ""
+            - globals.set:
+                id: safe_status_text
+                value: '""'
+            - script.execute: safe_fw_show
+
+  - id: upd_file_read
+    then:
+      - delay: 0ms
+      - package_manager.update_file_read:
+          id: fw_update
+          file: !lambda 'return id(safe_main_path).state;'
+          on_read:
+            - if:
+                condition:
+                  not:
+                    - lvgl.is_paused:
+                then:
+                  - lvgl.label.update:
+                      id: upd_file_title
+                      text: !lambda 'return std::string(runtime_language::tr("Update to")) + " " + firmware_id;'
+                  - lvgl.label.update:
+                      id: safe_main_offered
+                      text: !lambda 'return firmware_id.empty() ? std::string("-") : "offered: " + firmware_id;'
+                  - lvgl.label.update:
+                      id: safe_main_info
+                      text: !lambda 'return firmware_id.empty() ? std::string() : revision + ", " + std::to_string(packages) + " " + runtime_language::tr("corepackages") + ", " + std::to_string(size_kb / 1024) + "." + std::to_string(size_kb % 1024 * 10 / 1024) + " MB";'
+                  - lvgl.label.update:
+                      id: upd_file_note
+                      text: !lambda 'return problem.empty() ? std::string(runtime_language::tr("Fits this panel")) + ": " + firmware_id + ", " + lv_label_get_text(id(safe_main_info)) : problem;'
+                  - lvgl.widget.show: upd_file_note
+                  - lvgl.widget.update:
+                      id: [upd_file_start, safe_main_flash]
+                      state:
+                        disabled: !lambda 'return !problem.empty();'
+                  - globals.set:
+                      id: safe_status_card
+                      value: '0'
+                  - globals.set:
+                      id: safe_status_text
+                      value: !lambda 'return problem.empty() ? std::string(runtime_language::tr("Fits this panel")) : problem;'
+                  - script.execute: safe_fw_show
+
+  - id: upd_dot_show
+    then:
+      - package_manager.update_read:
+          id: fw_update
+          on_read:
+            - lvgl.widget.update:
+                id: set_nav_updates_dot
+                hidden: !lambda 'return offer.empty();'
+
   - id: pkd_restore_toggle
     then:
       - delay: 0ms
@@ -16898,6 +17719,7 @@ script:
             lv_obj_set_style_pad_left(row, fold ? 14 : 34, LV_PART_MAIN);
           lv_obj_update_layout(id(settings_nav_list));
           lv_obj_scroll_to_y(id(settings_nav_list), lv_obj_get_scroll_y(id(settings_nav_list)), LV_ANIM_OFF);
+      - script.execute: upd_dot_show
 
   # The section shown, made again -- unless force is off and nothing it shows has changed.
   - id: !extend settings_fill
@@ -21042,6 +21864,16 @@ esphome:
             tables: *set_core_tables
             on_fill:
               - script.execute: pkd_show
+        - lvgl.settings_page.attach:
+            page: set_upd_page
+            beside: settings_body
+            nav: set_nav_updates
+            slot: 27
+            title: "Updates"
+            group: 3
+            tables: *set_core_tables
+            on_fill:
+              - script.execute: upd_show
         - package_manager.watch:
             on_change:
               - if:

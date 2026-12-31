@@ -1761,7 +1761,7 @@ script:
           lv_obj_t *const times[] = {id(gm_slot_time_1), id(gm_slot_time_2), id(gm_slot_time_3), id(gm_slot_time_4)};
           for (uint8_t i = 0; i < 4; i++) {
             const uint32_t when = emu->slot_time(i + 1);
-            const std::string text = when == 0 ? std::string("empty") : when == 1 ? std::string("saved") : storage::browse::date_text(when);
+            const std::string text = emu->busy() ? std::string("...") : when == 0 ? std::string("empty") : when == 1 ? std::string("saved") : storage::browse::date_text(when);
             lv_label_set_text(times[i], text.c_str());
             id(kit_checked)(slots[i], id(gm_slot) == i + 1);
           }

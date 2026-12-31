@@ -9,16 +9,11 @@ esphome:
     priority: -100
     then:
       - lambda: |-
-          id(safe_main_http).add_on_state_callback([]() { id(safe_fw_show)->execute(); });
-          for (text::Text *field : {id(safe_main_url), id(safe_main_path)})
-            field->add_on_state_callback([](const std::string &) { id(safe_fw_show)->execute(); });
           if (package_feature_("c6")) {
-          id(safe_c6_http).add_on_state_callback([]() { id(safe_fw_show)->execute(); });
-          id(safe_c6_storage).add_on_state_callback([]() { id(safe_fw_show)->execute(); });
-          for (text::Text *field : {id(safe_c6_url), id(safe_c6_path)})
-            field->add_on_state_callback([](const std::string &) { id(safe_fw_show)->execute(); });
+          id(esp32_c6_update).add_on_state_callback([]() { id(safe_fw_show)->execute(); });
+          id(safe_c6_path).add_on_state_callback([](const std::string &) { id(safe_fw_show)->execute(); });
           }
-      - script.execute: safe_fw_show
+      - script.execute: upd_file_show
       - script.execute: safe_net_show
 
 package_handler:
@@ -28,7 +23,7 @@ package_handler:
     lambda: 'id(safe_progress)->execute(number); return false;'
   - name: safe_fw_error
     lambda: |-
-      const char *error = number != 0 ? id(safe_main_storage).get_last_error() : nullptr;
+      const char *error = number == 2 ? id(fw_update).last_error().c_str() : number != 0 ? id(safe_main_storage).get_last_error() : nullptr;
       id(safe_status_text) = error != nullptr && error[0] != '\0' ? error : runtime_language::tr("Flashing failed");
       id(safe_fw_show)->execute();
       return false;
@@ -44,19 +39,6 @@ globals:
   - id: safe_nvs_row
     type: int
     initial_value: "-1"
-  - id: safe_main_src
-    type: int
-    restore_value: true
-    initial_value: "0"
-  - id: safe_c6_src
-    type: int
-    restore_value: true
-    initial_value: "0"
-  - id: safe_c6_url_buf
-    type: std::string
-  - id: safe_main_checked
-    type: int
-    initial_value: "0"
   - id: safe_status_text
     type: std::string
   - id: safe_status_card
@@ -125,7 +107,6 @@ script:
             if (strcmp(lv_label_get_text(obj), text.c_str()) != 0)
               lv_label_set_text(obj, text.c_str());
           };
-          auto checked = [](lv_obj_t *obj, bool on) { lv_obj_set_state(obj, LV_STATE_CHECKED, on); };
           auto enabled = [](lv_obj_t *obj, bool on) { lv_obj_set_state(obj, LV_STATE_DISABLED, !on); };
           auto state_text = [](update::UpdateEntity *u) -> std::string {
             switch (u->state) {
@@ -139,75 +120,137 @@ script:
                 return runtime_language::tr("Ready");
             }
           };
-          const bool main_storage = id(safe_main_src) == 1;
-          const std::string installed = id(safe_main_storage).installed_version();
-          set(id(safe_main_installed), "installed: " + (installed.empty() ? std::string("-") : installed));
-          checked(id(safe_main_src_net), !main_storage);
-          checked(id(safe_main_src_sto), main_storage);
-          const std::string main_field = main_storage ? id(safe_main_path).state : id(safe_main_url).state;
-          if (id(safe_kb_for) != 0 && strcmp(lv_textarea_get_text(id(safe_main_field)), main_field.c_str()) != 0)
+          const std::string &main_field = id(safe_main_path).state;
+          if (strcmp(lv_textarea_get_text(id(safe_main_field)), main_field.c_str()) != 0)
             lv_textarea_set_text(id(safe_main_field), main_field.c_str());
-          set(id(safe_main_field_label), main_storage ? runtime_language::tr("Manifest on a storage (tap: pick)") : runtime_language::tr("Manifest URL"));
-          std::string offered = "-", info = "", status = runtime_language::tr("Ready");
-          bool main_flash = false;
-          if (main_storage) {
-            if (id(safe_main_checked) == 1) {
-              offered = "offered: " + id(safe_main_storage).get_manifest_version();
-              info = id(safe_main_storage).get_manifest_name() + "  " + id(safe_main_storage).get_manifest_summary();
-              status = runtime_language::tr("Manifest read");
-              main_flash = !id(safe_main_storage).is_running();
-            } else if (id(safe_main_checked) == 2) {
-              const char *error = id(safe_main_storage).get_last_error();
-              status = error != nullptr && error[0] != '\0' ? error : runtime_language::tr("No manifest");
-            }
-            if (id(safe_main_storage).is_running())
-              status = runtime_language::tr("Flashing");
-          } else {
-            auto *u = id(safe_main_http);
-            if (!u->update_info.latest_version.empty()) {
-              offered = "offered: " + u->update_info.latest_version;
-              info = u->update_info.title + "  " + u->update_info.summary;
-              main_flash = !u->update_info.md5.empty() && u->state != update::UPDATE_STATE_INSTALLING;
-            }
-            status = state_text(u);
-          }
-          if (id(safe_status_card) == 0 && !id(safe_status_text).empty())
-            status = id(safe_status_text);
-          set(id(safe_main_offered), offered);
-          set(id(safe_main_info), info);
-          set(id(safe_main_status), status);
-          enabled(id(safe_main_flash), main_flash);
+          set(id(safe_main_status), id(safe_status_card) == 0 && !id(safe_status_text).empty() ? id(safe_status_text)
+                                                                                              : std::string(runtime_language::tr("Ready")));
 
           if (!package_feature_("c6"))
             return;
-          const bool c6_storage = id(safe_c6_src) == 1;
-          auto *c6 = c6_storage ? id(safe_c6_storage) : id(safe_c6_http);
-          const std::string &c6_installed = id(safe_c6_http).update_info.current_version;
+          auto *c6 = id(esp32_c6_update);
+          const std::string &c6_installed = c6->update_info.current_version;
           set(id(safe_c6_installed), "installed: " + (c6_installed.empty() ? std::string("-") : c6_installed));
-          checked(id(safe_c6_src_net), !c6_storage);
-          checked(id(safe_c6_src_sto), c6_storage);
-          const std::string c6_field = c6_storage ? id(safe_c6_path).state : id(safe_c6_url).state;
-          if (id(safe_kb_for) != 1 && strcmp(lv_textarea_get_text(id(safe_c6_field)), c6_field.c_str()) != 0)
+          const std::string &c6_field = id(safe_c6_path).state;
+          if (strcmp(lv_textarea_get_text(id(safe_c6_field)), c6_field.c_str()) != 0)
             lv_textarea_set_text(id(safe_c6_field), c6_field.c_str());
-          set(id(safe_c6_field_label), c6_storage ? runtime_language::tr("Manifest on a storage (tap: pick)") : runtime_language::tr("Manifest URL"));
-          std::string c6_offered = "-", c6_info = "";
-          if (!c6->update_info.latest_version.empty()) {
+          std::string c6_offered = "-";
+          if (!c6->update_info.latest_version.empty())
             c6_offered = "offered: " + c6->update_info.latest_version;
-            c6_info = c6->update_info.firmware_url;
-          }
           std::string c6_status = state_text(c6);
           if (c6->state == update::UPDATE_STATE_INSTALLING && c6->update_info.has_progress) {
             char text[24];
-            snprintf(text, sizeof(text), "Flashing %d %%", static_cast<int>(c6->update_info.progress));
+            snprintf(text, sizeof(text), c6->get_step() == esp32_hosted::UpdateStep::LOAD ? "Loading %d %%" : "Flashing %d %%", static_cast<int>(c6->update_info.progress));
             c6_status = text;
             lv_bar_set_value(id(safe_c6_bar), static_cast<int>(c6->update_info.progress), LV_ANIM_OFF);
           }
-          if (id(safe_status_card) == 1 && !id(safe_status_text).empty())
-            c6_status = id(safe_status_text);
           set(id(safe_c6_offered), c6_offered);
-          set(id(safe_c6_info), c6_info);
+          set(id(safe_c6_info), c6->update_info.summary);
           set(id(safe_c6_status), c6_status);
           enabled(id(safe_c6_flash), !c6->update_info.latest_version.empty() && c6->state != update::UPDATE_STATE_INSTALLING);
+      - script.execute: safe_run_show
+
+  - id: safe_run_show
+    mode: restart
+    then:
+      - delay: 0ms
+      - if:
+          condition:
+            not:
+              - lvgl.is_paused:
+          then:
+            - package_manager.update_read:
+                id: fw_update
+                on_read:
+                  - lvgl.label.update:
+                      id: safe_main_installed
+                      text: !lambda 'return "installed: " + installed;'
+                  - lvgl.widget.update:
+                      id: safe_main_restore
+                      state:
+                        checked: !lambda 'return restore;'
+                  - lvgl.label.update:
+                      id: safe_run_fw_title
+                      text: !lambda 'return target.empty() ? std::string(runtime_language::tr("The update is running")) : std::string(runtime_language::tr("Update to")) + " " + target;'
+                  - lvgl.widget.update:
+                      id: safe_run_fw_check
+                      state:
+                        checked: !lambda 'return step > 1;'
+                        user_1: !lambda 'return step == 1;'
+                  - lvgl.widget.update:
+                      id: safe_run_fw_safe
+                      state:
+                        checked: !lambda 'return step > 2;'
+                        user_1: !lambda 'return step == 2;'
+                  - lvgl.widget.update:
+                      id: safe_run_fw_load
+                      state:
+                        checked: !lambda 'return step > 3;'
+                        user_1: !lambda 'return step == 3;'
+                  - lvgl.widget.update:
+                      id: safe_run_fw_write
+                      state:
+                        checked: !lambda 'return step > 4;'
+                        user_1: !lambda 'return step == 4;'
+                  - lvgl.widget.update:
+                      id: safe_run_fw_restart
+                      state:
+                        user_1: !lambda 'return step == 5;'
+                  - lvgl.label.update:
+                      id: safe_run_fw_load_text
+                      text: !lambda 'return std::string(runtime_language::tr("Firmware and corepackages loaded and checked")) + (step == 3 ? " " + std::to_string(percent) + " %" : std::string());'
+                  - lvgl.label.update:
+                      id: safe_run_fw_write_text
+                      text: !lambda 'return std::string(runtime_language::tr("Writing firmware and corepackages")) + (step == 4 ? " " + std::to_string(percent) + " %" : std::string()) + " - " + runtime_language::tr("do not switch off");'
+                  - lvgl.bar.update:
+                      id: safe_run_fw_bar
+                      animated: false
+                      value: !lambda 'return percent;'
+                  - lvgl.widget.update:
+                      id: safe_run_fw
+                      hidden: !lambda 'return step == 0;'
+            - if:
+                condition:
+                  package_manager.feature: c6
+                then:
+                  - esp32_hosted.update_read:
+                      id: esp32_c6_update
+                      on_read:
+                        - lvgl.widget.update:
+                            id: safe_run_c6_safe
+                            state:
+                              checked: !lambda 'return step > 1;'
+                              user_1: !lambda 'return step == 1;'
+                        - lvgl.widget.update:
+                            id: safe_run_c6_load
+                            state:
+                              checked: !lambda 'return step > 2;'
+                              user_1: !lambda 'return step == 2;'
+                        - lvgl.widget.update:
+                            id: safe_run_c6_stop
+                            state:
+                              checked: !lambda 'return step > 3;'
+                              user_1: !lambda 'return step == 3;'
+                        - lvgl.widget.update:
+                            id: safe_run_c6_write
+                            state:
+                              user_1: !lambda 'return step == 4;'
+                        - lvgl.label.update:
+                            id: safe_run_c6_write_text
+                            text: !lambda 'return std::string(runtime_language::tr("Writing the coprocessor")) + (step == 4 ? " " + std::to_string(percent) + " %" : std::string()) + " - " + runtime_language::tr("do not switch off");'
+                        - lvgl.bar.update:
+                            id: safe_run_c6_bar
+                            animated: false
+                            value: !lambda 'return percent;'
+                        - lvgl.label.update:
+                            id: safe_run_c6_note
+                            text: !lambda 'return note;'
+                        - lvgl.widget.update:
+                            id: safe_run_c6_note
+                            hidden: !lambda 'return note.empty();'
+                        - lvgl.widget.update:
+                            id: safe_run_c6
+                            hidden: !lambda 'return step == 0;'
 
   - id: safe_progress
     parameters:
@@ -217,7 +260,8 @@ script:
           lv_bar_set_value(id(safe_main_bar), percent, LV_ANIM_OFF);
           id(safe_status_card) = 0;
           char text[24];
-          snprintf(text, sizeof(text), "Flashing %d %%", percent);
+          const bool loading = id(fw_update).chain_step() == package_manager::ChainStep::LOAD;
+          snprintf(text, sizeof(text), loading ? "Loading %d %%" : "Flashing %d %%", percent);
           id(safe_status_text) = text;
       - script.execute: safe_fw_show
 
@@ -230,42 +274,17 @@ script:
       - lambda: |-
           id(safe_status_text).clear();
           id(safe_status_card) = -1;
-          if (code == 1 || code == 2) {
-            id(safe_main_src) = code - 1;
-            id(safe_main_checked) = 0;
-          } else if (code == 11 || code == 12) {
-            id(safe_c6_src) = code - 11;
-          } else if (code == 3) {
-            if (id(safe_main_src) == 1) {
-              id(safe_main_checked) = 0;
-              id(safe_main_storage).load_manifest(id(safe_main_path).state, [](bool ok) {
-                id(safe_main_checked) = ok ? 1 : 2;
-                id(safe_fw_show)->execute();
-              });
-            } else {
-              id(safe_main_http).set_source_url(id(safe_main_url).state);
-              id(safe_main_http).check();
-            }
-          } else if (code == 13 && package_feature_("c6")) {
-            if (id(safe_c6_src) == 1) {
-              id(safe_c6_storage).set_storage_path(id(safe_c6_path).state);
-              id(safe_c6_storage).check();
-            } else {
-              id(safe_c6_url_buf) = id(safe_c6_url).state;
-              id(safe_c6_http).set_source_url(id(safe_c6_url_buf).c_str());
-              id(safe_c6_http).check();
-            }
+          if (code == 13 && package_feature_("c6")) {
+            id(esp32_c6_update).check();
+          } else if (code == 16 && package_feature_("c6")) {
+            id(safe_c6_path).make_call().set_value("").perform();
           } else if (code == 4 || (code == 14 && package_feature_("c6"))) {
             const bool c6 = code == 14;
-            std::string version;
-            if (c6)
-              version = (id(safe_c6_src) == 1 ? id(safe_c6_storage) : id(safe_c6_http))->update_info.latest_version;
-            else
-              version = id(safe_main_src) == 1 ? id(safe_main_storage).get_manifest_version()
-                                              : id(safe_main_http).update_info.latest_version;
             id(safe_confirm_kind) = c6 ? 1 : 0;
-            const std::string question = c6 ? "Flash " + version + " into the coprocessor (ESP32-C6)?"
-                                            : "Flash " + version + " into the main slot?";
+            const std::string question =
+                c6 ? "Flash " + id(esp32_c6_update).update_info.latest_version + " into the coprocessor (ESP32-C6)?"
+                   : std::string(lv_label_get_text(id(upd_file_title))) + "\n" +
+                         runtime_language::tr("Everything running stops and the panel restarts. Settings stay.");
             lv_label_set_text(id(safe_confirm_text), question.c_str());
             lv_label_set_text(id(safe_confirm_ok), "Flash");
             lv_obj_set_hidden(id(safe_confirm), false);
@@ -297,13 +316,12 @@ script:
           id(safe_status_text) = runtime_language::tr("Flashing");
           if (kind == 0) {
             lv_bar_set_value(id(safe_main_bar), 0, LV_ANIM_OFF);
-            if (id(safe_main_src) == 1)
-              id(safe_main_storage).flash();
-            else
-              id(safe_main_http).perform(true);
+            id(fw_update).perform_file(id(safe_main_path).state);
           } else if (kind == 1 && package_feature_("c6")) {
+            id(safe_status_card) = -1;
+            id(safe_status_text).clear();
             lv_bar_set_value(id(safe_c6_bar), 0, LV_ANIM_OFF);
-            (id(safe_c6_src) == 1 ? id(safe_c6_storage) : id(safe_c6_http))->perform(true);
+            id(esp32_c6_update).perform(true);
           } else if (kind == 2) {
             esp32::nvs_browse::erase(id(safe_nvs_ns).data(), nullptr);
           } else if (kind == 3) {
@@ -345,7 +363,7 @@ script:
     then:
       - delay: 0ms
       - lambda: |-
-          if ((which == 0 && id(safe_main_src) == 1) || (which == 1 && id(safe_c6_src) == 1)) {
+          if (which == 0 || which == 1) {
             lv_obj_remove_state(which == 0 ? id(safe_main_field) : id(safe_c6_field), LV_STATE_FOCUSED);
             id(safe_fw_click)->execute(which == 0 ? 5 : 15);
             return;
@@ -371,14 +389,7 @@ script:
       - delay: 0ms
       - lambda: |-
           lv_obj_set_hidden(id(safe_kb)->obj, true);
-          const int which = id(safe_kb_for);
           id(safe_kb_for) = -1;
-          if (!accept || which > 1 || which < 0 || (which == 1 && !package_feature_("c6")))
-            return;
-          const std::string value = lv_textarea_get_text(which == 0 ? id(safe_main_field) : id(safe_c6_field));
-          auto *target = which == 0 ? id(safe_main_url) : id(safe_c6_url);
-          target->make_call().set_value(value).perform();
-      - script.execute: safe_fw_show
 
   - id: safe_pick_fill
     mode: restart
@@ -422,10 +433,9 @@ script:
               const auto *entry = storage::browse::entry_at(row);
               if (entry == nullptr)
                 break;
-              const bool json = !entry->is_dir &&
-                                (id(safe_pick_for) == 3 ||
-                                 storage::browse::extension_of(entry->name) == (id(safe_pick_for) == 2 ? ".ipk" : ".json"));
-              if (!entry->is_dir && !json)
+              static const char *const EXTENSIONS[] = {".bin", ".json", ".ipk"};
+              if (!entry->is_dir && id(safe_pick_for) != 3 &&
+                  storage::browse::extension_of(entry->name) != EXTENSIONS[id(safe_pick_for)])
                 continue;
               const std::string text = entry->is_dir ? std::string(LV_SYMBOL_DIRECTORY "  ") + entry->name
                                                      : std::string(LV_SYMBOL_FILE "  ") + entry->name;
@@ -439,6 +449,7 @@ script:
           lv_label_set_text(id(safe_pick_empty), !ok ? runtime_language::tr("Cannot read this folder")
                                                 : id(safe_pick_for) == 2 ? runtime_language::tr("No folders or .ipk files here")
                                                 : id(safe_pick_for) == 3 ? runtime_language::tr("No folders or files here")
+                                                : id(safe_pick_for) == 0 ? runtime_language::tr("No folders or .bin files here")
                                                                         : runtime_language::tr("No folders or manifests here"));
 
   - id: safe_pick_click
@@ -501,8 +512,6 @@ script:
             return;
           auto *target = id(safe_pick_for) == 1 ? id(safe_c6_path) : id(safe_main_path);
           target->make_call().set_value(path).perform();
-          if (id(safe_pick_for) == 0)
-            id(safe_main_checked) = 0;
           id(safe_pick_close)->execute();
 
   - id: safe_pick_close
@@ -996,7 +1005,9 @@ script:
       - delay: 0ms
       - preferences.import:
           path: !lambda 'return id(safe_bak_path);'
-      - lambda: App.safe_reboot();
+          reboot: true
+          on_error:
+            - lambda: App.safe_reboot();
 
   - id: safe_nvs_show
     mode: restart
@@ -1626,59 +1637,16 @@ lvgl:
                         styles: safe_dim
                         text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                         text: "installed: -"
-                    - obj:
-                        width: 100%
-                        height: 46
-                        bg_opa: transp
-                        border_width: 0
-                        pad_all: 0
-                        scrollable: false
-                        layout:
-                          type: flex
-                          flex_flow: row
-                          pad_column: 8
-                        widgets:
-                          - button:
-                              id: safe_main_src_net
-                              styles: safe_flat
-                              checked:
-                                styles: safe_on
-                              flex_grow: 1
-                              height: 44
-                              on_click:
-                                - script.execute:
-                                    id: safe_fw_click
-                                    code: 1
-                              widgets:
-                                - label:
-                                    align: center
-                                    text: "Internet"
-                          - button:
-                              id: safe_main_src_sto
-                              styles: safe_flat
-                              checked:
-                                styles: safe_on
-                              flex_grow: 1
-                              height: 44
-                              on_click:
-                                - script.execute:
-                                    id: safe_fw_click
-                                    code: 2
-                              widgets:
-                                - label:
-                                    align: center
-                                    text: "Storage"
                     - label:
-                        id: safe_main_field_label
                         styles: safe_dim
                         text_font: !lambda 'return esphome::lvgl_layout::font("body");'
-                        text: "Manifest URL"
+                        text: "Update file on a storage (tap: pick)"
                     - textarea:
                         id: safe_main_field
                         width: 100%
                         one_line: true
                         text_font: !lambda 'return esphome::lvgl_layout::font("body");'
-                        placeholder_text: "manifest.json"
+                        placeholder_text: "update-p4.bin"
                         on_focus:
                           - script.execute:
                               id: safe_field_focus
@@ -1698,7 +1666,31 @@ lvgl:
                     - label:
                         styles: safe_good
                         text_font: !lambda 'return esphome::lvgl_layout::font("body");'
-                        text: "MD5 from the manifest, checked while flashing"
+                        text: "Checked against this panel before anything is written"
+                    - obj:
+                        width: 100%
+                        height: size_content
+                        bg_opa: transp
+                        border_width: 0
+                        pad_all: 0
+                        scrollable: false
+                        layout:
+                          type: flex
+                          flex_flow: row
+                          flex_align_cross: center
+                          pad_column: 8
+                        widgets:
+                          - label:
+                              width: 1
+                              flex_grow: 1
+                              long_mode: dot
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
+                              text_color: 0xC0C8D0
+                              text: "Restore my packages afterwards"
+                          - switch:
+                              id: safe_main_restore
+                              on_change:
+                                - package_manager.auto_restore_set: !lambda 'return x;'
                     - bar:
                         id: safe_main_bar
                         width: 100%
@@ -1724,13 +1716,14 @@ lvgl:
                           pad_column: 8
                         widgets:
                           - button:
+                              id: safe_main_check
                               styles: safe_flat
                               flex_grow: 1
                               height: 50
+                              disabled:
+                                text_color: 0x5A6470
                               on_click:
-                                - script.execute:
-                                    id: safe_fw_click
-                                    code: 3
+                                - script.execute: upd_file_read
                               widgets:
                                 - label:
                                     align: center
@@ -1777,9 +1770,13 @@ lvgl:
                         styles: safe_dim
                         text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                         text: "installed: -"
+                    - label:
+                        styles: safe_dim
+                        text_font: !lambda 'return esphome::lvgl_layout::font("body");'
+                        text: "Manifest on a storage (tap: pick)"
                     - obj:
                         width: 100%
-                        height: 46
+                        height: size_content
                         bg_opa: transp
                         border_width: 0
                         pad_all: 0
@@ -1787,53 +1784,31 @@ lvgl:
                         layout:
                           type: flex
                           flex_flow: row
+                          flex_align_cross: center
                           pad_column: 8
                         widgets:
-                          - button:
-                              id: safe_c6_src_net
-                              styles: safe_flat
-                              checked:
-                                styles: safe_on
+                          - textarea:
+                              id: safe_c6_field
+                              width: 1
                               flex_grow: 1
+                              one_line: true
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
+                              placeholder_text: "manifest.json"
+                              on_focus:
+                                - script.execute:
+                                    id: safe_field_focus
+                                    which: 1
+                          - button:
+                              styles: safe_flat
                               height: 44
                               on_click:
                                 - script.execute:
                                     id: safe_fw_click
-                                    code: 11
+                                    code: 16
                               widgets:
                                 - label:
                                     align: center
-                                    text: "Internet"
-                          - button:
-                              id: safe_c6_src_sto
-                              styles: safe_flat
-                              checked:
-                                styles: safe_on
-                              flex_grow: 1
-                              height: 44
-                              on_click:
-                                - script.execute:
-                                    id: safe_fw_click
-                                    code: 12
-                              widgets:
-                                - label:
-                                    align: center
-                                    text: "Storage"
-                    - label:
-                        id: safe_c6_field_label
-                        styles: safe_dim
-                        text_font: !lambda 'return esphome::lvgl_layout::font("body");'
-                        text: "Manifest URL"
-                    - textarea:
-                        id: safe_c6_field
-                        width: 100%
-                        one_line: true
-                        text_font: !lambda 'return esphome::lvgl_layout::font("body");'
-                        placeholder_text: "manifest.json"
-                        on_focus:
-                          - script.execute:
-                              id: safe_field_focus
-                              which: 1
+                                    text: "Reset"
                     - label:
                         id: safe_c6_offered
                         text_font: !lambda 'return esphome::lvgl_layout::font("body");'
@@ -6180,6 +6155,233 @@ lvgl:
                         hidden: !lambda 'return ${safe_rail};'
                         text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                         text: "Normal"
+        - obj:
+            id: safe_run_fw
+            hidden: true
+            <<: &safe_run_cover
+              styles: backdrop_style
+              x: 0
+              y: !lambda 'return esphome::lvgl_layout::value("header_height");'
+              width: 100%
+              height: !lambda 'return lv_display_get_vertical_resolution(nullptr) - esphome::lvgl_layout::value("header_height");'
+              pad_all: !lambda 'return esphome::lvgl_layout::value("gap");'
+              scrollable: true
+              scroll_dir: VER
+            widgets:
+              - obj:
+                  <<: &safe_run_card
+                    styles: safe_card
+                    width: 100%
+                    height: size_content
+                    scrollable: false
+                    layout:
+                      type: flex
+                      flex_flow: column
+                      pad_row: !lambda 'return esphome::lvgl_layout::value("gap");'
+                  widgets:
+                    - label:
+                        id: safe_run_fw_title
+                        <<: &safe_run_title
+                          width: 100%
+                          long_mode: dot
+                          text_font: !lambda 'return esphome::lvgl_layout::font("title");'
+                          text_color: 0xFFFFFF
+                        text: ""
+                    - obj:
+                        <<: &safe_run_row
+                          width: 100%
+                          height: size_content
+                          bg_opa: transp
+                          border_width: 0
+                          pad_all: 0
+                          scrollable: false
+                          layout:
+                            type: flex
+                            flex_flow: row
+                            flex_align_cross: center
+                            flex_align_track: center
+                            pad_column: !lambda 'return esphome::lvgl_layout::value("gap");'
+                        widgets:
+                          - obj:
+                              id: safe_run_fw_check
+                              <<: &safe_run_dot
+                                bg_color: 0x5A6470
+                                bg_opa: cover
+                                border_width: 0
+                                checked:
+                                  bg_color: 0x6FBF73
+                                user_1:
+                                  bg_color: 0x2B5EA8
+                                width: !lambda 'return esphome::lvgl_layout::value("gap");'
+                                height: !lambda 'return esphome::lvgl_layout::value("gap");'
+                                radius: !lambda 'return esphome::lvgl_layout::value("gap");'
+                                scrollable: false
+                          - label:
+                              <<: &safe_run_text
+                                width: 1
+                                flex_grow: 1
+                                long_mode: dot
+                                text_font: !lambda 'return esphome::lvgl_layout::font("body");'
+                                text_color: 0xC0C8D0
+                              text: "Checked: build, corepackages, chip revision"
+                    - obj:
+                        <<: *safe_run_row
+                        widgets:
+                          - obj:
+                              id: safe_run_fw_safe
+                              <<: *safe_run_dot
+                          - label:
+                              <<: *safe_run_text
+                              text: "Safe mode reached"
+                    - obj:
+                        <<: *safe_run_row
+                        widgets:
+                          - obj:
+                              id: safe_run_fw_load
+                              <<: *safe_run_dot
+                          - label:
+                              id: safe_run_fw_load_text
+                              <<: *safe_run_text
+                              text: ""
+                    - obj:
+                        <<: *safe_run_row
+                        widgets:
+                          - obj:
+                              id: safe_run_fw_write
+                              <<: *safe_run_dot
+                          - label:
+                              id: safe_run_fw_write_text
+                              <<: *safe_run_text
+                              text: ""
+                    - obj:
+                        <<: *safe_run_row
+                        widgets:
+                          - obj:
+                              id: safe_run_fw_restart
+                              <<: *safe_run_dot
+                          - label:
+                              <<: *safe_run_text
+                              text: "Restart"
+                    - obj:
+                        <<: *safe_run_row
+                        widgets:
+                          - obj:
+                              <<: *safe_run_dot
+                          - label:
+                              <<: *safe_run_text
+                              text: "Installing corepackages"
+                    - obj:
+                        <<: *safe_run_row
+                        widgets:
+                          - obj:
+                              <<: *safe_run_dot
+                          - label:
+                              <<: *safe_run_text
+                              text: "Restoring packages"
+                    - bar:
+                        id: safe_run_fw_bar
+                        width: 100%
+                        height: 16
+                        min_value: 0
+                        max_value: 100
+                        value: 0
+        - obj:
+            id: safe_run_c6
+            hidden: true
+            <<: *safe_run_cover
+            widgets:
+              - obj:
+                  <<: *safe_run_card
+                  widgets:
+                    - label:
+                        <<: *safe_run_title
+                        text: "The update is running"
+                    - obj:
+                        <<: *safe_run_row
+                        widgets:
+                          - obj:
+                              <<: *safe_run_dot
+                              state:
+                                checked: true
+                          - label:
+                              <<: *safe_run_text
+                              text: "Checked: chip, bus, version"
+                    - obj:
+                        <<: *safe_run_row
+                        widgets:
+                          - obj:
+                              id: safe_run_c6_safe
+                              <<: *safe_run_dot
+                          - label:
+                              <<: *safe_run_text
+                              text: "Safe mode reached"
+                    - obj:
+                        <<: *safe_run_row
+                        widgets:
+                          - obj:
+                              id: safe_run_c6_load
+                              <<: *safe_run_dot
+                          - label:
+                              <<: *safe_run_text
+                              text: "All files loaded and checked"
+                    - obj:
+                        <<: *safe_run_row
+                        widgets:
+                          - obj:
+                              id: safe_run_c6_stop
+                              <<: *safe_run_dot
+                          - label:
+                              <<: *safe_run_text
+                              text: "Bluetooth and Wi-Fi stopped"
+                    - obj:
+                        <<: *safe_run_row
+                        widgets:
+                          - obj:
+                              id: safe_run_c6_write
+                              <<: *safe_run_dot
+                          - label:
+                              id: safe_run_c6_write_text
+                              <<: *safe_run_text
+                              text: ""
+                    - obj:
+                        <<: *safe_run_row
+                        widgets:
+                          - obj:
+                              <<: *safe_run_dot
+                          - label:
+                              <<: *safe_run_text
+                              text: "Coprocessor started, version checked"
+                    - obj:
+                        <<: *safe_run_row
+                        widgets:
+                          - obj:
+                              <<: *safe_run_dot
+                          - label:
+                              <<: *safe_run_text
+                              text: "Wi-Fi back"
+                    - obj:
+                        <<: *safe_run_row
+                        widgets:
+                          - obj:
+                              <<: *safe_run_dot
+                          - label:
+                              <<: *safe_run_text
+                              text: "Safe mode left"
+                    - bar:
+                        id: safe_run_c6_bar
+                        width: 100%
+                        height: 16
+                        min_value: 0
+                        max_value: 100
+                        value: 0
+                    - label:
+                        id: safe_run_c6_note
+                        styles: safe_dim
+                        hidden: true
+                        width: 100%
+                        long_mode: wrap
+                        text_font: !lambda 'return esphome::lvgl_layout::font("body");'
+                        text: ""
   top_layer:
     widgets:
       - obj:

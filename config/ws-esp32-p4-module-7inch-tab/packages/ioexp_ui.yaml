@@ -1,0 +1,501 @@
+substitutions:
+  ioexp_two: 'strcmp(esphome::lvgl_layout::name(), "small") != 0 && lv_display_get_horizontal_resolution(nullptr) - esphome::lvgl_layout::value("settings_nav_width") >= 760'
+
+lvgl:
+  top_layer:
+    widgets:
+      - button:
+          id: set_nav_ioexp
+          styles: [button_style, flat_button_style]
+          checked:
+            styles: checked_style
+          width: 100%
+          height: 48
+          pad_left: 14
+          layout:
+            type: flex
+            flex_flow: row
+            flex_align_cross: center
+            flex_align_track: center
+            pad_column: 12
+          on_click:
+            - lvgl.widget.hide: [set_mice_page, set_remotes_page, set_pads_page, set_pad_page, set_net_page, set_wifi_page, set_eth_page, set_sp_page]
+            - lvgl.widget.show: settings_body
+            - lvgl.widget.hide: set_ioexp_edit
+            - lvgl.widget.show: set_ioexp_cards
+            - lvgl.settings_page.open:
+                script: settings_show
+                page: set_ioexp_page
+          on_state_change:
+            - if:
+                condition:
+                  lvgl.widget.is_hidden: set_ioexp_page
+                then:
+                  - lvgl.list.clear:
+                      id: set_ioexp_list
+                  - lvgl.list.clear:
+                      id: set_ioexp_pins
+          widgets:
+            - label:
+                styles: dim_icon_style
+                checked:
+                  styles: checked_icon_style
+                text_font: font_mdi_22
+                text: "\U000F061A"
+            - label:
+                text: "IO expanders"
+      - obj:
+          id: set_ioexp_page
+          styles: plain_style
+          width: 100%
+          pad_all: 20
+          scroll_dir: VER
+          hidden: true
+          layout:
+            type: flex
+            flex_flow: column
+            pad_row: 12
+          widgets:
+            - obj:
+                id: set_ioexp_cards
+                styles: plain_style
+                width: 100%
+                height: size_content
+                scrollable: false
+                clickable: false
+                layout:
+                  type: flex
+                  flex_flow: !lambda 'return (${ioexp_two}) ? LV_FLEX_FLOW_ROW : LV_FLEX_FLOW_COLUMN;'
+                  pad_row: !lambda 'return esphome::lvgl_layout::value("gap");'
+                  pad_column: !lambda 'return esphome::lvgl_layout::value("gap");'
+                widgets:
+                  - obj:
+                      <<: &ioexp_column
+                        styles: plain_style
+                        width: !lambda 'return (${ioexp_two}) ? 1 : lv_pct(100);'
+                        flex_grow: !lambda 'return (${ioexp_two}) ? 1 : 0;'
+                        height: size_content
+                        scrollable: false
+                        clickable: false
+                        layout:
+                          type: flex
+                          flex_flow: column
+                      widgets:
+                        - obj:
+                            <<: &ioexp_card
+                              styles: card_style
+                              width: 100%
+                              height: size_content
+                              scrollable: false
+                              clickable: false
+                              layout:
+                                type: flex
+                                flex_flow: column
+                                pad_row: !lambda 'return esphome::lvgl_layout::value("gap");'
+                            widgets:
+                              - label:
+                                  <<: &ioexp_title
+                                    styles: title_style
+                                    width: 100%
+                                    long_mode: dot
+                                  text: "Expanders"
+                              - list:
+                                  id: set_ioexp_list
+                                  <<: &ioexp_list
+                                    styles: list_style
+                                    width: 100%
+                                    height: size_content
+                                    scrollable: false
+                                    clickable: false
+                  - obj:
+                      <<: *ioexp_column
+                      widgets:
+                        - obj:
+                            id: set_ioexp_pins_card
+                            hidden: true
+                            <<: *ioexp_card
+                            widgets:
+                              - label:
+                                  id: set_ioexp_pins_title
+                                  <<: *ioexp_title
+                                  text: ""
+                              - list:
+                                  id: set_ioexp_pins
+                                  <<: *ioexp_list
+                              - label:
+                                  id: set_ioexp_board_note
+                                  hidden: true
+                                  <<: &ioexp_caption
+                                    styles: caption_style
+                                    width: 100%
+                                    long_mode: wrap
+                                  text: "Set by the board, not changeable. A free pin is chosen in the settings of the package that uses it."
+                              - label:
+                                  id: set_ioexp_own_note
+                                  hidden: true
+                                  <<: *ioexp_caption
+                                  text: "A free pin is chosen in the settings of the package that uses it."
+            - obj:
+                id: set_ioexp_edit
+                hidden: true
+                <<: *ioexp_card
+                widgets:
+                  - label:
+                      id: set_ioexp_edit_title
+                      <<: *ioexp_title
+                      text: ""
+                  - obj:
+                      styles: list_style
+                      width: 100%
+                      height: size_content
+                      scrollable: false
+                      clickable: false
+                      layout:
+                        type: flex
+                        flex_flow: column
+                      widgets:
+                        - obj:
+                            id: set_ioexp_bus_row
+                            <<: &ioexp_row
+                              styles: row_style
+                              width: 100%
+                              height: size_content
+                              min_height: 56
+                              pad_left: 16
+                              pad_right: 8
+                              scrollable: false
+                              clickable: false
+                              layout: &ioexp_row_layout
+                                type: flex
+                                flex_flow: row
+                                flex_align_cross: center
+                                flex_align_track: center
+                                pad_column: 12
+                            widgets:
+                              - label:
+                                  id: set_ioexp_bus_name
+                                  <<: &ioexp_name
+                                    width: 1
+                                    flex_grow: 1
+                                    long_mode: dot
+                                  text: ""
+                              - dropdown:
+                                  id: set_ioexp_bus
+                                  <<: &ioexp_dropdown
+                                    styles: button_style
+                                    checked:
+                                      styles: checked_style
+                                    pressed:
+                                      styles: pressed_style
+                                    focus_key:
+                                      styles: focus_style
+                                    width: 40%
+                                    height: !lambda 'return esphome::lvgl_layout::value("button_height");'
+                                    pad_left: 14
+                                    pad_right: 14
+                                    dropdown_list:
+                                      styles: [dropdown_list_style, dropdown_rows_style, dropdown_gap_style]
+                                      selected:
+                                        styles: dropdown_rows_style
+                                        checked:
+                                          styles: dropdown_selected_style
+                                        pressed:
+                                          styles: dropdown_pressed_style
+                                    options:
+                                      - "-"
+                        - obj:
+                            id: set_ioexp_value_row
+                            <<: *ioexp_row
+                            widgets:
+                              - label:
+                                  id: set_ioexp_value_name
+                                  <<: *ioexp_name
+                                  text: ""
+                              - dropdown:
+                                  id: set_ioexp_value
+                                  <<: *ioexp_dropdown
+                  - label:
+                      <<: *ioexp_caption
+                      text: "Used from the next start of its package. What uses its pins restarts with it."
+                  - label:
+                      id: set_ioexp_error
+                      hidden: true
+                      <<: *ioexp_caption
+                      text: ""
+                  - obj:
+                      styles: plain_style
+                      width: 100%
+                      height: size_content
+                      scrollable: false
+                      clickable: false
+                      layout:
+                        type: flex
+                        flex_flow: row_wrap
+                        flex_align_main: end
+                        flex_align_cross: center
+                        pad_row: !lambda 'return esphome::lvgl_layout::value("gap");'
+                        pad_column: !lambda 'return esphome::lvgl_layout::value("gap");'
+                      widgets:
+                        - button:
+                            <<: &ioexp_button
+                              styles: button_style
+                              checked:
+                                styles: checked_style
+                              pressed:
+                                styles: pressed_style
+                              focus_key:
+                                styles: focus_style
+                              width: size_content
+                              height: !lambda 'return esphome::lvgl_layout::value("button_height");'
+                            on_click:
+                              - lvgl.widget.hide: set_ioexp_edit
+                              - lvgl.widget.show: set_ioexp_cards
+                            widgets:
+                              - label:
+                                  align: center
+                                  text: "Cancel"
+                        - button:
+                            styles: [button_style, accent_button_style]
+                            checked:
+                              styles: checked_style
+                            pressed:
+                              styles: pressed_style
+                            focus_key:
+                              styles: focus_style
+                            width: size_content
+                            height: !lambda 'return esphome::lvgl_layout::value("button_height");'
+                            on_click:
+                              - script.execute: ioexp_save
+                            widgets:
+                              - label:
+                                  align: center
+                                  text: "Save"
+
+globals:
+  - id: ioexp_row
+    type: int
+    initial_value: '-1'
+  - id: ioexp_shown
+    type: std::string
+    initial_value: '""'
+  - id: ioexp_name
+    type: std::string
+    initial_value: '""'
+
+script:
+  - id: ioexp_show
+    mode: restart
+    then:
+      - delay: 0ms
+      - if:
+          condition:
+            not:
+              - lvgl.is_paused:
+          then:
+            - lvgl.list.clear:
+                id: set_ioexp_list
+            - lvgl.list.clear:
+                id: set_ioexp_pins
+            - package_manager.pin_hubs_read:
+                row: !lambda 'return id(ioexp_row);'
+                name: !lambda 'return id(ioexp_shown);'
+                buses: &ioexp_buses
+                  i2c_bus_a: "I2C 0"
+                  i2c_bus_b: "I2C 1"
+                  spi_bus_id: "SPI2"
+                  spi_bus_b: "SPI3"
+                on_expander:
+                  - lvgl.list.add:
+                      id: set_ioexp_list
+                      button:
+                        styles: row_style
+                        checked:
+                          styles: row_checked_style
+                        pressed:
+                          styles: pressed_style
+                        focus_key:
+                          styles: row_focus_style
+                        width: 100%
+                        height: size_content
+                        min_height: 56
+                        pad_left: 16
+                        pad_right: 8
+                        layout: *ioexp_row_layout
+                        state:
+                          checked: !lambda 'return chosen;'
+                        on_click:
+                          - script.execute:
+                              id: ioexp_pick
+                              row: !lambda 'return esphome::lvgl::lv_list_get_row_index(id(set_ioexp_list), static_cast<lv_obj_t *>(lv_event_get_target(event)));'
+                        widgets:
+                          - label:
+                              text: !lambda 'return title;'
+                          - label:
+                              styles: caption_style
+                              width: 1
+                              flex_grow: 1
+                              long_mode: dot
+                              text: !lambda 'return detail;'
+                          - label:
+                              styles: caption_style
+                              hidden: !lambda 'return !board;'
+                              text: "board"
+                          - button:
+                              <<: *ioexp_button
+                              hidden: !lambda 'return !editable;'
+                              on_click:
+                                - script.execute:
+                                    id: ioexp_edit
+                                    row: !lambda 'return esphome::lvgl::lv_list_get_row_index(id(set_ioexp_list), static_cast<lv_obj_t *>(lv_event_get_target(event)));'
+                              widgets:
+                                - label:
+                                    align: center
+                                    text: "Edit"
+                on_pin:
+                  - lvgl.list.add:
+                      id: set_ioexp_pins
+                      obj:
+                        <<: *ioexp_row
+                        widgets:
+                          - label:
+                              text: !lambda 'return std::string(runtime_language::tr("Pin")) + " " + std::to_string(pin);'
+                          - label:
+                              styles: dim_icon_style
+                              checked:
+                                styles: checked_text_style
+                              width: 1
+                              flex_grow: 1
+                              long_mode: dot
+                              text_align: right
+                              pad_right: 8
+                              state:
+                                checked: !lambda 'return fixed || !user.empty();'
+                              text: !lambda 'return fixed ? std::string(runtime_language::tr("fixed")) : user.empty() ? std::string(runtime_language::tr("free")) : user;'
+                on_done:
+                  - globals.set:
+                      id: ioexp_row
+                      value: !lambda 'return -1;'
+                  - globals.set:
+                      id: ioexp_shown
+                      value: !lambda 'return name;'
+                  - lvgl.label.update:
+                      id: set_ioexp_pins_title
+                      text: !lambda 'return std::string(runtime_language::tr("Pins of")) + " " + title;'
+                  - lvgl.widget.update:
+                      id: set_ioexp_pins_card
+                      hidden: !lambda 'return count == 0;'
+                  - lvgl.widget.update:
+                      id: set_ioexp_board_note
+                      hidden: !lambda 'return !board;'
+                  - lvgl.widget.update:
+                      id: set_ioexp_own_note
+                      hidden: !lambda 'return board;'
+
+  - id: ioexp_pick
+    parameters:
+      row: int
+    then:
+      - globals.set:
+          id: ioexp_row
+          value: !lambda 'return row;'
+      - script.execute: ioexp_show
+
+  - id: ioexp_edit
+    mode: restart
+    parameters:
+      row: int
+    then:
+      - delay: 0ms
+      - if:
+          condition:
+            not:
+              - lvgl.is_paused:
+          then:
+            - package_manager.pin_hub_wiring_read:
+                row: !lambda 'return row;'
+                buses: *ioexp_buses
+                on_read:
+                  - globals.set:
+                      id: ioexp_name
+                      value: !lambda 'return name;'
+                  - lvgl.label.update:
+                      id: set_ioexp_edit_title
+                      text: !lambda 'return title;'
+                  - lvgl.label.update:
+                      id: set_ioexp_bus_name
+                      text: !lambda 'return std::string(spi ? runtime_language::tr("SPI bus") : runtime_language::tr("I2C bus"));'
+                  - lvgl.dropdown.update:
+                      id: set_ioexp_bus
+                      options: !lambda 'return buses;'
+                      selected_index: !lambda 'return bus;'
+                  - lvgl.widget.update:
+                      id: set_ioexp_bus_row
+                      hidden: !lambda 'return buses.empty();'
+                  - lvgl.label.update:
+                      id: set_ioexp_value_name
+                      text: !lambda 'return std::string(spi ? runtime_language::tr("CS pin") : runtime_language::tr("Address"));'
+                  - lvgl.dropdown.update:
+                      id: set_ioexp_value
+                      options: !lambda 'return values;'
+                      selected_index: !lambda 'return value;'
+                  - lvgl.widget.update:
+                      id: set_ioexp_value_row
+                      hidden: !lambda 'return values.empty();'
+                  - lvgl.widget.hide: [set_ioexp_error, set_ioexp_cards]
+                  - lvgl.widget.show: set_ioexp_edit
+
+  - id: ioexp_save
+    then:
+      - delay: 0ms
+      - if:
+          condition:
+            not:
+              - lvgl.is_paused:
+          then:
+            - package_manager.pin_hub_wiring_save:
+                name: !lambda 'return id(ioexp_name);'
+                buses: *ioexp_buses
+                bus: !lambda 'char text[32]; lv_dropdown_get_selected_str(id(set_ioexp_bus)->obj, text, sizeof(text)); return std::string(text);'
+                value: !lambda 'char text[32]; lv_dropdown_get_selected_str(id(set_ioexp_value)->obj, text, sizeof(text)); return std::string(text);'
+                on_saved:
+                  - lvgl.widget.hide: set_ioexp_edit
+                  - lvgl.widget.show: set_ioexp_cards
+                  - script.execute: ioexp_show
+                on_error:
+                  - lvgl.label.update:
+                      id: set_ioexp_error
+                      text: !lambda 'return std::string(runtime_language::tr("Not saved")) + ": " + error;'
+                  - lvgl.widget.show: set_ioexp_error
+
+esphome:
+  on_boot:
+    - priority: -100
+      then:
+        - lvgl.widget.embed:
+            id: set_nav_ioexp
+            into: set_group_0
+        - package_manager.watch:
+            on_change:
+              - lvgl.settings_page.changed: {page: set_ioexp_page}
+        - lvgl.settings_page.attach:
+            page: set_ioexp_page
+            beside: settings_body
+            nav: set_nav_ioexp
+            slot: 27
+            title: "IO expanders"
+            group: 0
+            tables: &ioexp_settings_tables
+              fn: settings_ext_fn
+              nav: settings_ext_nav
+              title: settings_ext_title
+              group: settings_ext_group
+              page: settings_ext_page
+            on_fill:
+              - script.execute: ioexp_show
+  on_shutdown:
+    - then:
+        - lvgl.settings_page.detach:
+            page: set_ioexp_page
+            slot: 27
+            tables: *ioexp_settings_tables
+        - lvgl.widget.release: set_nav_ioexp

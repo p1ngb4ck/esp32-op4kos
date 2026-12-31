@@ -1,3 +1,6 @@
+substitutions:
+  c6_two: 'strcmp(esphome::lvgl_layout::name(), "small") != 0 && lv_display_get_horizontal_resolution(nullptr) - esphome::lvgl_layout::value("settings_nav_width") >= 760'
+
 lvgl:
   top_layer:
     widgets:
@@ -18,9 +21,11 @@ lvgl:
           on_click:
             - lvgl.widget.hide: [set_mice_page, set_remotes_page, set_pads_page, set_pad_page, set_net_page, set_wifi_page, set_eth_page, set_sp_page]
             - lvgl.widget.show: settings_body
+            - lvgl.widget.hide: c6_confirm
             - lvgl.settings_page.open:
                 script: settings_show
                 page: set_c6_page
+            - lvgl.settings_page.changed: {page: set_c6_page}
           widgets:
             - label:
                 styles: dim_icon_style
@@ -42,130 +47,611 @@ lvgl:
             flex_flow: column
             pad_row: 12
           widgets:
-            - label:
-                styles: caption_style
-                width: 100%
-                long_mode: wrap
-                text: "The coprocessor's firmware manifest on a storage, for its updates."
             - obj:
-                styles: list_style
+                id: c6_cards
+                styles: plain_style
                 width: 100%
                 height: size_content
                 scrollable: false
                 clickable: false
                 layout:
                   type: flex
-                  flex_flow: column
+                  flex_flow: !lambda 'return (${c6_two}) ? LV_FLEX_FLOW_ROW : LV_FLEX_FLOW_COLUMN;'
+                  pad_row: !lambda 'return esphome::lvgl_layout::value("gap");'
+                  pad_column: !lambda 'return esphome::lvgl_layout::value("gap");'
                 widgets:
                   - obj:
-                      styles: row_style
+                      <<: &c6_column
+                        styles: plain_style
+                        width: !lambda 'return (${c6_two}) ? 1 : lv_pct(100);'
+                        flex_grow: !lambda 'return (${c6_two}) ? 1 : 0;'
+                        height: size_content
+                        scrollable: false
+                        clickable: false
+                        layout:
+                          type: flex
+                          flex_flow: column
+                          pad_row: !lambda 'return esphome::lvgl_layout::value("gap");'
+                      widgets:
+                        - obj:
+                            <<: &c6_card
+                              styles: card_style
+                              width: 100%
+                              height: size_content
+                              scrollable: false
+                              clickable: false
+                              layout:
+                                type: flex
+                                flex_flow: column
+                                pad_row: !lambda 'return esphome::lvgl_layout::value("gap");'
+                            widgets:
+                              - label:
+                                  <<: &c6_title
+                                    styles: title_style
+                                    width: 100%
+                                    long_mode: dot
+                                  text: "Firmware (ESP32-C6)"
+                              - obj:
+                                  <<: &c6_list
+                                    styles: list_style
+                                    width: 100%
+                                    height: size_content
+                                    scrollable: false
+                                    clickable: false
+                                    layout:
+                                      type: flex
+                                      flex_flow: column
+                                  widgets:
+                                    - button:
+                                        id: c6_kind_offload
+                                        <<: &c6_kind_row
+                                          styles: row_style
+                                          checked:
+                                            styles: row_checked_style
+                                          pressed:
+                                            styles: pressed_style
+                                          focus_key:
+                                            styles: row_focus_style
+                                          width: 100%
+                                          height: !lambda 'return esphome::lvgl_layout::value("button_height");'
+                                          layout: &c6_row_layout
+                                            type: flex
+                                            flex_flow: row
+                                            flex_align_cross: center
+                                            flex_align_track: center
+                                            pad_column: !lambda 'return esphome::lvgl_layout::value("gap");'
+                                        on_click:
+                                          - esp32_hosted.update_set:
+                                              id: esp32_c6_update
+                                              kind: 2
+                                        widgets:
+                                          - label:
+                                              <<: &c6_name
+                                                width: 1
+                                                flex_grow: 1
+                                                long_mode: dot
+                                              text: "Bluetooth offload"
+                                          - label:
+                                              id: c6_running_offload
+                                              styles: caption_style
+                                              hidden: true
+                                              text: ""
+                                          - obj:
+                                              id: c6_radio_offload
+                                              <<: &c6_dot
+                                                styles: idle_dot_style
+                                                checked:
+                                                  styles: usage_indicator_style
+                                                width: !lambda 'return esphome::lvgl_layout::value("gap") * 2;'
+                                                height: !lambda 'return esphome::lvgl_layout::value("gap") * 2;'
+                                                radius: !lambda 'return esphome::lvgl_layout::value("gap");'
+                                                scrollable: false
+                                                clickable: false
+                                    - button:
+                                        id: c6_kind_stock
+                                        <<: *c6_kind_row
+                                        on_click:
+                                          - esp32_hosted.update_set:
+                                              id: esp32_c6_update
+                                              kind: 1
+                                        widgets:
+                                          - label:
+                                              <<: *c6_name
+                                              text: "Official (stock)"
+                                          - label:
+                                              id: c6_running_stock
+                                              styles: caption_style
+                                              hidden: true
+                                              text: ""
+                                          - obj:
+                                              id: c6_radio_stock
+                                              <<: *c6_dot
+                              - label:
+                                  id: c6_small_flash
+                                  hidden: true
+                                  <<: &c6_caption
+                                    styles: caption_style
+                                    width: 100%
+                                    long_mode: wrap
+                                  text: "The offload firmware needs a coprocessor with 4 MB of flash"
+                              - label:
+                                  <<: *c6_caption
+                                  text: "Offload: Bluetooth runs on the coprocessor. Official: Espressif's firmware, Bluetooth runs on the panel."
+                        - obj:
+                            <<: *c6_card
+                            widgets:
+                              - label:
+                                  <<: *c6_title
+                                  text: "Available"
+                              - obj:
+                                  <<: *c6_list
+                                  widgets:
+                                    - obj:
+                                        <<: &c6_row
+                                          styles: row_style
+                                          width: 100%
+                                          height: !lambda 'return esphome::lvgl_layout::value("button_height");'
+                                          scrollable: false
+                                          clickable: false
+                                          layout: *c6_row_layout
+                                        widgets:
+                                          - label:
+                                              id: c6_offer
+                                              <<: *c6_name
+                                              checked:
+                                                styles: ok_text_style
+                                              text: ""
+                              - label:
+                                  id: c6_times
+                                  <<: *c6_caption
+                                  text: ""
+                              - label:
+                                  id: c6_note
+                                  hidden: true
+                                  <<: *c6_caption
+                                  text: ""
+                              - obj:
+                                  <<: &c6_buttons
+                                    styles: plain_style
+                                    width: 100%
+                                    height: size_content
+                                    scrollable: false
+                                    clickable: false
+                                    layout:
+                                      type: flex
+                                      flex_flow: row_wrap
+                                      flex_align_cross: center
+                                      pad_row: !lambda 'return esphome::lvgl_layout::value("gap");'
+                                      pad_column: !lambda 'return esphome::lvgl_layout::value("gap");'
+                                  widgets:
+                                    - button:
+                                        id: c6_check_button
+                                        <<: &c6_button
+                                          styles: button_style
+                                          checked:
+                                            styles: checked_style
+                                          pressed:
+                                            styles: pressed_style
+                                          focus_key:
+                                            styles: focus_style
+                                          disabled:
+                                            opa: 50%
+                                          width: size_content
+                                          height: !lambda 'return esphome::lvgl_layout::value("control_height");'
+                                        on_click:
+                                          - delay: 0ms
+                                          - update.check: {id: esp32_c6_update}
+                                          - script.execute: c6_settings_show
+                                        widgets:
+                                          - label:
+                                              align: center
+                                              text: "Check now"
+                                    - button:
+                                        id: c6_start_button
+                                        <<: &c6_accent_button
+                                          styles: [button_style, accent_button_style]
+                                          checked:
+                                            styles: checked_style
+                                          pressed:
+                                            styles: pressed_style
+                                          focus_key:
+                                            styles: focus_style
+                                          disabled:
+                                            opa: 50%
+                                          width: size_content
+                                          height: !lambda 'return esphome::lvgl_layout::value("control_height");'
+                                        state:
+                                          disabled: true
+                                        on_click:
+                                          - lvgl.widget.show: c6_confirm
+                                          - lvgl.widget.hide: c6_cards
+                                        widgets:
+                                          - label:
+                                              id: c6_start_text
+                                              align: center
+                                              text: "Update now"
+                  - obj:
+                      <<: *c6_column
+                      widgets:
+                        - obj:
+                            <<: *c6_card
+                            widgets:
+                              - label:
+                                  <<: *c6_title
+                                  text: "Settings"
+                              - obj:
+                                  <<: *c6_list
+                                  widgets:
+                                    - obj:
+                                        <<: *c6_row
+                                        widgets:
+                                          - label:
+                                              <<: *c6_name
+                                              text: "Channel"
+                                          - dropdown:
+                                              id: c6_channel
+                                              <<: &c6_dropdown
+                                                styles: button_style
+                                                checked:
+                                                  styles: checked_style
+                                                pressed:
+                                                  styles: pressed_style
+                                                focus_key:
+                                                  styles: focus_style
+                                                width: 40%
+                                                height: 90%
+                                                pad_left: 14
+                                                pad_right: 14
+                                                dropdown_list:
+                                                  styles: [dropdown_list_style, dropdown_rows_style, dropdown_gap_style]
+                                                  selected:
+                                                    styles: dropdown_rows_style
+                                                    checked:
+                                                      styles: dropdown_selected_style
+                                                    pressed:
+                                                      styles: dropdown_pressed_style
+                                              options:
+                                                - "stable"
+                                                - "beta"
+                                                - "dev"
+                                              on_change:
+                                                - esp32_hosted.update_set:
+                                                    id: esp32_c6_update
+                                                    channel: !lambda 'return x;'
+                                    - obj:
+                                        <<: *c6_row
+                                        widgets:
+                                          - label:
+                                              <<: *c6_name
+                                              text: "Check for updates"
+                                          - dropdown:
+                                              id: c6_check
+                                              <<: *c6_dropdown
+                                              options:
+                                                - "Never"
+                                                - "At start"
+                                                - "Daily"
+                                                - "Weekly"
+                                              on_change:
+                                                - esp32_hosted.update_set:
+                                                    id: esp32_c6_update
+                                                    check: !lambda 'return x;'
+                                    - obj:
+                                        <<: *c6_row
+                                        widgets:
+                                          - label:
+                                              <<: *c6_name
+                                              text: "Install automatically"
+                                          - switch:
+                                              id: c6_automatic
+                                              on_change:
+                                                - esp32_hosted.update_set:
+                                                    id: esp32_c6_update
+                                                    automatic: !lambda 'return x;'
+                              - label:
+                                  <<: *c6_caption
+                                  text: "Automatic: only newer versions of the firmware that runs, never a change to the other one."
+                        - obj:
+                            <<: *c6_card
+                            widgets:
+                              - label:
+                                  <<: *c6_title
+                                  text: "Serial connection (optional)"
+                              - obj:
+                                  <<: *c6_list
+                                  widgets:
+                                    - obj:
+                                        <<: *c6_row
+                                        widgets:
+                                          - label:
+                                              <<: *c6_name
+                                              text: "Use wired UART"
+                                          - switch:
+                                              id: c6_serial_on
+                                              on_change:
+                                                - script.execute: c6_serial_apply
+                                    - obj:
+                                        id: c6_serial_port_row
+                                        hidden: true
+                                        <<: *c6_row
+                                        widgets:
+                                          - label:
+                                              <<: *c6_name
+                                              text: "Port"
+                                          - dropdown:
+                                              id: c6_serial_port
+                                              <<: *c6_dropdown
+                                              options:
+                                                - "-"
+                                              on_change:
+                                                - script.execute: c6_serial_apply
+                                    - obj:
+                                        id: c6_serial_pin_row
+                                        hidden: true
+                                        <<: *c6_row
+                                        widgets:
+                                          - label:
+                                              <<: *c6_name
+                                              text: "BOOT pin"
+                                          - dropdown:
+                                              id: c6_serial_pin
+                                              <<: *c6_dropdown
+                                              options:
+                                                - "-"
+                                              on_change:
+                                                - script.execute: c6_serial_apply
+                              - label:
+                                  id: c6_serial_error
+                                  hidden: true
+                                  <<: *c6_caption
+                                  text: ""
+                              - label:
+                                  <<: *c6_caption
+                                  text: "Updates need no wiring. Only for boards where the coprocessor's UART and BOOT pin are wired to the panel: used when an update fails."
+                        - obj:
+                            <<: *c6_card
+                            widgets:
+                              - label:
+                                  <<: *c6_title
+                                  text: "Update from a file"
+                              - obj:
+                                  <<: *c6_list
+                                  widgets:
+                                    - obj:
+                                        <<: *c6_row
+                                        widgets:
+                                          - label:
+                                              id: set_c6_manifest
+                                              <<: *c6_name
+                                              text: ""
+                                          - button:
+                                              styles: button_style
+                                              checked:
+                                                styles: checked_style
+                                              pressed:
+                                                styles: pressed_style
+                                              focus_key:
+                                                styles: focus_style
+                                              width: size_content
+                                              height: 90%
+                                              on_click:
+                                                - delay: 0ms
+                                                - lvgl.folder_pick:
+                                                    script: folder_pick_text
+                                                    text: safe_c6_path
+                                                    title: "Coprocessor update manifest"
+                                                    page: set_c6_page
+                                                    type: 17
+                                              widgets:
+                                                - label:
+                                                    align: center
+                                                    text: "Choose..."
+                                          - button:
+                                              styles: [button_style, ghost_button_style]
+                                              checked:
+                                                styles: checked_style
+                                              pressed:
+                                                styles: pressed_style
+                                              focus_key:
+                                                styles: focus_style
+                                              width: size_content
+                                              height: 90%
+                                              on_click:
+                                                - delay: 0ms
+                                                - text.set:
+                                                    id: safe_c6_path
+                                                    value: ""
+                                              widgets:
+                                                - label:
+                                                    align: center
+                                                    text: "Reset"
+                              - label:
+                                  <<: *c6_caption
+                                  text: "The coprocessor's firmware manifest on a storage. Without a file the released firmware comes from the internet."
+            - obj:
+                id: c6_confirm
+                hidden: true
+                <<: *c6_card
+                widgets:
+                  - label:
+                      id: c6_confirm_title
+                      <<: *c6_title
+                      text: ""
+                  - label:
+                      <<: *c6_caption
+                      text: "Everything running stops. All files are loaded first; then Wi-Fi and Bluetooth are off until the coprocessor is ready."
+                  - label:
+                      id: c6_confirm_pair
+                      hidden: true
+                      <<: *c6_caption
+                      text: "Bluetooth devices have to be paired again after a change."
+                  - label:
+                      <<: *c6_caption
+                      text: "The panel's own firmware, packages and settings stay as they are."
+                  - obj:
+                      styles: plain_style
                       width: 100%
                       height: size_content
-                      min_height: 72
-                      pad_left: 16
-                      pad_right: 12
-                      pad_top: 8
-                      pad_bottom: 8
                       scrollable: false
                       clickable: false
                       layout:
                         type: flex
-                        flex_flow: row
+                        flex_flow: row_wrap
+                        flex_align_main: end
                         flex_align_cross: center
-                        flex_align_track: center
-                        pad_column: 14
+                        pad_row: !lambda 'return esphome::lvgl_layout::value("gap");'
+                        pad_column: !lambda 'return esphome::lvgl_layout::value("gap");'
                       widgets:
-                        - label:
-                            styles: accent_icon_style
-                            text_font: font_mdi_22
-                            text: "\U000F061A"
+                        - button:
+                            <<: *c6_button
+                            on_click:
+                              - lvgl.widget.hide: c6_confirm
+                              - script.execute: c6_settings_show
+                            widgets:
+                              - label:
+                                  align: center
+                                  text: "Cancel"
+                        - button:
+                            <<: *c6_accent_button
+                            on_click:
+                              - lvgl.widget.hide: c6_confirm
+                              - delay: 0ms
+                              - update.perform: {id: esp32_c6_update}
+                              - script.execute: c6_settings_show
+                            widgets:
+                              - label:
+                                  id: c6_confirm_text
+                                  align: center
+                                  text: "Start update"
+            - obj:
+                id: c6_run
+                hidden: true
+                <<: *c6_card
+                widgets:
+                  - label:
+                      <<: *c6_title
+                      text: "The update is running"
+                  - obj:
+                      <<: *c6_list
+                      widgets:
                         - obj:
-                            styles: plain_style
-                            width: 1
-                            flex_grow: 1
-                            height: size_content
-                            scrollable: false
-                            clickable: false
-                            layout:
-                              type: flex
-                              flex_flow: column
-                              pad_row: 4
+                            <<: *c6_row
                             widgets:
+                              - obj:
+                                  <<: &c6_step_dot
+                                    styles: idle_dot_style
+                                    checked:
+                                      styles: ok_dot_style
+                                    user_1:
+                                      styles: usage_indicator_style
+                                    width: !lambda 'return esphome::lvgl_layout::value("gap");'
+                                    height: !lambda 'return esphome::lvgl_layout::value("gap");'
+                                    radius: !lambda 'return esphome::lvgl_layout::value("gap");'
+                                    scrollable: false
+                                    clickable: false
+                                  state:
+                                    checked: true
                               - label:
-                                  width: 100%
-                                  long_mode: dot
-                                  text: "Update manifest"
+                                  <<: *c6_name
+                                  text: "Checked: chip, bus, version"
+                        - obj:
+                            <<: *c6_row
+                            widgets:
+                              - obj:
+                                  id: c6_step_safe
+                                  <<: *c6_step_dot
                               - label:
-                                  id: set_c6_manifest
-                                  styles: caption_style
-                                  width: 100%
-                                  long_mode: dot
+                                  <<: *c6_name
+                                  text: "Safe mode reached"
+                        - obj:
+                            <<: *c6_row
+                            widgets:
+                              - obj:
+                                  id: c6_step_load
+                                  <<: *c6_step_dot
+                              - label:
+                                  <<: *c6_name
+                                  text: "All files loaded and checked"
+                        - obj:
+                            <<: *c6_row
+                            widgets:
+                              - obj:
+                                  id: c6_step_stop
+                                  <<: *c6_step_dot
+                              - label:
+                                  <<: *c6_name
+                                  text: "Bluetooth and Wi-Fi stopped"
+                        - obj:
+                            <<: *c6_row
+                            widgets:
+                              - obj:
+                                  id: c6_step_write
+                                  <<: *c6_step_dot
+                              - label:
+                                  id: c6_step_write_text
+                                  <<: *c6_name
                                   text: ""
-                        - button:
-                            styles: button_style
-                            checked:
-                              styles: checked_style
-                            pressed:
-                              styles: pressed_style
-                            focus_key:
-                              styles: focus_style
-                            width: size_content
-                            height: 48
-                            layout:
-                              type: flex
-                              flex_flow: row
-                              flex_align_main: center
-                              flex_align_cross: center
-                              flex_align_track: center
-                            on_click:
-                              - delay: 0ms
-                              - lvgl.folder_pick:
-                                  script: folder_pick_text
-                                  text: safe_c6_path
-                                  title: "Coprocessor update manifest"
-                                  page: set_c6_page
-                                  type: 17
+                        - obj:
+                            <<: *c6_row
                             widgets:
+                              - obj:
+                                  <<: *c6_step_dot
                               - label:
-                                  text: "Choose..."
-                        - button:
-                            styles: [button_style, ghost_button_style]
-                            checked:
-                              styles: checked_style
-                            pressed:
-                              styles: pressed_style
-                            focus_key:
-                              styles: focus_style
-                            width: size_content
-                            height: 48
-                            layout:
-                              type: flex
-                              flex_flow: row
-                              flex_align_main: center
-                              flex_align_cross: center
-                              flex_align_track: center
-                            on_click:
-                              - delay: 0ms
-                              - text.set:
-                                  id: safe_c6_path
-                                  value: ""
+                                  <<: *c6_name
+                                  text: "Coprocessor started, version checked"
+                        - obj:
+                            <<: *c6_row
                             widgets:
+                              - obj:
+                                  <<: *c6_step_dot
                               - label:
-                                  text: "Reset"
+                                  <<: *c6_name
+                                  text: "Wi-Fi back"
+                        - obj:
+                            <<: *c6_row
+                            widgets:
+                              - obj:
+                                  <<: *c6_step_dot
+                              - label:
+                                  <<: *c6_name
+                                  text: "Safe mode left"
+                  - bar:
+                      id: c6_run_bar
+                      styles: usage_bar_style
+                      indicator:
+                        styles: usage_indicator_style
+                      width: 100%
+                      height: !lambda 'return esphome::lvgl_layout::value("gap");'
+                      min_value: 0
+                      max_value: 100
+                      value: 0
+                  - label:
+                      id: c6_run_note
+                      hidden: true
+                      <<: *c6_caption
+                      text: ""
 
 package_handler:
-  - name: c6_page_changed
+  - name: c6_update_changed
     on_call:
-      - lvgl.settings_page.changed: {page: set_c6_page}
+      - if:
+          condition:
+            not:
+              - lvgl.widget.is_hidden: set_c6_page
+          then:
+            - script.execute: c6_settings_show
+          else:
+            - lvgl.settings_page.changed: {page: set_c6_page}
 
 text:
   - id: !extend safe_c6_path
     on_value:
       - package_manager.call:
-          name: c6_page_changed
+          name: c6_update_changed
 
 script:
   - id: c6_settings_show
+    mode: restart
     then:
       - delay: 0ms
       - if:
@@ -177,6 +663,163 @@ script:
                 id: set_c6_manifest
                 text: safe_c6_path
                 empty_text: "not set"
+            - esp32_hosted.update_read:
+                id: esp32_c6_update
+                on_read:
+                  - lvgl.widget.update:
+                      id: c6_kind_offload
+                      hidden: !lambda 'return !offload_fits;'
+                      state:
+                        checked: !lambda 'return kind == 2;'
+                  - lvgl.widget.update:
+                      id: c6_radio_offload
+                      state:
+                        checked: !lambda 'return kind == 2;'
+                  - lvgl.widget.update:
+                      id: [c6_kind_stock, c6_radio_stock]
+                      state:
+                        checked: !lambda 'return kind == 1;'
+                  - lvgl.widget.update:
+                      id: c6_running_offload
+                      hidden: !lambda 'return running != 2;'
+                  - lvgl.widget.update:
+                      id: c6_running_stock
+                      hidden: !lambda 'return running != 1;'
+                  - lvgl.label.update:
+                      id: [c6_running_offload, c6_running_stock]
+                      text: !lambda 'return std::string(runtime_language::tr("running")) + " " + installed;'
+                  - lvgl.widget.update:
+                      id: c6_small_flash
+                      hidden: !lambda 'return offload_fits;'
+                  - lvgl.label.update:
+                      id: c6_offer
+                      text: !lambda 'return checking ? std::string(runtime_language::tr("Checking")) : offer.empty() ? std::string(runtime_language::tr("No update")) : std::string((running == 1 ? change : running == 2 ? !change : kind == 2) ? runtime_language::tr("Bluetooth offload") : runtime_language::tr("Official (stock)")) + " " + offer + (offer_channel.empty() ? std::string() : " (" + offer_channel + ")");'
+                  - lvgl.widget.update:
+                      id: c6_offer
+                      state:
+                        checked: !lambda 'return !checking && !offer.empty();'
+                  - lvgl.label.update:
+                      id: c6_times
+                      text: !lambda 'return std::string(runtime_language::tr("Last check")) + ": " + (last.empty() ? std::string("-") : last) + "  -  " + runtime_language::tr("Next check") + ": " + (next.empty() ? std::string("-") : next);'
+                  - lvgl.label.update:
+                      id: [c6_note, c6_run_note]
+                      text: !lambda 'return note;'
+                  - lvgl.widget.update:
+                      id: [c6_note, c6_run_note]
+                      hidden: !lambda 'return note.empty();'
+                  - lvgl.widget.update:
+                      id: c6_check_button
+                      state:
+                        disabled: !lambda 'return checking;'
+                  - lvgl.widget.update:
+                      id: c6_start_button
+                      state:
+                        disabled: !lambda 'return checking || offer.empty();'
+                  - lvgl.label.update:
+                      id: c6_start_text
+                      text: !lambda 'return std::string(change ? runtime_language::tr("Change firmware") : runtime_language::tr("Update now"));'
+                  - lvgl.label.update:
+                      id: c6_confirm_text
+                      text: !lambda 'return std::string(change ? runtime_language::tr("Change firmware") : runtime_language::tr("Start update"));'
+                  - lvgl.label.update:
+                      id: c6_confirm_title
+                      text: !lambda 'return std::string(change ? runtime_language::tr("Change to") : runtime_language::tr("Update to")) + " " + ((running == 1 ? change : running == 2 ? !change : kind == 2) ? runtime_language::tr("Bluetooth offload") : runtime_language::tr("Official (stock)")) + " " + offer;'
+                  - lvgl.widget.update:
+                      id: c6_confirm_pair
+                      hidden: !lambda 'return !change;'
+                  - lvgl.dropdown.update:
+                      id: c6_channel
+                      selected_index: !lambda 'return channel;'
+                  - lvgl.dropdown.update:
+                      id: c6_check
+                      selected_index: !lambda 'return check;'
+                  - lvgl.widget.update:
+                      id: c6_automatic
+                      state:
+                        checked: !lambda 'return automatic;'
+                  - lvgl.widget.update:
+                      id: c6_step_safe
+                      state:
+                        checked: !lambda 'return step > 1;'
+                        user_1: !lambda 'return step == 1;'
+                  - lvgl.widget.update:
+                      id: c6_step_load
+                      state:
+                        checked: !lambda 'return step > 2;'
+                        user_1: !lambda 'return step == 2;'
+                  - lvgl.widget.update:
+                      id: c6_step_stop
+                      state:
+                        checked: !lambda 'return step > 3;'
+                        user_1: !lambda 'return step == 3;'
+                  - lvgl.widget.update:
+                      id: c6_step_write
+                      state:
+                        user_1: !lambda 'return step == 4;'
+                  - lvgl.label.update:
+                      id: c6_step_write_text
+                      text: !lambda 'return std::string(runtime_language::tr("Writing the coprocessor")) + (step == 4 ? " " + std::to_string(percent) + " %" : std::string()) + " - " + runtime_language::tr("do not switch off");'
+                  - lvgl.bar.update:
+                      id: c6_run_bar
+                      animated: false
+                      value: !lambda 'return percent;'
+                  - lvgl.widget.update:
+                      id: c6_confirm
+                      hidden: !lambda 'return step != 0 || checking || offer.empty() || lv_obj_is_hidden(id(c6_confirm));'
+                  - lvgl.widget.update:
+                      id: c6_cards
+                      hidden: !lambda 'return step != 0 || !lv_obj_is_hidden(id(c6_confirm));'
+                  - lvgl.widget.update:
+                      id: c6_run
+                      hidden: !lambda 'return step == 0;'
+
+  - id: c6_serial_show
+    mode: restart
+    then:
+      - delay: 0ms
+      - if:
+          condition:
+            not:
+              - lvgl.is_paused:
+          then:
+            - lvgl.widget.hide: c6_serial_error
+            - esp32_hosted.serial_read:
+                id: esp32_c6_update
+                on_read:
+                  - lvgl.dropdown.update:
+                      id: c6_serial_port
+                      options: !lambda 'return ports;'
+                      selected_index: !lambda 'return port;'
+                  - lvgl.dropdown.update:
+                      id: c6_serial_pin
+                      options: !lambda 'return pins;'
+                      selected_index: !lambda 'return pin;'
+                  - lvgl.widget.update:
+                      id: c6_serial_on
+                      state:
+                        checked: !lambda 'return enabled;'
+                  - lvgl.widget.update:
+                      id: [c6_serial_port_row, c6_serial_pin_row]
+                      hidden: !lambda 'return !enabled;'
+
+  - id: c6_serial_apply
+    mode: restart
+    then:
+      - delay: 0ms
+      - lvgl.widget.hide: c6_serial_error
+      - lvgl.widget.update:
+          id: [c6_serial_port_row, c6_serial_pin_row]
+          hidden: !lambda 'return !lv_obj_has_state(id(c6_serial_on), LV_STATE_CHECKED);'
+      - esp32_hosted.serial_set:
+          id: esp32_c6_update
+          enabled: !lambda 'return lv_obj_has_state(id(c6_serial_on), LV_STATE_CHECKED);'
+          port: !lambda 'return static_cast<int>(lv_dropdown_get_selected(id(c6_serial_port)->obj));'
+          pin: !lambda 'return static_cast<int>(lv_dropdown_get_selected(id(c6_serial_pin)->obj));'
+          on_error:
+            - lvgl.label.update:
+                id: c6_serial_error
+                text: !lambda 'return x;'
+            - lvgl.widget.show: c6_serial_error
 
 esphome:
   on_boot:
@@ -199,6 +842,7 @@ esphome:
               page: settings_ext_page
             on_fill:
               - script.execute: c6_settings_show
+              - script.execute: c6_serial_show
   on_shutdown:
     - then:
         - lvgl.settings_page.detach:
