@@ -134,6 +134,14 @@ lvgl:
         then:
           - script.execute: home_tiles_refresh
     - lvgl.widget.show: header_bar
+    - if:
+        condition:
+          and:
+            - safe_mode.is_active:
+            - not:
+                - lvgl.page.is_showing: safe_page
+        then:
+          - lvgl.page.show: safe_page
     - script.execute: tp_fill
     - package_manager.call:
         name: resume

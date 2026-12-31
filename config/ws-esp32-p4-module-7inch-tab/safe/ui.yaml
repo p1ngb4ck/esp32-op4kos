@@ -1534,13 +1534,13 @@ lvgl:
     - id: safe_card
       bg_color: 0x1B2128
       bg_opa: cover
-      radius: 12
+      radius: !lambda 'return esphome::lvgl_layout::value("radius");'
       border_width: 0
-      pad_all: 12
+      pad_all: !lambda 'return esphome::lvgl_layout::value("pad") + 4;'
     - id: safe_flat
       bg_color: 0x242B33
       bg_opa: cover
-      radius: 10
+      radius: !lambda 'return esphome::lvgl_layout::value("button_radius");'
       border_width: 0
       text_color: 0xC0C8D0
     - id: safe_on
@@ -1563,22 +1563,22 @@ lvgl:
         - obj:
             id: safe_top
             x: 0
-            y: 0
+            y: !lambda 'return esphome::lvgl_layout::value("header_height");'
             width: 100%
-            height: 56
+            height: !lambda 'return esphome::lvgl_layout::value("button_height") + 2 * esphome::lvgl_layout::value("pad");'
             bg_opa: transp
             border_width: 0
-            pad_all: 6
+            pad_all: !lambda 'return esphome::lvgl_layout::value("pad");'
             scrollable: false
             layout:
               type: flex
               flex_flow: row
               flex_align_cross: center
-              pad_column: 4
+              pad_column: !lambda 'return esphome::lvgl_layout::value("gap") / 2;'
             widgets:
               - label:
                   text: "Safe mode"
-                  text_font: font_text_12
+                  text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                   text_color: 0xFFFFFF
                   flex_grow: 1
                   pad_left: 4
@@ -1591,9 +1591,9 @@ lvgl:
                   state:
                     checked: true
                   width: SIZE_CONTENT
-                  height: 44
-                  pad_left: 7
-                  pad_right: 7
+                  height: !lambda 'return esphome::lvgl_layout::value("button_height");'
+                  pad_left: !lambda 'return esphome::lvgl_layout::value("pad");'
+                  pad_right: !lambda 'return esphome::lvgl_layout::value("pad");'
                   on_click:
                     - script.execute:
                         id: safe_tab
@@ -1602,16 +1602,16 @@ lvgl:
                     - label:
                         align: center
                         text: "Firmware"
-                        text_font: font_text_14
+                        text_font: !lambda 'return esphome::lvgl_layout::font("body");'
               - button:
                   id: safe_tab_net
                   styles: safe_flat
                   checked:
                     styles: safe_on
                   width: SIZE_CONTENT
-                  height: 44
-                  pad_left: 7
-                  pad_right: 7
+                  height: !lambda 'return esphome::lvgl_layout::value("button_height");'
+                  pad_left: !lambda 'return esphome::lvgl_layout::value("pad");'
+                  pad_right: !lambda 'return esphome::lvgl_layout::value("pad");'
                   on_click:
                     - script.execute:
                         id: safe_tab
@@ -1620,16 +1620,16 @@ lvgl:
                     - label:
                         align: center
                         text: "Network"
-                        text_font: font_text_14
+                        text_font: !lambda 'return esphome::lvgl_layout::font("body");'
               - button:
                   id: safe_tab_sys
                   styles: safe_flat
                   checked:
                     styles: safe_on
                   width: SIZE_CONTENT
-                  height: 44
-                  pad_left: 7
-                  pad_right: 7
+                  height: !lambda 'return esphome::lvgl_layout::value("button_height");'
+                  pad_left: !lambda 'return esphome::lvgl_layout::value("pad");'
+                  pad_right: !lambda 'return esphome::lvgl_layout::value("pad");'
                   on_click:
                     - script.execute:
                         id: safe_tab
@@ -1638,16 +1638,16 @@ lvgl:
                     - label:
                         align: center
                         text: "System"
-                        text_font: font_text_14
+                        text_font: !lambda 'return esphome::lvgl_layout::font("body");'
               - button:
                   id: safe_tab_nvs
                   styles: safe_flat
                   checked:
                     styles: safe_on
                   width: SIZE_CONTENT
-                  height: 44
-                  pad_left: 7
-                  pad_right: 7
+                  height: !lambda 'return esphome::lvgl_layout::value("button_height");'
+                  pad_left: !lambda 'return esphome::lvgl_layout::value("pad");'
+                  pad_right: !lambda 'return esphome::lvgl_layout::value("pad");'
                   on_click:
                     - script.execute:
                         id: safe_tab
@@ -1656,16 +1656,16 @@ lvgl:
                     - label:
                         align: center
                         text: "Settings"
-                        text_font: font_text_14
+                        text_font: !lambda 'return esphome::lvgl_layout::font("body");'
               - button:
                   id: safe_tab_bak
                   styles: safe_flat
                   checked:
                     styles: safe_on
                   width: SIZE_CONTENT
-                  height: 44
-                  pad_left: 7
-                  pad_right: 7
+                  height: !lambda 'return esphome::lvgl_layout::value("button_height");'
+                  pad_left: !lambda 'return esphome::lvgl_layout::value("pad");'
+                  pad_right: !lambda 'return esphome::lvgl_layout::value("pad");'
                   on_click:
                     - script.execute:
                         id: safe_tab
@@ -1674,16 +1674,16 @@ lvgl:
                     - label:
                         align: center
                         text: "Backup"
-                        text_font: font_text_14
+                        text_font: !lambda 'return esphome::lvgl_layout::font("body");'
               - button:
                   id: safe_tab_pkg
                   styles: safe_flat
                   checked:
                     styles: safe_on
                   width: SIZE_CONTENT
-                  height: 44
-                  pad_left: 7
-                  pad_right: 7
+                  height: !lambda 'return esphome::lvgl_layout::value("button_height");'
+                  pad_left: !lambda 'return esphome::lvgl_layout::value("pad");'
+                  pad_right: !lambda 'return esphome::lvgl_layout::value("pad");'
                   on_click:
                     - script.execute:
                         id: safe_tab
@@ -1692,47 +1692,47 @@ lvgl:
                     - label:
                         align: center
                         text: "Packages"
-                        text_font: font_text_14
+                        text_font: !lambda 'return esphome::lvgl_layout::font("body");'
               - button:
                   styles: safe_flat
                   width: SIZE_CONTENT
-                  height: 44
-                  pad_left: 7
-                  pad_right: 7
+                  height: !lambda 'return esphome::lvgl_layout::value("button_height");'
+                  pad_left: !lambda 'return esphome::lvgl_layout::value("pad");'
+                  pad_right: !lambda 'return esphome::lvgl_layout::value("pad");'
                   on_click:
                     - script.execute: safe_restart
                   widgets:
                     - label:
                         align: center
                         text: "Restart"
-                        text_font: font_text_14
+                        text_font: !lambda 'return esphome::lvgl_layout::font("body");'
               - button:
                   styles: safe_flat
                   width: SIZE_CONTENT
-                  height: 44
-                  pad_left: 7
-                  pad_right: 7
+                  height: !lambda 'return esphome::lvgl_layout::value("button_height");'
+                  pad_left: !lambda 'return esphome::lvgl_layout::value("pad");'
+                  pad_right: !lambda 'return esphome::lvgl_layout::value("pad");'
                   on_click:
                     - script.execute: safe_go_normal
                   widgets:
                     - label:
                         align: center
                         text: "Normal"
-                        text_font: font_text_14
+                        text_font: !lambda 'return esphome::lvgl_layout::font("body");'
         - obj:
             id: safe_fw_body
             x: 0
-            y: 56
+            y: !lambda 'return esphome::lvgl_layout::value("header_height") + esphome::lvgl_layout::value("button_height") + 2 * esphome::lvgl_layout::value("pad");'
             width: 100%
-            height: 424
+            height: !lambda 'return lv_display_get_vertical_resolution(nullptr) - esphome::lvgl_layout::value("header_height") - esphome::lvgl_layout::value("button_height") - 2 * esphome::lvgl_layout::value("pad");'
             bg_opa: transp
             border_width: 0
-            pad_all: 6
+            pad_all: !lambda 'return esphome::lvgl_layout::value("pad");'
             scrollable: false
             layout:
               type: flex
               flex_flow: row
-              pad_column: 8
+              pad_column: !lambda 'return esphome::lvgl_layout::value("gap");'
             widgets:
               - obj:
                   styles: safe_card
@@ -1746,12 +1746,12 @@ lvgl:
                   widgets:
                     - label:
                         text: "Firmware"
-                        text_font: font_text_20
+                        text_font: !lambda 'return esphome::lvgl_layout::font("title");'
                         text_color: 0xFFFFFF
                     - label:
                         id: safe_main_installed
                         styles: safe_dim
-                        text_font: font_text_16
+                        text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                         text: "installed: -"
                     - obj:
                         width: 100%
@@ -1798,13 +1798,13 @@ lvgl:
                     - label:
                         id: safe_main_field_label
                         styles: safe_dim
-                        text_font: font_text_14
+                        text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                         text: "Manifest URL"
                     - textarea:
                         id: safe_main_field
                         width: 100%
                         one_line: true
-                        text_font: font_text_14
+                        text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                         placeholder_text: "manifest.json"
                         on_focus:
                           - script.execute:
@@ -1812,19 +1812,19 @@ lvgl:
                               which: 0
                     - label:
                         id: safe_main_offered
-                        text_font: font_text_16
+                        text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                         text_color: 0xC0C8D0
                         text: "-"
                     - label:
                         id: safe_main_info
                         styles: safe_dim
-                        text_font: font_text_14
+                        text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                         width: 100%
                         long_mode: dot
                         text: ""
                     - label:
                         styles: safe_good
-                        text_font: font_text_14
+                        text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                         text: "MD5 from the manifest, checked while flashing"
                     - bar:
                         id: safe_main_bar
@@ -1836,7 +1836,7 @@ lvgl:
                     - label:
                         id: safe_main_status
                         styles: safe_dim
-                        text_font: font_text_14
+                        text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                         text: "Ready"
                     - obj:
                         width: 100%
@@ -1862,7 +1862,7 @@ lvgl:
                                 - label:
                                     align: center
                                     text: "Check"
-                                    text_font: font_text_20
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("title");'
                           - button:
                               id: safe_main_flash
                               bg_color: 0x2B5EA8
@@ -1883,7 +1883,7 @@ lvgl:
                                 - label:
                                     align: center
                                     text: "Flash"
-                                    text_font: font_text_20
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("title");'
               - obj:
                   styles: safe_card
                   flex_grow: 1
@@ -1896,12 +1896,12 @@ lvgl:
                   widgets:
                     - label:
                         text: "Coprocessor (ESP32-C6)"
-                        text_font: font_text_20
+                        text_font: !lambda 'return esphome::lvgl_layout::font("title");'
                         text_color: 0xFFFFFF
                     - label:
                         id: safe_c6_installed
                         styles: safe_dim
-                        text_font: font_text_16
+                        text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                         text: "installed: -"
                     - obj:
                         width: 100%
@@ -1948,13 +1948,13 @@ lvgl:
                     - label:
                         id: safe_c6_field_label
                         styles: safe_dim
-                        text_font: font_text_14
+                        text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                         text: "Manifest URL"
                     - textarea:
                         id: safe_c6_field
                         width: 100%
                         one_line: true
-                        text_font: font_text_14
+                        text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                         placeholder_text: "manifest.json"
                         on_focus:
                           - script.execute:
@@ -1962,19 +1962,19 @@ lvgl:
                               which: 1
                     - label:
                         id: safe_c6_offered
-                        text_font: font_text_16
+                        text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                         text_color: 0xC0C8D0
                         text: "-"
                     - label:
                         id: safe_c6_info
                         styles: safe_dim
-                        text_font: font_text_14
+                        text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                         width: 100%
                         long_mode: dot
                         text: ""
                     - label:
                         styles: safe_good
-                        text_font: font_text_14
+                        text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                         text: "SHA256 from the manifest, checked before the C6 switches"
                     - bar:
                         id: safe_c6_bar
@@ -1986,7 +1986,7 @@ lvgl:
                     - label:
                         id: safe_c6_status
                         styles: safe_dim
-                        text_font: font_text_14
+                        text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                         text: "Ready"
                     - obj:
                         width: 100%
@@ -2012,7 +2012,7 @@ lvgl:
                                 - label:
                                     align: center
                                     text: "Check"
-                                    text_font: font_text_20
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("title");'
                           - button:
                               id: safe_c6_flash
                               bg_color: 0x2B5EA8
@@ -2033,22 +2033,22 @@ lvgl:
                                 - label:
                                     align: center
                                     text: "Flash"
-                                    text_font: font_text_20
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("title");'
         - obj:
             id: safe_pick_body
             x: 0
-            y: 56
+            y: !lambda 'return esphome::lvgl_layout::value("header_height") + esphome::lvgl_layout::value("button_height") + 2 * esphome::lvgl_layout::value("pad");'
             width: 100%
-            height: 424
+            height: !lambda 'return lv_display_get_vertical_resolution(nullptr) - esphome::lvgl_layout::value("header_height") - esphome::lvgl_layout::value("button_height") - 2 * esphome::lvgl_layout::value("pad");'
             hidden: true
             bg_opa: transp
             border_width: 0
-            pad_all: 6
+            pad_all: !lambda 'return esphome::lvgl_layout::value("pad");'
             scrollable: false
             layout:
               type: flex
               flex_flow: row
-              pad_column: 8
+              pad_column: !lambda 'return esphome::lvgl_layout::value("gap");'
             widgets:
               - obj:
                   styles: safe_card
@@ -2062,7 +2062,7 @@ lvgl:
                   widgets:
                     - label:
                         text: "Storages"
-                        text_font: font_text_20
+                        text_font: !lambda 'return esphome::lvgl_layout::font("title");'
                         text_color: 0xFFFFFF
                     - button:
                         id: safe_pick_root_0
@@ -2321,18 +2321,18 @@ lvgl:
         - obj:
             id: safe_net_body
             x: 0
-            y: 56
+            y: !lambda 'return esphome::lvgl_layout::value("header_height") + esphome::lvgl_layout::value("button_height") + 2 * esphome::lvgl_layout::value("pad");'
             width: 100%
-            height: 424
+            height: !lambda 'return lv_display_get_vertical_resolution(nullptr) - esphome::lvgl_layout::value("header_height") - esphome::lvgl_layout::value("button_height") - 2 * esphome::lvgl_layout::value("pad");'
             hidden: true
             bg_opa: transp
             border_width: 0
-            pad_all: 6
+            pad_all: !lambda 'return esphome::lvgl_layout::value("pad");'
             scrollable: false
             layout:
               type: flex
               flex_flow: row
-              pad_column: 8
+              pad_column: !lambda 'return esphome::lvgl_layout::value("gap");'
             widgets:
               - obj:
                   styles: safe_card
@@ -2345,7 +2345,7 @@ lvgl:
                   widgets:
                     - label:
                         text: "Adapters (priority order)"
-                        text_font: font_text_18
+                        text_font: !lambda 'return esphome::lvgl_layout::font("title");'
                         text_color: 0xFFFFFF
                     - obj:
                         id: safe_net_row_0
@@ -2382,7 +2382,7 @@ lvgl:
                                       styles: safe_good
                                     width: 100%
                                     long_mode: dot
-                                    text_font: font_text_12
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                                     text: ""
                           - button:
                               id: safe_net_row_0_up
@@ -2461,7 +2461,7 @@ lvgl:
                                       styles: safe_good
                                     width: 100%
                                     long_mode: dot
-                                    text_font: font_text_12
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                                     text: ""
                           - button:
                               id: safe_net_row_1_up
@@ -2507,7 +2507,7 @@ lvgl:
                                     text: "On"
                     - label:
                         text: "Ethernet address"
-                        text_font: font_text_18
+                        text_font: !lambda 'return esphome::lvgl_layout::font("title");'
                         text_color: 0xFFFFFF
                     - obj:
                         width: 100%
@@ -2582,7 +2582,7 @@ lvgl:
                               width: 48%
                               one_line: true
                               placeholder_text: "Address"
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               user_1:
                                 styles: safe_bad
                               on_focus:
@@ -2594,7 +2594,7 @@ lvgl:
                               width: 48%
                               one_line: true
                               placeholder_text: "Mask"
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               user_1:
                                 styles: safe_bad
                               on_focus:
@@ -2606,7 +2606,7 @@ lvgl:
                               width: 48%
                               one_line: true
                               placeholder_text: "Gateway"
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               user_1:
                                 styles: safe_bad
                               on_focus:
@@ -2618,7 +2618,7 @@ lvgl:
                               width: 48%
                               one_line: true
                               placeholder_text: "DNS 1"
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               user_1:
                                 styles: safe_bad
                               on_focus:
@@ -2630,7 +2630,7 @@ lvgl:
                               width: 48%
                               one_line: true
                               placeholder_text: "DNS 2"
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               user_1:
                                 styles: safe_bad
                               on_focus:
@@ -2661,7 +2661,7 @@ lvgl:
                         widgets:
                           - label:
                               text: "WiFi"
-                              text_font: font_text_18
+                              text_font: !lambda 'return esphome::lvgl_layout::font("title");'
                               text_color: 0xFFFFFF
                               flex_grow: 1
                           - button:
@@ -2679,7 +2679,7 @@ lvgl:
                                     text: "Scan"
                     - label:
                         styles: safe_dim
-                        text_font: font_text_14
+                        text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                         text: "Saved (in order, up to 8)"
                     - button:
                         id: safe_wifi_saved_0
@@ -2694,7 +2694,7 @@ lvgl:
                           - label:
                               id: safe_wifi_saved_0_label
                               align: left_mid
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text: ""
                     - button:
                         id: safe_wifi_saved_1
@@ -2709,7 +2709,7 @@ lvgl:
                           - label:
                               id: safe_wifi_saved_1_label
                               align: left_mid
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text: ""
                     - button:
                         id: safe_wifi_saved_2
@@ -2724,7 +2724,7 @@ lvgl:
                           - label:
                               id: safe_wifi_saved_2_label
                               align: left_mid
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text: ""
                     - button:
                         id: safe_wifi_saved_3
@@ -2739,7 +2739,7 @@ lvgl:
                           - label:
                               id: safe_wifi_saved_3_label
                               align: left_mid
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text: ""
                     - button:
                         id: safe_wifi_saved_4
@@ -2754,7 +2754,7 @@ lvgl:
                           - label:
                               id: safe_wifi_saved_4_label
                               align: left_mid
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text: ""
                     - button:
                         id: safe_wifi_saved_5
@@ -2769,7 +2769,7 @@ lvgl:
                           - label:
                               id: safe_wifi_saved_5_label
                               align: left_mid
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text: ""
                     - button:
                         id: safe_wifi_saved_6
@@ -2784,7 +2784,7 @@ lvgl:
                           - label:
                               id: safe_wifi_saved_6_label
                               align: left_mid
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text: ""
                     - button:
                         id: safe_wifi_saved_7
@@ -2799,11 +2799,11 @@ lvgl:
                           - label:
                               id: safe_wifi_saved_7_label
                               align: left_mid
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text: ""
                     - label:
                         styles: safe_dim
-                        text_font: font_text_14
+                        text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                         text: "Found"
                     - button:
                         id: safe_wifi_found_0
@@ -2818,7 +2818,7 @@ lvgl:
                           - label:
                               id: safe_wifi_found_0_label
                               align: left_mid
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text: ""
                     - button:
                         id: safe_wifi_found_1
@@ -2833,7 +2833,7 @@ lvgl:
                           - label:
                               id: safe_wifi_found_1_label
                               align: left_mid
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text: ""
                     - button:
                         id: safe_wifi_found_2
@@ -2848,7 +2848,7 @@ lvgl:
                           - label:
                               id: safe_wifi_found_2_label
                               align: left_mid
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text: ""
                     - button:
                         id: safe_wifi_found_3
@@ -2863,7 +2863,7 @@ lvgl:
                           - label:
                               id: safe_wifi_found_3_label
                               align: left_mid
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text: ""
                     - button:
                         id: safe_wifi_found_4
@@ -2878,7 +2878,7 @@ lvgl:
                           - label:
                               id: safe_wifi_found_4_label
                               align: left_mid
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text: ""
                     - button:
                         id: safe_wifi_found_5
@@ -2893,7 +2893,7 @@ lvgl:
                           - label:
                               id: safe_wifi_found_5_label
                               align: left_mid
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text: ""
                     - button:
                         id: safe_wifi_found_6
@@ -2908,7 +2908,7 @@ lvgl:
                           - label:
                               id: safe_wifi_found_6_label
                               align: left_mid
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text: ""
                     - button:
                         id: safe_wifi_found_7
@@ -2923,7 +2923,7 @@ lvgl:
                           - label:
                               id: safe_wifi_found_7_label
                               align: left_mid
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text: ""
                     - button:
                         id: safe_wifi_found_8
@@ -2938,7 +2938,7 @@ lvgl:
                           - label:
                               id: safe_wifi_found_8_label
                               align: left_mid
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text: ""
                     - button:
                         id: safe_wifi_found_9
@@ -2953,23 +2953,23 @@ lvgl:
                           - label:
                               id: safe_wifi_found_9_label
                               align: left_mid
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text: ""
         - obj:
             id: safe_sys_body
             x: 0
-            y: 56
+            y: !lambda 'return esphome::lvgl_layout::value("header_height") + esphome::lvgl_layout::value("button_height") + 2 * esphome::lvgl_layout::value("pad");'
             width: 100%
-            height: 424
+            height: !lambda 'return lv_display_get_vertical_resolution(nullptr) - esphome::lvgl_layout::value("header_height") - esphome::lvgl_layout::value("button_height") - 2 * esphome::lvgl_layout::value("pad");'
             hidden: true
             bg_opa: transp
             border_width: 0
-            pad_all: 6
+            pad_all: !lambda 'return esphome::lvgl_layout::value("pad");'
             scrollable: false
             layout:
               type: flex
               flex_flow: row
-              pad_column: 8
+              pad_column: !lambda 'return esphome::lvgl_layout::value("gap");'
             widgets:
               - obj:
                   styles: safe_card
@@ -2983,7 +2983,7 @@ lvgl:
                   widgets:
                     - label:
                         text: "Device"
-                        text_font: font_text_20
+                        text_font: !lambda 'return esphome::lvgl_layout::font("title");'
                         text_color: 0xFFFFFF
                     - obj:
                         width: 100%
@@ -3000,13 +3000,13 @@ lvgl:
                           - label:
                               styles: safe_dim
                               width: 140
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text: "Chip"
                           - label:
                               id: safe_sys_chip
                               flex_grow: 1
                               long_mode: dot
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text_color: 0xC0C8D0
                               checked:
                                 styles: safe_good
@@ -3026,13 +3026,13 @@ lvgl:
                           - label:
                               styles: safe_dim
                               width: 140
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text: "CPU"
                           - label:
                               id: safe_sys_cpu
                               flex_grow: 1
                               long_mode: dot
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text_color: 0xC0C8D0
                               checked:
                                 styles: safe_good
@@ -3052,13 +3052,13 @@ lvgl:
                           - label:
                               styles: safe_dim
                               width: 140
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text: "Flash"
                           - label:
                               id: safe_sys_flash
                               flex_grow: 1
                               long_mode: dot
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text_color: 0xC0C8D0
                               checked:
                                 styles: safe_good
@@ -3078,13 +3078,13 @@ lvgl:
                           - label:
                               styles: safe_dim
                               width: 140
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text: "PSRAM"
                           - label:
                               id: safe_sys_psram
                               flex_grow: 1
                               long_mode: dot
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text_color: 0xC0C8D0
                               checked:
                                 styles: safe_good
@@ -3104,13 +3104,13 @@ lvgl:
                           - label:
                               styles: safe_dim
                               width: 140
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text: "ESPHome"
                           - label:
                               id: safe_sys_esphome
                               flex_grow: 1
                               long_mode: dot
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text_color: 0xC0C8D0
                               checked:
                                 styles: safe_good
@@ -3130,13 +3130,13 @@ lvgl:
                           - label:
                               styles: safe_dim
                               width: 140
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text: "Compiled"
                           - label:
                               id: safe_sys_built
                               flex_grow: 1
                               long_mode: dot
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text_color: 0xC0C8D0
                               checked:
                                 styles: safe_good
@@ -3156,13 +3156,13 @@ lvgl:
                           - label:
                               styles: safe_dim
                               width: 140
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text: "Build ID"
                           - label:
                               id: safe_sys_build
                               flex_grow: 1
                               long_mode: dot
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text_color: 0xC0C8D0
                               checked:
                                 styles: safe_good
@@ -3182,13 +3182,13 @@ lvgl:
                           - label:
                               styles: safe_dim
                               width: 140
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text: "Uptime"
                           - label:
                               id: safe_sys_uptime
                               flex_grow: 1
                               long_mode: dot
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text_color: 0xC0C8D0
                               checked:
                                 styles: safe_good
@@ -3208,13 +3208,13 @@ lvgl:
                           - label:
                               styles: safe_dim
                               width: 140
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text: "Free internal RAM"
                           - label:
                               id: safe_sys_ram
                               flex_grow: 1
                               long_mode: dot
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text_color: 0xC0C8D0
                               checked:
                                 styles: safe_good
@@ -3234,13 +3234,13 @@ lvgl:
                           - label:
                               styles: safe_dim
                               width: 140
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text: "Free PSRAM"
                           - label:
                               id: safe_sys_psram_free
                               flex_grow: 1
                               long_mode: dot
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text_color: 0xC0C8D0
                               checked:
                                 styles: safe_good
@@ -3260,13 +3260,13 @@ lvgl:
                           - label:
                               styles: safe_dim
                               width: 140
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text: "Network"
                           - label:
                               id: safe_sys_network
                               flex_grow: 1
                               long_mode: dot
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text_color: 0xC0C8D0
                               checked:
                                 styles: safe_good
@@ -3282,14 +3282,14 @@ lvgl:
                   widgets:
                     - label:
                         text: "Flash"
-                        text_font: font_text_20
+                        text_font: !lambda 'return esphome::lvgl_layout::font("title");'
                         text_color: 0xFFFFFF
                     - label:
                         id: safe_sys_use_bl
                         styles: safe_dim
                         width: 100%
                         long_mode: dot
-                        text_font: font_text_12
+                        text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                         text: ""
                     - bar:
                         id: safe_sys_use_bl_bar
@@ -3303,7 +3303,7 @@ lvgl:
                         styles: safe_dim
                         width: 100%
                         long_mode: dot
-                        text_font: font_text_12
+                        text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                         text: ""
                     - bar:
                         id: safe_sys_use_sys_bar
@@ -3318,7 +3318,7 @@ lvgl:
                         styles: safe_dim
                         width: 100%
                         long_mode: dot
-                        text_font: font_text_12
+                        text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                         text: ""
                     - bar:
                         id: safe_sys_use_main_bar
@@ -3340,7 +3340,7 @@ lvgl:
                           - label:
                               id: safe_sys_part_0_title
                               align: top_left
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text_color: 0xFFFFFF
                               text: ""
                           - label:
@@ -3349,7 +3349,7 @@ lvgl:
                               styles: safe_dim
                               checked:
                                 styles: safe_good
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                           - label:
                               id: safe_sys_part_0_detail
@@ -3357,7 +3357,7 @@ lvgl:
                               width: 100%
                               long_mode: dot
                               styles: safe_dim
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                     - obj:
                         id: safe_sys_part_1
@@ -3371,7 +3371,7 @@ lvgl:
                           - label:
                               id: safe_sys_part_1_title
                               align: top_left
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text_color: 0xFFFFFF
                               text: ""
                           - label:
@@ -3380,7 +3380,7 @@ lvgl:
                               styles: safe_dim
                               checked:
                                 styles: safe_good
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                           - label:
                               id: safe_sys_part_1_detail
@@ -3388,7 +3388,7 @@ lvgl:
                               width: 100%
                               long_mode: dot
                               styles: safe_dim
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                     - obj:
                         id: safe_sys_part_2
@@ -3402,7 +3402,7 @@ lvgl:
                           - label:
                               id: safe_sys_part_2_title
                               align: top_left
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text_color: 0xFFFFFF
                               text: ""
                           - label:
@@ -3411,7 +3411,7 @@ lvgl:
                               styles: safe_dim
                               checked:
                                 styles: safe_good
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                           - label:
                               id: safe_sys_part_2_detail
@@ -3419,7 +3419,7 @@ lvgl:
                               width: 100%
                               long_mode: dot
                               styles: safe_dim
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                     - obj:
                         id: safe_sys_part_3
@@ -3433,7 +3433,7 @@ lvgl:
                           - label:
                               id: safe_sys_part_3_title
                               align: top_left
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text_color: 0xFFFFFF
                               text: ""
                           - label:
@@ -3442,7 +3442,7 @@ lvgl:
                               styles: safe_dim
                               checked:
                                 styles: safe_good
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                           - label:
                               id: safe_sys_part_3_detail
@@ -3450,7 +3450,7 @@ lvgl:
                               width: 100%
                               long_mode: dot
                               styles: safe_dim
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                     - obj:
                         id: safe_sys_part_4
@@ -3464,7 +3464,7 @@ lvgl:
                           - label:
                               id: safe_sys_part_4_title
                               align: top_left
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text_color: 0xFFFFFF
                               text: ""
                           - label:
@@ -3473,7 +3473,7 @@ lvgl:
                               styles: safe_dim
                               checked:
                                 styles: safe_good
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                           - label:
                               id: safe_sys_part_4_detail
@@ -3481,7 +3481,7 @@ lvgl:
                               width: 100%
                               long_mode: dot
                               styles: safe_dim
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                     - obj:
                         id: safe_sys_part_5
@@ -3495,7 +3495,7 @@ lvgl:
                           - label:
                               id: safe_sys_part_5_title
                               align: top_left
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text_color: 0xFFFFFF
                               text: ""
                           - label:
@@ -3504,7 +3504,7 @@ lvgl:
                               styles: safe_dim
                               checked:
                                 styles: safe_good
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                           - label:
                               id: safe_sys_part_5_detail
@@ -3512,7 +3512,7 @@ lvgl:
                               width: 100%
                               long_mode: dot
                               styles: safe_dim
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                     - obj:
                         id: safe_sys_part_6
@@ -3526,7 +3526,7 @@ lvgl:
                           - label:
                               id: safe_sys_part_6_title
                               align: top_left
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text_color: 0xFFFFFF
                               text: ""
                           - label:
@@ -3535,7 +3535,7 @@ lvgl:
                               styles: safe_dim
                               checked:
                                 styles: safe_good
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                           - label:
                               id: safe_sys_part_6_detail
@@ -3543,7 +3543,7 @@ lvgl:
                               width: 100%
                               long_mode: dot
                               styles: safe_dim
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                     - obj:
                         id: safe_sys_part_7
@@ -3557,7 +3557,7 @@ lvgl:
                           - label:
                               id: safe_sys_part_7_title
                               align: top_left
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text_color: 0xFFFFFF
                               text: ""
                           - label:
@@ -3566,7 +3566,7 @@ lvgl:
                               styles: safe_dim
                               checked:
                                 styles: safe_good
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                           - label:
                               id: safe_sys_part_7_detail
@@ -3574,23 +3574,23 @@ lvgl:
                               width: 100%
                               long_mode: dot
                               styles: safe_dim
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
         - obj:
             id: safe_nvs_body
             x: 0
-            y: 56
+            y: !lambda 'return esphome::lvgl_layout::value("header_height") + esphome::lvgl_layout::value("button_height") + 2 * esphome::lvgl_layout::value("pad");'
             width: 100%
-            height: 424
+            height: !lambda 'return lv_display_get_vertical_resolution(nullptr) - esphome::lvgl_layout::value("header_height") - esphome::lvgl_layout::value("button_height") - 2 * esphome::lvgl_layout::value("pad");'
             hidden: true
             bg_opa: transp
             border_width: 0
-            pad_all: 6
+            pad_all: !lambda 'return esphome::lvgl_layout::value("pad");'
             scrollable: false
             layout:
               type: flex
               flex_flow: row
-              pad_column: 8
+              pad_column: !lambda 'return esphome::lvgl_layout::value("gap");'
             widgets:
               - obj:
                   styles: safe_card
@@ -3604,12 +3604,12 @@ lvgl:
                   widgets:
                     - label:
                         text: "Namespaces (nvs)"
-                        text_font: font_text_18
+                        text_font: !lambda 'return esphome::lvgl_layout::font("title");'
                         text_color: 0xFFFFFF
                     - label:
                         id: safe_nvs_usage
                         styles: safe_dim
-                        text_font: font_text_12
+                        text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                         text: ""
                     - button:
                         id: safe_nvs_ns_0
@@ -3627,12 +3627,12 @@ lvgl:
                           - label:
                               id: safe_nvs_ns_0_name
                               align: left_mid
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text: ""
                           - label:
                               id: safe_nvs_ns_0_count
                               align: right_mid
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text: ""
                     - button:
                         id: safe_nvs_ns_1
@@ -3650,12 +3650,12 @@ lvgl:
                           - label:
                               id: safe_nvs_ns_1_name
                               align: left_mid
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text: ""
                           - label:
                               id: safe_nvs_ns_1_count
                               align: right_mid
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text: ""
                     - button:
                         id: safe_nvs_ns_2
@@ -3673,12 +3673,12 @@ lvgl:
                           - label:
                               id: safe_nvs_ns_2_name
                               align: left_mid
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text: ""
                           - label:
                               id: safe_nvs_ns_2_count
                               align: right_mid
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text: ""
                     - button:
                         id: safe_nvs_ns_3
@@ -3696,12 +3696,12 @@ lvgl:
                           - label:
                               id: safe_nvs_ns_3_name
                               align: left_mid
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text: ""
                           - label:
                               id: safe_nvs_ns_3_count
                               align: right_mid
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text: ""
                     - button:
                         id: safe_nvs_ns_4
@@ -3719,12 +3719,12 @@ lvgl:
                           - label:
                               id: safe_nvs_ns_4_name
                               align: left_mid
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text: ""
                           - label:
                               id: safe_nvs_ns_4_count
                               align: right_mid
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text: ""
                     - button:
                         id: safe_nvs_ns_5
@@ -3742,12 +3742,12 @@ lvgl:
                           - label:
                               id: safe_nvs_ns_5_name
                               align: left_mid
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text: ""
                           - label:
                               id: safe_nvs_ns_5_count
                               align: right_mid
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text: ""
                     - button:
                         id: safe_nvs_ns_6
@@ -3765,12 +3765,12 @@ lvgl:
                           - label:
                               id: safe_nvs_ns_6_name
                               align: left_mid
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text: ""
                           - label:
                               id: safe_nvs_ns_6_count
                               align: right_mid
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text: ""
                     - button:
                         id: safe_nvs_ns_7
@@ -3788,12 +3788,12 @@ lvgl:
                           - label:
                               id: safe_nvs_ns_7_name
                               align: left_mid
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text: ""
                           - label:
                               id: safe_nvs_ns_7_count
                               align: right_mid
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text: ""
                     - obj:
                         width: 100%
@@ -3811,7 +3811,7 @@ lvgl:
                         widgets:
                           - label:
                               align: center
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text: "Erase namespace"
                     - button:
                         width: 100%
@@ -3826,7 +3826,7 @@ lvgl:
                         widgets:
                           - label:
                               align: center
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text: "Erase all settings"
               - obj:
                   styles: safe_card
@@ -3840,7 +3840,7 @@ lvgl:
                   widgets:
                     - label:
                         id: safe_nvs_title
-                        text_font: font_text_18
+                        text_font: !lambda 'return esphome::lvgl_layout::font("title");'
                         text_color: 0xFFFFFF
                         text: ""
                     - obj:
@@ -3856,7 +3856,7 @@ lvgl:
                               id: safe_nvs_e_0_key
                               x: 6
                               align: left_mid
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text_color: 0xC0C8D0
                               text: ""
                           - label:
@@ -3864,7 +3864,7 @@ lvgl:
                               x: 130
                               align: left_mid
                               styles: safe_dim
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                           - label:
                               id: safe_nvs_e_0_value
@@ -3872,7 +3872,7 @@ lvgl:
                               align: left_mid
                               width: 220
                               long_mode: dot
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text_color: 0xC0C8D0
                               text: ""
                           - button:
@@ -3888,7 +3888,7 @@ lvgl:
                               widgets:
                                 - label:
                                     align: center
-                                    text_font: font_text_12
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                                     text_color: 0x8A96A3
                                     text: "Delete"
                     - obj:
@@ -3904,7 +3904,7 @@ lvgl:
                               id: safe_nvs_e_1_key
                               x: 6
                               align: left_mid
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text_color: 0xC0C8D0
                               text: ""
                           - label:
@@ -3912,7 +3912,7 @@ lvgl:
                               x: 130
                               align: left_mid
                               styles: safe_dim
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                           - label:
                               id: safe_nvs_e_1_value
@@ -3920,7 +3920,7 @@ lvgl:
                               align: left_mid
                               width: 220
                               long_mode: dot
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text_color: 0xC0C8D0
                               text: ""
                           - button:
@@ -3936,7 +3936,7 @@ lvgl:
                               widgets:
                                 - label:
                                     align: center
-                                    text_font: font_text_12
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                                     text_color: 0x8A96A3
                                     text: "Delete"
                     - obj:
@@ -3952,7 +3952,7 @@ lvgl:
                               id: safe_nvs_e_2_key
                               x: 6
                               align: left_mid
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text_color: 0xC0C8D0
                               text: ""
                           - label:
@@ -3960,7 +3960,7 @@ lvgl:
                               x: 130
                               align: left_mid
                               styles: safe_dim
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                           - label:
                               id: safe_nvs_e_2_value
@@ -3968,7 +3968,7 @@ lvgl:
                               align: left_mid
                               width: 220
                               long_mode: dot
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text_color: 0xC0C8D0
                               text: ""
                           - button:
@@ -3984,7 +3984,7 @@ lvgl:
                               widgets:
                                 - label:
                                     align: center
-                                    text_font: font_text_12
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                                     text_color: 0x8A96A3
                                     text: "Delete"
                     - obj:
@@ -4000,7 +4000,7 @@ lvgl:
                               id: safe_nvs_e_3_key
                               x: 6
                               align: left_mid
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text_color: 0xC0C8D0
                               text: ""
                           - label:
@@ -4008,7 +4008,7 @@ lvgl:
                               x: 130
                               align: left_mid
                               styles: safe_dim
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                           - label:
                               id: safe_nvs_e_3_value
@@ -4016,7 +4016,7 @@ lvgl:
                               align: left_mid
                               width: 220
                               long_mode: dot
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text_color: 0xC0C8D0
                               text: ""
                           - button:
@@ -4032,7 +4032,7 @@ lvgl:
                               widgets:
                                 - label:
                                     align: center
-                                    text_font: font_text_12
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                                     text_color: 0x8A96A3
                                     text: "Delete"
                     - obj:
@@ -4048,7 +4048,7 @@ lvgl:
                               id: safe_nvs_e_4_key
                               x: 6
                               align: left_mid
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text_color: 0xC0C8D0
                               text: ""
                           - label:
@@ -4056,7 +4056,7 @@ lvgl:
                               x: 130
                               align: left_mid
                               styles: safe_dim
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                           - label:
                               id: safe_nvs_e_4_value
@@ -4064,7 +4064,7 @@ lvgl:
                               align: left_mid
                               width: 220
                               long_mode: dot
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text_color: 0xC0C8D0
                               text: ""
                           - button:
@@ -4080,7 +4080,7 @@ lvgl:
                               widgets:
                                 - label:
                                     align: center
-                                    text_font: font_text_12
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                                     text_color: 0x8A96A3
                                     text: "Delete"
                     - obj:
@@ -4096,7 +4096,7 @@ lvgl:
                               id: safe_nvs_e_5_key
                               x: 6
                               align: left_mid
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text_color: 0xC0C8D0
                               text: ""
                           - label:
@@ -4104,7 +4104,7 @@ lvgl:
                               x: 130
                               align: left_mid
                               styles: safe_dim
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                           - label:
                               id: safe_nvs_e_5_value
@@ -4112,7 +4112,7 @@ lvgl:
                               align: left_mid
                               width: 220
                               long_mode: dot
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text_color: 0xC0C8D0
                               text: ""
                           - button:
@@ -4128,7 +4128,7 @@ lvgl:
                               widgets:
                                 - label:
                                     align: center
-                                    text_font: font_text_12
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                                     text_color: 0x8A96A3
                                     text: "Delete"
                     - obj:
@@ -4144,7 +4144,7 @@ lvgl:
                               id: safe_nvs_e_6_key
                               x: 6
                               align: left_mid
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text_color: 0xC0C8D0
                               text: ""
                           - label:
@@ -4152,7 +4152,7 @@ lvgl:
                               x: 130
                               align: left_mid
                               styles: safe_dim
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                           - label:
                               id: safe_nvs_e_6_value
@@ -4160,7 +4160,7 @@ lvgl:
                               align: left_mid
                               width: 220
                               long_mode: dot
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text_color: 0xC0C8D0
                               text: ""
                           - button:
@@ -4176,7 +4176,7 @@ lvgl:
                               widgets:
                                 - label:
                                     align: center
-                                    text_font: font_text_12
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                                     text_color: 0x8A96A3
                                     text: "Delete"
                     - obj:
@@ -4192,7 +4192,7 @@ lvgl:
                               id: safe_nvs_e_7_key
                               x: 6
                               align: left_mid
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text_color: 0xC0C8D0
                               text: ""
                           - label:
@@ -4200,7 +4200,7 @@ lvgl:
                               x: 130
                               align: left_mid
                               styles: safe_dim
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                           - label:
                               id: safe_nvs_e_7_value
@@ -4208,7 +4208,7 @@ lvgl:
                               align: left_mid
                               width: 220
                               long_mode: dot
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text_color: 0xC0C8D0
                               text: ""
                           - button:
@@ -4224,7 +4224,7 @@ lvgl:
                               widgets:
                                 - label:
                                     align: center
-                                    text_font: font_text_12
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                                     text_color: 0x8A96A3
                                     text: "Delete"
                     - obj:
@@ -4240,7 +4240,7 @@ lvgl:
                               id: safe_nvs_e_8_key
                               x: 6
                               align: left_mid
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text_color: 0xC0C8D0
                               text: ""
                           - label:
@@ -4248,7 +4248,7 @@ lvgl:
                               x: 130
                               align: left_mid
                               styles: safe_dim
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                           - label:
                               id: safe_nvs_e_8_value
@@ -4256,7 +4256,7 @@ lvgl:
                               align: left_mid
                               width: 220
                               long_mode: dot
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text_color: 0xC0C8D0
                               text: ""
                           - button:
@@ -4272,7 +4272,7 @@ lvgl:
                               widgets:
                                 - label:
                                     align: center
-                                    text_font: font_text_12
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                                     text_color: 0x8A96A3
                                     text: "Delete"
                     - obj:
@@ -4288,7 +4288,7 @@ lvgl:
                               id: safe_nvs_e_9_key
                               x: 6
                               align: left_mid
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text_color: 0xC0C8D0
                               text: ""
                           - label:
@@ -4296,7 +4296,7 @@ lvgl:
                               x: 130
                               align: left_mid
                               styles: safe_dim
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                           - label:
                               id: safe_nvs_e_9_value
@@ -4304,7 +4304,7 @@ lvgl:
                               align: left_mid
                               width: 220
                               long_mode: dot
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text_color: 0xC0C8D0
                               text: ""
                           - button:
@@ -4320,7 +4320,7 @@ lvgl:
                               widgets:
                                 - label:
                                     align: center
-                                    text_font: font_text_12
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                                     text_color: 0x8A96A3
                                     text: "Delete"
                     - obj:
@@ -4348,7 +4348,7 @@ lvgl:
                               widgets:
                                 - label:
                                     align: center
-                                    text_font: font_text_14
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                                     text: "Previous"
                           - button:
                               id: safe_nvs_next
@@ -4362,29 +4362,29 @@ lvgl:
                               widgets:
                                 - label:
                                     align: center
-                                    text_font: font_text_14
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                                     text: "Next"
                           - label:
                               styles: safe_dim
                               flex_grow: 1
                               long_mode: wrap
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: "Values: numbers and short strings, blobs as their size. Delete / erase ask once."
         - obj:
             id: safe_pkd_body
             x: 0
-            y: 56
+            y: !lambda 'return esphome::lvgl_layout::value("header_height") + esphome::lvgl_layout::value("button_height") + 2 * esphome::lvgl_layout::value("pad");'
             width: 100%
-            height: 424
+            height: !lambda 'return lv_display_get_vertical_resolution(nullptr) - esphome::lvgl_layout::value("header_height") - esphome::lvgl_layout::value("button_height") - 2 * esphome::lvgl_layout::value("pad");'
             hidden: true
             bg_opa: transp
             border_width: 0
-            pad_all: 6
+            pad_all: !lambda 'return esphome::lvgl_layout::value("pad");'
             scrollable: false
             layout:
               type: flex
               flex_flow: column
-              pad_row: 8
+              pad_row: !lambda 'return esphome::lvgl_layout::value("gap");'
             widgets:
               - obj:
                   styles: safe_card
@@ -4398,12 +4398,12 @@ lvgl:
                   widgets:
                     - label:
                         text: "New package disk"
-                        text_font: font_text_18
+                        text_font: !lambda 'return esphome::lvgl_layout::font("title");'
                         text_color: 0xFFFFFF
                     - label:
                         id: safe_pkd_steps
                         styles: safe_dim
-                        text_font: font_text_12
+                        text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                         text: ""
                     - obj:
                         id: safe_pkd_row_storage
@@ -4422,7 +4422,7 @@ lvgl:
                           - label:
                               width: 1
                               flex_grow: 1
-                              text_font: font_text_16
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text: "Storage (mounted storages only)"
                           - dropdown:
                               id: safe_pkd_storage
@@ -4449,7 +4449,7 @@ lvgl:
                           - label:
                               width: 1
                               flex_grow: 1
-                              text_font: font_text_16
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text: "File (in the storage's folder)"
                           - textarea:
                               id: safe_pkd_file
@@ -4489,12 +4489,12 @@ lvgl:
                                 flex_flow: column
                               widgets:
                                 - label:
-                                    text_font: font_text_16
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                                     text: "Size"
                                 - label:
                                     id: safe_pkd_size_note
                                     styles: safe_dim
-                                    text_font: font_text_12
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                                     text: ""
                           - button:
                               styles: safe_flat
@@ -4512,7 +4512,7 @@ lvgl:
                               id: safe_pkd_size_label
                               width: 100
                               text_align: center
-                              text_font: font_text_16
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text: ""
                           - button:
                               styles: safe_flat
@@ -4543,7 +4543,7 @@ lvgl:
                           - label:
                               width: 1
                               flex_grow: 1
-                              text_font: font_text_16
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text: "Use as default store (new installs go here)"
                           - dropdown:
                               id: safe_pkd_default
@@ -4556,7 +4556,7 @@ lvgl:
                         id: safe_pkd_summary
                         width: 100%
                         long_mode: wrap
-                        text_font: font_text_16
+                        text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                         text: ""
                     - obj:
                         width: 100%
@@ -4584,7 +4584,7 @@ lvgl:
                               width: 1
                               flex_grow: 1
                               long_mode: wrap
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                           - button:
                               styles: safe_flat
@@ -4598,7 +4598,7 @@ lvgl:
                                 - label:
                                     id: safe_pkd_back_label
                                     align: center
-                                    text_font: font_text_14
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                                     text: "Cancel"
                           - button:
                               id: safe_pkd_next
@@ -4613,23 +4613,23 @@ lvgl:
                                 - label:
                                     id: safe_pkd_next_label
                                     align: center
-                                    text_font: font_text_14
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                                     text: "Next"
         - obj:
             id: safe_pkg_body
             x: 0
-            y: 56
+            y: !lambda 'return esphome::lvgl_layout::value("header_height") + esphome::lvgl_layout::value("button_height") + 2 * esphome::lvgl_layout::value("pad");'
             width: 100%
-            height: 424
+            height: !lambda 'return lv_display_get_vertical_resolution(nullptr) - esphome::lvgl_layout::value("header_height") - esphome::lvgl_layout::value("button_height") - 2 * esphome::lvgl_layout::value("pad");'
             hidden: true
             bg_opa: transp
             border_width: 0
-            pad_all: 6
+            pad_all: !lambda 'return esphome::lvgl_layout::value("pad");'
             scrollable: false
             layout:
               type: flex
               flex_flow: column
-              pad_row: 8
+              pad_row: !lambda 'return esphome::lvgl_layout::value("gap");'
             widgets:
               - obj:
                   styles: safe_card
@@ -4668,16 +4668,16 @@ lvgl:
                               widgets:
                                 - label:
                                     text: "Package stores"
-                                    text_font: font_text_18
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("title");'
                                     text_color: 0xFFFFFF
                                 - label:
                                     id: safe_pkd_space
                                     styles: safe_dim
-                                    text_font: font_text_12
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                                     text: ""
                           - label:
                               styles: safe_dim
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: "Install to"
                           - dropdown:
                               id: safe_pkd_install
@@ -4698,7 +4698,7 @@ lvgl:
                               widgets:
                                 - label:
                                     align: center
-                                    text_font: font_text_14
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                                     text: "Add existing"
                           - button:
                               styles: safe_flat
@@ -4711,7 +4711,7 @@ lvgl:
                               widgets:
                                 - label:
                                     align: center
-                                    text_font: font_text_14
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                                     text: "New disk"
                     - obj:
                         id: safe_pkd_row_0
@@ -4742,12 +4742,12 @@ lvgl:
                               widgets:
                                 - label:
                                     id: safe_pkd_row_0_name
-                                    text_font: font_text_14
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                                     text: ""
                                 - label:
                                     id: safe_pkd_row_0_sub
                                     styles: safe_dim
-                                    text_font: font_text_12
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                                     text: ""
                           - button:
                               id: safe_pkd_row_0_def
@@ -4761,7 +4761,7 @@ lvgl:
                               widgets:
                                 - label:
                                     align: center
-                                    text_font: font_text_14
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                                     text: "Make default"
                           - button:
                               id: safe_pkd_row_0_del
@@ -4775,7 +4775,7 @@ lvgl:
                               widgets:
                                 - label:
                                     align: center
-                                    text_font: font_text_14
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                                     text: "Forget"
                     - obj:
                         id: safe_pkd_row_1
@@ -4806,12 +4806,12 @@ lvgl:
                               widgets:
                                 - label:
                                     id: safe_pkd_row_1_name
-                                    text_font: font_text_14
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                                     text: ""
                                 - label:
                                     id: safe_pkd_row_1_sub
                                     styles: safe_dim
-                                    text_font: font_text_12
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                                     text: ""
                           - button:
                               id: safe_pkd_row_1_def
@@ -4825,7 +4825,7 @@ lvgl:
                               widgets:
                                 - label:
                                     align: center
-                                    text_font: font_text_14
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                                     text: "Make default"
                           - button:
                               id: safe_pkd_row_1_del
@@ -4839,7 +4839,7 @@ lvgl:
                               widgets:
                                 - label:
                                     align: center
-                                    text_font: font_text_14
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                                     text: "Forget"
                     - obj:
                         id: safe_pkd_row_2
@@ -4870,12 +4870,12 @@ lvgl:
                               widgets:
                                 - label:
                                     id: safe_pkd_row_2_name
-                                    text_font: font_text_14
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                                     text: ""
                                 - label:
                                     id: safe_pkd_row_2_sub
                                     styles: safe_dim
-                                    text_font: font_text_12
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                                     text: ""
                           - button:
                               id: safe_pkd_row_2_def
@@ -4889,7 +4889,7 @@ lvgl:
                               widgets:
                                 - label:
                                     align: center
-                                    text_font: font_text_14
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                                     text: "Make default"
                           - button:
                               id: safe_pkd_row_2_del
@@ -4903,7 +4903,7 @@ lvgl:
                               widgets:
                                 - label:
                                     align: center
-                                    text_font: font_text_14
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                                     text: "Forget"
                     - obj:
                         id: safe_pkd_row_3
@@ -4934,12 +4934,12 @@ lvgl:
                               widgets:
                                 - label:
                                     id: safe_pkd_row_3_name
-                                    text_font: font_text_14
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                                     text: ""
                                 - label:
                                     id: safe_pkd_row_3_sub
                                     styles: safe_dim
-                                    text_font: font_text_12
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                                     text: ""
                           - button:
                               id: safe_pkd_row_3_def
@@ -4953,7 +4953,7 @@ lvgl:
                               widgets:
                                 - label:
                                     align: center
-                                    text_font: font_text_14
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                                     text: "Make default"
                           - button:
                               id: safe_pkd_row_3_del
@@ -4967,7 +4967,7 @@ lvgl:
                               widgets:
                                 - label:
                                     align: center
-                                    text_font: font_text_14
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                                     text: "Forget"
               - obj:
                   styles: safe_card
@@ -4994,14 +4994,14 @@ lvgl:
                         widgets:
                           - label:
                               text: "Installed packages"
-                              text_font: font_text_18
+                              text_font: !lambda 'return esphome::lvgl_layout::font("title");'
                               text_color: 0xFFFFFF
                           - label:
                               id: safe_pkg_note
                               styles: safe_dim
                               width: 100%
                               long_mode: wrap
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                     - button:
                         styles: safe_flat
@@ -5014,7 +5014,7 @@ lvgl:
                         widgets:
                           - label:
                               align: center
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text: "Install from storage"
               - obj:
                   styles: safe_card
@@ -5028,7 +5028,7 @@ lvgl:
                     - label:
                         id: safe_pkg_empty
                         styles: safe_dim
-                        text_font: font_text_14
+                        text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                         text: "No packages installed"
                     - obj:
                         id: safe_pkg_row_0
@@ -5059,12 +5059,12 @@ lvgl:
                               widgets:
                                 - label:
                                     id: safe_pkg_row_0_name
-                                    text_font: font_text_16
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                                     text: ""
                                 - label:
                                     id: safe_pkg_row_0_sub
                                     styles: safe_dim
-                                    text_font: font_text_12
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                                     text: ""
                           - switch:
                               id: safe_pkg_row_0_sw
@@ -5083,7 +5083,7 @@ lvgl:
                               widgets:
                                 - label:
                                     align: center
-                                    text_font: font_text_14
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                                     text: "Remove"
                     - obj:
                         id: safe_pkg_row_1
@@ -5114,12 +5114,12 @@ lvgl:
                               widgets:
                                 - label:
                                     id: safe_pkg_row_1_name
-                                    text_font: font_text_16
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                                     text: ""
                                 - label:
                                     id: safe_pkg_row_1_sub
                                     styles: safe_dim
-                                    text_font: font_text_12
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                                     text: ""
                           - switch:
                               id: safe_pkg_row_1_sw
@@ -5138,7 +5138,7 @@ lvgl:
                               widgets:
                                 - label:
                                     align: center
-                                    text_font: font_text_14
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                                     text: "Remove"
                     - obj:
                         id: safe_pkg_row_2
@@ -5169,12 +5169,12 @@ lvgl:
                               widgets:
                                 - label:
                                     id: safe_pkg_row_2_name
-                                    text_font: font_text_16
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                                     text: ""
                                 - label:
                                     id: safe_pkg_row_2_sub
                                     styles: safe_dim
-                                    text_font: font_text_12
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                                     text: ""
                           - switch:
                               id: safe_pkg_row_2_sw
@@ -5193,7 +5193,7 @@ lvgl:
                               widgets:
                                 - label:
                                     align: center
-                                    text_font: font_text_14
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                                     text: "Remove"
                     - obj:
                         id: safe_pkg_row_3
@@ -5224,12 +5224,12 @@ lvgl:
                               widgets:
                                 - label:
                                     id: safe_pkg_row_3_name
-                                    text_font: font_text_16
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                                     text: ""
                                 - label:
                                     id: safe_pkg_row_3_sub
                                     styles: safe_dim
-                                    text_font: font_text_12
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                                     text: ""
                           - switch:
                               id: safe_pkg_row_3_sw
@@ -5248,7 +5248,7 @@ lvgl:
                               widgets:
                                 - label:
                                     align: center
-                                    text_font: font_text_14
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                                     text: "Remove"
                     - obj:
                         id: safe_pkg_row_4
@@ -5279,12 +5279,12 @@ lvgl:
                               widgets:
                                 - label:
                                     id: safe_pkg_row_4_name
-                                    text_font: font_text_16
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                                     text: ""
                                 - label:
                                     id: safe_pkg_row_4_sub
                                     styles: safe_dim
-                                    text_font: font_text_12
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                                     text: ""
                           - switch:
                               id: safe_pkg_row_4_sw
@@ -5303,7 +5303,7 @@ lvgl:
                               widgets:
                                 - label:
                                     align: center
-                                    text_font: font_text_14
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                                     text: "Remove"
                     - obj:
                         id: safe_pkg_row_5
@@ -5334,12 +5334,12 @@ lvgl:
                               widgets:
                                 - label:
                                     id: safe_pkg_row_5_name
-                                    text_font: font_text_16
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                                     text: ""
                                 - label:
                                     id: safe_pkg_row_5_sub
                                     styles: safe_dim
-                                    text_font: font_text_12
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                                     text: ""
                           - switch:
                               id: safe_pkg_row_5_sw
@@ -5358,7 +5358,7 @@ lvgl:
                               widgets:
                                 - label:
                                     align: center
-                                    text_font: font_text_14
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                                     text: "Remove"
                     - obj:
                         id: safe_pkg_row_6
@@ -5389,12 +5389,12 @@ lvgl:
                               widgets:
                                 - label:
                                     id: safe_pkg_row_6_name
-                                    text_font: font_text_16
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                                     text: ""
                                 - label:
                                     id: safe_pkg_row_6_sub
                                     styles: safe_dim
-                                    text_font: font_text_12
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                                     text: ""
                           - switch:
                               id: safe_pkg_row_6_sw
@@ -5413,7 +5413,7 @@ lvgl:
                               widgets:
                                 - label:
                                     align: center
-                                    text_font: font_text_14
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                                     text: "Remove"
                     - obj:
                         id: safe_pkg_row_7
@@ -5444,12 +5444,12 @@ lvgl:
                               widgets:
                                 - label:
                                     id: safe_pkg_row_7_name
-                                    text_font: font_text_16
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                                     text: ""
                                 - label:
                                     id: safe_pkg_row_7_sub
                                     styles: safe_dim
-                                    text_font: font_text_12
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                                     text: ""
                           - switch:
                               id: safe_pkg_row_7_sw
@@ -5468,7 +5468,7 @@ lvgl:
                               widgets:
                                 - label:
                                     align: center
-                                    text_font: font_text_14
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                                     text: "Remove"
               - obj:
                   styles: safe_card
@@ -5485,7 +5485,7 @@ lvgl:
                         styles: safe_dim
                         width: 1
                         flex_grow: 1
-                        text_font: font_text_12
+                        text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                         text: "Package manager"
                     - button:
                         styles: safe_flat
@@ -5498,7 +5498,7 @@ lvgl:
                         widgets:
                           - label:
                               align: center
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text: "Reset manager"
                     - button:
                         styles: safe_flat
@@ -5511,23 +5511,23 @@ lvgl:
                         widgets:
                           - label:
                               align: center
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text: "Format internal"
         - obj:
             id: safe_bak_body
             x: 0
-            y: 56
+            y: !lambda 'return esphome::lvgl_layout::value("header_height") + esphome::lvgl_layout::value("button_height") + 2 * esphome::lvgl_layout::value("pad");'
             width: 100%
-            height: 424
+            height: !lambda 'return lv_display_get_vertical_resolution(nullptr) - esphome::lvgl_layout::value("header_height") - esphome::lvgl_layout::value("button_height") - 2 * esphome::lvgl_layout::value("pad");'
             hidden: true
             bg_opa: transp
             border_width: 0
-            pad_all: 6
+            pad_all: !lambda 'return esphome::lvgl_layout::value("pad");'
             scrollable: false
             layout:
               type: flex
               flex_flow: row
-              pad_column: 8
+              pad_column: !lambda 'return esphome::lvgl_layout::value("gap");'
             widgets:
               - obj:
                   styles: safe_card
@@ -5541,7 +5541,7 @@ lvgl:
                   widgets:
                     - label:
                         text: "Storage"
-                        text_font: font_text_18
+                        text_font: !lambda 'return esphome::lvgl_layout::font("title");'
                         text_color: 0xFFFFFF
                     - button:
                         id: safe_bak_root_0
@@ -5559,7 +5559,7 @@ lvgl:
                           - label:
                               id: safe_bak_root_0_label
                               align: left_mid
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text: ""
                     - button:
                         id: safe_bak_root_1
@@ -5577,7 +5577,7 @@ lvgl:
                           - label:
                               id: safe_bak_root_1_label
                               align: left_mid
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text: ""
                     - button:
                         id: safe_bak_root_2
@@ -5595,7 +5595,7 @@ lvgl:
                           - label:
                               id: safe_bak_root_2_label
                               align: left_mid
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text: ""
                     - button:
                         id: safe_bak_root_3
@@ -5613,11 +5613,11 @@ lvgl:
                           - label:
                               id: safe_bak_root_3_label
                               align: left_mid
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text: ""
                     - label:
                         styles: safe_dim
-                        text_font: font_text_12
+                        text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                         text: "Folder: backup/"
                     - obj:
                         width: 100%
@@ -5636,7 +5636,7 @@ lvgl:
                         widgets:
                           - label:
                               align: center
-                              text_font: font_text_14
+                              text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                               text: "Back up settings"
               - obj:
                   styles: safe_card
@@ -5650,7 +5650,7 @@ lvgl:
                   widgets:
                     - label:
                         id: safe_bak_title
-                        text_font: font_text_18
+                        text_font: !lambda 'return esphome::lvgl_layout::font("title");'
                         text_color: 0xFFFFFF
                         text: ""
                     - button:
@@ -5673,19 +5673,19 @@ lvgl:
                               align: left_mid
                               width: 270
                               long_mode: dot
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                           - label:
                               id: safe_bak_row_0_size
                               x: -120
                               align: right_mid
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                           - label:
                               id: safe_bak_row_0_date
                               x: -6
                               align: right_mid
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                     - button:
                         id: safe_bak_row_1
@@ -5707,19 +5707,19 @@ lvgl:
                               align: left_mid
                               width: 270
                               long_mode: dot
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                           - label:
                               id: safe_bak_row_1_size
                               x: -120
                               align: right_mid
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                           - label:
                               id: safe_bak_row_1_date
                               x: -6
                               align: right_mid
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                     - button:
                         id: safe_bak_row_2
@@ -5741,19 +5741,19 @@ lvgl:
                               align: left_mid
                               width: 270
                               long_mode: dot
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                           - label:
                               id: safe_bak_row_2_size
                               x: -120
                               align: right_mid
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                           - label:
                               id: safe_bak_row_2_date
                               x: -6
                               align: right_mid
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                     - button:
                         id: safe_bak_row_3
@@ -5775,19 +5775,19 @@ lvgl:
                               align: left_mid
                               width: 270
                               long_mode: dot
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                           - label:
                               id: safe_bak_row_3_size
                               x: -120
                               align: right_mid
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                           - label:
                               id: safe_bak_row_3_date
                               x: -6
                               align: right_mid
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                     - button:
                         id: safe_bak_row_4
@@ -5809,19 +5809,19 @@ lvgl:
                               align: left_mid
                               width: 270
                               long_mode: dot
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                           - label:
                               id: safe_bak_row_4_size
                               x: -120
                               align: right_mid
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                           - label:
                               id: safe_bak_row_4_date
                               x: -6
                               align: right_mid
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                     - button:
                         id: safe_bak_row_5
@@ -5843,19 +5843,19 @@ lvgl:
                               align: left_mid
                               width: 270
                               long_mode: dot
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                           - label:
                               id: safe_bak_row_5_size
                               x: -120
                               align: right_mid
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                           - label:
                               id: safe_bak_row_5_date
                               x: -6
                               align: right_mid
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                     - button:
                         id: safe_bak_row_6
@@ -5877,19 +5877,19 @@ lvgl:
                               align: left_mid
                               width: 270
                               long_mode: dot
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                           - label:
                               id: safe_bak_row_6_size
                               x: -120
                               align: right_mid
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                           - label:
                               id: safe_bak_row_6_date
                               x: -6
                               align: right_mid
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                     - button:
                         id: safe_bak_row_7
@@ -5911,19 +5911,19 @@ lvgl:
                               align: left_mid
                               width: 270
                               long_mode: dot
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                           - label:
                               id: safe_bak_row_7_size
                               x: -120
                               align: right_mid
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                           - label:
                               id: safe_bak_row_7_date
                               x: -6
                               align: right_mid
-                              text_font: font_text_12
+                              text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                     - label:
                         id: safe_bak_status
@@ -5931,7 +5931,7 @@ lvgl:
                         width: 100%
                         flex_grow: 1
                         long_mode: wrap
-                        text_font: font_text_12
+                        text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                         text: "Restore: only .save files; asks once, imports, restarts into the main firmware."
                     - obj:
                         width: 100%
@@ -5958,7 +5958,7 @@ lvgl:
                               widgets:
                                 - label:
                                     align: center
-                                    text_font: font_text_14
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                                     text: "Previous"
                           - button:
                               id: safe_bak_next
@@ -5972,7 +5972,7 @@ lvgl:
                               widgets:
                                 - label:
                                     align: center
-                                    text_font: font_text_14
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                                     text: "Next"
                           - button:
                               id: safe_bak_restore_btn
@@ -5988,7 +5988,7 @@ lvgl:
                               widgets:
                                 - label:
                                     align: center
-                                    text_font: font_text_14
+                                    text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                                     text: "Restore selected"
   top_layer:
     widgets:
@@ -6010,7 +6010,7 @@ lvgl:
                 width: 100%
                 long_mode: wrap
                 text_align: center
-                text_font: font_text_20
+                text_font: !lambda 'return esphome::lvgl_layout::font("title");'
                 text_color: 0xFFFFFF
                 text: ""
             - button:
@@ -6026,7 +6026,7 @@ lvgl:
                   - label:
                       align: center
                       text: "Cancel"
-                      text_font: font_text_20
+                      text_font: !lambda 'return esphome::lvgl_layout::font("title");'
             - button:
                 align: bottom_right
                 width: 220
@@ -6043,7 +6043,7 @@ lvgl:
                       id: safe_confirm_ok
                       align: center
                       text: "Flash"
-                      text_font: font_text_20
+                      text_font: !lambda 'return esphome::lvgl_layout::font("title");'
       - obj:
           id: safe_wifi_popup
           hidden: true
@@ -6063,7 +6063,7 @@ lvgl:
             - label:
                 id: safe_wifi_title
                 width: 100%
-                text_font: font_text_20
+                text_font: !lambda 'return esphome::lvgl_layout::font("title");'
                 text_color: 0xFFFFFF
                 text: ""
             - textarea:
@@ -6071,7 +6071,7 @@ lvgl:
                 width: 49%
                 one_line: true
                 placeholder_text: "Name"
-                text_font: font_text_14
+                text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                 user_1:
                   styles: safe_bad
                 on_focus:
@@ -6084,7 +6084,7 @@ lvgl:
                 one_line: true
                 password_mode: true
                 placeholder_text: "Password"
-                text_font: font_text_14
+                text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                 user_1:
                   styles: safe_bad
                 on_focus:
@@ -6155,7 +6155,7 @@ lvgl:
                       width: 19%
                       one_line: true
                       placeholder_text: "Address"
-                      text_font: font_text_12
+                      text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                       user_1:
                         styles: safe_bad
                       on_focus:
@@ -6167,7 +6167,7 @@ lvgl:
                       width: 19%
                       one_line: true
                       placeholder_text: "Mask"
-                      text_font: font_text_12
+                      text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                       user_1:
                         styles: safe_bad
                       on_focus:
@@ -6179,7 +6179,7 @@ lvgl:
                       width: 19%
                       one_line: true
                       placeholder_text: "Gateway"
-                      text_font: font_text_12
+                      text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                       user_1:
                         styles: safe_bad
                       on_focus:
@@ -6191,7 +6191,7 @@ lvgl:
                       width: 19%
                       one_line: true
                       placeholder_text: "DNS 1"
-                      text_font: font_text_12
+                      text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                       user_1:
                         styles: safe_bad
                       on_focus:
@@ -6203,7 +6203,7 @@ lvgl:
                       width: 19%
                       one_line: true
                       placeholder_text: "DNS 2"
-                      text_font: font_text_12
+                      text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                       user_1:
                         styles: safe_bad
                       on_focus:
