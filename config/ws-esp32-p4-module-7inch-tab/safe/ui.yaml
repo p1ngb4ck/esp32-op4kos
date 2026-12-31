@@ -1,3 +1,9 @@
+substitutions:
+  safe_rail: 'strcmp(esphome::lvgl_layout::name(), "small") == 0 || lv_display_get_horizontal_resolution(nullptr) <= 600'
+  safe_side: 'strcmp(esphome::lvgl_layout::name(), "small") != 0 && lv_display_get_horizontal_resolution(nullptr) > lv_display_get_vertical_resolution(nullptr)'
+  safe_item: '(strcmp(esphome::lvgl_layout::name(), "small") == 0 ? 40 : (strcmp(esphome::lvgl_layout::name(), "big") == 0 ? 56 : 48))'
+  safe_nav_w: '((${safe_rail}) ? ${ui_settings_rail_width} : esphome::lvgl_layout::value("settings_nav_width"))'
+
 esphome:
   on_boot:
     priority: -100
@@ -518,6 +524,22 @@ script:
     then:
       - delay: 0ms
       - safe_mode.leave: {}
+
+  - id: safe_nav_fold
+    parameters:
+      open: bool
+    then:
+      - lvgl.widget.update:
+          id: safe_nav
+          width: !lambda 'return (open || !(${safe_rail})) ? esphome::lvgl_layout::value("settings_nav_width") : ${ui_settings_rail_width};'
+      - lvgl.widget.update:
+          id: [safe_tab_fw_label, safe_tab_net_label, safe_tab_sys_label, safe_tab_nvs_label, safe_tab_bak_label,
+               safe_tab_pkg_label, safe_nav_restart_label, safe_nav_normal_label]
+          hidden: !lambda 'return !(open || !(${safe_rail}));'
+      - lvgl.widget.update:
+          id: safe_nav_fold_btn
+          state:
+            checked: !lambda 'return open && (${safe_rail});'
 
   - id: safe_tab
     parameters:
@@ -1543,8 +1565,15 @@ lvgl:
       radius: !lambda 'return esphome::lvgl_layout::value("button_radius");'
       border_width: 0
       text_color: 0xC0C8D0
+    - id: safe_nav_item
+      bg_opa: transp
+      radius: !lambda 'return esphome::lvgl_layout::value("button_radius");'
+      border_width: 0
+      shadow_width: 0
+      text_color: 0xC0C8D0
     - id: safe_on
       bg_color: 0x2B5EA8
+      bg_opa: cover
       text_color: 0xFFFFFF
     - id: safe_dim
       text_color: 0x8A96A3
@@ -1561,183 +1590,27 @@ lvgl:
       scrollable: false
       widgets:
         - obj:
-            id: safe_top
-            x: 0
-            y: !lambda 'return esphome::lvgl_layout::value("header_height");'
-            width: 100%
-            height: !lambda 'return esphome::lvgl_layout::value("button_height") + 2 * esphome::lvgl_layout::value("pad");'
-            bg_opa: transp
-            border_width: 0
-            pad_all: !lambda 'return esphome::lvgl_layout::value("pad");'
-            scrollable: false
-            layout:
-              type: flex
-              flex_flow: row
-              flex_align_cross: center
-              pad_column: !lambda 'return esphome::lvgl_layout::value("gap") / 2;'
-            widgets:
-              - label:
-                  text: "Safe mode"
-                  text_font: !lambda 'return esphome::lvgl_layout::font("small");'
-                  text_color: 0xFFFFFF
-                  flex_grow: 1
-                  pad_left: 4
-              - button:
-                  id: safe_tab_fw
-                  styles: safe_flat
-                  checkable: false
-                  checked:
-                    styles: safe_on
-                  state:
-                    checked: true
-                  width: SIZE_CONTENT
-                  height: !lambda 'return esphome::lvgl_layout::value("button_height");'
-                  pad_left: !lambda 'return esphome::lvgl_layout::value("pad");'
-                  pad_right: !lambda 'return esphome::lvgl_layout::value("pad");'
-                  on_click:
-                    - script.execute:
-                        id: safe_tab
-                        which: 0
-                  widgets:
-                    - label:
-                        align: center
-                        text: "Firmware"
-                        text_font: !lambda 'return esphome::lvgl_layout::font("body");'
-              - button:
-                  id: safe_tab_net
-                  styles: safe_flat
-                  checked:
-                    styles: safe_on
-                  width: SIZE_CONTENT
-                  height: !lambda 'return esphome::lvgl_layout::value("button_height");'
-                  pad_left: !lambda 'return esphome::lvgl_layout::value("pad");'
-                  pad_right: !lambda 'return esphome::lvgl_layout::value("pad");'
-                  on_click:
-                    - script.execute:
-                        id: safe_tab
-                        which: 1
-                  widgets:
-                    - label:
-                        align: center
-                        text: "Network"
-                        text_font: !lambda 'return esphome::lvgl_layout::font("body");'
-              - button:
-                  id: safe_tab_sys
-                  styles: safe_flat
-                  checked:
-                    styles: safe_on
-                  width: SIZE_CONTENT
-                  height: !lambda 'return esphome::lvgl_layout::value("button_height");'
-                  pad_left: !lambda 'return esphome::lvgl_layout::value("pad");'
-                  pad_right: !lambda 'return esphome::lvgl_layout::value("pad");'
-                  on_click:
-                    - script.execute:
-                        id: safe_tab
-                        which: 2
-                  widgets:
-                    - label:
-                        align: center
-                        text: "System"
-                        text_font: !lambda 'return esphome::lvgl_layout::font("body");'
-              - button:
-                  id: safe_tab_nvs
-                  styles: safe_flat
-                  checked:
-                    styles: safe_on
-                  width: SIZE_CONTENT
-                  height: !lambda 'return esphome::lvgl_layout::value("button_height");'
-                  pad_left: !lambda 'return esphome::lvgl_layout::value("pad");'
-                  pad_right: !lambda 'return esphome::lvgl_layout::value("pad");'
-                  on_click:
-                    - script.execute:
-                        id: safe_tab
-                        which: 3
-                  widgets:
-                    - label:
-                        align: center
-                        text: "Settings"
-                        text_font: !lambda 'return esphome::lvgl_layout::font("body");'
-              - button:
-                  id: safe_tab_bak
-                  styles: safe_flat
-                  checked:
-                    styles: safe_on
-                  width: SIZE_CONTENT
-                  height: !lambda 'return esphome::lvgl_layout::value("button_height");'
-                  pad_left: !lambda 'return esphome::lvgl_layout::value("pad");'
-                  pad_right: !lambda 'return esphome::lvgl_layout::value("pad");'
-                  on_click:
-                    - script.execute:
-                        id: safe_tab
-                        which: 4
-                  widgets:
-                    - label:
-                        align: center
-                        text: "Backup"
-                        text_font: !lambda 'return esphome::lvgl_layout::font("body");'
-              - button:
-                  id: safe_tab_pkg
-                  styles: safe_flat
-                  checked:
-                    styles: safe_on
-                  width: SIZE_CONTENT
-                  height: !lambda 'return esphome::lvgl_layout::value("button_height");'
-                  pad_left: !lambda 'return esphome::lvgl_layout::value("pad");'
-                  pad_right: !lambda 'return esphome::lvgl_layout::value("pad");'
-                  on_click:
-                    - script.execute:
-                        id: safe_tab
-                        which: 5
-                  widgets:
-                    - label:
-                        align: center
-                        text: "Packages"
-                        text_font: !lambda 'return esphome::lvgl_layout::font("body");'
-              - button:
-                  styles: safe_flat
-                  width: SIZE_CONTENT
-                  height: !lambda 'return esphome::lvgl_layout::value("button_height");'
-                  pad_left: !lambda 'return esphome::lvgl_layout::value("pad");'
-                  pad_right: !lambda 'return esphome::lvgl_layout::value("pad");'
-                  on_click:
-                    - script.execute: safe_restart
-                  widgets:
-                    - label:
-                        align: center
-                        text: "Restart"
-                        text_font: !lambda 'return esphome::lvgl_layout::font("body");'
-              - button:
-                  styles: safe_flat
-                  width: SIZE_CONTENT
-                  height: !lambda 'return esphome::lvgl_layout::value("button_height");'
-                  pad_left: !lambda 'return esphome::lvgl_layout::value("pad");'
-                  pad_right: !lambda 'return esphome::lvgl_layout::value("pad");'
-                  on_click:
-                    - script.execute: safe_go_normal
-                  widgets:
-                    - label:
-                        align: center
-                        text: "Normal"
-                        text_font: !lambda 'return esphome::lvgl_layout::font("body");'
-        - obj:
             id: safe_fw_body
-            x: 0
-            y: !lambda 'return esphome::lvgl_layout::value("header_height") + esphome::lvgl_layout::value("button_height") + 2 * esphome::lvgl_layout::value("pad");'
-            width: 100%
-            height: !lambda 'return lv_display_get_vertical_resolution(nullptr) - esphome::lvgl_layout::value("header_height") - esphome::lvgl_layout::value("button_height") - 2 * esphome::lvgl_layout::value("pad");'
+            x: !lambda 'return 2 * esphome::lvgl_layout::value("gap") + ${safe_nav_w};'
+            y: !lambda 'return esphome::lvgl_layout::value("header_height") + esphome::lvgl_layout::value("gap");'
+            width: !lambda 'return lv_display_get_horizontal_resolution(nullptr) - 3 * esphome::lvgl_layout::value("gap") - ${safe_nav_w};'
+            height: !lambda 'return lv_display_get_vertical_resolution(nullptr) - esphome::lvgl_layout::value("header_height") - 2 * esphome::lvgl_layout::value("gap");'
             bg_opa: transp
             border_width: 0
-            pad_all: !lambda 'return esphome::lvgl_layout::value("pad");'
-            scrollable: false
+            pad_all: 0
+            scrollable: true
+            scroll_dir: VER
             layout:
               type: flex
-              flex_flow: row
+              flex_flow: !lambda 'return (${safe_side}) ? LV_FLEX_FLOW_ROW : LV_FLEX_FLOW_COLUMN;'
               pad_column: !lambda 'return esphome::lvgl_layout::value("gap");'
+              pad_row: !lambda 'return esphome::lvgl_layout::value("gap");'
             widgets:
               - obj:
                   styles: safe_card
-                  flex_grow: 1
-                  height: 100%
+                  width: !lambda 'return (${safe_side}) ? 1 : lv_pct(100);'
+                  flex_grow: !lambda 'return (${safe_side}) ? 1 : 0;'
+                  height: !lambda 'return (${safe_side}) ? lv_pct(100) : LV_SIZE_CONTENT;'
                   scrollable: false
                   layout:
                     type: flex
@@ -1886,8 +1759,9 @@ lvgl:
                                     text_font: !lambda 'return esphome::lvgl_layout::font("title");'
               - obj:
                   styles: safe_card
-                  flex_grow: 1
-                  height: 100%
+                  width: !lambda 'return (${safe_side}) ? 1 : lv_pct(100);'
+                  flex_grow: !lambda 'return (${safe_side}) ? 1 : 0;'
+                  height: !lambda 'return (${safe_side}) ? lv_pct(100) : LV_SIZE_CONTENT;'
                   scrollable: false
                   layout:
                     type: flex
@@ -2036,24 +1910,27 @@ lvgl:
                                     text_font: !lambda 'return esphome::lvgl_layout::font("title");'
         - obj:
             id: safe_pick_body
-            x: 0
-            y: !lambda 'return esphome::lvgl_layout::value("header_height") + esphome::lvgl_layout::value("button_height") + 2 * esphome::lvgl_layout::value("pad");'
-            width: 100%
-            height: !lambda 'return lv_display_get_vertical_resolution(nullptr) - esphome::lvgl_layout::value("header_height") - esphome::lvgl_layout::value("button_height") - 2 * esphome::lvgl_layout::value("pad");'
+            x: !lambda 'return 2 * esphome::lvgl_layout::value("gap") + ${safe_nav_w};'
+            y: !lambda 'return esphome::lvgl_layout::value("header_height") + esphome::lvgl_layout::value("gap");'
+            width: !lambda 'return lv_display_get_horizontal_resolution(nullptr) - 3 * esphome::lvgl_layout::value("gap") - ${safe_nav_w};'
+            height: !lambda 'return lv_display_get_vertical_resolution(nullptr) - esphome::lvgl_layout::value("header_height") - 2 * esphome::lvgl_layout::value("gap");'
             hidden: true
             bg_opa: transp
             border_width: 0
-            pad_all: !lambda 'return esphome::lvgl_layout::value("pad");'
-            scrollable: false
+            pad_all: 0
+            scrollable: true
+            scroll_dir: VER
             layout:
               type: flex
-              flex_flow: row
+              flex_flow: !lambda 'return (${safe_side}) ? LV_FLEX_FLOW_ROW : LV_FLEX_FLOW_COLUMN;'
               pad_column: !lambda 'return esphome::lvgl_layout::value("gap");'
+              pad_row: !lambda 'return esphome::lvgl_layout::value("gap");'
             widgets:
               - obj:
                   styles: safe_card
-                  width: 230
-                  height: 100%
+                  width: !lambda 'return (${safe_side}) ? 1 : lv_pct(100);'
+                  flex_grow: !lambda 'return (${safe_side}) ? 1 : 0;'
+                  height: !lambda 'return (${safe_side}) ? lv_pct(100) : LV_SIZE_CONTENT;'
                   scrollable: false
                   layout:
                     type: flex
@@ -2134,8 +2011,9 @@ lvgl:
                               text: "Cancel"
               - obj:
                   styles: safe_card
-                  flex_grow: 1
-                  height: 100%
+                  width: !lambda 'return (${safe_side}) ? 1 : lv_pct(100);'
+                  flex_grow: !lambda 'return (${safe_side}) ? 1 : 0;'
+                  height: !lambda 'return (${safe_side}) ? lv_pct(100) : LV_SIZE_CONTENT;'
                   layout:
                     type: flex
                     flex_flow: column
@@ -2320,24 +2198,27 @@ lvgl:
                               text: ""
         - obj:
             id: safe_net_body
-            x: 0
-            y: !lambda 'return esphome::lvgl_layout::value("header_height") + esphome::lvgl_layout::value("button_height") + 2 * esphome::lvgl_layout::value("pad");'
-            width: 100%
-            height: !lambda 'return lv_display_get_vertical_resolution(nullptr) - esphome::lvgl_layout::value("header_height") - esphome::lvgl_layout::value("button_height") - 2 * esphome::lvgl_layout::value("pad");'
+            x: !lambda 'return 2 * esphome::lvgl_layout::value("gap") + ${safe_nav_w};'
+            y: !lambda 'return esphome::lvgl_layout::value("header_height") + esphome::lvgl_layout::value("gap");'
+            width: !lambda 'return lv_display_get_horizontal_resolution(nullptr) - 3 * esphome::lvgl_layout::value("gap") - ${safe_nav_w};'
+            height: !lambda 'return lv_display_get_vertical_resolution(nullptr) - esphome::lvgl_layout::value("header_height") - 2 * esphome::lvgl_layout::value("gap");'
             hidden: true
             bg_opa: transp
             border_width: 0
-            pad_all: !lambda 'return esphome::lvgl_layout::value("pad");'
-            scrollable: false
+            pad_all: 0
+            scrollable: true
+            scroll_dir: VER
             layout:
               type: flex
-              flex_flow: row
+              flex_flow: !lambda 'return (${safe_side}) ? LV_FLEX_FLOW_ROW : LV_FLEX_FLOW_COLUMN;'
               pad_column: !lambda 'return esphome::lvgl_layout::value("gap");'
+              pad_row: !lambda 'return esphome::lvgl_layout::value("gap");'
             widgets:
               - obj:
                   styles: safe_card
-                  width: 380
-                  height: 100%
+                  width: !lambda 'return (${safe_side}) ? 1 : lv_pct(100);'
+                  flex_grow: !lambda 'return (${safe_side}) ? 1 : 0;'
+                  height: !lambda 'return (${safe_side}) ? lv_pct(100) : LV_SIZE_CONTENT;'
                   layout:
                     type: flex
                     flex_flow: column
@@ -2639,8 +2520,9 @@ lvgl:
                                     which: 6
               - obj:
                   styles: safe_card
-                  flex_grow: 1
-                  height: 100%
+                  width: !lambda 'return (${safe_side}) ? 1 : lv_pct(100);'
+                  flex_grow: !lambda 'return (${safe_side}) ? 1 : 0;'
+                  height: !lambda 'return (${safe_side}) ? lv_pct(100) : LV_SIZE_CONTENT;'
                   layout:
                     type: flex
                     flex_flow: column
@@ -2957,24 +2839,27 @@ lvgl:
                               text: ""
         - obj:
             id: safe_sys_body
-            x: 0
-            y: !lambda 'return esphome::lvgl_layout::value("header_height") + esphome::lvgl_layout::value("button_height") + 2 * esphome::lvgl_layout::value("pad");'
-            width: 100%
-            height: !lambda 'return lv_display_get_vertical_resolution(nullptr) - esphome::lvgl_layout::value("header_height") - esphome::lvgl_layout::value("button_height") - 2 * esphome::lvgl_layout::value("pad");'
+            x: !lambda 'return 2 * esphome::lvgl_layout::value("gap") + ${safe_nav_w};'
+            y: !lambda 'return esphome::lvgl_layout::value("header_height") + esphome::lvgl_layout::value("gap");'
+            width: !lambda 'return lv_display_get_horizontal_resolution(nullptr) - 3 * esphome::lvgl_layout::value("gap") - ${safe_nav_w};'
+            height: !lambda 'return lv_display_get_vertical_resolution(nullptr) - esphome::lvgl_layout::value("header_height") - 2 * esphome::lvgl_layout::value("gap");'
             hidden: true
             bg_opa: transp
             border_width: 0
-            pad_all: !lambda 'return esphome::lvgl_layout::value("pad");'
-            scrollable: false
+            pad_all: 0
+            scrollable: true
+            scroll_dir: VER
             layout:
               type: flex
-              flex_flow: row
+              flex_flow: !lambda 'return (${safe_side}) ? LV_FLEX_FLOW_ROW : LV_FLEX_FLOW_COLUMN;'
               pad_column: !lambda 'return esphome::lvgl_layout::value("gap");'
+              pad_row: !lambda 'return esphome::lvgl_layout::value("gap");'
             widgets:
               - obj:
                   styles: safe_card
-                  width: 384
-                  height: 100%
+                  width: !lambda 'return (${safe_side}) ? 1 : lv_pct(100);'
+                  flex_grow: !lambda 'return (${safe_side}) ? 1 : 0;'
+                  height: !lambda 'return (${safe_side}) ? lv_pct(100) : LV_SIZE_CONTENT;'
                   scrollable: false
                   layout:
                     type: flex
@@ -3273,8 +3158,9 @@ lvgl:
                               text: "-"
               - obj:
                   styles: safe_card
-                  flex_grow: 1
-                  height: 100%
+                  width: !lambda 'return (${safe_side}) ? 1 : lv_pct(100);'
+                  flex_grow: !lambda 'return (${safe_side}) ? 1 : 0;'
+                  height: !lambda 'return (${safe_side}) ? lv_pct(100) : LV_SIZE_CONTENT;'
                   layout:
                     type: flex
                     flex_flow: column
@@ -3578,24 +3464,27 @@ lvgl:
                               text: ""
         - obj:
             id: safe_nvs_body
-            x: 0
-            y: !lambda 'return esphome::lvgl_layout::value("header_height") + esphome::lvgl_layout::value("button_height") + 2 * esphome::lvgl_layout::value("pad");'
-            width: 100%
-            height: !lambda 'return lv_display_get_vertical_resolution(nullptr) - esphome::lvgl_layout::value("header_height") - esphome::lvgl_layout::value("button_height") - 2 * esphome::lvgl_layout::value("pad");'
+            x: !lambda 'return 2 * esphome::lvgl_layout::value("gap") + ${safe_nav_w};'
+            y: !lambda 'return esphome::lvgl_layout::value("header_height") + esphome::lvgl_layout::value("gap");'
+            width: !lambda 'return lv_display_get_horizontal_resolution(nullptr) - 3 * esphome::lvgl_layout::value("gap") - ${safe_nav_w};'
+            height: !lambda 'return lv_display_get_vertical_resolution(nullptr) - esphome::lvgl_layout::value("header_height") - 2 * esphome::lvgl_layout::value("gap");'
             hidden: true
             bg_opa: transp
             border_width: 0
-            pad_all: !lambda 'return esphome::lvgl_layout::value("pad");'
-            scrollable: false
+            pad_all: 0
+            scrollable: true
+            scroll_dir: VER
             layout:
               type: flex
-              flex_flow: row
+              flex_flow: !lambda 'return (${safe_side}) ? LV_FLEX_FLOW_ROW : LV_FLEX_FLOW_COLUMN;'
               pad_column: !lambda 'return esphome::lvgl_layout::value("gap");'
+              pad_row: !lambda 'return esphome::lvgl_layout::value("gap");'
             widgets:
               - obj:
                   styles: safe_card
-                  width: 250
-                  height: 100%
+                  width: !lambda 'return (${safe_side}) ? 1 : lv_pct(100);'
+                  flex_grow: !lambda 'return (${safe_side}) ? 1 : 0;'
+                  height: !lambda 'return (${safe_side}) ? lv_pct(100) : LV_SIZE_CONTENT;'
                   scrollable: true
                   layout:
                     type: flex
@@ -3830,8 +3719,9 @@ lvgl:
                               text: "Erase all settings"
               - obj:
                   styles: safe_card
-                  flex_grow: 1
-                  height: 100%
+                  width: !lambda 'return (${safe_side}) ? 1 : lv_pct(100);'
+                  flex_grow: !lambda 'return (${safe_side}) ? 1 : 0;'
+                  height: !lambda 'return (${safe_side}) ? lv_pct(100) : LV_SIZE_CONTENT;'
                   scrollable: false
                   layout:
                     type: flex
@@ -3849,34 +3739,36 @@ lvgl:
                         width: 100%
                         height: 30
                         pad_all: 2
+                        pad_left: 6
                         hidden: true
                         scrollable: false
+                        layout:
+                          type: flex
+                          flex_flow: row
+                          flex_align_cross: center
+                          pad_column: 6
                         widgets:
                           - label:
                               id: safe_nvs_e_0_key
-                              x: 6
-                              align: left_mid
+                              width: 30%
+                              long_mode: dot
                               text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text_color: 0xC0C8D0
                               text: ""
                           - label:
                               id: safe_nvs_e_0_type
-                              x: 130
-                              align: left_mid
                               styles: safe_dim
                               text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                           - label:
                               id: safe_nvs_e_0_value
-                              x: 180
-                              align: left_mid
-                              width: 220
+                              width: 1
+                              flex_grow: 1
                               long_mode: dot
                               text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text_color: 0xC0C8D0
                               text: ""
                           - button:
-                              align: right_mid
                               width: 70
                               height: 26
                               bg_color: 0x1B2128
@@ -3897,34 +3789,36 @@ lvgl:
                         width: 100%
                         height: 30
                         pad_all: 2
+                        pad_left: 6
                         hidden: true
                         scrollable: false
+                        layout:
+                          type: flex
+                          flex_flow: row
+                          flex_align_cross: center
+                          pad_column: 6
                         widgets:
                           - label:
                               id: safe_nvs_e_1_key
-                              x: 6
-                              align: left_mid
+                              width: 30%
+                              long_mode: dot
                               text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text_color: 0xC0C8D0
                               text: ""
                           - label:
                               id: safe_nvs_e_1_type
-                              x: 130
-                              align: left_mid
                               styles: safe_dim
                               text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                           - label:
                               id: safe_nvs_e_1_value
-                              x: 180
-                              align: left_mid
-                              width: 220
+                              width: 1
+                              flex_grow: 1
                               long_mode: dot
                               text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text_color: 0xC0C8D0
                               text: ""
                           - button:
-                              align: right_mid
                               width: 70
                               height: 26
                               bg_color: 0x1B2128
@@ -3945,34 +3839,36 @@ lvgl:
                         width: 100%
                         height: 30
                         pad_all: 2
+                        pad_left: 6
                         hidden: true
                         scrollable: false
+                        layout:
+                          type: flex
+                          flex_flow: row
+                          flex_align_cross: center
+                          pad_column: 6
                         widgets:
                           - label:
                               id: safe_nvs_e_2_key
-                              x: 6
-                              align: left_mid
+                              width: 30%
+                              long_mode: dot
                               text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text_color: 0xC0C8D0
                               text: ""
                           - label:
                               id: safe_nvs_e_2_type
-                              x: 130
-                              align: left_mid
                               styles: safe_dim
                               text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                           - label:
                               id: safe_nvs_e_2_value
-                              x: 180
-                              align: left_mid
-                              width: 220
+                              width: 1
+                              flex_grow: 1
                               long_mode: dot
                               text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text_color: 0xC0C8D0
                               text: ""
                           - button:
-                              align: right_mid
                               width: 70
                               height: 26
                               bg_color: 0x1B2128
@@ -3993,34 +3889,36 @@ lvgl:
                         width: 100%
                         height: 30
                         pad_all: 2
+                        pad_left: 6
                         hidden: true
                         scrollable: false
+                        layout:
+                          type: flex
+                          flex_flow: row
+                          flex_align_cross: center
+                          pad_column: 6
                         widgets:
                           - label:
                               id: safe_nvs_e_3_key
-                              x: 6
-                              align: left_mid
+                              width: 30%
+                              long_mode: dot
                               text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text_color: 0xC0C8D0
                               text: ""
                           - label:
                               id: safe_nvs_e_3_type
-                              x: 130
-                              align: left_mid
                               styles: safe_dim
                               text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                           - label:
                               id: safe_nvs_e_3_value
-                              x: 180
-                              align: left_mid
-                              width: 220
+                              width: 1
+                              flex_grow: 1
                               long_mode: dot
                               text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text_color: 0xC0C8D0
                               text: ""
                           - button:
-                              align: right_mid
                               width: 70
                               height: 26
                               bg_color: 0x1B2128
@@ -4041,34 +3939,36 @@ lvgl:
                         width: 100%
                         height: 30
                         pad_all: 2
+                        pad_left: 6
                         hidden: true
                         scrollable: false
+                        layout:
+                          type: flex
+                          flex_flow: row
+                          flex_align_cross: center
+                          pad_column: 6
                         widgets:
                           - label:
                               id: safe_nvs_e_4_key
-                              x: 6
-                              align: left_mid
+                              width: 30%
+                              long_mode: dot
                               text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text_color: 0xC0C8D0
                               text: ""
                           - label:
                               id: safe_nvs_e_4_type
-                              x: 130
-                              align: left_mid
                               styles: safe_dim
                               text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                           - label:
                               id: safe_nvs_e_4_value
-                              x: 180
-                              align: left_mid
-                              width: 220
+                              width: 1
+                              flex_grow: 1
                               long_mode: dot
                               text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text_color: 0xC0C8D0
                               text: ""
                           - button:
-                              align: right_mid
                               width: 70
                               height: 26
                               bg_color: 0x1B2128
@@ -4089,34 +3989,36 @@ lvgl:
                         width: 100%
                         height: 30
                         pad_all: 2
+                        pad_left: 6
                         hidden: true
                         scrollable: false
+                        layout:
+                          type: flex
+                          flex_flow: row
+                          flex_align_cross: center
+                          pad_column: 6
                         widgets:
                           - label:
                               id: safe_nvs_e_5_key
-                              x: 6
-                              align: left_mid
+                              width: 30%
+                              long_mode: dot
                               text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text_color: 0xC0C8D0
                               text: ""
                           - label:
                               id: safe_nvs_e_5_type
-                              x: 130
-                              align: left_mid
                               styles: safe_dim
                               text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                           - label:
                               id: safe_nvs_e_5_value
-                              x: 180
-                              align: left_mid
-                              width: 220
+                              width: 1
+                              flex_grow: 1
                               long_mode: dot
                               text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text_color: 0xC0C8D0
                               text: ""
                           - button:
-                              align: right_mid
                               width: 70
                               height: 26
                               bg_color: 0x1B2128
@@ -4137,34 +4039,36 @@ lvgl:
                         width: 100%
                         height: 30
                         pad_all: 2
+                        pad_left: 6
                         hidden: true
                         scrollable: false
+                        layout:
+                          type: flex
+                          flex_flow: row
+                          flex_align_cross: center
+                          pad_column: 6
                         widgets:
                           - label:
                               id: safe_nvs_e_6_key
-                              x: 6
-                              align: left_mid
+                              width: 30%
+                              long_mode: dot
                               text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text_color: 0xC0C8D0
                               text: ""
                           - label:
                               id: safe_nvs_e_6_type
-                              x: 130
-                              align: left_mid
                               styles: safe_dim
                               text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                           - label:
                               id: safe_nvs_e_6_value
-                              x: 180
-                              align: left_mid
-                              width: 220
+                              width: 1
+                              flex_grow: 1
                               long_mode: dot
                               text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text_color: 0xC0C8D0
                               text: ""
                           - button:
-                              align: right_mid
                               width: 70
                               height: 26
                               bg_color: 0x1B2128
@@ -4185,34 +4089,36 @@ lvgl:
                         width: 100%
                         height: 30
                         pad_all: 2
+                        pad_left: 6
                         hidden: true
                         scrollable: false
+                        layout:
+                          type: flex
+                          flex_flow: row
+                          flex_align_cross: center
+                          pad_column: 6
                         widgets:
                           - label:
                               id: safe_nvs_e_7_key
-                              x: 6
-                              align: left_mid
+                              width: 30%
+                              long_mode: dot
                               text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text_color: 0xC0C8D0
                               text: ""
                           - label:
                               id: safe_nvs_e_7_type
-                              x: 130
-                              align: left_mid
                               styles: safe_dim
                               text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                           - label:
                               id: safe_nvs_e_7_value
-                              x: 180
-                              align: left_mid
-                              width: 220
+                              width: 1
+                              flex_grow: 1
                               long_mode: dot
                               text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text_color: 0xC0C8D0
                               text: ""
                           - button:
-                              align: right_mid
                               width: 70
                               height: 26
                               bg_color: 0x1B2128
@@ -4233,34 +4139,36 @@ lvgl:
                         width: 100%
                         height: 30
                         pad_all: 2
+                        pad_left: 6
                         hidden: true
                         scrollable: false
+                        layout:
+                          type: flex
+                          flex_flow: row
+                          flex_align_cross: center
+                          pad_column: 6
                         widgets:
                           - label:
                               id: safe_nvs_e_8_key
-                              x: 6
-                              align: left_mid
+                              width: 30%
+                              long_mode: dot
                               text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text_color: 0xC0C8D0
                               text: ""
                           - label:
                               id: safe_nvs_e_8_type
-                              x: 130
-                              align: left_mid
                               styles: safe_dim
                               text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                           - label:
                               id: safe_nvs_e_8_value
-                              x: 180
-                              align: left_mid
-                              width: 220
+                              width: 1
+                              flex_grow: 1
                               long_mode: dot
                               text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text_color: 0xC0C8D0
                               text: ""
                           - button:
-                              align: right_mid
                               width: 70
                               height: 26
                               bg_color: 0x1B2128
@@ -4281,34 +4189,36 @@ lvgl:
                         width: 100%
                         height: 30
                         pad_all: 2
+                        pad_left: 6
                         hidden: true
                         scrollable: false
+                        layout:
+                          type: flex
+                          flex_flow: row
+                          flex_align_cross: center
+                          pad_column: 6
                         widgets:
                           - label:
                               id: safe_nvs_e_9_key
-                              x: 6
-                              align: left_mid
+                              width: 30%
+                              long_mode: dot
                               text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text_color: 0xC0C8D0
                               text: ""
                           - label:
                               id: safe_nvs_e_9_type
-                              x: 130
-                              align: left_mid
                               styles: safe_dim
                               text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                           - label:
                               id: safe_nvs_e_9_value
-                              x: 180
-                              align: left_mid
-                              width: 220
+                              width: 1
+                              flex_grow: 1
                               long_mode: dot
                               text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text_color: 0xC0C8D0
                               text: ""
                           - button:
-                              align: right_mid
                               width: 70
                               height: 26
                               bg_color: 0x1B2128
@@ -4372,14 +4282,14 @@ lvgl:
                               text: "Values: numbers and short strings, blobs as their size. Delete / erase ask once."
         - obj:
             id: safe_pkd_body
-            x: 0
-            y: !lambda 'return esphome::lvgl_layout::value("header_height") + esphome::lvgl_layout::value("button_height") + 2 * esphome::lvgl_layout::value("pad");'
-            width: 100%
-            height: !lambda 'return lv_display_get_vertical_resolution(nullptr) - esphome::lvgl_layout::value("header_height") - esphome::lvgl_layout::value("button_height") - 2 * esphome::lvgl_layout::value("pad");'
+            x: !lambda 'return 2 * esphome::lvgl_layout::value("gap") + ${safe_nav_w};'
+            y: !lambda 'return esphome::lvgl_layout::value("header_height") + esphome::lvgl_layout::value("gap");'
+            width: !lambda 'return lv_display_get_horizontal_resolution(nullptr) - 3 * esphome::lvgl_layout::value("gap") - ${safe_nav_w};'
+            height: !lambda 'return lv_display_get_vertical_resolution(nullptr) - esphome::lvgl_layout::value("header_height") - 2 * esphome::lvgl_layout::value("gap");'
             hidden: true
             bg_opa: transp
             border_width: 0
-            pad_all: !lambda 'return esphome::lvgl_layout::value("pad");'
+            pad_all: 0
             scrollable: false
             layout:
               type: flex
@@ -4617,14 +4527,14 @@ lvgl:
                                     text: "Next"
         - obj:
             id: safe_pkg_body
-            x: 0
-            y: !lambda 'return esphome::lvgl_layout::value("header_height") + esphome::lvgl_layout::value("button_height") + 2 * esphome::lvgl_layout::value("pad");'
-            width: 100%
-            height: !lambda 'return lv_display_get_vertical_resolution(nullptr) - esphome::lvgl_layout::value("header_height") - esphome::lvgl_layout::value("button_height") - 2 * esphome::lvgl_layout::value("pad");'
+            x: !lambda 'return 2 * esphome::lvgl_layout::value("gap") + ${safe_nav_w};'
+            y: !lambda 'return esphome::lvgl_layout::value("header_height") + esphome::lvgl_layout::value("gap");'
+            width: !lambda 'return lv_display_get_horizontal_resolution(nullptr) - 3 * esphome::lvgl_layout::value("gap") - ${safe_nav_w};'
+            height: !lambda 'return lv_display_get_vertical_resolution(nullptr) - esphome::lvgl_layout::value("header_height") - 2 * esphome::lvgl_layout::value("gap");'
             hidden: true
             bg_opa: transp
             border_width: 0
-            pad_all: !lambda 'return esphome::lvgl_layout::value("pad");'
+            pad_all: 0
             scrollable: false
             layout:
               type: flex
@@ -5515,24 +5425,27 @@ lvgl:
                               text: "Format internal"
         - obj:
             id: safe_bak_body
-            x: 0
-            y: !lambda 'return esphome::lvgl_layout::value("header_height") + esphome::lvgl_layout::value("button_height") + 2 * esphome::lvgl_layout::value("pad");'
-            width: 100%
-            height: !lambda 'return lv_display_get_vertical_resolution(nullptr) - esphome::lvgl_layout::value("header_height") - esphome::lvgl_layout::value("button_height") - 2 * esphome::lvgl_layout::value("pad");'
+            x: !lambda 'return 2 * esphome::lvgl_layout::value("gap") + ${safe_nav_w};'
+            y: !lambda 'return esphome::lvgl_layout::value("header_height") + esphome::lvgl_layout::value("gap");'
+            width: !lambda 'return lv_display_get_horizontal_resolution(nullptr) - 3 * esphome::lvgl_layout::value("gap") - ${safe_nav_w};'
+            height: !lambda 'return lv_display_get_vertical_resolution(nullptr) - esphome::lvgl_layout::value("header_height") - 2 * esphome::lvgl_layout::value("gap");'
             hidden: true
             bg_opa: transp
             border_width: 0
-            pad_all: !lambda 'return esphome::lvgl_layout::value("pad");'
-            scrollable: false
+            pad_all: 0
+            scrollable: true
+            scroll_dir: VER
             layout:
               type: flex
-              flex_flow: row
+              flex_flow: !lambda 'return (${safe_side}) ? LV_FLEX_FLOW_ROW : LV_FLEX_FLOW_COLUMN;'
               pad_column: !lambda 'return esphome::lvgl_layout::value("gap");'
+              pad_row: !lambda 'return esphome::lvgl_layout::value("gap");'
             widgets:
               - obj:
                   styles: safe_card
-                  width: 250
-                  height: 100%
+                  width: !lambda 'return (${safe_side}) ? 1 : lv_pct(100);'
+                  flex_grow: !lambda 'return (${safe_side}) ? 1 : 0;'
+                  height: !lambda 'return (${safe_side}) ? lv_pct(100) : LV_SIZE_CONTENT;'
                   scrollable: false
                   layout:
                     type: flex
@@ -5640,8 +5553,9 @@ lvgl:
                               text: "Back up settings"
               - obj:
                   styles: safe_card
-                  flex_grow: 1
-                  height: 100%
+                  width: !lambda 'return (${safe_side}) ? 1 : lv_pct(100);'
+                  flex_grow: !lambda 'return (${safe_side}) ? 1 : 0;'
+                  height: !lambda 'return (${safe_side}) ? lv_pct(100) : LV_SIZE_CONTENT;'
                   scrollable: false
                   layout:
                     type: flex
@@ -5661,7 +5575,14 @@ lvgl:
                         width: 100%
                         height: 30
                         pad_all: 2
+                        pad_left: 6
+                        pad_right: 6
                         hidden: true
+                        layout:
+                          type: flex
+                          flex_flow: row
+                          flex_align_cross: center
+                          pad_column: 8
                         on_click:
                           - script.execute:
                               id: safe_bak_click
@@ -5669,22 +5590,17 @@ lvgl:
                         widgets:
                           - label:
                               id: safe_bak_row_0_name
-                              x: 6
-                              align: left_mid
-                              width: 270
+                              width: 1
+                              flex_grow: 1
                               long_mode: dot
                               text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                           - label:
                               id: safe_bak_row_0_size
-                              x: -120
-                              align: right_mid
                               text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                           - label:
                               id: safe_bak_row_0_date
-                              x: -6
-                              align: right_mid
                               text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                     - button:
@@ -5695,7 +5611,14 @@ lvgl:
                         width: 100%
                         height: 30
                         pad_all: 2
+                        pad_left: 6
+                        pad_right: 6
                         hidden: true
+                        layout:
+                          type: flex
+                          flex_flow: row
+                          flex_align_cross: center
+                          pad_column: 8
                         on_click:
                           - script.execute:
                               id: safe_bak_click
@@ -5703,22 +5626,17 @@ lvgl:
                         widgets:
                           - label:
                               id: safe_bak_row_1_name
-                              x: 6
-                              align: left_mid
-                              width: 270
+                              width: 1
+                              flex_grow: 1
                               long_mode: dot
                               text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                           - label:
                               id: safe_bak_row_1_size
-                              x: -120
-                              align: right_mid
                               text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                           - label:
                               id: safe_bak_row_1_date
-                              x: -6
-                              align: right_mid
                               text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                     - button:
@@ -5729,7 +5647,14 @@ lvgl:
                         width: 100%
                         height: 30
                         pad_all: 2
+                        pad_left: 6
+                        pad_right: 6
                         hidden: true
+                        layout:
+                          type: flex
+                          flex_flow: row
+                          flex_align_cross: center
+                          pad_column: 8
                         on_click:
                           - script.execute:
                               id: safe_bak_click
@@ -5737,22 +5662,17 @@ lvgl:
                         widgets:
                           - label:
                               id: safe_bak_row_2_name
-                              x: 6
-                              align: left_mid
-                              width: 270
+                              width: 1
+                              flex_grow: 1
                               long_mode: dot
                               text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                           - label:
                               id: safe_bak_row_2_size
-                              x: -120
-                              align: right_mid
                               text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                           - label:
                               id: safe_bak_row_2_date
-                              x: -6
-                              align: right_mid
                               text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                     - button:
@@ -5763,7 +5683,14 @@ lvgl:
                         width: 100%
                         height: 30
                         pad_all: 2
+                        pad_left: 6
+                        pad_right: 6
                         hidden: true
+                        layout:
+                          type: flex
+                          flex_flow: row
+                          flex_align_cross: center
+                          pad_column: 8
                         on_click:
                           - script.execute:
                               id: safe_bak_click
@@ -5771,22 +5698,17 @@ lvgl:
                         widgets:
                           - label:
                               id: safe_bak_row_3_name
-                              x: 6
-                              align: left_mid
-                              width: 270
+                              width: 1
+                              flex_grow: 1
                               long_mode: dot
                               text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                           - label:
                               id: safe_bak_row_3_size
-                              x: -120
-                              align: right_mid
                               text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                           - label:
                               id: safe_bak_row_3_date
-                              x: -6
-                              align: right_mid
                               text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                     - button:
@@ -5797,7 +5719,14 @@ lvgl:
                         width: 100%
                         height: 30
                         pad_all: 2
+                        pad_left: 6
+                        pad_right: 6
                         hidden: true
+                        layout:
+                          type: flex
+                          flex_flow: row
+                          flex_align_cross: center
+                          pad_column: 8
                         on_click:
                           - script.execute:
                               id: safe_bak_click
@@ -5805,22 +5734,17 @@ lvgl:
                         widgets:
                           - label:
                               id: safe_bak_row_4_name
-                              x: 6
-                              align: left_mid
-                              width: 270
+                              width: 1
+                              flex_grow: 1
                               long_mode: dot
                               text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                           - label:
                               id: safe_bak_row_4_size
-                              x: -120
-                              align: right_mid
                               text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                           - label:
                               id: safe_bak_row_4_date
-                              x: -6
-                              align: right_mid
                               text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                     - button:
@@ -5831,7 +5755,14 @@ lvgl:
                         width: 100%
                         height: 30
                         pad_all: 2
+                        pad_left: 6
+                        pad_right: 6
                         hidden: true
+                        layout:
+                          type: flex
+                          flex_flow: row
+                          flex_align_cross: center
+                          pad_column: 8
                         on_click:
                           - script.execute:
                               id: safe_bak_click
@@ -5839,22 +5770,17 @@ lvgl:
                         widgets:
                           - label:
                               id: safe_bak_row_5_name
-                              x: 6
-                              align: left_mid
-                              width: 270
+                              width: 1
+                              flex_grow: 1
                               long_mode: dot
                               text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                           - label:
                               id: safe_bak_row_5_size
-                              x: -120
-                              align: right_mid
                               text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                           - label:
                               id: safe_bak_row_5_date
-                              x: -6
-                              align: right_mid
                               text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                     - button:
@@ -5865,7 +5791,14 @@ lvgl:
                         width: 100%
                         height: 30
                         pad_all: 2
+                        pad_left: 6
+                        pad_right: 6
                         hidden: true
+                        layout:
+                          type: flex
+                          flex_flow: row
+                          flex_align_cross: center
+                          pad_column: 8
                         on_click:
                           - script.execute:
                               id: safe_bak_click
@@ -5873,22 +5806,17 @@ lvgl:
                         widgets:
                           - label:
                               id: safe_bak_row_6_name
-                              x: 6
-                              align: left_mid
-                              width: 270
+                              width: 1
+                              flex_grow: 1
                               long_mode: dot
                               text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                           - label:
                               id: safe_bak_row_6_size
-                              x: -120
-                              align: right_mid
                               text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                           - label:
                               id: safe_bak_row_6_date
-                              x: -6
-                              align: right_mid
                               text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                     - button:
@@ -5899,7 +5827,14 @@ lvgl:
                         width: 100%
                         height: 30
                         pad_all: 2
+                        pad_left: 6
+                        pad_right: 6
                         hidden: true
+                        layout:
+                          type: flex
+                          flex_flow: row
+                          flex_align_cross: center
+                          pad_column: 8
                         on_click:
                           - script.execute:
                               id: safe_bak_click
@@ -5907,29 +5842,24 @@ lvgl:
                         widgets:
                           - label:
                               id: safe_bak_row_7_name
-                              x: 6
-                              align: left_mid
-                              width: 270
+                              width: 1
+                              flex_grow: 1
                               long_mode: dot
                               text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                           - label:
                               id: safe_bak_row_7_size
-                              x: -120
-                              align: right_mid
                               text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                           - label:
                               id: safe_bak_row_7_date
-                              x: -6
-                              align: right_mid
                               text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                               text: ""
                     - label:
                         id: safe_bak_status
                         styles: safe_dim
                         width: 100%
-                        flex_grow: 1
+                        flex_grow: !lambda 'return (${safe_side}) ? 1 : 0;'
                         long_mode: wrap
                         text_font: !lambda 'return esphome::lvgl_layout::font("small");'
                         text: "Restore: only .save files; asks once, imports, restarts into the main firmware."
@@ -5990,13 +5920,273 @@ lvgl:
                                     align: center
                                     text_font: !lambda 'return esphome::lvgl_layout::font("body");'
                                     text: "Restore selected"
+        - obj:
+            id: safe_nav
+            styles: safe_card
+            x: !lambda 'return esphome::lvgl_layout::value("gap");'
+            y: !lambda 'return esphome::lvgl_layout::value("header_height") + esphome::lvgl_layout::value("gap");'
+            width: !lambda 'return ${safe_nav_w};'
+            height: !lambda 'return lv_display_get_vertical_resolution(nullptr) - esphome::lvgl_layout::value("header_height") - 2 * esphome::lvgl_layout::value("gap");'
+            pad_all: 6
+            scrollable: false
+            layout:
+              type: flex
+              flex_flow: column
+              pad_row: 2
+            widgets:
+              - button:
+                  id: safe_nav_fold_btn
+                  styles: safe_nav_item
+                  checkable: true
+                  checked:
+                    styles: safe_on
+                  hidden: !lambda 'return !(${safe_rail});'
+                  width: 100%
+                  height: !lambda 'return ${safe_item};'
+                  pad_left: 21
+                  layout:
+                    type: flex
+                    flex_flow: row
+                    flex_align_cross: center
+                  on_value:
+                    - script.execute:
+                        id: safe_nav_fold
+                        open: !lambda 'return x;'
+                  widgets:
+                    - label:
+                        text_font: font_mdi_22
+                        text: "\U000F035C"
+              - button:
+                  id: safe_tab_fw
+                  styles: safe_nav_item
+                  checked:
+                    styles: safe_on
+                  state:
+                    checked: true
+                  width: 100%
+                  height: !lambda 'return ${safe_item};'
+                  pad_left: !lambda 'return (${safe_rail}) ? 21 : 14;'
+                  layout:
+                    type: flex
+                    flex_flow: row
+                    flex_align_cross: center
+                    pad_column: 12
+                  on_click:
+                    - script.execute:
+                        id: safe_tab
+                        which: 0
+                    - script.execute:
+                        id: safe_nav_fold
+                        open: false
+                  widgets:
+                    - label:
+                        text_font: font_mdi_22
+                        text: "\U000F061A"
+                    - label:
+                        id: safe_tab_fw_label
+                        hidden: !lambda 'return ${safe_rail};'
+                        text_font: !lambda 'return esphome::lvgl_layout::font("body");'
+                        text: "Firmware"
+              - button:
+                  id: safe_tab_net
+                  styles: safe_nav_item
+                  checked:
+                    styles: safe_on
+                  width: 100%
+                  height: !lambda 'return ${safe_item};'
+                  pad_left: !lambda 'return (${safe_rail}) ? 21 : 14;'
+                  layout:
+                    type: flex
+                    flex_flow: row
+                    flex_align_cross: center
+                    pad_column: 12
+                  on_click:
+                    - script.execute:
+                        id: safe_tab
+                        which: 1
+                    - script.execute:
+                        id: safe_nav_fold
+                        open: false
+                  widgets:
+                    - label:
+                        text_font: font_mdi_22
+                        text: "\U000F0317"
+                    - label:
+                        id: safe_tab_net_label
+                        hidden: !lambda 'return ${safe_rail};'
+                        text_font: !lambda 'return esphome::lvgl_layout::font("body");'
+                        text: "Network"
+              - button:
+                  id: safe_tab_sys
+                  styles: safe_nav_item
+                  checked:
+                    styles: safe_on
+                  width: 100%
+                  height: !lambda 'return ${safe_item};'
+                  pad_left: !lambda 'return (${safe_rail}) ? 21 : 14;'
+                  layout:
+                    type: flex
+                    flex_flow: row
+                    flex_align_cross: center
+                    pad_column: 12
+                  on_click:
+                    - script.execute:
+                        id: safe_tab
+                        which: 2
+                    - script.execute:
+                        id: safe_nav_fold
+                        open: false
+                  widgets:
+                    - label:
+                        text_font: font_mdi_22
+                        text: "\U000F02FD"
+                    - label:
+                        id: safe_tab_sys_label
+                        hidden: !lambda 'return ${safe_rail};'
+                        text_font: !lambda 'return esphome::lvgl_layout::font("body");'
+                        text: "System"
+              - button:
+                  id: safe_tab_nvs
+                  styles: safe_nav_item
+                  checked:
+                    styles: safe_on
+                  width: 100%
+                  height: !lambda 'return ${safe_item};'
+                  pad_left: !lambda 'return (${safe_rail}) ? 21 : 14;'
+                  layout:
+                    type: flex
+                    flex_flow: row
+                    flex_align_cross: center
+                    pad_column: 12
+                  on_click:
+                    - script.execute:
+                        id: safe_tab
+                        which: 3
+                    - script.execute:
+                        id: safe_nav_fold
+                        open: false
+                  widgets:
+                    - label:
+                        text_font: font_mdi_22
+                        text: "\U000F0493"
+                    - label:
+                        id: safe_tab_nvs_label
+                        hidden: !lambda 'return ${safe_rail};'
+                        text_font: !lambda 'return esphome::lvgl_layout::font("body");'
+                        text: "Settings"
+              - button:
+                  id: safe_tab_bak
+                  styles: safe_nav_item
+                  checked:
+                    styles: safe_on
+                  width: 100%
+                  height: !lambda 'return ${safe_item};'
+                  pad_left: !lambda 'return (${safe_rail}) ? 21 : 14;'
+                  layout:
+                    type: flex
+                    flex_flow: row
+                    flex_align_cross: center
+                    pad_column: 12
+                  on_click:
+                    - script.execute:
+                        id: safe_tab
+                        which: 4
+                    - script.execute:
+                        id: safe_nav_fold
+                        open: false
+                  widgets:
+                    - label:
+                        text_font: font_mdi_22
+                        text: "\U000F02CA"
+                    - label:
+                        id: safe_tab_bak_label
+                        hidden: !lambda 'return ${safe_rail};'
+                        text_font: !lambda 'return esphome::lvgl_layout::font("body");'
+                        text: "Backup"
+              - button:
+                  id: safe_tab_pkg
+                  styles: safe_nav_item
+                  checked:
+                    styles: safe_on
+                  width: 100%
+                  height: !lambda 'return ${safe_item};'
+                  pad_left: !lambda 'return (${safe_rail}) ? 21 : 14;'
+                  layout:
+                    type: flex
+                    flex_flow: row
+                    flex_align_cross: center
+                    pad_column: 12
+                  on_click:
+                    - script.execute:
+                        id: safe_tab
+                        which: 5
+                    - script.execute:
+                        id: safe_nav_fold
+                        open: false
+                  widgets:
+                    - label:
+                        text_font: font_mdi_22
+                        text: "\U000F056E"
+                    - label:
+                        id: safe_tab_pkg_label
+                        hidden: !lambda 'return ${safe_rail};'
+                        text_font: !lambda 'return esphome::lvgl_layout::font("body");'
+                        text: "Packages"
+              - obj:
+                  width: 100%
+                  flex_grow: 1
+                  bg_opa: transp
+                  border_width: 0
+                  scrollable: false
+              - button:
+                  styles: safe_nav_item
+                  width: 100%
+                  height: !lambda 'return ${safe_item};'
+                  pad_left: !lambda 'return (${safe_rail}) ? 21 : 14;'
+                  layout:
+                    type: flex
+                    flex_flow: row
+                    flex_align_cross: center
+                    pad_column: 12
+                  on_click:
+                    - script.execute: safe_restart
+                  widgets:
+                    - label:
+                        text_font: font_mdi_22
+                        text: "\U000F0709"
+                    - label:
+                        id: safe_nav_restart_label
+                        hidden: !lambda 'return ${safe_rail};'
+                        text_font: !lambda 'return esphome::lvgl_layout::font("body");'
+                        text: "Restart"
+              - button:
+                  styles: safe_nav_item
+                  width: 100%
+                  height: !lambda 'return ${safe_item};'
+                  pad_left: !lambda 'return (${safe_rail}) ? 21 : 14;'
+                  layout:
+                    type: flex
+                    flex_flow: row
+                    flex_align_cross: center
+                    pad_column: 12
+                  on_click:
+                    - script.execute: safe_go_normal
+                  widgets:
+                    - label:
+                        text_font: font_mdi_22
+                        text: "\U000F02DC"
+                    - label:
+                        id: safe_nav_normal_label
+                        hidden: !lambda 'return ${safe_rail};'
+                        text_font: !lambda 'return esphome::lvgl_layout::font("body");'
+                        text: "Normal"
   top_layer:
     widgets:
       - obj:
           id: safe_confirm
           hidden: true
           align: center
-          width: 560
+          width: !lambda 'return std::min<int32_t>(560, lv_display_get_horizontal_resolution(nullptr) - 2 * esphome::lvgl_layout::value("gap"));'
           height: 220
           styles: safe_card
           border_width: 2
@@ -6016,7 +6206,7 @@ lvgl:
             - button:
                 styles: safe_flat
                 align: bottom_left
-                width: 220
+                width: !lambda 'return std::min<int32_t>(220, (lv_display_get_horizontal_resolution(nullptr) - 2 * esphome::lvgl_layout::value("gap")) * 45 / 100);'
                 height: 56
                 on_click:
                   - script.execute:
@@ -6029,7 +6219,7 @@ lvgl:
                       text_font: !lambda 'return esphome::lvgl_layout::font("title");'
             - button:
                 align: bottom_right
-                width: 220
+                width: !lambda 'return std::min<int32_t>(220, (lv_display_get_horizontal_resolution(nullptr) - 2 * esphome::lvgl_layout::value("gap")) * 45 / 100);'
                 height: 56
                 bg_color: 0x2B5EA8
                 text_color: 0xFFFFFF
@@ -6049,7 +6239,7 @@ lvgl:
           hidden: true
           align: top_mid
           y: 10
-          width: 640
+          width: !lambda 'return std::min<int32_t>(640, lv_display_get_horizontal_resolution(nullptr) - 2 * esphome::lvgl_layout::value("gap"));'
           height: 250
           styles: safe_card
           border_width: 2
