@@ -1,31 +1,75 @@
-# P4 max builds
+# esp32-op4kos
 
-The three ESP32-P4 chip-revision builds of the max config, each with its own packages, built by the workflow
-"Max builds" (`.github/workflows/max-builds.yml`) on a self-hosted runner: `scripts/build.py` stages `config/` in
-that machine's ESPHome device builder and queues the compiles of `config/esp32-p4-max-rev3.yaml`, `-rev1.yaml`,
-`-rev0.yaml` there one after the other (the builder runs one compile at a time), copies the results here, commits
-and pushes. Start it in the Actions tab ("Run workflow"; input `builds`: which builds and their order, comma
-separated, default `rev3,rev1,rev0`) or with `gh workflow run max-builds.yml -f builds=rev3,rev1,rev0`.
+The builds of [P4NOS](https://p4nos.vmzone.de), a firmware for ESP32-P4 touch panels (alpha): the configuration they are made from, the build script and the
+finished files.
 
-| Folder | Chip revision | Differs from rev3 |
-|---|---|---|
-| esp32-p4-max-rev3 | v3.0 and newer | - |
-| esp32-p4-max-rev1 | v1.0 up to below v3.0 | engineering sample, min revision 1.0, PSRAM 200 MHz, no HW ECDSA verify |
-| esp32-p4-max-rev0 | below v1.0 | engineering sample, flash 40 MHz, min revision 0.0, PSRAM 200 MHz, no HW ECDSA verify |
+- **You want P4NOS on your board?** Use the [installer](https://p4nos.vmzone.de/flasher/). It takes the right files from here by itself. Do not flash
+  `firmware.factory.bin` by hand: without the packages for your board the screen stays dark.
+- **You want to change P4NOS and build it yourself?** Fork this repository and follow
+  [Change it yourself](https://p4nos.vmzone.de/docs/build-environment.html).
 
-`config/.esp32-p4-max.yaml` is the one config; the three `config/esp32-p4-max-revN.yaml` hold only the values that
-differ and include it. `languages/` beside it: the panel's language files, collected into every build (a changed
-translation does not open a new round).
+## The three builds
 
-Per folder (the build folder layout the flasher reads):
-- `build/firmware.factory.bin` (serial flash at 0x0), `build/firmware.ota.bin` (OTA / app partition)
-- `build/partition_table/partition-table.bin`
-- `build/packages/*.ipk` (the packages of this build), `install_order.json`, `packages.tree`
-- `component_libs/manifest.json`
-- `languages/`: `languages.json` and the panel's language files
-- `build-info.json`: ESPHome fork commit, round (fork commit and config state: the builds that belong together), chip
-  revision range of the image, the languages with the number of texts missing in this build, size and SHA-256 of every
-  file
+One firmware for every board, one build for each group of chip revisions:
 
-`BUILDS.json`: the fork commit and time of the last run; per build its packages, chip revision and the fork commit it
-was built from (a run of only some builds keeps the others from their last run).
+| Folder | Chip revision of the ESP32-P4 |
+|---|---|
+| `esp32-p4-max-rev0` | below v1.0 |
+| `esp32-p4-max-rev1` | v1.0 up to below v3.0 |
+| `esp32-p4-max-rev3` | v3.0 and newer |
+
+Each folder holds:
+
+| File | Content |
+|---|---|
+| `build/firmware.factory.bin` | the complete image for a serial flash, written at 0x0 |
+| `build/firmware.ota.bin` | the firmware alone |
+| `build/packages/` | the packages of this build, their install order and dependencies |
+| `build/partition_table/partition-table.bin` | the flash layout |
+| `component_libs/manifest.json` | the packages with their titles and settings, read by the installer |
+| `languages/` | the panel's language files |
+| `environment/` | the Python packages and ESP-IDF components used |
+| `build-info.json` | source commit, chip revisions, and size and SHA-256 of every file |
+
+`BUILDS.json` lists the builds, `c6/` holds the firmware for the ESP32-C6 coprocessor.
+
+## The configuration
+
+| Path | Content |
+|---|---|
+| `config/.esp32-p4-max.yaml` | the one configuration |
+| `config/esp32-p4-max-revN.yaml` | only what differs between the chip revisions |
+| `config/ws-esp32-p4-module-7inch-tab/` | packages, user interface and safe mode, for all boards in spite of its name |
+| `languages/` | the sources of the panel's languages |
+| `scripts/build.py` | prepares a build and collects its files |
+
+What is where and how to change it: [Change the configuration](https://p4nos.vmzone.de/docs/configuration.html). It needs
+[our ESPHome](https://github.com/p1ngb4ck/esphome), branch `dev`, installed as a whole; the official ESPHome cannot build it.
+
+## Our own builds
+
+The workflow `max-builds.yml` runs only in this repository, on our own build server. In a fork it is skipped: you build on your own machine. A pull request
+does not start a build here.
+
+Our builds are signed. With the [GitHub command line tool](https://cli.github.com), logged in:
+
+```
+gh attestation verify esp32-p4-max-rev1/build-info.json --repo p1ngb4ck/esp32-op4kos
+```
+
+`build-info.json` holds the SHA-256 of every other file. The signature shows that our workflow handed over exactly these files. It does not prove from which
+source our server compiled them.
+
+## More
+
+- Packages for the panels: [esphome-packages](https://github.com/p1ngb4ck/esphome-packages)
+- Source code: [esphome](https://github.com/p1ngb4ck/esphome), branch `dev`; coprocessor: [p4-c6-xbt](https://github.com/p1ngb4ck/p4-c6-xbt)
+- All repositories at a glance: [Repositories](https://p4nos.vmzone.de/docs/repositories.html)
+- Bugs: [P4NOS](https://github.com/p1ngb4ck/P4NOS/issues)
+
+## License
+
+- Our own work here, the configuration, the build script and the translations: MIT, see [LICENSE](LICENSE).
+- Pictures in `config/` by others keep the licenses named in the `CREDITS.md` beside them.
+- The finished firmware and packages contain ESPHome, whose C++ code is under the GPLv3, and other third-party code. Each part keeps its own license;
+  [ATTRIBUTIONS.md](https://github.com/p1ngb4ck/esphome/blob/dev/ATTRIBUTIONS.md) lists them. Some emulator cores do not allow commercial use.
