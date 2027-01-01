@@ -2157,9 +2157,12 @@ script:
             return;
           lv_obj_t *status = id(desk_status);
           lv_obj_remove_style(status, id(warn_text_style), LV_PART_MAIN);
-          if (id(desktop).is_connecting()) {
+          if (id(desktop).is_connecting() || id(web_browser).is_opening()) {
             lv_label_set_text(status, runtime_language::tr("Connecting..."));
-          } else if (id(desktop).failed() && id(web_browser).owns_session()) {
+          } else if (id(web_browser).is_starting_there()) {
+            lv_label_set_text(status, "Media Relay's host still starts or installs the Browser. Try again in a few "
+                                      "minutes.");
+          } else if (id(web_browser).failed()) {
             lv_obj_add_style(status, id(warn_text_style), LV_PART_MAIN);
             lv_label_set_text(status, "The Browser did not start: its profile folder could not be made, or Media Relay's "
                                       "host has no VNC server or browser. Media Relay's log says which.");
@@ -2642,8 +2645,9 @@ remote_desktop:
 browser:
   id: web_browser
   protocol: vnc
-  host: ""
-  port: 5900
+  relay: true
+  on_change:
+    - script.execute: desk_ui_update
 
 package_handler:
   - name: app_open_remote_desktop
