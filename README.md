@@ -39,7 +39,7 @@ Each folder holds:
 |---|---|
 | `config/.esp32-p4-max.yaml` | the one configuration |
 | `config/esp32-p4-max-revN.yaml` | only what differs between the chip revisions |
-| `config/ws-esp32-p4-module-7inch-tab/` | packages, user interface and safe mode, for all boards in spite of its name |
+| `config/esp32-p4-max/` | its packages, user interface and safe mode |
 | `languages/` | the sources of the panel's languages |
 | `scripts/build.py` | prepares a build and collects its files |
 
